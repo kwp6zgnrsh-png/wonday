@@ -1,75 +1,62 @@
-# React + TypeScript + Vite
+# WON데이 보험 관리자 웹
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+보험 운영 업무를 검토하기 위한 React + TypeScript + Vite 퍼블리싱 시안입니다.
+접수·기상 수집 작업은 **가상 데이터**이며 보험 서버·외부 기상 API와 연결하지 않습니다.
 
-Currently, two official plugins are available:
+## 실행
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+cd admin-web
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+- 접속: http://127.0.0.1:5174
+- 빌드: `npm run build`
+- 정적 검사: `npm run lint`
+- 포트가 사용 중이면 기존 미리보기를 종료하거나 `--port 5176`처럼 다른 포트를 지정합니다.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## 메뉴
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| 메뉴 | 화면 |
+|---|---|
+| 대시보드 | 예시 접수·자료 확인·수집 실패 요약, 최근 접수, 확인할 업무 바로가기 |
+| 접수 관리 | 검색·자료 준비 필터·더 보기, 접수 근거, 근무·계약 요약, 처리 이력 |
+| 기상 수집 관리 | 관측소·관측일·상태 필터, 작업 상세, 시도 이력, 실패 작업 재시도 시안 |
+| 관측소 조회 | 고정 경기 24개 관측소의 이름·코드·주소·위경도 검색 및 상세 |
 
-```
+상세 링크 예: `/#claims/108`, `/#weather/305`. 새로고침과 브라우저 뒤로 가기로 화면 위치를 유지합니다.
+작은 화면에서는 메뉴 버튼으로 탐색하고, 목록은 내부 가로 스크롤, 상세는 아래쪽 패널로 표시합니다.
+
+## 시연 방법과 범위
+
+- 상단 **시안 옵션**에서 정상·자료 없음·조회 실패·로딩 화면을 확인합니다.
+- 예시 접수 108은 자료 준비, 107은 관측값 결측, 106은 기상 자료 미확보, 105는 근무 좌표 미확보 상황입니다.
+- 실패한 수집 작업 305에서 재시도 확인 창의 취소·ESC·확인 흐름을 확인합니다.
+- 재시도는 메모리의 예시 작업만 `FAILED` → `RUNNING`으로 바꾸고 시도 이력을 추가합니다. 실제 수집이나 성공 결과를 생성하지 않습니다.
+- **시연 초기화** 또는 새로고침으로 예시 수집 상태를 되돌립니다. 브라우저 저장소에 접수·인증 정보를 저장하지 않습니다.
+- 왼쪽 하단의 **미리보기 종료**에서 진입 화면으로 이동합니다. 실제 로그인 폼·인증·관리자 권한 검사는 API 연결 단계에 구현합니다.
+- 원본 수집 완료와 관측값 유효성·분석 완료를 구분합니다. 위험지수·보상금·임의 지급률·승인 결과는 생성하지 않습니다.
+- 모든 표시 시각은 `Asia/Seoul`로 변환하며 화면에는 GMT+9로 표기합니다. 시연 기준일은 2026-11-28로 고정합니다.
+
+관측소 예시 자료는 기존 `V12__seed_fixed_gyeonggi_stations.sql`의 24개 코드·이름·좌표·주소를 복사했습니다.
+실제 DB 조회·관측소 편집·동기화 기능은 없습니다. 접수의 근무지와 거리는 시연용입니다.
+
+## 코드 구성
+
+- `src/App.tsx`: 메뉴·URL hash·시안 옵션·수집 재시도 확인 흐름
+- `src/pages/`: 대시보드·접수·기상 수집·관측소 화면
+- `src/components/`: 공통 아이콘·표시·검색·상세 헤더
+- `src/demo/`: 가상 데이터와 화면용 타입
+- `src/lib/presentation.ts`: GMT+9 시각·금액·표시 정보
+
+## 이후 API 연결 시 맞출 부분
+
+1. 실제 관리자 세션·권한 확인과 CSRF 처리를 연결합니다. 현재 진입 화면은 인증 기능이 아닙니다.
+2. 접수 목록·상세·이력과 관측소·수집 작업·재시도 API를 연결합니다.
+3. 이름 검색·자료 준비 필터·로컬 더 보기는 화면 검토용입니다. 서버의 회원 ID·상태·커서 페이지 규격에 맞추거나 별도 조회 API를 합의합니다.
+4. 대시보드 숫자는 전체 가상 배열의 예시 집계입니다. 실제 연결 시 서버 집계 API를 사용하고, 조회한 한 페이지를 전체 건수로 표시하지 않습니다.
+5. 자료 준비 상태는 화면용 예시 분류이며 `claim_case.status`에 새 상태를 추가하지 않습니다. 현재 접수 상태는 `REVIEWING`입니다.
+6. 모델 점수·최종 승인·반려·보상금·지급은 규격·정책과 API가 준비된 뒤 추가합니다.
+
+기존 `vite.config.ts`의 보험 API 프록시 설정은 유지하지만 이 시안에서는 호출하지 않습니다.

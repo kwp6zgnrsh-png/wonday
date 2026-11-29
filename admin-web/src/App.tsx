@@ -1,122 +1,508 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useRef, useState } from "react";
+import Icon from "./components/Icon";
+import type { IconName } from "./components/Icon";
+import { Badge, Notice, Empty } from "./components/ui";
+import { demoClaims, demoJobs } from "./demo/fixtures";
+import type { CollectionJob, Page } from "./demo/types";
+import { stationName } from "./lib/presentation";
+import Dashboard from "./pages/Dashboard";
+import Claims from "./pages/Claims";
+import Weather from "./pages/Weather";
+import Stations from "./pages/Stations";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+const navigation: {
+  id: Page;
+  title: string;
+  subtitle: string;
+  icon: IconName;
+}[] = [
+  {
+    id: "dashboard",
+    title: "대시보드",
+    subtitle: "오늘 확인할 업무를 한눈에 살펴보세요.",
+    icon: "grid",
+  },
+  {
+    id: "claims",
+    title: "접수 관리",
+    subtitle: "접수 당시의 근무 약정과 취소 근거를 확인하세요.",
+    icon: "folder",
+  },
+  {
+    id: "weather",
+    title: "기상 수집 관리",
+    subtitle: "기상 원본 수집 상태와 각 시도 이력을 확인하세요.",
+    icon: "cloud",
+  },
+  {
+    id: "stations",
+    title: "관측소 조회",
+    subtitle: "경기 지역의 고정 관측소 기준정보를 확인하세요.",
+    icon: "pin",
+  },
+];
+type Route = { page: Page; id: number | null };
+type PreviewMode = "normal" | "empty" | "error" | "loading";
+// URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
+function readRoute(): Route {
+  const [page, rawId] = window.location.hash.replace(/^#\/?/, "").split("/");
+  const validPage = navigation.some((item) => item.id === page)
+    ? (page as Page)
+    : "dashboard";
+  const id =
+    rawId &&
+    /^\d+$/.test(rawId) &&
+    Number.isSafeInteger(Number(rawId)) &&
+    Number(rawId) > 0
+      ? Number(rawId)
+      : null;
+  return { page: validPage, id };
 }
 
-export default App
+function RetryDialog({
+  job,
+  close,
+  confirm,
+}: {
+  job: CollectionJob;
+  close: () => void;
+  confirm: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="confirm-dialog"
+      aria-labelledby="retry-title"
+      onCancel={close}
+    >
+      <div className="dialog-heading">
+        <span className="dialog-icon">
+          <Icon name="refresh" size={24} />
+        </span>
+        <button
+          className="icon-button"
+          aria-label="재시도 확인 닫기"
+          onClick={close}
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+      <h2 id="retry-title">재시도 흐름을 확인할까요?</h2>
+      <p>
+        {stationName(job.stationCode)} · {job.date}
+      </p>
+      <Notice>
+        확인하면 화면의 예시 작업만 ‘수집 중’으로 바뀝니다. 실제 API 호출이나 DB
+        저장은 발생하지 않습니다.
+      </Notice>
+      <div className="dialog-actions">
+        <button className="secondary" onClick={close}>
+          취소
+        </button>
+        <button className="primary" onClick={confirm}>
+          예시 재시도
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+export default function App() {
+  const [route, setRoute] = useState<Route>(readRoute);
+  const [jobs, setJobs] = useState(demoJobs);
+  const [retryJob, setRetryJob] = useState<CollectionJob | null>(null);
+  const [previewMode, setPreviewMode] = useState<PreviewMode>("normal");
+  const [entered, setEntered] = useState(true);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [toast, setToast] = useState("");
+  const [options, setOptions] = useState(false);
+  const top = useRef<HTMLHeadingElement>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const handler = () => {
+      setRoute(readRoute());
+      setPreviewMode("normal");
+      setMobileMenu(false);
+    };
+    const closeMenu = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenu(false);
+    };
+    window.addEventListener("hashchange", handler);
+    window.addEventListener("keydown", closeMenu);
+    return () => {
+      window.removeEventListener("hashchange", handler);
+      window.removeEventListener("keydown", closeMenu);
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, []);
+  function navigate(page: Page, id?: number) {
+    window.location.hash = `${page}${id ? `/${id}` : ""}`;
+    setPreviewMode("normal");
+    setMobileMenu(false);
+    if (route.page !== page || (route.id !== null && id === undefined)) {
+      window.scrollTo({ top: 0 });
+      top.current?.focus({ preventScroll: true });
+    }
+  }
+  function notify(message: string) {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 5500);
+  }
+  // 시연은 메모리에서만 실행한다. 성공을 임의 생성하거나 서버 호출처럼 보이지 않게 한다.
+  function confirmRetry() {
+    if (!retryJob) return;
+    setJobs((current) =>
+      current.map((job) =>
+        job.id !== retryJob.id || job.state !== "FAILED"
+          ? job
+          : {
+              ...job,
+              state: "RUNNING",
+              errorCode: null,
+              updatedAt: "2026-11-28T18:12:00+09:00",
+              attempts: [
+                ...job.attempts,
+                {
+                  number: job.attempts.length + 1,
+                  trigger: "RETRY",
+                  state: "RUNNING",
+                  startedAt: "2026-11-28T18:12:00+09:00",
+                  errorCode: null,
+                },
+              ],
+            },
+      ),
+    );
+    setRetryJob(null);
+    notify(
+      "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
+    );
+  }
+  const page = navigation.find((item) => item.id === route.page)!;
+  if (!entered)
+    return (
+      <main className="entry-screen">
+        <section className="entry-intro">
+          <div className="brand">
+            <span className="brand-mark">W</span>
+            <span>
+              WONDAY<small>INSURANCE OPERATIONS</small>
+            </span>
+          </div>
+          <span className="eyebrow">하루를 지키는 든든한 운영</span>
+          <h1>
+            근거를 살피고,
+            <br />
+            안심을 이어갑니다.
+          </h1>
+          <p>
+            접수부터 자료 확인까지.
+            <br />
+            보험 운영 업무를 한곳에서 준비하세요.
+          </p>
+        </section>
+        <section className="entry-card">
+          <Badge tone="blue">관리자 화면 시안</Badge>
+          <h2>WON데이 보험 관리자</h2>
+          <p>
+            실제 로그인은 보험 서버 연결 시 제공됩니다.
+            <br />
+            지금은 예시 데이터로 화면을 살펴볼 수 있어요.
+          </p>
+          <button
+            className="primary full-width"
+            onClick={() => {
+              setEntered(true);
+              navigate("dashboard");
+            }}
+          >
+            시안으로 둘러보기 <Icon name="arrow" size={18} />
+          </button>
+          <span className="helper-text">
+            계정·비밀번호를 입력하거나 저장하지 않습니다.
+          </span>
+        </section>
+      </main>
+    );
+  return (
+    <div className="admin-shell">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        본문으로 바로가기
+      </a>
+      {mobileMenu && (
+        <button
+          className="nav-backdrop"
+          aria-label="메뉴 닫기"
+          onClick={() => setMobileMenu(false)}
+        />
+      )}
+      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+        <button
+          className="brand"
+          onClick={() => navigate("dashboard")}
+          aria-label="WONDAY 대시보드"
+        >
+          <span className="brand-mark">W</span>
+          <span>
+            WONDAY<small>INSURANCE OPERATIONS</small>
+          </span>
+        </button>
+        <div className="workspace">
+          <span className="workspace-symbol">
+            <Icon name="folder" size={17} />
+          </span>
+          <div>
+            <strong>우리 WON데이 보험</strong>
+            <small>보험 운영 워크스페이스</small>
+          </div>
+        </div>
+        <span className="nav-label">WORKSPACE</span>
+        <nav aria-label="관리자 메뉴">
+          {navigation.map((item) => (
+            <button
+              key={item.id}
+              className={route.page === item.id ? "active" : ""}
+              aria-current={route.page === item.id ? "page" : undefined}
+              onClick={() => navigate(item.id)}
+            >
+              <Icon name={item.icon} />
+              <span>{item.title}</span>
+              {route.page === item.id && <span className="nav-active-dot" />}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="sidebar-note">
+            <span className="note-line" />
+            <h3>
+              한 건의 접수,
+              <br />한 사람의 하루.
+            </h3>
+            <p>
+              확보된 근거를 바탕으로
+              <br />
+              다음 심사를 준비합니다.
+            </p>
+            <span className="sidebar-note-tag">WON데이 보험</span>
+          </div>
+          <div className="admin-profile">
+            <span className="avatar profile-avatar">관</span>
+            <div>
+              <strong>시연 관리자</strong>
+              <small>퍼블리싱 미리보기</small>
+            </div>
+            <button
+              className="icon-button"
+              aria-label="미리보기 종료"
+              onClick={() => {
+                setMobileMenu(false);
+                setEntered(false);
+              }}
+            >
+              <Icon name="exit" size={18} />
+            </button>
+          </div>
+        </div>
+      </aside>
+      <div className="admin-main">
+        <header className="topbar">
+          <div className="breadcrumb">
+            <button
+              className="icon-button mobile-menu-button"
+              aria-label="메뉴 열기"
+              aria-expanded={mobileMenu}
+              onClick={() => setMobileMenu(!mobileMenu)}
+            >
+              <Icon name="menu" />
+            </button>
+            <span>보험 운영</span>
+            <Icon name="chevron" size={13} />
+            <strong>{page.title}</strong>
+          </div>
+          <div className="topbar-right">
+            <span className="timezone">GMT+9</span>
+            <span className="topbar-divider" />
+            <span className="live-label">
+              <i /> 화면 미리보기
+            </span>
+          </div>
+        </header>
+        <main id="main-content" className="main-content" tabIndex={-1}>
+          <div className="page-heading">
+            <div>
+              <span className="eyebrow">
+                {route.page === "dashboard"
+                  ? "OVERVIEW"
+                  : route.page === "claims"
+                    ? "CLAIM MANAGEMENT"
+                    : route.page === "weather"
+                      ? "WEATHER COLLECTION"
+                      : "STATION CATALOG"}
+              </span>
+              <h1 ref={top} tabIndex={-1}>
+                {page.title}
+              </h1>
+              <p>{page.subtitle}</p>
+            </div>
+            <span className="reference-date">
+              <Icon name="clock" size={15} /> 시연 기준 2026.11.28
+            </span>
+          </div>
+          <div className="preview-banner">
+            <span>
+              <Badge tone="blue">퍼블리싱 시안</Badge>
+              <span>
+                접수·수집 상태는 예시 데이터입니다. 실제 심사·지급은 실행되지
+                않습니다.
+              </span>
+            </span>
+            <button
+              className="text-button"
+              onClick={() => setOptions(!options)}
+              aria-expanded={options}
+            >
+              시안 옵션 <Icon name={options ? "close" : "menu"} size={15} />
+            </button>
+          </div>
+          {options && (
+            <section className="preview-options" aria-label="시안 표시 옵션">
+              <div>
+                <strong>화면 상태 확인</strong>
+                <div className="segmented">
+                  {(
+                    [
+                      ["normal", "정상"],
+                      ["empty", "자료 없음"],
+                      ["error", "조회 실패"],
+                      ["loading", "로딩"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      aria-pressed={previewMode === value}
+                      className={previewMode === value ? "active" : ""}
+                      onClick={() => setPreviewMode(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                className="secondary small"
+                onClick={() => {
+                  setJobs(demoJobs);
+                  setPreviewMode("normal");
+                  notify("시연 데이터를 처음 상태로 되돌렸어요.");
+                }}
+              >
+                <Icon name="refresh" size={14} /> 시연 초기화
+              </button>
+            </section>
+          )}
+          {previewMode === "empty" ? (
+            <section className="panel">
+              <Empty
+                title="표시할 자료가 없어요"
+                description="아직 자료가 없는 상황의 화면 시안입니다."
+                action={
+                  <button
+                    className="secondary"
+                    onClick={() => setPreviewMode("normal")}
+                  >
+                    예시 데이터 보기
+                  </button>
+                }
+              />
+            </section>
+          ) : previewMode === "error" ? (
+            <section className="panel error-state" role="alert">
+              <span className="empty-icon icon-red">
+                <Icon name="alert" size={29} />
+              </span>
+              <h2>자료를 불러오지 못했어요</h2>
+              <p>
+                잠시 후 다시 시도해 주세요. 화면 오류를 확인하기 위한
+                예시입니다.
+              </p>
+              <button
+                className="secondary"
+                onClick={() => setPreviewMode("normal")}
+              >
+                <Icon name="refresh" size={16} /> 다시 보기
+              </button>
+            </section>
+          ) : previewMode === "loading" ? (
+            <section
+              className="panel loading-state"
+              role="status"
+              aria-label="자료 불러오는 중"
+            >
+              <div className="skeleton skeleton-title" />
+              {[0, 1, 2, 3].map((item) => (
+                <div className="skeleton skeleton-row" key={item} />
+              ))}
+              <p>자료를 불러오는 중이에요.</p>
+            </section>
+          ) : (
+            <>
+              {route.page === "dashboard" && (
+                <Dashboard
+                  claims={demoClaims}
+                  jobs={jobs}
+                  navigate={navigate}
+                />
+              )}
+              {route.page === "claims" && (
+                <Claims selected={route.id} navigate={navigate} />
+              )}
+              {route.page === "weather" && (
+                <Weather
+                  jobs={jobs}
+                  selected={route.id}
+                  navigate={navigate}
+                  retry={setRetryJob}
+                />
+              )}
+              {route.page === "stations" && <Stations />}
+            </>
+          )}
+          <footer className="content-footer">
+            <span>© 2026 WONDAY · 보험 운영</span>
+            <span>예시 데이터 · 서버 API 연결 전</span>
+          </footer>
+        </main>
+      </div>
+      {retryJob && (
+        <RetryDialog
+          job={retryJob}
+          close={() => setRetryJob(null)}
+          confirm={confirmRetry}
+        />
+      )}
+      <div className={`toast ${toast ? "toast-visible" : ""}`} role="status">
+        {toast && (
+          <>
+            <Icon name="info" size={18} />
+            {toast}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
