@@ -37,9 +37,11 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/demo/work-selection").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/demo/work-cancellation").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/demo/work-early-end").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/demo/work-change-reason").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/demo/api/work-selection/fixtures").hasAnyRole("EMPLOYER", "WORKER");
                     auth.requestMatchers(HttpMethod.POST, "/demo/api/work-selection/fixtures").hasAnyRole("EMPLOYER", "WORKER");
                     auth.requestMatchers(HttpMethod.POST, "/demo/api/work-early-end/fixtures").hasRole("EMPLOYER");
+                    auth.requestMatchers(HttpMethod.POST, "/demo/api/work-change-reason/fixtures").hasRole("EMPLOYER");
 					auth.requestMatchers(HttpMethod.POST, "/demo/api/work-applicants/fixtures").hasRole("EMPLOYER");
                     auth.requestMatchers(HttpMethod.POST, "/demo/api/work-cancellation/fixtures").hasRole("EMPLOYER");
 					auth.requestMatchers(HttpMethod.POST, "/demo/api/my-applications/fixtures").hasRole("WORKER");
@@ -65,6 +67,9 @@ public class SecurityConfig {
 					// 가입 전에도 요청할 수 있지만 기존 CSRF 검사는 그대로 적용한다.
 					.requestMatchers(HttpMethod.POST, "/api/auth/signup").permitAll()
 					.requestMatchers(HttpMethod.GET, "/api/auth/me").hasAnyRole("EMPLOYER", "WORKER")
+					// 변경 결과는 당사자만 조회하고 사유 보완은 고용주만 수행한다.
+					.requestMatchers(HttpMethod.GET, "/api/work-assignments/*/change").hasAnyRole("EMPLOYER", "WORKER")
+					.requestMatchers(HttpMethod.PUT, "/api/work-assignments/*/change/reason").hasRole("EMPLOYER")
 					// 조기 종료는 고용주 세션과 기존 CSRF 보호를 사용한다.
 					.requestMatchers(HttpMethod.POST, "/api/work-assignments/*/early-end").hasRole("EMPLOYER")
 					// 정식 내 지원 조회는 demo 프로필과 무관하게 근로자 본인 세션을 사용한다.
@@ -167,6 +172,20 @@ public class SecurityConfig {
                         response.setHeader("Cache-Control", "no-store");
                         response.setContentType("application/json;charset=UTF-8");
                         response.getWriter().write("{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 계정만 본인 공고의 확정 근무를 취소할 수 있습니다.\"}");
+					} else if (((request.getMethod().equals("GET")
+								&& request.getServletPath().matches("/api/work-assignments/[^/]+/change"))
+							|| (request.getMethod().equals("PUT")
+								&& request.getServletPath().matches("/api/work-assignments/[^/]+/change/reason"))
+							|| (request.getMethod().equals("POST")
+								&& request.getServletPath().equals("/demo/api/work-change-reason/fixtures")))
+							&& !(exception instanceof CsrfException)) {
+						boolean writing = !request.getMethod().equals("GET");
+						response.setStatus(HttpStatus.FORBIDDEN.value());
+						response.setHeader("Cache-Control", "no-store");
+						response.setContentType("application/json;charset=UTF-8");
+						response.getWriter().write(writing
+							? "{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 계정만 본인 공고의 변경 사유를 보완할 수 있습니다.\"}"
+							: "{\"code\":\"FARM_ROLE_REQUIRED\",\"message\":\"고용주 또는 근로자 계정만 본인의 변경 기록을 조회할 수 있습니다.\"}");
 					} else if (request.getServletPath().matches("/api/work-assignments/[^/]+/completion")
 							&& request.getMethod().equals("POST") && !(exception instanceof CsrfException)) {
 						response.setStatus(HttpStatus.FORBIDDEN.value());
