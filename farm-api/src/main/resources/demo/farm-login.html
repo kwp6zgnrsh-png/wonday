@@ -29,6 +29,7 @@
     dl div { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0; }
     dd { margin: 0; font-weight: 650; }
     #jobs-link, #worker-jobs-link, #location-link, #verification-link, #signup-link, #salary-account-link, #insurance-salary-link, #completion-link, #apply-link, #my-applications-link, #applicants-link, #selection-link, #cancellation-link, #early-end-link { display: block; margin: 0 0 1rem; padding: .8rem; border-radius: .5rem; background: #e8f3ec; color: #18492f; font-weight: 700; text-align: center; }
+    #cancel-all-link { display: block; margin: 0 0 1rem; padding: .8rem; border-radius: .5rem; background: #e8f3ec; color: #18492f; font-weight: 700; text-align: center; }
     #change-reason-link { display: block; margin: 0 0 1rem; padding: .8rem; border-radius: .5rem; background: #e8f3ec; color: #18492f; font-weight: 700; text-align: center; }
     [hidden] { display: none !important; }
   </style>
@@ -62,6 +63,7 @@
       <a href="/demo/work-selection" id="selection-link" hidden>선정 · 조건 재확인 · 재요청 확인</a>
       <a href="/demo/work-cancellation" id="cancellation-link" hidden>개인별 시작 전 취소 · 재요청 확인</a>
       <a href="/demo/work-change-reason" id="change-reason-link" hidden>변경 결과 조회 · 사유 보완 · 버전 충돌 확인</a>
+      <a href="/demo/work-cancel-all" id="cancel-all-link" hidden>날짜 전체 작업 취소 · 재요청 · 명단 충돌 확인</a>
       <a href="/demo/worker-jobs" id="worker-jobs-link" hidden>공고 목록 · 상세 보기</a>
       <a href="/demo/job-apply" id="apply-link" hidden>날짜 선택 지원 · 재요청 · 재지원</a>
       <a href="/demo/my-applications" id="my-applications-link" hidden>내 지원 내역 · 조건 비교 · 과거 회차</a>
@@ -120,6 +122,7 @@
       document.querySelector('#applicants-link').hidden = account.role !== 'EMPLOYER';
       document.querySelector('#cancellation-link').hidden = account.role !== 'EMPLOYER';
       document.querySelector('#change-reason-link').hidden = !['EMPLOYER', 'WORKER'].includes(account.role);
+      document.querySelector('#cancel-all-link').hidden = account.role !== 'EMPLOYER';
       document.querySelector('#selection-link').hidden = !['EMPLOYER', 'WORKER'].includes(account.role);
       document.querySelector('#worker-jobs-link').hidden = account.role !== 'WORKER';
       document.querySelector('#apply-link').hidden = account.role !== 'WORKER';

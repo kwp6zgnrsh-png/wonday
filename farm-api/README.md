@@ -335,3 +335,14 @@ farm-demo의 `/demo/work-early-end`에서 시연 데이터 준비·달력/시간
 
 farm-demo의 /demo/work-change-reason에서 전용 시연 데이터 준비·최신 조회·사유 보완·같은 내용 200·이전 버전 409를 확인한다.
 CSRF·버전은 자동 처리하고 최초 값 비교 표를 제공한다. 버튼별 순서는 CHANGE-04 문서의 farm-demo 절을 참고한다.
+
+## CHANGE-05 날짜 전체 작업 취소
+
+고용주 사전 확인 GET /api/job-postings/{jobPostingId}/schedules/{workScheduleId}/work-cancellations/preview와 전체 취소 POST를 추가했다.
+현재 회차의 확정·대기 명단이 바뀌면 409이며, 기존 취소·과거 회차는 보존한다. 신규 취소·보험 버전·대기자 미선정 사유·CLOSED 상태·최초 성공 응답을 한 트랜잭션으로 저장한다.
+UUID v4 Idempotency-Key는 고용주별 성공 결과만 자동 만료 없이 보관한다. 같은 요청은 현재 상태로 다시 처리하지 않고 최초 200 응답을 반환한다.
+신규 V14는 미선정 사유와 요청 잠금·성공 기록만 추가한다. APP-04·WORK-01 목록/상세에 notSelectedReasonCode를 제공한다.
+요청·응답·잠금 순서·미검증 범위는 [CHANGE-05 API](docs/change-05-work-cancel-all-api.md)를 참고한다. 일반 모집 마감 WORK-05와 구분한다.
+
+
+farm-demo의 `/demo/work-cancel-all`에서 가상 시연 세트 준비 후 날짜 전체 취소·동일 요청 200·대기자/확정자 변경 409를 확인할 수 있다. CSRF·UUID 요청 키·명단 확인값은 자동 처리한다. 준비는 매번 새 세트를 추가하며 기존 기록을 초기화하지 않는다. 단계별 버튼 순서는 [CHANGE-05 문서](docs/change-05-work-cancel-all-api.md)의 farm-demo 절을 참고한다.

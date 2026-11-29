@@ -24,6 +24,9 @@ public class JobApplication {
 	private long workerId;
 	@Column(nullable = false, length = 32)
 	private String status;
+	// 미선정 사유는 당시 처리 기준만 저장한다. 기존 행과 과거 회차를 소급 보완하지 않는다.
+	@Column(name = "not_selected_reason_code", length = 40)
+	private String notSelectedReasonCode;
 	// 기존 컬럼의 과거 값은 보존한다. 이번 API의 새 행은 두 접수 시각 모두 UTC다.
 	@Column(name = "applied_at", nullable = false)
 	private LocalDateTime appliedAt;
@@ -57,6 +60,13 @@ public class JobApplication {
         if (!current || !"PENDING".equals(status)) throw new IllegalStateException("Application is not pending");
         status = "SELECTED";
     }
+
+	// 날짜 전체 작업 취소의 현재 지원 대기자만 종료한다. 선정·과거 회차는 바꾸지 않는다.
+	public void rejectForWorkCancellation() {
+		if (!current || !"PENDING".equals(status)) throw new IllegalStateException("Application is not pending");
+		status = "NOT_SELECTED";
+		notSelectedReasonCode = "WORK_CANCELLED";
+	}
 
 	// 과거 상태·시각·약정 연결은 보존하고 현재 회차 표시만 해제한다.
 	public void retireForReapplication() { current = false; }
