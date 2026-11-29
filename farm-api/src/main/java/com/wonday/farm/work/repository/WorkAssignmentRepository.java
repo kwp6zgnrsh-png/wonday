@@ -10,6 +10,9 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 public interface WorkAssignmentRepository extends Repository<WorkAssignment, Long> {
+	// 사용자 변경 조회는 쓰기 잠금 없이 같은 읽기 트랜잭션에서 약정을 읽는다.
+	Optional<WorkAssignment> findById(long assignmentId);
+
 	// 완료와 취소·조기 종료가 같은 확정 근무 행을 먼저 잠그도록 한다.
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select assignment from WorkAssignment assignment where assignment.id = :assignmentId")

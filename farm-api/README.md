@@ -321,3 +321,17 @@ farm-demo의 `/demo/work-cancellation`에서 「취소 시연 데이터 준비�
 
 
 farm-demo의 `/demo/work-early-end`에서 시연 데이터 준비·달력/시간 선택·최초 기록 200·동일 재요청 200·다른 사유/종료 시각 409·입력 기한 초과 문의 안내를 확인할 수 있다. CSRF와 기본 전송 시각은 자동 처리하고 변경 ID·버전·시각 비교와 별도 저장 상태를 표시한다. 로그인 화면의 고용주 메뉴에 링크를 추가했다. 자세한 버튼 순서는 [CHANGE-03 문서](docs/change-03-work-early-end-api.md)를 참고한다.
+
+## CHANGE-04 변경 결과 조회·사유 보완
+
+고용주 본인 공고·근로자 본인의 최신 변경은 GET /api/work-assignments/{assignmentId}/change로 조회한다.
+고용주는 PUT /api/work-assignments/{assignmentId}/change/reason으로 사유·기상 세부 사유·설명을 전체 교체한다.
+설명 생략은 삭제이며 기존 취소와 같은 공백 정규화·최대 500 코드 포인트 검증을 사용한다.
+
+조회한 sourceVersion과 다르면 내용이 같아도 409다. 최신 버전에서 같은 내용이면 200과 기존 버전·수정 시각을 유지한다.
+실제 변경은 이전 버전·최초 발생/기록 시각·유형을 보존하고 새 보험 조회용 버전을 같은 트랜잭션에 추가한다.
+보완 기한은 없고, 과거 버전 조회 API와 보험 접수 이후 재심사 정책은 후속 범위다.
+신규 마이그레이션은 없으며 요청·응답·검증 범위는 [CHANGE-04 API](docs/change-04-work-change-reason-api.md)를 참고한다.
+
+farm-demo의 /demo/work-change-reason에서 전용 시연 데이터 준비·최신 조회·사유 보완·같은 내용 200·이전 버전 409를 확인한다.
+CSRF·버전은 자동 처리하고 최초 값 비교 표를 제공한다. 버튼별 순서는 CHANGE-04 문서의 farm-demo 절을 참고한다.
