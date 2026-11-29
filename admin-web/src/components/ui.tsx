@@ -115,8 +115,8 @@ export function DetailHeader({
           {title}
         </h2>
       </div>
-      <button className="icon-button" onClick={onClose} aria-label="상세 닫기">
-        <Icon name="close" />
+      <button className="secondary small" onClick={onClose}>
+        목록으로
       </button>
     </div>
   );

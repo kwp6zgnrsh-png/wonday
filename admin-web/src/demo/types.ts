@@ -1,4 +1,11 @@
-export type Page = "dashboard" | "claims" | "weather" | "stations";
+export type Page =
+  | "dashboard"
+  | "customers"
+  | "contracts"
+  | "claims"
+  | "payments"
+  | "weather"
+  | "stations";
 export type Tone = "blue" | "green" | "amber" | "red" | "neutral";
 export type Preparation =
   "READY" | "MISSING_WEATHER" | "MISSING_COORDINATES" | "MISSING_VALUES";

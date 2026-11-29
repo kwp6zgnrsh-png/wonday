@@ -2,14 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "./components/Icon";
 import type { IconName } from "./components/Icon";
 import { Badge, Notice, Empty } from "./components/ui";
-import { demoClaims, demoJobs } from "./demo/fixtures";
+import { demoJobs } from "./demo/fixtures";
 import type { CollectionJob, Page } from "./demo/types";
 import { stationName } from "./lib/presentation";
-import Dashboard from "./pages/Dashboard";
-import Claims from "./pages/Claims";
+import {
+  OperationsDashboard,
+  Customers,
+  Contracts,
+  Reviews,
+  Payments,
+  DecisionDialog,
+} from "./pages/CustomerOperations";
+import { initialCases, transitionCases } from "./demo/workflow";
+import type { CaseAction, ReviewCase } from "./demo/workflow";
+
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import "./App.css";
+import "./workflow.css";
 
 const navigation: {
   id: Page;
@@ -24,22 +34,34 @@ const navigation: {
     icon: "grid",
   },
   {
+    id: "customers",
+    title: "고객 관리",
+    subtitle: "고객별 계약과 보상·지급 이력을 살펴보세요.",
+    icon: "folder",
+  },
+  {
+    id: "contracts",
+    title: "계약 관리",
+    subtitle: "가입 계약과 연결된 보상 접수를 확인하세요.",
+    icon: "file",
+  },
+  {
     id: "claims",
-    title: "접수 관리",
+    title: "보상 심사",
     subtitle: "접수 당시의 근무 약정과 취소 근거를 확인하세요.",
     icon: "folder",
   },
   {
-    id: "weather",
-    title: "기상 수집 관리",
-    subtitle: "기상 원본 수집 상태와 각 시도 이력을 확인하세요.",
-    icon: "cloud",
+    id: "payments",
+    title: "지급 관리",
+    subtitle: "승인한 접수의 금액과 대상을 확인하고 모의 지급하세요.",
+    icon: "check",
   },
   {
-    id: "stations",
-    title: "관측소 조회",
-    subtitle: "경기 지역의 고정 관측소 기준정보를 확인하세요.",
-    icon: "pin",
+    id: "weather",
+    title: "운영 관리",
+    subtitle: "기상 원본 수집 상태와 각 시도 이력을 확인하세요.",
+    icon: "cloud",
   },
 ];
 type Route = { page: Page; id: number | null };
@@ -47,9 +69,10 @@ type PreviewMode = "normal" | "empty" | "error" | "loading";
 // URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
 function readRoute(): Route {
   const [page, rawId] = window.location.hash.replace(/^#\/?/, "").split("/");
-  const validPage = navigation.some((item) => item.id === page)
-    ? (page as Page)
-    : "dashboard";
+  const validPage =
+    navigation.some((item) => item.id === page) || page === "stations"
+      ? (page as Page)
+      : "dashboard";
   const id =
     rawId &&
     /^\d+$/.test(rawId) &&
@@ -117,6 +140,14 @@ function RetryDialog({
 export default function App() {
   const [route, setRoute] = useState<Route>(readRoute);
   const [jobs, setJobs] = useState(demoJobs);
+  const [cases, setCases] = useState(initialCases);
+  const [decision, setDecision] = useState<{
+    id: number;
+    action: CaseAction;
+  } | null>(null);
+  const activeDecision = cases.find((item) => item.claim.id === decision?.id);
+  const act = (item: ReviewCase, action: CaseAction) =>
+    setDecision({ id: item.claim.id, action });
   const [retryJob, setRetryJob] = useState<CollectionJob | null>(null);
   const [previewMode, setPreviewMode] = useState<PreviewMode>("normal");
   const [entered, setEntered] = useState(true);
@@ -186,7 +217,10 @@ export default function App() {
       "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
     );
   }
-  const page = navigation.find((item) => item.id === route.page)!;
+  const page = navigation.find((item) => item.id === route.page) ?? {
+    title: "관측소 기준정보",
+    subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
+  };
   if (!entered)
     return (
       <main className="entry-screen">
@@ -287,19 +321,6 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <span className="note-line" />
-            <h3>
-              한 건의 접수,
-              <br />한 사람의 하루.
-            </h3>
-            <p>
-              확보된 근거를 바탕으로
-              <br />
-              다음 심사를 준비합니다.
-            </p>
-            <span className="sidebar-note-tag">WON데이 보험</span>
-          </div>
           <div className="admin-profile">
             <span className="avatar profile-avatar">관</span>
             <div>
@@ -345,31 +366,19 @@ export default function App() {
         <main id="main-content" className="main-content" tabIndex={-1}>
           <div className="page-heading">
             <div>
-              <span className="eyebrow">
-                {route.page === "dashboard"
-                  ? "OVERVIEW"
-                  : route.page === "claims"
-                    ? "CLAIM MANAGEMENT"
-                    : route.page === "weather"
-                      ? "WEATHER COLLECTION"
-                      : "STATION CATALOG"}
-              </span>
               <h1 ref={top} tabIndex={-1}>
                 {page.title}
               </h1>
               <p>{page.subtitle}</p>
             </div>
             <span className="reference-date">
-              <Icon name="clock" size={15} /> 시연 기준 2026.11.28
+              <Icon name="clock" size={15} /> 시연 기준 2026.11.29
             </span>
           </div>
           <div className="preview-banner">
             <span>
-              <Badge tone="blue">퍼블리싱 시안</Badge>
-              <span>
-                접수·수집 상태는 예시 데이터입니다. 실제 심사·지급은 실행되지
-                않습니다.
-              </span>
+              <Badge tone="blue">시연 모드</Badge>
+              <span>예시 데이터 · 실제 승인·송금 없음</span>
             </span>
             <button
               className="text-button"
@@ -407,6 +416,7 @@ export default function App() {
                 className="secondary small"
                 onClick={() => {
                   setJobs(demoJobs);
+                  setCases(initialCases());
                   setPreviewMode("normal");
                   notify("시연 데이터를 처음 상태로 되돌렸어요.");
                 }}
@@ -462,22 +472,59 @@ export default function App() {
           ) : (
             <>
               {route.page === "dashboard" && (
-                <Dashboard
-                  claims={demoClaims}
-                  jobs={jobs}
+                <OperationsDashboard cases={cases} navigate={navigate} />
+              )}
+              {route.page === "customers" && (
+                <Customers
+                  cases={cases}
+                  selected={route.id}
+                  navigate={navigate}
+                />
+              )}
+              {route.page === "contracts" && (
+                <Contracts
+                  cases={cases}
+                  selected={route.id}
                   navigate={navigate}
                 />
               )}
               {route.page === "claims" && (
-                <Claims selected={route.id} navigate={navigate} />
-              )}
-              {route.page === "weather" && (
-                <Weather
-                  jobs={jobs}
+                <Reviews
+                  cases={cases}
                   selected={route.id}
                   navigate={navigate}
-                  retry={setRetryJob}
+                  act={act}
                 />
+              )}
+              {route.page === "payments" && (
+                <Payments
+                  cases={cases}
+                  selected={route.id}
+                  navigate={navigate}
+                  act={act}
+                />
+              )}
+              {route.page === "weather" && (
+                <>
+                  <div className="operations-links">
+                    <button
+                      className="secondary"
+                      onClick={() => navigate("stations")}
+                    >
+                      관측소 기준정보 보기
+                    </button>
+                    <span>
+                      기상 수집·관측소 정보는 보상 심사를 지원하는 보조
+                      업무입니다.
+                    </span>
+                  </div>
+                  <Weather
+                    jobs={jobs}
+                    selected={route.id}
+                    navigate={navigate}
+                    retry={setRetryJob}
+                  />
+                </>
               )}
               {route.page === "stations" && <Stations />}
             </>
@@ -488,6 +535,33 @@ export default function App() {
           </footer>
         </main>
       </div>
+      {decision && activeDecision && (
+        <DecisionDialog
+          key={`${decision.id}-${decision.action}`}
+          item={activeDecision}
+          action={decision.action}
+          close={() => setDecision(null)}
+          confirm={(reason) => {
+            setCases((items) =>
+              transitionCases(
+                items,
+                decision.id,
+                decision.action,
+                reason,
+                new Date().toISOString(),
+              ),
+            );
+            notify(
+              decision.action === "APPROVE"
+                ? "예시 접수가 승인되어 지급 대기로 이동했어요."
+                : decision.action === "REJECT"
+                  ? "예시 접수를 반려하고 사유를 기록했어요."
+                  : "모의 지급을 완료했어요. 실제 송금은 발생하지 않았습니다.",
+            );
+            setDecision(null);
+          }}
+        />
+      )}
       {retryJob && (
         <RetryDialog
           job={retryJob}
