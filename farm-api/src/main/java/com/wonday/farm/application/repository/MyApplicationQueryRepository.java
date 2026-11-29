@@ -27,7 +27,7 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 	String SELECT_ROW = """
 		select app.id as applicationId, app.work_schedule_id as workScheduleId,
 		 app.application_round as applicationRound, cast(app.is_current as signed) as currentFlag,
-		 app.status as applicationStatus, app.applied_at as legacyAppliedAt, app.applied_at_utc as appliedAtUtc,
+		 app.status as applicationStatus, app.not_selected_reason_code as notSelectedReasonCode, app.applied_at as legacyAppliedAt, app.applied_at_utc as appliedAtUtc,
 		 coalesce(app.applied_at_utc, app.applied_at) as sortAppliedAt,
 		 app.applied_terms_version as appliedTermsVersion,
          acknowledgement.id as acknowledgementId, acknowledgement.terms_version as acknowledgedTermsVersion,
@@ -127,6 +127,6 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 		LocalDateTime getAgreedEndAt(); LocalDateTime getAgreedBreakStartAt(); LocalDateTime getAgreedBreakEndAt();
 		String getChangeType(); String getReasonCode(); String getWeatherReasonCode(); String getReasonDetail();
 		LocalDateTime getEffectiveAtUtc(); LocalDateTime getRecordedAtUtc(); LocalDateTime getUpdatedAtUtc();
-		String getDisplayStatus();
+		String getDisplayStatus(); String getNotSelectedReasonCode();
 	}
 }

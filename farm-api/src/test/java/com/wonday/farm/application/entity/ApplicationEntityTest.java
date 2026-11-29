@@ -70,10 +70,10 @@ class ApplicationEntityTest {
 	}
 
 	@Test
-	@DisplayName("지원 엔티티의 공개 변경 메서드는 재지원 해제와 선정")
+	@DisplayName("지원 엔티티의 공개 변경 메서드는 재지원 해제·선정·작업 취소 미선정")
 	void allowedMutators() {
 		assertThat(publicNonGetters(JobApplication.class))
-			.containsExactlyInAnyOrder("retireForReapplication", "select");
+			.containsExactlyInAnyOrder("retireForReapplication", "select", "rejectForWorkCancellation");
 	}
 
 	@Test

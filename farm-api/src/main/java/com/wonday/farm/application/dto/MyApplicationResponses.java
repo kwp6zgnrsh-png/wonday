@@ -21,7 +21,12 @@ public final class MyApplicationResponses {
 		String cancellationType, Long assignmentId,
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime completedAt,
 		Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus,
-        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
+        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation, String notSelectedReasonCode) {
+        // 기존 응답 생성자는 사유 미상(null)을 유지한다.
+        public Item(long applicationId, int applicationRound, boolean current, long jobPostingId, String title, long workScheduleId, LocalDate workDate, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, String applicationStatus, String displayStatus, String cancellationType, Long assignmentId, OffsetDateTime completedAt, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
+            this(applicationId, applicationRound, current, jobPostingId, title, workScheduleId, workDate, appliedAt, legacyAppliedAt, appliedTimeBasis, applicationStatus, displayStatus, cancellationType, assignmentId, completedAt, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, conditionConfirmation, null);
+        }
+
         public Item(long applicationId, int applicationRound, boolean current, long jobPostingId, String title, long workScheduleId, LocalDate workDate, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, String applicationStatus, String displayStatus, String cancellationType, Long assignmentId, OffsetDateTime completedAt, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus) {
             this(applicationId, applicationRound, current, jobPostingId, title, workScheduleId, workDate, appliedAt, legacyAppliedAt, appliedTimeBasis, applicationStatus, displayStatus, cancellationType, assignmentId, completedAt, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, null);
         }
@@ -34,7 +39,12 @@ public final class MyApplicationResponses {
 		int latestTermsVersion, String conditionComparisonStatus, Conditions appliedConditions,
 		Conditions latestConditions, List<String> changedFields, List<String> unavailableComparisonFields,
 		boolean comparisonComplete, Assignment assignment,
-        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
+        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation, String notSelectedReasonCode) {
+        // 기존 응답 생성자는 사유 미상(null)을 유지한다.
+        public Detail(long applicationId, int applicationRound, boolean current, long jobPostingId, String title, long workScheduleId, String applicationStatus, String displayStatus, String cancellationType, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, Conditions appliedConditions, Conditions latestConditions, List<String> changedFields, List<String> unavailableComparisonFields, boolean comparisonComplete, Assignment assignment, com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
+            this(applicationId, applicationRound, current, jobPostingId, title, workScheduleId, applicationStatus, displayStatus, cancellationType, appliedAt, legacyAppliedAt, appliedTimeBasis, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, appliedConditions, latestConditions, changedFields, unavailableComparisonFields, comparisonComplete, assignment, conditionConfirmation, null);
+        }
+
         public Detail(long applicationId, int applicationRound, boolean current, long jobPostingId, String title, long workScheduleId, String applicationStatus, String displayStatus, String cancellationType, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, Conditions appliedConditions, Conditions latestConditions, List<String> changedFields, List<String> unavailableComparisonFields, boolean comparisonComplete, Assignment assignment) {
             this(applicationId, applicationRound, current, jobPostingId, title, workScheduleId, applicationStatus, displayStatus, cancellationType, appliedAt, legacyAppliedAt, appliedTimeBasis, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, appliedConditions, latestConditions, changedFields, unavailableComparisonFields, comparisonComplete, assignment, null);
         }

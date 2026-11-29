@@ -17,7 +17,12 @@ public final class WorkApplicantResponses {
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime appliedAt,
 		LocalDateTime legacyAppliedAt, String appliedTimeBasis, Integer appliedTermsVersion, int latestTermsVersion,
 		String conditionComparisonStatus, boolean canViewContact, Long assignmentId, String workStatus,
-        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
+        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation, String notSelectedReasonCode) {
+        // 기존 응답 생성자는 사유 미상(null)을 유지한다.
+        public Item(long applicationId, long workerId, String name, String maskedPhone, String phoneState, int applicationRound, String status, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, boolean canViewContact, Long assignmentId, String workStatus, com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
+            this(applicationId, workerId, name, maskedPhone, phoneState, applicationRound, status, appliedAt, legacyAppliedAt, appliedTimeBasis, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, canViewContact, assignmentId, workStatus, conditionConfirmation, null);
+        }
+
         public Item(long applicationId, long workerId, String name, String maskedPhone, String phoneState, int applicationRound, String status, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, boolean canViewContact, Long assignmentId, String workStatus) {
             this(applicationId, workerId, name, maskedPhone, phoneState, applicationRound, status, appliedAt, legacyAppliedAt, appliedTimeBasis, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, canViewContact, assignmentId, workStatus, null);
         }
@@ -29,7 +34,12 @@ public final class WorkApplicantResponses {
 		String conditionComparisonStatus, MyApplicationResponses.Conditions appliedConditions,
 		MyApplicationResponses.Conditions latestConditions, List<String> changedFields,
 		List<String> unavailableComparisonFields, boolean comparisonComplete, MyApplicationResponses.Assignment assignment,
-        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
+        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation, String notSelectedReasonCode) {
+        // 기존 응답 생성자는 사유 미상(null)을 유지한다.
+        public Detail(long applicationId, long workerId, String name, String maskedPhone, String phoneState, int applicationRound, String status, boolean canViewContact, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, MyApplicationResponses.Conditions appliedConditions, MyApplicationResponses.Conditions latestConditions, List<String> changedFields, List<String> unavailableComparisonFields, boolean comparisonComplete, MyApplicationResponses.Assignment assignment, com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
+            this(applicationId, workerId, name, maskedPhone, phoneState, applicationRound, status, canViewContact, appliedAt, legacyAppliedAt, appliedTimeBasis, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, appliedConditions, latestConditions, changedFields, unavailableComparisonFields, comparisonComplete, assignment, conditionConfirmation, null);
+        }
+
         public Detail(long applicationId, long workerId, String name, String maskedPhone, String phoneState, int applicationRound, String status, boolean canViewContact, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, MyApplicationResponses.Conditions appliedConditions, MyApplicationResponses.Conditions latestConditions, List<String> changedFields, List<String> unavailableComparisonFields, boolean comparisonComplete, MyApplicationResponses.Assignment assignment) {
             this(applicationId, workerId, name, maskedPhone, phoneState, applicationRound, status, canViewContact, appliedAt, legacyAppliedAt, appliedTimeBasis, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, appliedConditions, latestConditions, changedFields, unavailableComparisonFields, comparisonComplete, assignment, null);
         }

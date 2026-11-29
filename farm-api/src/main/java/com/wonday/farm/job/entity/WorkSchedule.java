@@ -95,6 +95,14 @@ public class WorkSchedule {
 		termsVersion = nextVersion;
 	}
 
+	// CHANGE-05의 검증과 명단 잠금이 끝난 뒤 호출한다. JOB-07의 REMOVED와 구분한다.
+	public void closeForWorkCancellation() {
+		if (status != Status.OPEN && status != Status.PAUSED && status != Status.CLOSED) {
+			throw new IllegalStateException("Schedule cannot be closed");
+		}
+		status = Status.CLOSED;
+	}
+
 	// 서비스의 권한·시작 시각·확정자 검사를 통과한 뒤 호출한다.
 	// 조건과 지원 이력을 지우지 않으며, 재요청이 와도 최초 취소 시각을 덮어쓰지 않는다.
 	public void cancelRecruitment(LocalDateTime cancelledAtUtc) {
