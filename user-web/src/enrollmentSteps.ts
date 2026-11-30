@@ -1,7 +1,7 @@
 export const enrollmentStages = [
   {
     title: "계정 연동·본인 확인",
-    steps: ["개인정보 동의", "간편 인증"],
+    steps: ["개인정보 동의", "본인 확인 완료"],
   },
   {
     title: "가입 정보 확인",

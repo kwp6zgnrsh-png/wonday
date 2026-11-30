@@ -26,7 +26,7 @@ export default function InsuranceProductDetail({ productId, onContinue }: {
     </dl>
     <h4>상품 약관</h4>
     <p className="insurance-product-terms">{detail.termsText.trim() || "등록된 약관 내용이 없어요."}</p>
-    <p className="fine">다음 가입 단계는 화면 체험용입니다. 실제 계약과 결제는 발생하지 않아요.</p>
+    <p className="fine">다음 단계의 농업 계정 연동은 실제로 저장됩니다. 보험 계약과 결제는 아직 체험용이에요.</p>
     <button type="button" className="primary" onClick={() => onContinue(detail)}>상품 가입하기 ↗</button>
   </div>;
 }

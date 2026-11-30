@@ -104,7 +104,7 @@ function isBlockedCsrfHeader(name: string): boolean {
   return blockedCsrfHeaderNames.has(normalized) || normalized.startsWith("proxy-") || normalized.startsWith("sec-");
 }
 
-async function csrfHeaders(signal?: AbortSignal): Promise<Record<string, string>> {
+export async function getInsuranceCsrfHeaders(signal?: AbortSignal): Promise<Record<string, string>> {
   return request("/csrf", async response => {
     if (response.status !== 200) throw failed(response.status, "session");
     const value = await json(response);
@@ -118,7 +118,7 @@ async function csrfHeaders(signal?: AbortSignal): Promise<Record<string, string>
 }
 
 export async function loginInsurance(loginId: string, password: string, signal?: AbortSignal): Promise<InsuranceSessionMember> {
-  const headers = await csrfHeaders(signal);
+  const headers = await getInsuranceCsrfHeaders(signal);
   await request("/login", async response => {
     if (response.status !== 204) throw failed(response.status, "login");
   }, {
@@ -133,7 +133,7 @@ export async function loginInsurance(loginId: string, password: string, signal?:
 }
 
 export async function logoutInsurance(signal?: AbortSignal): Promise<void> {
-  const headers = await csrfHeaders(signal);
+  const headers = await getInsuranceCsrfHeaders(signal);
   await request("/logout", async response => {
     if (response.status !== 204) throw failed(response.status, "logout");
   }, { method: "POST", headers }, signal);
@@ -142,7 +142,7 @@ export async function logoutInsurance(signal?: AbortSignal): Promise<void> {
 export type InsuranceSignupRequest = { loginId: string; name: string; password: string; nationalityType: "DOMESTIC" | "FOREIGN" };
 
 export async function signupInsurance(input: InsuranceSignupRequest, signal?: AbortSignal): Promise<void> {
-  const headers = await csrfHeaders(signal);
+  const headers = await getInsuranceCsrfHeaders(signal);
   await request("/signup", async response => {
     if (response.status !== 201) throw failed(response.status, "signup");
     // 회원 생성과 로그인은 별개다. 가입 응답만으로 인증 상태를 만들지 않는다.
