@@ -107,3 +107,15 @@ export default defineConfig([
 보험 서버 기본 주소는 `http://127.0.0.1:8080`이며 다른 주소는 `INSURANCE_API_TARGET` 환경변수로 지정할 수 있습니다. 이는 Vite 개발 프록시 설정이며 배포 서버에도 같은 경로의 역방향 프록시가 필요합니다.
 
 검증: `npm test`, `npm run build`, `npm run lint`. 새 보험 테스트는 모의 HTTP 응답과 jsdom으로 인증 상태·UI 전환·중복 제출·오류·세션 복원을 확인합니다.
+
+## 보험 상품 조회 연결
+
+- 목록: `GET /api/insurance/products`, 상세: `GET /api/insurance/products/{productId}`. 기존 보험 개발 프록시를 사용하며 로그인 없이 조회합니다.
+- 서버가 판매 중으로 반환한 상품만 표시합니다. 빈 목록·조회 오류·판매 종료(404)·로딩을 구분하고 오류 시 재시도를 제공합니다. 시연 상품을 대신 넣지 않습니다.
+- 상세를 열 때마다 상품 ID로 재조회하여 최신 이름·약관·버전·판매 기간·작업군을 표시합니다. 판매 시각은 GMT+9로 표시하며 약관은 HTML 실행 없이 일반 텍스트로 렌더링합니다.
+- `premiumTerms`에 정수 `amount`와 `currency: "KRW"`가 있는 경우만 원화 금액을 표시합니다. 다른 구조는 약관 확인으로 안내하며 납입 주기·보장 기간·지급률을 추정하지 않습니다. 세부 규칙 JSON의 계산·해석은 후속 규격 확정 범위입니다.
+- 조회에는 15초 시간 제한과 `AbortController`를 적용합니다. 다른 앱·메뉴 이동이나 상세 닫기 후 도착한 응답은 화면을 바꾸지 않습니다.
+- 상세 확인 후의 **상품 가입하기**는 기존 시연 가입 화면으로 이어집니다. 실제 계약 생성·결제 API는 아직 연결하지 않았습니다.
+
+코드: `insuranceProductApi.ts`(응답 타입·HTTP 검증), `useInsuranceProductQuery.ts`(조회 상태·재시도·중단), `InsuranceProducts.tsx`(목록), `InsuranceProductDetail.tsx`(상세).
+검증: `npm test`, `npm run build`, `npm run lint`. 상품 테스트는 실제 서버 계약에 맞춘 모의 HTTP 응답과 jsdom을 사용합니다. DB 스키마 변경이나 상품 초기 데이터 생성은 하지 않습니다.

@@ -803,6 +803,11 @@ dd {
   margin: 0 0 6px;
 }
 .product-intro { color: #4e6376; }
+.insurance-product-feedback { padding-block: 12px; }
+.insurance-product-detail p, .product-track .product p { overflow-wrap: anywhere; }
+.insurance-product-detail dl { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 10px 14px; }
+.insurance-product-detail dd { margin: 0; overflow-wrap: anywhere; }
+.insurance-product-detail .insurance-product-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
 .product-carousel { margin-top: 10px; }
 .product-controls {
   display: flex;
