@@ -1,75 +1,70 @@
-# React + TypeScript + Vite
+# WON데이 보험 관리자 웹
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+고객 확인 → 보상 심사 → 승인·반려 → 모의 지급 → 고객 이력을 연결한 React + TypeScript + Vite 화면 시안입니다.
+고객·계약·접수·분석 결과·금액은 **가상 데이터**입니다. 서버 호출·실제 승인·은행 송금은 발생하지 않습니다.
 
-Currently, two official plugins are available:
+## 실행 및 검사
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+cd admin-web
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+- 접속: http://127.0.0.1:5174
+- 빌드: `npm run build`
+- 정적 검사: `npm run lint`
+- 포트가 사용 중이면 `--port 5176`처럼 다른 포트를 지정합니다.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## 화면 구성
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| 메뉴      | 주요 업무                                                     |
+| --------- | ------------------------------------------------------------- |
+| 대시보드  | 승인 검토 가능·지급 대기·자료 확인 건에서 해당 업무로 이동    |
+| 고객 관리 | 이름·회원 ID 검색, 고객별 계약·접수·모의 지급 이력 확인       |
+| 계약 관리 | 계약 검색, 보장 기간 예시, 연결된 고객·접수 확인              |
+| 보상 심사 | 근무·취소·관측소 근거와 예시 분석 결과·산정액 확인, 승인·반려 |
+| 지급 관리 | 승인 건의 대상·금액 확인, 모의 지급, 처리 이력 확인           |
+| 운영 관리 | 기상 수집·실패·시도 이력 및 예시 재시도, 관측소 기준정보      |
 
-```
+관측소 정보는 심사를 지원하는 보조 업무로 운영 관리 안에 배치했습니다.
+상세 링크 예: `/#customers/28`, `/#claims/108`, `/#payments/104`.
+고객·계약·심사·지급 상세는 목록과 분리한 넓은 화면으로 표시하며 **목록으로** 버튼으로 돌아갑니다.
+심사 상세는 왼쪽에 고객·근무·기상 근거, 오른쪽에 분석 결과·산정액·결정 버튼을 배치합니다.
+작은 화면에서는 메뉴 버튼으로 탐색하고, 표는 내부 가로 스크롤, 심사 상세는 한 열로 표시합니다.
+본문·표는 16px, 주요 라벨은 14px 이상을 기준으로 하며 반복 안내는 상단 시연 표시로 통합합니다.
+
+## 시연 순서
+
+1. **고객 관리 → 김하루 → 접수 #108**에서 계약·근무 근거와 예시 분석 결과를 확인합니다.
+2. **승인 검토**에서 사유를 입력하고 확인 항목을 체크하면 지급 대기로 바뀝니다.
+3. **지급 관리로 이동 → 모의 지급 진행**에서 메모와 확인 항목을 입력합니다.
+4. 완료된 지급의 금액·시각이 지급 목록과 고객 이력에 반영됩니다. 다시 지급할 수 없습니다.
+5. 접수 #104는 이미 승인된 예시이므로 바로 모의 지급을 확인할 수 있습니다.
+6. #107은 결측, #106은 기상 자료 미확보, #105는 근무 좌표 미확보 예시로 승인이 차단됩니다. 반려에는 별도 사유가 필요하며 자료 부족으로 자동 반려하지 않습니다.
+
+승인·반려·지급은 하나의 메모리 상태를 공유합니다. 승인과 지급은 별개 동작이며 사유·처리자·시각을 이력에 남깁니다.
+**시안 옵션 → 시연 초기화** 또는 새로고침으로 초기 상태로 돌아갑니다. 브라우저 저장소에 접수·인증 정보를 저장하지 않습니다.
+
+시안 옵션에서 자료 없음·조회 실패·로딩도 확인할 수 있습니다. 수집 실패 작업 #305의 재시도는 예시 상태를 `FAILED` → `RUNNING`으로 변경하고 시도 이력만 추가합니다.
+모든 시각은 `Asia/Seoul`로 변환하여 GMT+9로 표시합니다. 새로 수행한 승인·지급에는 수행 시각이 기록됩니다.
+
+## 코드 구성
+
+- `src/App.tsx`: 메뉴·URL hash·공유 상태·확인 창 연결
+- `src/pages/CustomerOperations.tsx`: 고객·계약·심사·지급 화면과 결정 확인 창
+- `src/demo/workflow.ts`: 예시 분석 결과, 승인 가능 조건, 상태 전이·중복 처리 방지
+- `src/pages/Weather.tsx`, `Stations.tsx`: 기상 수집과 관측소 기준정보
+- `src/demo/`: 예시 자료와 화면용 타입
+- `src/lib/presentation.ts`: GMT+9 시각·금액 표시
+
+## API 연결 전 남은 범위
+
+- 실제 관리자 인증·권한·CSRF 및 고객·계약·접수·지급 조회 API 연결
+- 서버의 승인·반려·지급 상태와 처리 이력, 중복 지급 방지 규격 확정
+- 모델 결과·산정 정책·지급 방식 확정: 현재 점수·금액은 고정 예시이며 지급률을 계산하지 않음
+- 검색·필터·페이지·집계의 서버 규격 조정: 현재 고객·계약 목록은 예시 접수에서 추출하므로 실제 전체 회원·계약 조회와 다름
+
+화면의 `REVIEWING / APPROVED / REJECTED / PAID`는 시연 전용 상태입니다. 보험 DB 스키마·API는 변경하지 않습니다.
+관측소 목록은 기존 `V12__seed_fixed_gyeonggi_stations.sql`의 경기 24개 기준정보를 복사했으며 편집·동기화 기능은 없습니다.
+기존 보험 API 프록시는 유지하지만 이 시안에서는 호출하지 않습니다.

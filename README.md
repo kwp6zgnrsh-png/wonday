@@ -115,7 +115,401 @@ IntelliJ에서 각 모듈의 Gradle 프로젝트를 열고 표에 나온 애플�
 | 사용자 웹 | `cd user-web` | `npm ci` | `npm run dev` | localhost:5173 |
 | 관리자 웹 | `cd admin-web` | `npm ci` | `npm run dev` | localhost:5174 |
 
-`worker/`는 Python 분석 워커를 위한 자리다. 현재 실행할 워커 코드는 없다.
+#### 시간 기준과 보험 코드 주석
+
+업무 날짜·한국 시간의 기준 표기는 `GMT+9`로 통일한다. DB 저장과 서로 다른 시각의 비교는 UTC(`GMT+0`)를 유지한다.
+
+| 구분 | 기준 |
+| --- | --- |
+| 신규 작업지 시간대·약정 근무일·보장 3개월의 달력 계산 | `GMT+9` |
+| 계약·사건·접수 시각의 DB 컬럼과 내부 비교 | UTC, MySQL `DATETIME(6)` 정밀도 |
+| 보험 API 응답 일시 | GMT+9, ISO 8601 `+09:00` 명시 |
+| 농업 근무 상세·변경 기록 JSON의 DB 원본 | 수신한 작업지 시간대와 오프셋 보존. 신규 농업 약정은 `GMT+9`, 시각은 `+09:00` |
+| 취소 허용 기간 | 약정 작업지 기준 근무 전날 00:00 이상, 근무 시작 시각 미만. 비교는 UTC로 변환 |
+
+예를 들어 `2026-11-24T08:00:00+09:00`과 UTC `2026-11-23T23:00:00`은 같은 순간이다. 보험 API는 응답 일시를 `+09:00`으로 반환한다. 클라이언트는 오프셋을 포함해 해석하며 `Z`를 붙이거나 다시 9시간을 더하지 않는다. [적용 API·원문 보존 규격](insurance-api/docs/api-time.md)을 참고한다. 원본 스냅샷과 이미 저장된 시각은 표기 통일을 이유로 다시 쓰지 않는다.
+
+보험 코드 주석은 메서드의 책임과 트랜잭션·잠금·시간 변환이 필요한 이유를 설명한다. 중복·제외·실패 후 재시도처럼 다음 동작이 달라지는 지점에도 판단 근거를 남긴다. 단순 대입·조회 코드를 그대로 반복하는 주석은 추가하지 않는다.
+
+#### 보험 상품 조회 API
+
+로그인 전에도 상품을 조회할 수 있다. 로컬 웹에서는 다음 상대 경로를 호출한다. Vite가 보험 API(8080)의 `/api/products` 경로로 전달한다.
+
+| 기능 | 로컬 웹 경로 | 보험 API 경로 | 응답 |
+|---|---|---|---|
+| 상품 목록 | GET /api/insurance/products | GET /api/products | 상품 요약 배열. 조회 대상이 없으면 빈 배열 |
+| 상품 상세 | GET /api/insurance/products/{productId} | GET /api/products/{productId} | product 요약과 termsText, eligibleWorkGroups, stationSelectionRule, windowRule, indexRules, payoutRules. 조회 대상이 없으면 404 |
+
+상품의 판매 상태는 `ACTIVE`로 사용한다. 약정의 판매 시작 시각은 포함하고 종료 시각은 제외하며, 종료 시각이 비어 있으면 계속 판매한다. 같은 상품에 현재 판매 가능한 버전이 여러 개면 versionNo가 가장 높은 하나를 반환한다. 판매 전·종료·약정 없는 상품은 목록에서 숨기고 상세 조회는 404로 응답한다.
+
+목록의 각 항목과 상세의 `product`에는 id, productCode, name, description, productVersionId, versionNo, salesStartAt, salesEndAt, premiumTerms가 포함된다. premiumTerms와 각 규칙은 DB JSON 구조를 그대로 JSON으로 반환한다. 상품 규칙의 세부 필드는 상품 담당자가 정한다.
+
+이번 구현에서 판매 기간의 DB 일시는 UTC로 해석한다. 응답의 salesStartAt·salesEndAt은 같은 순간의 GMT+9 `+09:00` 일시다. 상품 등록·약정 데이터 입력은 별도 관리하며, 테스트의 예시 금액과 기준은 테스트용 값이다.
+
+#### 기상 수집 기반
+
+기상 원본 수집·경기 24개 관측소 기준정보·최근접 조회 API는 [기상 수집 기반 문서](insurance-api/docs/weather-foundation.md)를 참고한다.
+실패 작업 조회·수동 재시도·요청 키와 중단 복구는 [기상 수집 이력·재시도 문서](insurance-api/docs/weather-collection-retry.md)를 참고한다.
+관측소 좌표는 V12가 고정 24개를 한 번 적재하며, 신규 접수별 최근접 선정·저장과 기존 접수의 관리자 선정은 [접수별 관측소 선정](insurance-api/docs/claim-weather-station.md)을 따른다. 정기·수동 관측소 동기화는 사용하지 않는다.
+관리자가 날짜를 지정해 원본을 보관하는 단계이며 자동 기상 배치·모델 집계·RabbitMQ 전송은 아직 연결하지 않는다.
+
+#### 보험 회원 내·외국인 구분과 식별정보 저장
+
+`POST /api/auth/signup`(웹: `/api/insurance/auth/signup`)에 `nationalityType`을 추가한다.
+허용값은 `DOMESTIC`, `FOREIGN`이며 가입·본인 조회 응답에도 같은 필드를 반환한다.
+기존 요청의 필드 생략 또는 null은 내국인 가입으로 유지하고, 알 수 없는 코드·숫자 순번은 400으로 거부한다.
+계정 생성 때는 기존처럼 이름·로그인 ID·비밀번호를 받고 식별정보는 농업 계정 연동 또는 보험 상품 가입 단계에서 확인한다.
+내·외국인 모두 WORKER 계정을 사용한다. Spring Security의 서버 세션과 `INSURANCESESSION` 쿠키, CSRF·BCrypt 인증은 유지한다.
+본인 조회는 세션의 회원 ID로 DB를 읽으므로 세션에 내·외국인 속성을 추가하지 않는다.
+
+보험 서버 실행 전 `INSURANCE_IDENTITY_ENCRYPTION_KEY`에 **무작위 32바이트의 Base64**를 설정해야 한다.
+키가 없거나 형식이 잘못되면 시작을 중단한다. 아래 PowerShell 예시는 키를 화면에 출력하지 않고 현재 프로세스 환경에만 설정한다.
+실제 운영은 비밀 설정에 보관하고 배포·재시작 시 같은 키를 전달한다. 테스트 리소스의 공개 키는 운영에 사용하지 않는다.
+
+```powershell
+$identityKeyBytes = [byte[]]::new(32)
+$identityRandom = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$identityRandom.GetBytes($identityKeyBytes)
+$identityRandom.Dispose()
+$env:INSURANCE_IDENTITY_ENCRYPTION_KEY = [Convert]::ToBase64String($identityKeyBytes)
+```
+
+V7은 회원 구분·식별번호 종류·암호문 컬럼을 추가한다. 기존 평문 번호의 암호화는 농업 서버처럼 별도 Java 명령으로 수행한다.
+`migrateMemberIdentity`의 기본은 미리보기이며, 직접 확인한 내국인 회원 ID와 `-PapplyIdentityMigration=true`를 명시해야 반영한다.
+명령은 전체 웹 앱을 시작하지 않고 전용 JPA 팩토리를 사용한다. 암호문 저장·평문 제거를 같은 트랜잭션에서 처리한다.
+기존 식별정보가 없는 회원은 추측해서 채우지 않으며, 이미 이관된 회원은 기존 키로 검증하고 암호문을 유지한다.
+
+V8은 기존 적용 이력의 버전·JDBC 유형·클래스명·체크섬을 유지하는 호환 마커다. `@Component`나 자동 암호화 기능은 없다.
+서버는 SQL 마이그레이션 완료 후 평문이 남아 있으면 시작을 중단하고 수동 이관을 안내한다. 이 검사는 번호·암호문을 변경하지 않으며
+실패한 V8 이력을 만들지 않는다. V8을 SQL로 교체하거나 이력을 삭제·자동 repair하지 않는다.
+
+실행 환경에 기존 `INSURANCE_IDENTITY_ENCRYPTION_KEY`, `MYSQL_USER`, `MYSQL_PASSWORD`를 전달하고 대상 URL을 명시한다.
+아래 명령은 `.env`를 자동으로 읽지 않는다. 이관 전 기존 앱을 중단하고 DB를 백업한다.
+
+```powershell
+cd insurance-api
+$env:INSURANCE_IDENTITY_MIGRATION_JDBC_URL = "jdbc:mysql://127.0.0.1:3306/insurance_db"
+.\gradlew.bat migrateMemberIdentity -PconfirmedDomesticMemberIds=11,12
+.\gradlew.bat migrateMemberIdentity -PconfirmedDomesticMemberIds=11,12 -PapplyIdentityMigration=true
+```
+
+미리보기·적용 결과에는 건수만 출력한다. 실행 순서·V8 적용 전/후 호환·오류 처리는
+[보험 개인정보 수동 이관 문서](insurance-api/docs/member-identity-migration.md)를 따른다.
+
+새 가입도 평문을 저장하지 않으며 기존 평문 컬럼은 호환 확인을 위해 빈 상태로 남긴다.
+암호화는 매번 새 nonce를 사용하고 회원 ID·식별번호 종류도 인증하므로 암호문 변조·다른 회원으로 복사하면 복호화가 실패한다.
+키 자동 생성·매 재시작 재발급·다른 키로 임의 교체는 금지한다. 이전 키를 잃으면 기존 암호문을 복구할 수 없다.
+번호·암호문·키는 회원 및 계약 API 응답에 포함하지 않는다.
+
+농업 V2가 준비되면 `FARM_WORKER_VERIFICATION_V2_ENABLED=true`로 내·외국인의 공통 근로자 확인을 활성화한다.
+기본값 false에서는 기존 내국인 API를 유지하고 외국인 농업 연동·상품 가입은 503 `FOREIGN_VERIFICATION_NOT_READY`로 처리한다.
+리워드·은행 앱·송금 기능과 별도로 적용하는 설정이며, 실제 농업 V2 배포·통신 검증 후 활성화한다.
+
+#### 보험 가입 전 농업 계정 연동
+
+| 보험 API | 동작 |
+|---|---|
+| `GET /api/platform/link` | 본인의 연동·동의 상태 조회. 농업 서버 호출 없음 |
+| `POST /api/platform/link` | 연동 동의·본인 확인 후 연결 저장. 신규·재요청 모두 200 |
+
+웹 경로는 `/api/insurance/platform/link`다. 두 API는 `INSURANCESESSION`의 근로자 회원만 사용하며,
+POST에는 기존 CSRF 헤더가 필요하다. 회원·농업 근로자 ID를 요청으로 받지 않으며 응답은 `Cache-Control: no-store`다.
+
+등록 요청 예시:
+
+```json
+{
+  "platformConsentAccepted": true,
+  "consentVersion": "farm-platform-v1",
+  "identity": {
+    "name": "TEST WORKER",
+    "phone": "01000000000",
+    "nationalityType": "DOMESTIC",
+    "identityNumber": "0000000000000"
+  }
+}
+```
+
+외국인은 `nationalityType=FOREIGN`과 외국인등록번호를 사용한다. 예시 번호는 형식 설명용이다.
+화면에서 GET의 requiredConsentVersion에 해당하는 동의를 받고 같은 버전을 POST로 전달한다.
+
+```json
+{
+  "linked": true,
+  "consentRequired": false,
+  "requiredConsentVersion": "farm-platform-v1",
+  "consentVersion": "farm-platform-v1",
+  "consentedAt": "2026-11-27T18:00:00.123456+09:00"
+}
+```
+
+- 연결이 없거나 철회·미확인 상태이면 GET은 200, linked=false, consentRequired=true이며 consentVersion·consentedAt은 null이다.
+  활성·확인된 기존 연결의 버전이 현재와 다르면 linked=true, consentRequired=true로 재동의 필요를 알린다.
+- 같은 회원·농업 계정·동의 버전의 재요청은 기존 연결과 동의 시각을 유지한다. 원격 본인 확인은 매번 수행한다.
+  다른 버전 재동의는 이전 연결을 철회 처리하고 새 연결을 추가하며 기존 리워드·근무 이력을 보존한다.
+- 본인 확인은 기존 V1/V2 설정을 따른다. 원격 응답 대기 중 DB 쓰기 트랜잭션·잠금을 유지하지 않으며,
+  저장 시 회원 잠금으로 역할·내외국인 구분을 다시 검사하고 연락처·식별번호 암호문·연결/동의를 함께 저장한다.
+- 이 API는 보험 계약을 만들지 않는다. 연동 직후 급여 계좌·리워드 확인이 가능하고 기존 보험 가입도 같은 연결을 재사용한다.
+  기존 platform_link·member 및 활성 회원/근로자 UNIQUE를 사용하므로 새 DB 마이그레이션은 없다.
+- 400: 동의 누락·잘못된 본인 확인 형식. 401/403: 미인증·근로자 권한 없음.
+  409 `CONSENT_VERSION_MISMATCH`: 현재 동의 버전 재확인 필요.
+  409 `NATIONALITY_TYPE_MISMATCH`: 회원 내외국인 구분 불일치.
+  409 `PLATFORM_LINK_CONFLICT`: 다른 계정 연결 충돌(동시 등록의 DB UNIQUE 위반 포함).
+  기존 농업 본인 확인 오류 `INVALID_REQUEST`(400), `WORKER_IDENTITY_NOT_MATCHED`(404),
+  `WORKER_IDENTITY_AMBIGUOUS`(409), `INVALID_PLATFORM_RESPONSE`(502),
+  `FOREIGN_VERIFICATION_NOT_READY`·`FARM_SERVICE_UNAVAILABLE`(503)도 그대로 반환한다.
+  실패하면 연락처·연결을 일부 저장하지 않으며 같은 요청으로 재시도할 수 있다.
+- 외부 근로자 ID·식별번호·암호문은 반환하지 않는다. 동의 시각은 DB UTC(마이크로초), 응답 ISO 8601 `+09:00`, 화면 GMT+9다.
+  연동 철회 API와 실제 농업 통신 검증은 후속 작업이다.
+
+#### 본인 급여 계좌 등록 상태 조회
+
+보험 서버 `GET /api/platform/salary-account`(웹: `/api/insurance/platform/salary-account`)는 로그인한 근로자의
+활성 농업 연결로 현재 급여 계좌 등록 여부와 은행 코드만 조회한다. `INSURANCESESSION` 쿠키를 사용하며 GET에는 CSRF가 필요 없다.
+요청에 회원·근로자 ID를 받지 않는다. 관리자·미인증 요청은 거부하며, DB의 현재 회원 역할도 확인한다.
+
+```json
+{"registered": true, "bankCode": "020"}
+```
+
+타 은행도 동일하게 해당 3자리 문자열 코드를 반환한다. 미등록은 오류가 아니라 아래와 같은 200 응답이다.
+
+```json
+{"registered": false, "bankCode": null}
+```
+
+- 농업 호출: `GET /api/internal/insurance/workers/{workerId}/salary-account`, 기존 서버 Bearer 토큰 사용.
+- 농업 응답의 workerId가 요청과 같은 양의 정수인지, registered가 JSON boolean인지 검사한다.
+  등록 상태는 3자리 문자열 bankCode가 필수이고 미등록 상태는 bankCode가 명시적으로 null이어야 한다.
+- 유효 연결은 철회되지 않고 확인된 양의 근로자 ID·동의 버전이 있는 연결이다. 조회 전후 JPA 값 프로젝션으로
+  연결 ID·근로자 ID·동의 버전·현재 회원 역할을 다시 읽어 철회·연결 교체·버전 변경을 검사한다.
+  농업 응답을 기다리는 동안 DB 트랜잭션이나 행 잠금을 유지하지 않는다.
+- 계좌번호·예금주·잔액·거래 내역·외부 근로자 ID·리워드 대상 여부는 응답하지 않는다. 결과와 업무 오류는 `Cache-Control: no-store`로 반환한다.
+- 이 GET은 상태를 저장하거나 리워드를 판정하지 않는다. 다시 요청하면 유효 연결로 재조회한다.
+  판정·이력 저장은 아래의 별도 POST API를 사용한다.
+
+| 상태 | 코드·처리 |
+|---|---|
+| 401 / 403 | 기존 세션 인증·근로자 권한 검사. DB 역할 불일치는 `WORKER_ACCOUNT_REQUIRED` |
+| 409 | `PLATFORM_LINK_REQUIRED`: 활성·확인된 농업 연결이 필요함 |
+| 409 | `PLATFORM_LINK_CHANGED`: 조회 도중 연결·동의가 변경됨. 다시 조회 필요 |
+| 404 | `WORKER_NOT_FOUND`: 농업에 연결 대상 근로자가 없음. 미등록과 구분 |
+| 502 | `INVALID_PLATFORM_RESPONSE`: 응답 형식·ID·등록 여부·은행 코드 오류 |
+| 503 | `SALARY_ACCOUNT_QUERY_NOT_READY`: 조회 기능 미활성화 |
+| 503 | `FARM_SERVICE_UNAVAILABLE`: 토큰 미설정·통신/시간 초과·그 밖의 농업 오류 |
+
+`FARM_SALARY_ACCOUNT_QUERY_ENABLED`의 기본값은 false다. 농업의 **보험 서버용 내부 조회 API**가 준비된 후 활성화한다.
+농업 마이페이지용 `/api/me/salary-account`와는 다른 API이며 그 세션을 보험 서버에서 사용하지 않는다.
+실제 농업 통신 검증은 후속으로 진행하고, 이번 검증에서는 합의한 응답과 실패 사례를 모의 처리한다.
+
+#### 급여 계좌 리워드 판정·이력
+
+| 농업 조회 결과 | result | reasonCode |
+|---|---|---|
+| 등록됨, 은행 코드 `020` | `ELIGIBLE` | `WOORI_SALARY_ACCOUNT` |
+| 등록됨, 다른 은행 | `INELIGIBLE` | `OTHER_BANK` |
+| 미등록 | `INELIGIBLE` | `NO_SALARY_ACCOUNT` |
+| 조회 실패·기능 미활성화 | `UNAVAILABLE` | `QUERY_FAILED` |
+
+규칙 버전은 `salary-woori-v1`이며 **농업에 우리은행 급여 계좌를 등록했는지**만 판정한다.
+은행 거래 실적·급여 입금 사실·할인 금액은 다루지 않으며, 판정만으로 할인·리워드를 지급하지 않는다.
+
+| 보험 API | 동작 |
+|---|---|
+| `POST /api/rewards/salary-account/checks` | 현재 상태를 조회해 판정 이력 저장. 필수 헤더 `Idempotency-Key: <UUID>` |
+| `GET /api/rewards/salary-account/latest` | 본인의 가장 최근 저장 이력. 이력 없으면 404 |
+| `GET /api/rewards/salary-account/checks?limit=20&beforeId=42` | 본인 이력을 ID 내림차순 조회. limit 1~100, 첫 페이지는 beforeId 생략 |
+
+웹에서는 `/api/rewards/` 대신 `/api/insurance/rewards/`를 사용한다. `INSURANCESESSION`으로 본인을 식별하며
+요청에 회원·근로자 ID를 받지 않는다. POST에는 기존 CSRF 헤더도 필요하다. 성공 응답은 200과 `Cache-Control: no-store`다.
+
+```json
+{
+  "id": 42,
+  "result": "ELIGIBLE",
+  "reasonCode": "WOORI_SALARY_ACCOUNT",
+  "registered": true,
+  "bankCode": "020",
+  "sourceErrorCode": null,
+  "ruleVersion": "salary-woori-v1",
+  "checkedAt": "2026-11-26T18:00:00.123456+09:00",
+  "recordedAt": "2026-11-26T18:00:00.234567+09:00"
+}
+```
+
+- 같은 회원·같은 UUID는 기존 이력을 그대로 반환한다. 대소문자 UUID는 동일하게 취급한다.
+  **새 조회·실패 후 재조회에는 새 UUID**를 사용한다. 이미 저장된 실패도 같은 키로는 바뀌지 않는다.
+  DB 저장 자체가 실패해 이력이 없다면 같은 키로 재시도할 수 있다.
+- 동시 중복 요청의 읽기 전용 농업 호출은 중복될 수 있지만 저장 이력과 반환 판정은 한 건이다.
+- 예상된 농업 404·502·503은 `UNAVAILABLE`로 기록하고 registered·bankCode를 null로 둔다.
+  sourceErrorCode는 `WORKER_NOT_FOUND`, `INVALID_PLATFORM_RESPONSE`, `FARM_SERVICE_UNAVAILABLE`,
+  `SALARY_ACCOUNT_QUERY_NOT_READY` 중 하나다. 미등록·타 은행으로 처리하지 않는다.
+- 인증·권한 오류(401/403), 잘못된 키·페이지(400), 유효 연결 없음·조회 중 연결 변경(409)은 이력을 만들지 않는다.
+  저장 직전 회원 역할과 연결·동의를 잠금으로 다시 확인한다. 농업 응답 대기 중에는 DB 잠금을 잡지 않는다.
+- 목록 응답은 `{items, hasMore, nextBeforeId}`다. hasMore가 true이면 nextBeforeId를 다음 beforeId로 전달한다.
+  최신 이력은 **가장 최근 저장된 판정**이며 실시간 자격 보장이 아니다. 최신이 UNAVAILABLE이면 과거 성공으로 대체하지 않는다.
+  동의 철회 후에도 현재 근로자 회원은 본인의 과거 이력을 조회할 수 있다.
+- V9가 `salary_reward_check`를 추가한다. 판정·사유·등록 여부·은행 코드·연결/동의 근거·확인/저장 시각·규칙 버전을
+  새 행으로 보존하며 계좌번호·신분증 번호·외부 오류 원문·할인 금액은 저장하지 않는다.
+  회원+요청 키 UNIQUE와 연결+회원 복합 FK로 중복 저장과 다른 회원 연결 사용을 차단한다.
+- 시각은 DB UTC(마이크로초), 응답 ISO 8601 `+09:00`이며 화면은 GMT+9로 표시한다.
+  새 스케줄러나 설정은 없고 기존 `FARM_SALARY_ACCOUNT_QUERY_ENABLED=false` 기본값을 유지한다.
+  실제 농업 통신 검증은 후속 작업이며 테스트는 모의 응답을 사용한다.
+
+#### 보험 상품 가입·농업 플랫폼 연동
+
+농업 서버와의 확인 API는 서버용 Bearer 토큰으로 인증한다. 농업 로그인 세션·CSRF를 전달하지 않는다.
+
+| `FARM_WORKER_VERIFICATION_V2_ENABLED` | 확인 경로 | 대상·요청·응답 |
+|---|---|---|
+| false (기본값) | `POST /api/internal/insurance/worker-verifications` | 내국인만. 기존 `residentRegistrationNumber` 요청과 workerId·name·phone 응답 유지 |
+| true | `POST /api/internal/insurance/v2/worker-verifications` | 내·외국인 공통. nationalityType·identityNumber 요청, workerId·name·phone·nationalityType 응답 |
+
+보험 측 V2 연동 코드는 제공하지만 현재 농업 main에는 V2 경로가 없으므로 기본값을 유지한다.
+농업 담당자의 V2 구현·배포 후 true로 전환하고 실제 서버 통신을 검증한다. V2의 404·인증 오류·통신 오류 때
+기존 API로 자동 재전송하지 않는다. 외국인등록번호를 기존 내국인 API로 전송하지 않는다.
+
+보험 회원가입과 로그인 후 `POST /api/contracts`로 상품에 가입한다. 로컬 웹의 경로는 `/api/insurance/contracts`다. 기존 인증과 동일하게 세션 쿠키와 CSRF 헤더를 보낸다.
+
+```json
+{
+  "productVersionId": 7,
+  "termsAccepted": true,
+  "platformConsentAccepted": true,
+  "identity": {
+    "name": "김가상",
+    "phone": "010-0000-0000",
+    "nationalityType": "FOREIGN",
+    "identityNumber": "9001015000000"
+  }
+}
+```
+
+위 예시는 V2를 활성화한 외국인 가입 요청이며 가상 번호다. 내국인은 `nationalityType=DOMESTIC`과 주민등록번호를 사용한다.
+두 동의가 모두 있어야 가입할 수 있다. 상품 상세가 제공한 productVersionId를 사용한다.
+이름 앞뒤 공백, 전화번호·식별번호의 하이픈과 공백을 정리한다. 이름·전화번호·식별번호·구분은 JSON 문자열로만 받고
+전화번호는 10~11자리, 식별번호는 13자리 숫자인지 검사한다. 외국인 이름의 내부 공백·표기를 임의 변경하지 않는다.
+
+기존 `identity.residentRegistrationNumber` 요청은 내국인 입력으로 계속 허용한다. 구분을 명시하면 DOMESTIC이어야 한다.
+새 `identityNumber`에는 `nationalityType`이 필수이며 두 번호 필드를 함께 보내면 null·동일값이어도 400이다.
+농업 서버에 보내는 JSON은 설정된 버전의 규격 하나로 변환한다. 번호를 응답하거나 오류 메시지에 넣지 않는다.
+
+서버 설정에는 `FARM_API_BASE_URL`(로컬 기본값 http://127.0.0.1:8081)과 `FARM_API_SERVICE_TOKEN`을 사용한다.
+인증 토큰이 설정돼야 확인 요청을 전송한다. 이름·전화번호가 요청과 일치하고 workerId가 양의 JSON 정수여야 한다.
+V2는 응답의 `nationalityType`도 필수이며 요청과 같아야 한다. 잘못된 자료형·번호 범위·누락·불일치는 502로 처리한다.
+연결·응답 시간 제한은 각각 3초다.
+
+확인 성공 후 연락처·식별번호 종류·암호문, 농업 계정 연결, 계약을 하나의 트랜잭션으로 저장한다. 요청 본문에 보험 회원 ID를 받는 대신 로그인 세션의 회원을 사용한다. 연락처는 확인된 농업 서버 전화번호를 저장한다. 연동 동의 버전은 `farm-platform-v1`을 사용한다.
+
+회원가입 때 선택한 내·외국인 구분과 요청이 다르면 원격 호출 전에 409 `NATIONALITY_TYPE_MISMATCH`로 거부한다.
+사전 확인은 JPA 값 프로젝션으로 조회해 회원 엔티티를 캐시에 남기지 않으며, 원격 호출이 끝난 뒤 회원 행을
+`PESSIMISTIC_WRITE`로 잠가 구분을 다시 확인한다. 구분 없는 기존 회원은 원격 확인·계약 저장이 모두 성공할 때만 확정한다.
+내국인은 주민등록번호, 외국인은 외국인등록번호 종류로 기존 AES-GCM 암호문 컬럼에 저장한다. 이번 기능의 DB 마이그레이션은 없다.
+
+보장은 가입 즉시 시작하고, 한국 시각의 같은 시점에서 3개월 뒤 종료한다. 2월 10일 가입하면 5월 10일까지이며, 말일에 해당 날짜가 없으면 해당 월의 말일을 적용한다. 응답의 acceptedAt·coverageFrom·coverageTo는 GMT+9 `+09:00` 일시다. 가입 성공은 201과 계약 상세 및 Location 헤더를 반환한다. 보험 API의 Location은 `/api/contracts/{id}`이며, 개발 웹 프록시는 이를 `/api/insurance/contracts/{id}`로 변환하므로 웹에서 해당 헤더 경로로 상세를 조회할 수 있다.
+
+| 실패 상황 | 보험 API 응답 |
+|---|---|
+| 로그인 세션 없음 | 401 |
+| 근로자 권한 없음 또는 CSRF 누락 | 403 |
+| 동의 누락·입력 형식 오류 | 400 |
+| 농업 정보 불일치 | 404 및 WORKER_IDENTITY_NOT_MATCHED |
+| 농업 정보 중복 | 409 및 WORKER_IDENTITY_AMBIGUOUS |
+| 보험 회원의 내·외국인 구분과 요청 불일치 | 409 및 NATIONALITY_TYPE_MISMATCH |
+| V2 미활성 상태에서 외국인 확인 요청 | 503 및 FOREIGN_VERIFICATION_NOT_READY |
+| 다른 보험 회원에 이미 연결된 농업 계정 | 409 |
+| 다른 농업 계정으로 연결 변경 시도 | 409 |
+| 같은 상품의 유효 계약이 이미 있음 | 409 |
+| 판매 종료 또는 선택한 버전이 최신 판매 가능 버전과 달라짐 | 409 |
+| 상품 버전 없음 | 404 |
+| 농업 서버 인증 오류·서버 오류·통신 실패·시간 초과 | 503 및 FARM_SERVICE_UNAVAILABLE |
+| 농업 서버의 성공 응답이 잘못된 JSON·필드 자료형·미지원 콘텐츠 형식이거나 필수값 누락·요청 불일치 | 502 및 INVALID_PLATFORM_RESPONSE |
+
+기존 연결의 근로자 ID와 동의 버전이 같으면 연결을 재사용한다. 상품 가입 시에는 농업 API로 입력 정보를 다시 검증한다. 같은 회원의 동시 가입은 회원 행 잠금으로 직렬화하고, 같은 상품의 두 번째 가입을 409로 처리한다. 실패 시 전체 로컬 저장을 롤백한다. 가입 성공 응답을 받지 못하고 재시도했을 때 409가 오면 내 보험 목록에서 기존 계약을 확인할 수 있다.
+
+`GET /api/contracts`는 본인의 계약 목록, `GET /api/contracts/{contractId}`는 본인의 계약 상세를 반환한다. 상세에는 가입 당시 약정 버전의 약관이 포함된다. 다른 회원의 계약은 404로 응답한다. 조회 시각이 보장 종료에 도달하면 상태를 EXPIRED로 표시한다.
+
+계약 Location의 개발 프록시 회귀 검사는 저장소 루트에서 `node scripts/test_insurance_contract_proxy.mjs`로 실행한다. 별도 개발 서버나 DB 없이 임시 HTTP 서버와 두 웹의 실제 Vite 설정을 사용해, 가입 응답의 Location을 따라가 계약 JSON을 받는지 검사한다. 이 검사는 실제 농업 서버와의 가입 통합 검증과 별개다.
+
+#### 근무 변경 기록 주기 조회
+
+보험 서버는 활성 농업 계정 연결을 대상으로 근로자별 변경 목록과 확정 근무 상세를 조회한다. 농업 서버에는 다음 두 API가 필요하다.
+
+- `GET /api/internal/insurance/workers/{workerId}/work-changes?cursor=...&limit=100`
+- `GET /api/internal/insurance/workers/{workerId}/work-assignments/{assignmentId}`
+
+본인 확인과 같은 `FARM_API_BASE_URL`, `FARM_API_SERVICE_TOKEN`을 사용한다. `FARM_WORK_POLLING_ENABLED=true`로 활성화하면 **GMT+9 기준 매일 18:00에 한 회차** 실행한다. 기본값은 비활성이다. 서버 기본 시간대와 무관하게 cron `0 0 18 * * *`, 시간대 `GMT+9`를 적용하며, 기존 `FARM_WORK_POLLING_DELAY_MS` 설정은 사용하지 않는다. 서버 시작 직후의 즉시 조회는 없으며, 18시에 서버가 중단돼 있었다면 다음 실행은 다음 날 18시다.
+
+한 회차에 유효한 연동 근로자를 순회하며 근로자별로 여러 API 페이지를 조회할 수 있다. `insurance.farm.polling.page-size`는 1~500(기본 100), `max-pages-per-worker`는 기본 10이다. 한 근로자의 페이지 한도에 도달하면 다음 근로자를 처리하고 다음 날 18시에 저장한 커서부터 계속한다. 당일 날짜로 기록을 제한하지 않으므로 이번 회차에서 읽지 못한 변경(18시 이후 발생한 기록 포함)도 다음 회차에 이어서 가져온다.
+
+최초 요청은 커서를 생략한다. 변경 기록은 `platform_work_event`에 `changeId + sourceVersion` 단위로 저장하며 원본 변경 JSON과 확정 근무 JSON을 보관한다. 사유 보완으로 버전이 바뀌면 별도 기록으로 저장한다. 전날 취소, 농장 사정, 조기 종료도 수집한다. 시각 컬럼은 UTC로 변환하고 원본 JSON에는 시간대 오프셋을 유지한다.
+
+농업 확정 근무 상세의 약정 좌표는 다음 필드로 수신한다. 주소·좌표는 농업 플랫폼에서 확정한 약정 정보이며, 보험 서버는 지도 API를 호출해 다시 계산하지 않는다.
+
+| 필드 | JSON 타입 | 유효 범위 |
+| --- | --- | --- |
+| `agreedLatitude` | 숫자 또는 null | -90 이상 90 이하 |
+| `agreedLongitude` | 숫자 또는 null | -180 이상 180 이하 |
+
+좌표는 `BigDecimal`로 받고, 문자열·빈 문자열·불리언·배열·객체는 좌표로 변환하지 않는다. 위도·경도 중 하나만 있거나 범위를 벗어나면 `INVALID_PLATFORM_RESPONSE`로 해당 페이지를 실패시키고 커서를 유지한다. 기존 API·약정과의 호환을 위해 두 필드가 모두 생략되거나 null인 응답도 허용한다. 유효한 0은 누락값으로 취급하지 않는다.
+
+수신 좌표는 기존 `platform_work_event.work_snapshot` JSON에 저장하고 최초 접수의 `claim_case.work_snapshot`에도 보관한다. 보상 상세 API의 `work`에서 이 약정 좌표를 조회할 수 있으며 좌표용 DB 컬럼은 추가하지 않는다. 기존 스냅샷에 좌표가 없으면 그대로 보존하고 수집·접수를 계속한다. 현재 공고 좌표로 보완하거나 0으로 대체하지 않으며, 후속 변경 버전도 기존 접수의 최초 좌표를 덮어쓰지 않는다. 관측소 선정에 전달할 약정 데이터에는 좌표를 제공하되, 좌표가 없는 경우에는 미확보로 구분할 수 있도록 null을 유지한다. 관측소 기준정보·거리 계산·접수별 선정 저장은 [접수별 관측소 선정](insurance-api/docs/claim-weather-station.md)을 따른다.
+
+페이지의 모든 상세 조회와 기록 저장이 성공해야 `platform_work_cursor`의 근로자별 커서도 함께 커밋한다. 실패하면 해당 페이지 전체를 롤백하고 다음 날 18시에 마지막 성공 커서로 재시도한다. 실패한 근로자 이후의 다른 근로자는 계속 처리한다. 인증 오류와 잘못된 커서도 저장 위치를 유지하며 로그를 남기므로 농업 서버의 설정·응답을 수정한 뒤 다음 정기 실행에서 재시도할 수 있다.
+
+동일 근로자의 동시 조회는 활성 연결 행의 DB 잠금으로 직렬화한다. 동의 갱신 시에도 근로자별 커서를 이어서 사용한다. 같은 ID·버전에 서로 다른 내용이 오면 처리를 실패시켜 커서 전진을 막는다. 수집된 기록은 이후 보상 접수 기능에서 사용한다.
+
+V4 이전 원본 JSON이 없는 이벤트도 기존 컬럼의 변경 유형·사유·상세 설명·발생 시각·수정 시각을 비교한다. 시각은 UTC 및 마이크로초 정밀도로 비교하며 충돌하면 해당 페이지를 롤백한다. 기존 컬럼에 없는 `recordedAt`·`weatherReasonCode`는 미확인으로 취급하며 `source_payload`를 NULL로 유지한다.
+
+#### 자동 보상 접수와 내 보상 조회
+
+보험 서버는 수집된 근무 변경 기록에서 자동 접수 조건을 확인한다. `CANCELLED`·`WEATHER`인 기록 중 **약정 작업지 기준 근무 전날 00:00부터 예정 근무 시작 직전까지** 발생한 취소를 대상으로 한다. 신규 업무 시간대는 `GMT+9`다. 예를 들어 11월 25일 08:00 근무라면 11월 24일 00:00은 포함하고 11월 25일 08:00은 제외한다. 직전 24시간으로 제한하지 않으며, 실제 취소 발생 시각으로 판단하므로 매일 18시 수집 시점이나 지연 수신에 따라 허용 기간이 바뀌지 않는다. 이틀 전 취소·시작 시각 이후 취소는 `OUTSIDE_CANCELLATION_WINDOW`, 농장 사정·기타 사유·조기 종료는 각각의 제외 결과를 기록한다.
+
+V6는 이전 시간 조건으로 `NOT_SAME_DAY_BEFORE_START` 처리한 이벤트를 판정 대기 상태로 되돌린다. 다음 자동 접수 실행에서 새 기준으로 다시 확인하며, 전날 취소 외에 이전에 같은 코드로 제외했던 기록도 함께 재판정한다. 기존 접수·심사·지급 상태와 최초 근거·이력·원본 JSON·수집 커서는 변경하지 않는다. 시간 조건 외의 사유로 제외된 기록도 유지한다.
+
+취소 발생 시각에 보장 중인 계약을 조회하며 보장 시작은 포함하고 종료는 제외한다. `ACTIVE` 또는 `EXPIRED` 계약을 확인하므로 계약 만료 후 늦게 수신된 기록도 취소 당시 보장 기간으로 접수할 수 있다. 상품별 상세 보장 조건과 기상 기준은 후속 산정 단계에서 확인한다. 적용 계약이 여러 개면 계약마다 보상 건을 생성한다.
+
+V5는 `platform_work_event`에 `intake_processed_at`, `intake_result`, `intake_next_attempt_at`과 조회 인덱스를 추가한다. 기존 기록도 처리 대상에 포함한다. 자동 접수는 `CLAIM_INTAKE_ENABLED` 기본값 `true`, `CLAIM_INTAKE_DELAY_MS` 기본값 `60000`으로 실행한다. 최초 실행도 이 시간이 지난 뒤 시작하며, 한 회차에 처리 시각이 도래한 최대 100건을 다음 시도 시각·ID 순으로 처리한다.
+
+각 이벤트의 처리 결과, `claim_case`, 최초 `claim_history`를 같은 트랜잭션으로 저장한다. 저장이나 원본 확인에 실패하면 롤백하고 1분 후 재시도하도록 기록한다. 다른 이벤트는 계속 처리한다. 연결 및 계약 행 잠금과 기존 계약·근무 고유 제약으로 중복 접수를 방지한다. 동의 갱신 후에도 같은 회원·농업 근로자의 활성 연결을 확인하며, 다른 회원으로 재연결된 과거 원본은 신규 접수에서 제외한다.
+
+신규 건은 `opened_via=AUTO`, `status=REVIEWING`으로 생성한다. 기존 자동·수동 접수 건이나 보완 버전이 있으면 기존 보상 건의 상태와 최초 접수 근거를 보관한다. 새 버전은 근무 변경 수집 이력에 남는다. 확정 근무 조건인 `work_snapshot`이 NULL인 기존 이벤트는 농업 상세 API로 검증한 뒤 근무 조건을 함께 보관한다.
+
+| 기능 | 로컬 웹 경로 | 보험 API 경로 |
+|---|---|---|
+| 내 보상 목록 | GET /api/insurance/claims | GET /api/claims |
+| 내 보상 상세 | GET /api/insurance/claims/{claimId} | GET /api/claims/{claimId} |
+
+관리자의 전체 접수 목록·상세·처리 이력 조회와 페이지 규격은 [관리자 접수 조회 API](insurance-api/docs/admin-claim-query.md)를 참고한다.
+
+세션으로 로그인한 근로자 본인의 내역을 제공한다. 목록은 최신 ID 순 배열이며 결과가 없으면 빈 배열이다. 상세는 `claim`에 계약·상품명·근무 ID·상태·접수 경로·시각, `intakeSource`에 최초 접수 원본 변경·사유·발생 시각, `work`에 확정 근무 JSON을 반환한다. 다른 회원의 상세는 404, 잘못된 ID는 400, 미로그인은 401, 관리자 계정은 403으로 응답한다. 보상 건과 약정의 응답 일시는 GMT+9 `+09:00`이다. DB의 UTC 시각·약정 원문은 유지하며 응답용 약정 객체의 알려진 일시 필드만 변환한다. 약정 날짜·작업지 시간대는 원래 합의한 메타데이터를 보존한다.
+
+개발 웹 경로 검증은 기존 `node scripts/test_insurance_contract_proxy.mjs`에 보상 목록·상세 검사를 추가했다.
+
+#### 보험 API 테스트 환경
+
+보험 API 테스트는 실행할 때마다 `insurance_test_<임의 UUID>` 스키마를 생성한다. 개발 데이터와 분리된 테스트 MySQL 인스턴스를 권장한다. `MYSQL_HOST`·`MYSQL_PORT`로 서버를 지정하고, 새 테스트 스키마를 생성할 수 있는 계정을 `MYSQL_TEST_USER`·`MYSQL_TEST_PASSWORD`로 전달한 뒤 보험 모듈에서 `./gradlew test`를 실행한다. 이 값이 없으면 기존 MySQL 접속 계정을 사용하며 스키마 생성 권한이 필요하다. CI의 테스트 계정은 작업마다 제공되는 임시 MySQL에만 적용한다. 로컬에 생성된 테스트 스키마는 검증 후 정리할 수 있다.
+
+상품의 UTC 판매 시각은 Hibernate의 Java Time 직접 매핑으로 전달한다. 조회 시각은 DB DATETIME(6)에 맞춰 마이크로초 단위로 잘라 사용한다. 상품 ID는 0을 제외한 양의 10진 정수 표기를 허용한다. 상태 비교는 대소문자·악센트·후행 공백을 구분해 정확한 `ACTIVE`만 공개한다.
+
+#### 로컬 보험 인증 API
+
+사용자 웹(5173)과 관리자 웹(5174)에서는 보험 인증 요청에 상대 경로 `/api/insurance/auth/`를 사용한다. Vite 개발 서버가 이 경로를 보험 API의 `http://127.0.0.1:8080/api/auth/`로 전달한다. 운영 환경에서 웹과 API를 같은 출처로 제공할 때는 해당 환경에 설정된 보험 인증 경로를 사용한다.
+
+1. `GET /api/insurance/auth/csrf` 응답의 `headerName`과 `token`을 이후 POST 요청 헤더에 넣는다.
+2. `POST /api/insurance/auth/signup`에는 `loginId`, `name`, `password`를 JSON으로 보낸다.
+3. `POST /api/insurance/auth/login`에는 `loginId`와 `password`를 `application/x-www-form-urlencoded` 본문으로 보낸다. 로그인 URL에는 쿼리 문자열을 붙이지 않는다.
+4. 로그인 후 `GET /api/insurance/auth/me`로 세션의 회원을 확인한다. 다시 POST 할 때는 새 CSRF 토큰을 사용한다.
+
+브라우저 스모크 테스트는 위 세 서버를 실행한 상태에서 저장소 루트에서 실행한다. 테스트가 두 웹에서 각각 시연용 보험 계정을 생성하므로 로컬 개발 DB를 사용한다.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python scripts/test_insurance_auth_browser.py
+```
+
+`worker/`에는 Python 기상 분석 코드와 로컬 데이터가 있다. STEP03 실행 코드는 `worker/code/step03/`에 있으며, [기상 분석 안내](worker/docs/weather_analysis.md)와 [STEP03 사용법](worker/docs/step03/README.md)을 참고한다.
 
 ## **종료와 문제 해결**
 

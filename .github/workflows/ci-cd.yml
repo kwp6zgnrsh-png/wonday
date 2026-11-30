@@ -51,11 +51,18 @@ jobs:
           cache-dependency-path: |
             ${{ matrix.app }}/*.gradle
             ${{ matrix.app }}/gradle/wrapper/gradle-wrapper.properties
-      - name: Run tests and build executable JAR
+      - name: Run farm unit tests, coverage report and build executable JAR
+        if: matrix.app == 'farm-api'
+        working-directory: farm-api
+        run: ./gradlew --no-daemon unitTest jacocoUnitTestReport bootJar
+      - name: Run insurance tests and build executable JAR
+        if: matrix.app == 'insurance-api'
         working-directory: ${{ matrix.app }}
         env:
           MYSQL_PORT: ${{ job.services.mysql.ports['3306'] }}
           MYSQL_PASSWORD: ci-mysql
+          MYSQL_TEST_USER: root
+          MYSQL_TEST_PASSWORD: ci-root
           RABBITMQ_PASSWORD: ci-rabbitmq
         run: ./gradlew --no-daemon test bootJar
       - name: Name release artifact
@@ -80,7 +87,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        app: [user-web, admin-web]
+        app: [user-web, admin-web, won-banking-web]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -125,9 +132,10 @@ jobs:
         run: |
           mkdir -p release
           cp artifacts/farm-api/farm.jar artifacts/insurance-api/insurance.jar release/
-          mv artifacts/user-web artifacts/admin-web release/
+          mv artifacts/user-web artifacts/admin-web artifacts/won-banking-web release/
           test -s release/user-web/index.html
           test -s release/admin-web/index.html
+          test -s release/won-banking-web/index.html
       - name: Connect to Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
         with:

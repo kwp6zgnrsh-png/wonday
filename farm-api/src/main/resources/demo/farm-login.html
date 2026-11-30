@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>농업 로그인 데모 · WON데이</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #173328; background: #edf4ef; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 3rem 1rem; }
+    main { max-width: 29rem; margin: auto; padding: clamp(1.25rem, 5vw, 2.5rem); background: white; border: 1px solid #cddfd3; border-radius: 1rem; }
+    .brand { margin: 0 0 .5rem; color: #216345; font-weight: 700; }
+    h1 { margin: 0 0 .75rem; font-size: 1.9rem; letter-spacing: -.04em; }
+    p { line-height: 1.55; }
+    .hint { margin: 0 0 1.25rem; color: #3e594d; }
+    label { display: block; font-size: .9rem; font-weight: 650; margin: 0 0 .4rem; }
+    input, button { font: inherit; border-radius: .5rem; min-height: 2.75rem; }
+    input { width: 100%; padding: .6rem .75rem; border: 1px solid #839c8d; margin: 0 0 1rem; color: inherit; }
+    button { padding: .55rem .8rem; border: 1px solid #a0b8a8; color: #18492f; background: #f0f7f2; font-weight: 650; cursor: pointer; }
+    button:hover { background: #dcece1; }
+    button[type=submit], #logout { width: 100%; border-color: #1b5e3e; background: #1b5e3e; color: white; }
+    button[type=submit]:hover, #logout:hover { background: #12462d; }
+    button:disabled { opacity: .65; cursor: default; }
+    :focus-visible { outline: 3px solid #28754e; outline-offset: 3px; }
+    #status { margin: 1.25rem 0 0; min-height: 1.55em; color: #235d40; }
+    #status[data-error=true] { color: #a12c26; }
+    #welcome { margin: 1.25rem 0 .75rem; font-size: 1.35rem; }
+    dl { margin: 0 0 1.25rem; padding: .75rem 1rem; background: #f0f7f2; border-radius: .5rem; }
+    dl div { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0; }
+    dd { margin: 0; font-weight: 650; }
+    #jobs-link, #worker-jobs-link, #location-link, #verification-link, #signup-link, #salary-account-link, #insurance-salary-link, #completion-link, #apply-link, #my-applications-link, #applicants-link, #selection-link, #cancellation-link, #early-end-link { display: block; margin: 0 0 1rem; padding: .8rem; border-radius: .5rem; background: #e8f3ec; color: #18492f; font-weight: 700; text-align: center; }
+    #cancel-all-link { display: block; margin: 0 0 1rem; padding: .8rem; border-radius: .5rem; background: #e8f3ec; color: #18492f; font-weight: 700; text-align: center; }
+    #change-reason-link { display: block; margin: 0 0 1rem; padding: .8rem; border-radius: .5rem; background: #e8f3ec; color: #18492f; font-weight: 700; text-align: center; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">WON데이 농업 플랫폼</p>
+    <h1>로그인 데모</h1>
+    <a href="/demo/signup" id="signup-link">회원가입 · 선택 계좌 · 국적 확인</a>
+    <!-- 로그인 상태를 확인하면 입력 폼과 본인 정보 중 해당 영역을 표시한다. -->
+    <form id="login-form" method="post" action="/api/auth/login" hidden>
+      <p class="hint">서버에 가입한 계정이나 데모 계정으로 로그인하세요.</p>
+      <label for="login-id">아이디</label>
+      <input id="login-id" name="loginId" autocomplete="username" required>
+      <label for="password">비밀번호</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">로그인</button>
+    </form>
+    <section id="member" aria-labelledby="welcome" hidden>
+      <h2 id="welcome" tabindex="-1"></h2>
+      <dl>
+        <div><dt>이름</dt><dd id="member-name"></dd></div>
+        <div><dt>회원 ID</dt><dd id="member-id"></dd></div>
+        <div><dt>역할</dt><dd id="member-role"></dd></div>
+        <div><dt>국적</dt><dd id="member-nationality"></dd></div>
+      </dl>
+      <a href="/demo/jobs" id="jobs-link" hidden>내 공고 조회 · 일정 수정·취소하기</a>
+      <a href="/demo/work-completion" id="completion-link" hidden>개인별 근무 완료 · 완료 일시 확인</a>
+      <a href="/demo/work-early-end" id="early-end-link" hidden>개인별 조기 종료 · 재요청 · 입력 기한 확인</a>
+      <a href="/demo/work-applicants" id="applicants-link" hidden>날짜별 지원자 · 조건 비교 · 연락처 확인</a>
+      <a href="/demo/work-selection" id="selection-link" hidden>선정 · 조건 재확인 · 재요청 확인</a>
+      <a href="/demo/work-cancellation" id="cancellation-link" hidden>개인별 시작 전 취소 · 재요청 확인</a>
+      <a href="/demo/work-change-reason" id="change-reason-link" hidden>변경 결과 조회 · 사유 보완 · 버전 충돌 확인</a>
+      <a href="/demo/work-cancel-all" id="cancel-all-link" hidden>날짜 전체 작업 취소 · 재요청 · 명단 충돌 확인</a>
+      <a href="/demo/worker-jobs" id="worker-jobs-link" hidden>공고 목록 · 상세 보기</a>
+      <a href="/demo/job-apply" id="apply-link" hidden>날짜 선택 지원 · 재요청 · 재지원</a>
+      <a href="/demo/my-applications" id="my-applications-link" hidden>내 지원 내역 · 조건 비교 · 과거 회차</a>
+      <a href="/demo/job-location" id="location-link">작업지 좌표 등록 · 조회 확인</a>
+      <a href="/demo/salary-account" id="salary-account-link" hidden>급여 계좌 조회 · 등록 · 교체 · 해제</a>
+      <a href="/demo/worker-verification" id="verification-link">보험 V2 · 근로자 본인 정보 확인</a>
+      <a href="/demo/insurance-salary-account" id="insurance-salary-link" hidden>보험용 계좌 등록 여부 · 은행 코드 확인</a>
+      <button type="button" id="logout">로그아웃</button>
+    </section>
+    <p id="status" role="status">로그인 상태를 확인하는 중입니다.</p>
+  </main>
+  <script>
+    const api = '/api/auth';
+    const form = document.querySelector('#login-form');
+    const loginId = document.querySelector('#login-id');
+    const password = document.querySelector('#password');
+    const submit = form.querySelector('[type=submit]');
+    const member = document.querySelector('#member');
+    const welcome = document.querySelector('#welcome');
+    const logout = document.querySelector('#logout');
+    const status = document.querySelector('#status');
+    const roles = { EMPLOYER: '고용주', WORKER: '근로자' };
+
+    function showStatus(message, error = false) {
+      status.textContent = message;
+      status.dataset.error = error;
+    }
+
+    function showLogin(message, error = false) {
+      member.hidden = true;
+      form.hidden = false;
+      showStatus(message, error);
+    }
+
+    // 현재 세션의 /me 응답으로 로그인 상태와 본인의 역할을 확인한다.
+    async function readMember() {
+      const response = await fetch(`${api}/me`);
+      if (response.status === 401) return null;
+      if (!response.ok) throw new Error('Member request failed');
+      return response.json();
+    }
+
+    // 서버가 반환한 계정의 역할 코드에 맞춰 환영 문구를 표시한다.
+    function showMember(account) {
+      const roleName = roles[account.role];
+      welcome.textContent = roleName ? `${roleName}님, 반갑습니다.` : '반갑습니다.';
+      document.querySelector('#member-name').textContent = account.name;
+      document.querySelector('#member-id').textContent = account.id;
+      document.querySelector('#member-role').textContent = roleName ? `${roleName} (${account.role})` : account.role;
+      const nationalities = { DOMESTIC: '내국인', FOREIGN: '외국인' };
+      document.querySelector('#member-nationality').textContent = account.nationalityType == null
+        ? '미등록 (null)' : `${nationalities[account.nationalityType] || account.nationalityType} (${account.nationalityType})`;
+      document.querySelector('#jobs-link').hidden = account.role !== 'EMPLOYER';
+      document.querySelector('#completion-link').hidden = account.role !== 'EMPLOYER';
+      document.querySelector('#early-end-link').hidden = account.role !== 'EMPLOYER';
+      document.querySelector('#applicants-link').hidden = account.role !== 'EMPLOYER';
+      document.querySelector('#cancellation-link').hidden = account.role !== 'EMPLOYER';
+      document.querySelector('#change-reason-link').hidden = !['EMPLOYER', 'WORKER'].includes(account.role);
+      document.querySelector('#cancel-all-link').hidden = account.role !== 'EMPLOYER';
+      document.querySelector('#selection-link').hidden = !['EMPLOYER', 'WORKER'].includes(account.role);
+      document.querySelector('#worker-jobs-link').hidden = account.role !== 'WORKER';
+      document.querySelector('#apply-link').hidden = account.role !== 'WORKER';
+      document.querySelector('#my-applications-link').hidden = account.role !== 'WORKER';
+      document.querySelector('#salary-account-link').hidden = account.role !== 'WORKER';
+      document.querySelector('#insurance-salary-link').hidden = account.role !== 'WORKER';
+      form.hidden = true;
+      member.hidden = false;
+      showStatus('');
+    }
+
+    // 로그인과 로그아웃 때 토큰이 갱신되므로 POST 요청 전에 새 CSRF 토큰을 받는다.
+    async function post(path, body) {
+      const tokenResponse = await fetch(`${api}/csrf`);
+      if (!tokenResponse.ok) throw new Error('CSRF request failed');
+      const { headerName, token } = await tokenResponse.json();
+      return fetch(`${api}/${path}`, { method: 'POST', headers: { [headerName]: token }, body });
+    }
+
+    // 아이디와 비밀번호를 폼 데이터로 보내고, 로그인 성공 후 본인 정보를 요청한다.
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      showStatus('로그인 중입니다.');
+      try {
+        const response = await post('login', new URLSearchParams(new FormData(form)));
+        password.value = '';
+        if (response.status === 401) {
+          showStatus('아이디 또는 비밀번호를 확인해 주세요.', true);
+          password.focus();
+          return;
+        }
+        if (response.status !== 204) throw new Error('Login request failed');
+        const account = await readMember();
+        if (!account) throw new Error('Session missing after login');
+        showMember(account);
+        welcome.focus();
+      } catch {
+        showStatus('로그인 상태를 확인할 수 없습니다. 다시 시도해 주세요.', true);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    // 서버가 세션 종료를 확인하면 입력 폼을 비우고 다시 표시한다.
+    logout.addEventListener('click', async () => {
+      logout.disabled = true;
+      try {
+        const response = await post('logout');
+        if (response.status !== 204) throw new Error('Logout request failed');
+        form.reset();
+        showLogin('로그아웃되었습니다. 다른 계정으로 로그인할 수 있습니다.');
+        loginId.focus();
+      } catch {
+        showStatus('로그아웃에 실패했습니다. 다시 시도해 주세요.', true);
+      } finally {
+        logout.disabled = false;
+      }
+    });
+
+    // 새로고침할 때도 브라우저가 보관한 세션 쿠키로 로그인 상태를 확인한다.
+    readMember().then((account) => {
+      if (account) showMember(account);
+      else showLogin('');
+    }).catch(() => showLogin('서버 연결 상태를 확인해 주세요.', true));
+  </script>
+</body>
+</html>

@@ -1,56 +1,64 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap");
-
-/* 우리금융그룹 공식 서체 원본. https://www.woorifg.com/kor/company/ci/font/contentsid/581/index.do */
-@font-face {
-  font-family: "Wooridaum";
-  src: url("./assets/WooridaumR.otf") format("opentype");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Wooridaum";
-  src: url("./assets/WooridaumB.otf") format("opentype");
-  font-weight: 700;
-  font-display: swap;
-}
 :root {
-  --default-font: "DM Sans", "Noto Sans KR", sans-serif;
-  font-family: "Wooridaum", var(--default-font);
-  color: #252a23;
-  background: #f5f8fb;
+  font-family:
+    "Pretendard",
+    "Noto Sans KR",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Malgun Gothic",
+    sans-serif;
+  color: #253343;
+  background: #f5f7fa;
   font-synthesis: none;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  --blue: #0063a8;
+  --ink: #253343;
+  --muted: #718092;
+  --border: #e7ecf2;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
+  min-width: 320px;
 }
 button,
 input,
-textarea,
 select {
   font: inherit;
 }
 button {
   cursor: pointer;
+  color: inherit;
   border: 0;
   background: none;
-  color: inherit;
 }
 button:disabled {
-  opacity: 0.35;
   cursor: not-allowed;
+  opacity: 0.5;
+}
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #65a9e0;
+  outline-offset: 3px;
+}
+h1:focus,
+h2:focus,
+main:focus {
+  outline: none;
 }
 a {
   color: inherit;
-  text-decoration: none;
-}
-button:focus-visible,
-a:focus-visible {
-  outline: 3px solid #9381b7;
-  outline-offset: 3px;
 }
 h1,
 h2,
@@ -58,51 +66,44 @@ h3,
 p {
   margin: 0;
 }
-p {
-  color: #8b9283;
-  font-size: 12px;
-  line-height: 1.8;
-}
-h1 {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -1.3px;
-}
-h2 {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
-}
-h3 {
-  font-size: 14px;
+svg {
+  flex-shrink: 0;
+  vertical-align: middle;
 }
 input,
-select,
-textarea {
-  border: 1px solid #e5e9dd;
-  background: #fff;
-  border-radius: 9px;
-  padding: 10px 12px;
-  outline-color: #9baf7c;
-  color: #505a45;
+select {
+  min-width: 0;
+  color: var(--ink);
+}
+input::placeholder {
+  color: #8d98a6;
+}
+code,
+.mono {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+code {
   font-size: 11px;
+  overflow-wrap: anywhere;
 }
-label {
-  display: block;
-  font-size: 12px;
-  margin: 20px 0;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
-label input,
-label textarea {
-  display: block;
-  width: 100%;
-  margin-top: 9px;
-}
-textarea {
-  min-height: 100px;
-  resize: vertical;
-}
-small {
-  font-size: 10px;
-  color: #9a9f93;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
 }

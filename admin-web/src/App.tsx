@@ -1,917 +1,582 @@
-import { useState } from "react";
-import "./App.css";
+import { useEffect, useRef, useState } from "react";
+import Icon from "./components/Icon";
+import type { IconName } from "./components/Icon";
+import { Badge, Notice, Empty } from "./components/ui";
+import { demoJobs } from "./demo/fixtures";
+import type { CollectionJob, Page } from "./demo/types";
+import { stationName } from "./lib/presentation";
+import {
+  OperationsDashboard,
+  Customers,
+  Contracts,
+  Reviews,
+  Payments,
+  DecisionDialog,
+} from "./pages/CustomerOperations";
+import { initialCases, transitionCases } from "./demo/workflow";
+import type { CaseAction, ReviewCase } from "./demo/workflow";
 
-type Claim = {
-  id: string;
-  name: string;
-  avatar: string;
-  place: string;
-  job: string;
-  date: string;
-  received: string;
-  source: string;
-  status: string;
-  risk: number | null;
-  amount: number;
-  reason: string;
-  history: string[];
-};
-const seed: Claim[] = [
+import Weather from "./pages/Weather";
+import Stations from "./pages/Stations";
+import "./App.css";
+import "./workflow.css";
+
+const navigation: {
+  id: Page;
+  title: string;
+  subtitle: string;
+  icon: IconName;
+}[] = [
   {
-    id: "CL-2026-0148",
-    name: "김하루",
-    avatar: "하",
-    place: "경기 이천시",
-    job: "사과 수확",
-    date: "2026-11-23",
-    received: "2026-11-23 07:32",
-    source: "자동 접수",
-    status: "승인 대기",
-    risk: 82,
-    amount: 72000,
-    reason: "강수로 인한 작업 취소",
-    history: [
-      "07:15 고용주 기상 사유 취소",
-      "07:32 변경 기록 조회 · 자동 접수",
-      "07:35 관측 자료 수집 완료",
-      "07:36 위험지수 분석 완료 · 승인 대기",
-    ],
+    id: "dashboard",
+    title: "대시보드",
+    subtitle: "오늘 확인할 업무를 한눈에 살펴보세요.",
+    icon: "grid",
   },
   {
-    id: "CL-2026-0147",
-    name: "이서연",
-    avatar: "서",
-    place: "경기 평택시",
-    job: "딸기 수확",
-    date: "2026-11-23",
-    received: "2026-11-23 07:28",
-    source: "자동 접수",
-    status: "자료 대기",
-    risk: null,
-    amount: 0,
-    reason: "강풍으로 작업 취소",
-    history: [
-      "07:10 고용주 기상 사유 취소",
-      "07:28 변경 기록 조회 · 자동 접수",
-      "07:30 관측 자료 대기",
-    ],
+    id: "customers",
+    title: "고객 관리",
+    subtitle: "고객별 계약과 보상·지급 이력을 살펴보세요.",
+    icon: "folder",
   },
   {
-    id: "CL-2026-0146",
-    name: "박민수",
-    avatar: "민",
-    place: "경기 양평군",
-    job: "배추 정식",
-    date: "2026-11-23",
-    received: "2026-11-23 07:20",
-    source: "수동 접수",
-    status: "보완 요청",
-    risk: 76,
-    amount: 72000,
-    reason: "폭우로 인한 작업 취소",
-    history: [
-      "06:50 고용주 기상 사유 취소",
-      "07:20 근로자 수동 접수",
-      "07:40 작업지 확인 자료 보완 요청",
-    ],
+    id: "contracts",
+    title: "계약 관리",
+    subtitle: "가입 계약과 연결된 보상 접수를 확인하세요.",
+    icon: "file",
   },
   {
-    id: "CL-2026-0145",
-    name: "최지우",
-    avatar: "지",
-    place: "경기 안성시",
-    job: "사과 수확",
-    date: "2026-11-22",
-    received: "2026-11-22 07:05",
-    source: "자동 접수",
-    status: "지급 완료",
-    risk: 93,
-    amount: 120000,
-    reason: "기상 악화로 수확 취소",
-    history: ["07:05 자동 접수", "08:00 지급 승인", "08:10 모의 지급 완료"],
+    id: "claims",
+    title: "보상 심사",
+    subtitle: "접수 당시의 근무 약정과 취소 근거를 확인하세요.",
+    icon: "folder",
   },
   {
-    id: "CL-2026-0144",
-    name: "정도윤",
-    avatar: "도",
-    place: "경기 여주시",
-    job: "농약 살포",
-    date: "2026-11-22",
-    received: "2026-11-22 06:54",
-    source: "수동 접수",
-    status: "미지급",
-    risk: 43,
-    amount: 0,
-    reason: "비 예보로 작업 취소",
-    history: [
-      "06:54 수동 접수",
-      "07:10 관측자료 분석",
-      "07:20 계약 기준 미충족 · 미지급",
-    ],
+    id: "payments",
+    title: "지급 관리",
+    subtitle: "승인한 접수의 금액과 대상을 확인하고 모의 지급하세요.",
+    icon: "check",
+  },
+  {
+    id: "weather",
+    title: "운영 관리",
+    subtitle: "기상 원본 수집 상태와 각 시도 이력을 확인하세요.",
+    icon: "cloud",
   },
 ];
-const previousDemoPlaces: Partial<Record<string, string>> = {
-  "CL-2026-0148": "경북 영주시",
-  "CL-2026-0147": "충남 논산시",
-  "CL-2026-0146": "전남 해남군",
-  "CL-2026-0145": "경북 안동시",
-  "CL-2026-0144": "전북 완주군",
-};
+type Route = { page: Page; id: number | null };
+type PreviewMode = "normal" | "empty" | "error" | "loading";
+// URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
+function readRoute(): Route {
+  const [page, rawId] = window.location.hash.replace(/^#\/?/, "").split("/");
+  const validPage =
+    navigation.some((item) => item.id === page) || page === "stations"
+      ? (page as Page)
+      : "dashboard";
+  const id =
+    rawId &&
+    /^\d+$/.test(rawId) &&
+    Number.isSafeInteger(Number(rawId)) &&
+    Number(rawId) > 0
+      ? Number(rawId)
+      : null;
+  return { page: validPage, id };
+}
 
-const currency = (n: number) => n.toLocaleString("ko-KR") + "원";
-function App() {
-  const [page, setPage] = useState("대시보드");
-  const [rows, setRows] = useState<Claim[]>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("onday-admin-claims") || "null") as Claim[] | null;
-      return saved?.map((claim) => {
-        const example = seed.find((item) => item.id === claim.id);
-        return example && claim.place === previousDemoPlaces[claim.id]
-          ? { ...claim, place: example.place }
-          : claim;
-      }) ?? seed;
-    } catch {
-      return seed;
-    }
-  });
-  const [selected, setSelected] = useState<string | null>("CL-2026-0148");
-  const [filter, setFilter] = useState("전체");
-  const [query, setQuery] = useState("");
-  const [period, setPeriod] = useState("전체 기간");
-  const [modal, setModal] = useState("");
-  const [notice, setNotice] = useState("");
-  const [logged, setLogged] = useState(true);
-  const [section, setSection] = useState("판정 근거");
-  const current = rows.find((c) => c.id === selected);
-  const shown = rows.filter(
-    (c) =>
-      (filter === "전체" || c.status === filter) &&
-      (period === "전체 기간" || c.date === "2026-11-23") &&
-      (c.id + c.name + c.place).includes(query),
-  );
-  function notify(s: string) {
-    setNotice(s);
-    window.setTimeout(() => setNotice(""), 4000);
-  }
-  function update(status: string, reason: string) {
-    if (!current) return;
-    const next = rows.map((c) =>
-      c.id === current.id
-        ? {
-            ...c,
-            status,
-            amount: status === "미지급" ? 0 : c.amount,
-            history: [
-              ...c.history,
-              new Date().toLocaleTimeString("ko-KR", {
-                timeZone: "Asia/Seoul",
-              }) +
-                " " +
-                status +
-                " · " +
-                reason,
-            ],
-          }
-        : c,
-    );
-    setRows(next);
-    localStorage.setItem("onday-admin-claims", JSON.stringify(next));
-    setModal("");
-    notify(status + " 처리를 저장했어요.");
-  }
-  function changePage(p: string) {
-    setPage(p);
-    setSelected(null);
-    setFilter("전체");
-    setQuery("");
-  }
-  if (!logged)
-    return (
-      <div className="login">
-        <span className="brand-symbol">✳</span>
-        <h1>우리손해보험 WONDAY</h1>
-        <p>보험사 관리자 체험 화면</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setLogged(true);
-          }}
+function RetryDialog({
+  job,
+  close,
+  confirm,
+}: {
+  job: CollectionJob;
+  close: () => void;
+  confirm: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="confirm-dialog"
+      aria-labelledby="retry-title"
+      onCancel={close}
+    >
+      <div className="dialog-heading">
+        <span className="dialog-icon">
+          <Icon name="refresh" size={24} />
+        </span>
+        <button
+          className="icon-button"
+          aria-label="재시도 확인 닫기"
+          onClick={close}
         >
-          <label>
-            관리자 아이디
-            <input defaultValue="admin.demo" required />
-          </label>
-          <label>
-            비밀번호
-            <input type="password" defaultValue="onday2026" required />
-          </label>
-          <button className="solid">로그인 ↗</button>
-        </form>
+          <Icon name="close" />
+        </button>
       </div>
+      <h2 id="retry-title">재시도 흐름을 확인할까요?</h2>
+      <p>
+        {stationName(job.stationCode)} · {job.date}
+      </p>
+      <Notice>
+        확인하면 화면의 예시 작업만 ‘수집 중’으로 바뀝니다. 실제 API 호출이나 DB
+        저장은 발생하지 않습니다.
+      </Notice>
+      <div className="dialog-actions">
+        <button className="secondary" onClick={close}>
+          취소
+        </button>
+        <button className="primary" onClick={confirm}>
+          예시 재시도
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+export default function App() {
+  const [route, setRoute] = useState<Route>(readRoute);
+  const [jobs, setJobs] = useState(demoJobs);
+  const [cases, setCases] = useState(initialCases);
+  const [decision, setDecision] = useState<{
+    id: number;
+    action: CaseAction;
+  } | null>(null);
+  const activeDecision = cases.find((item) => item.claim.id === decision?.id);
+  const act = (item: ReviewCase, action: CaseAction) =>
+    setDecision({ id: item.claim.id, action });
+  const [retryJob, setRetryJob] = useState<CollectionJob | null>(null);
+  const [previewMode, setPreviewMode] = useState<PreviewMode>("normal");
+  const [entered, setEntered] = useState(true);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [toast, setToast] = useState("");
+  const [options, setOptions] = useState(false);
+  const top = useRef<HTMLHeadingElement>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const handler = () => {
+      setRoute(readRoute());
+      setPreviewMode("normal");
+      setMobileMenu(false);
+    };
+    const closeMenu = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenu(false);
+    };
+    window.addEventListener("hashchange", handler);
+    window.addEventListener("keydown", closeMenu);
+    return () => {
+      window.removeEventListener("hashchange", handler);
+      window.removeEventListener("keydown", closeMenu);
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, []);
+  function navigate(page: Page, id?: number) {
+    window.location.hash = `${page}${id ? `/${id}` : ""}`;
+    setPreviewMode("normal");
+    setMobileMenu(false);
+    if (route.page !== page || (route.id !== null && id === undefined)) {
+      window.scrollTo({ top: 0 });
+      top.current?.focus({ preventScroll: true });
+    }
+  }
+  function notify(message: string) {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 5500);
+  }
+  // 시연은 메모리에서만 실행한다. 성공을 임의 생성하거나 서버 호출처럼 보이지 않게 한다.
+  function confirmRetry() {
+    if (!retryJob) return;
+    setJobs((current) =>
+      current.map((job) =>
+        job.id !== retryJob.id || job.state !== "FAILED"
+          ? job
+          : {
+              ...job,
+              state: "RUNNING",
+              errorCode: null,
+              updatedAt: "2026-11-28T18:12:00+09:00",
+              attempts: [
+                ...job.attempts,
+                {
+                  number: job.attempts.length + 1,
+                  trigger: "RETRY",
+                  state: "RUNNING",
+                  startedAt: "2026-11-28T18:12:00+09:00",
+                  errorCode: null,
+                },
+              ],
+            },
+      ),
+    );
+    setRetryJob(null);
+    notify(
+      "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
+    );
+  }
+  const page = navigation.find((item) => item.id === route.page) ?? {
+    title: "관측소 기준정보",
+    subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
+  };
+  if (!entered)
+    return (
+      <main className="entry-screen">
+        <section className="entry-intro">
+          <div className="brand">
+            <span className="brand-mark">W</span>
+            <span>
+              WONDAY<small>INSURANCE OPERATIONS</small>
+            </span>
+          </div>
+          <span className="eyebrow">하루를 지키는 든든한 운영</span>
+          <h1>
+            근거를 살피고,
+            <br />
+            안심을 이어갑니다.
+          </h1>
+          <p>
+            접수부터 자료 확인까지.
+            <br />
+            보험 운영 업무를 한곳에서 준비하세요.
+          </p>
+        </section>
+        <section className="entry-card">
+          <Badge tone="blue">관리자 화면 시안</Badge>
+          <h2>WON데이 보험 관리자</h2>
+          <p>
+            실제 로그인은 보험 서버 연결 시 제공됩니다.
+            <br />
+            지금은 예시 데이터로 화면을 살펴볼 수 있어요.
+          </p>
+          <button
+            className="primary full-width"
+            onClick={() => {
+              setEntered(true);
+              navigate("dashboard");
+            }}
+          >
+            시안으로 둘러보기 <Icon name="arrow" size={18} />
+          </button>
+          <span className="helper-text">
+            계정·비밀번호를 입력하거나 저장하지 않습니다.
+          </span>
+        </section>
+      </main>
     );
   return (
     <div className="admin-shell">
-      <aside className="sidebar">
-        <a
-          href="#"
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        본문으로 바로가기
+      </a>
+      {mobileMenu && (
+        <button
+          className="nav-backdrop"
+          aria-label="메뉴 닫기"
+          onClick={() => setMobileMenu(false)}
+        />
+      )}
+      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+        <button
           className="brand"
-          onClick={(e) => {
-            e.preventDefault();
-            changePage("대시보드");
-          }}
+          onClick={() => navigate("dashboard")}
+          aria-label="WONDAY 대시보드"
         >
-          <span className="brand-symbol">✳</span>
-          <b>
-            WONDAY<span>partners</span>
-          </b>
-        </a>
+          <span className="brand-mark">W</span>
+          <span>
+            WONDAY<small>INSURANCE OPERATIONS</small>
+          </span>
+        </button>
         <div className="workspace">
-          <span className="workspace-icon">O</span>
+          <span className="workspace-symbol">
+            <Icon name="folder" size={17} />
+          </span>
           <div>
-            <b>우리손해보험</b>
-            <small>보험사 관리 워크스페이스</small>
+            <strong>우리 WON데이 보험</strong>
+            <small>보험 운영 워크스페이스</small>
           </div>
-          <span>⌄</span>
         </div>
-        <p className="nav-label">WORKSPACE</p>
-        <nav>
-          {[
-            ["대시보드", "◫"],
-            ["보상 관리", "▦"],
-            ["계약 관리", "▤"],
-            ["처리 이력", "◷"],
-          ].map(([p, icon]) => (
+        <span className="nav-label">WORKSPACE</span>
+        <nav aria-label="관리자 메뉴">
+          {navigation.map((item) => (
             <button
-              key={p}
-              className={page === p ? "active" : ""}
-              onClick={() => changePage(p)}
+              key={item.id}
+              className={route.page === item.id ? "active" : ""}
+              aria-current={route.page === item.id ? "page" : undefined}
+              onClick={() => navigate(item.id)}
             >
-              <span>{icon}</span>
-              {p}
-              {p === "보상 관리" && (
-                <em>
-                  {
-                    rows.filter(
-                      (c) => !["지급 완료", "미지급"].includes(c.status),
-                    ).length
-                  }
-                </em>
-              )}
+              <Icon name={item.icon} />
+              <span>{item.title}</span>
+              {route.page === item.id && <span className="nav-active-dot" />}
             </button>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="help-card">
-            <span>✦</span>
-            <h3>함께 만드는 안심</h3>
-            <p>
-              보상 한 건에 담긴
-              <br />
-              농업인의 하루를 지켜요.
-            </p>
-            <button onClick={() => setModal("이용 안내")}>업무 가이드 ↗</button>
-          </div>
-          <button className="admin-profile" onClick={() => setModal("내 계정")}>
-            <span className="avatar">윤</span>
+          <div className="admin-profile">
+            <span className="avatar profile-avatar">관</span>
             <div>
-              <b>윤지안 매니저</b>
-              <small>보상심사팀</small>
+              <strong>시연 관리자</strong>
+              <small>퍼블리싱 미리보기</small>
             </div>
-            <span>⋯</span>
-          </button>
+            <button
+              className="icon-button"
+              aria-label="미리보기 종료"
+              onClick={() => {
+                setMobileMenu(false);
+                setEntered(false);
+              }}
+            >
+              <Icon name="exit" size={18} />
+            </button>
+          </div>
         </div>
       </aside>
       <div className="admin-main">
         <header className="topbar">
-          <div>
-            워크스페이스 <span>/</span> <b>{page}</b>
+          <div className="breadcrumb">
+            <button
+              className="icon-button mobile-menu-button"
+              aria-label="메뉴 열기"
+              aria-expanded={mobileMenu}
+              onClick={() => setMobileMenu(!mobileMenu)}
+            >
+              <Icon name="menu" />
+            </button>
+            <span>보험 운영</span>
+            <Icon name="chevron" size={13} />
+            <strong>{page.title}</strong>
           </div>
           <div className="topbar-right">
-            <span className="demo-label">체험 데이터</span>
-            <button aria-label="알림" onClick={() => setModal("알림")}>
-              ♧<i />
-            </button>
-            <span className="divider" />
-            <span className="avatar small">윤</span>
+            <span className="timezone">GMT+9</span>
+            <span className="topbar-divider" />
+            <span className="live-label">
+              <i /> 화면 미리보기
+            </span>
           </div>
         </header>
-        <main className="content">
+        <main id="main-content" className="main-content" tabIndex={-1}>
           <div className="page-heading">
             <div>
-              <p className="eyebrow">WONDAY INSURANCE WORKSPACE</p>
-              <h1>
-                {page === "대시보드" ? "오늘도, 든든한 하루를 만들어요." : page}
+              <h1 ref={top} tabIndex={-1}>
+                {page.title}
               </h1>
-              <p>
-                {page === "대시보드"
-                  ? "접수부터 지급까지, 오늘의 보상 현황을 확인하세요."
-                  : "계약과 근무 기록을 확인하고 처리 현황을 관리하세요."}
-              </p>
+              <p>{page.subtitle}</p>
             </div>
-            <div className="heading-tools">
-              <span>2026. 11. 23 월요일</span>
-              <button
-                className="outline"
-                onClick={() =>
-                  notify(
-                    "브라우저에 저장된 최신 체험 데이터를 표시하고 있어요.",
-                  )
-                }
-              >
-                ↻ 새로고침
-              </button>
-            </div>
+            <span className="reference-date">
+              <Icon name="clock" size={15} /> 시연 기준 2026.11.29
+            </span>
           </div>
-          {page === "대시보드" && (
-            <>
-              <div className="overview">
-                <section className="welcome-card">
-                  <div>
-                    <span>EVERY DAY, WELL PROTECTED</span>
-                    <h2>
-                      안심을 잇는 일,
-                      <br />
-                      WONDAY와 함께.
-                    </h2>
-                    <p>오늘 접수된 보상 건을 살펴보세요.</p>
-                    <button onClick={() => changePage("보상 관리")}>
-                      보상 관리로 이동 <b>↗</b>
+          <div className="preview-banner">
+            <span>
+              <Badge tone="blue">시연 모드</Badge>
+              <span>예시 데이터 · 실제 승인·송금 없음</span>
+            </span>
+            <button
+              className="text-button"
+              onClick={() => setOptions(!options)}
+              aria-expanded={options}
+            >
+              시안 옵션 <Icon name={options ? "close" : "menu"} size={15} />
+            </button>
+          </div>
+          {options && (
+            <section className="preview-options" aria-label="시안 표시 옵션">
+              <div>
+                <strong>화면 상태 확인</strong>
+                <div className="segmented">
+                  {(
+                    [
+                      ["normal", "정상"],
+                      ["empty", "자료 없음"],
+                      ["error", "조회 실패"],
+                      ["loading", "로딩"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      aria-pressed={previewMode === value}
+                      className={previewMode === value ? "active" : ""}
+                      onClick={() => setPreviewMode(value)}
+                    >
+                      {label}
                     </button>
-                  </div>
-                  <span className="welcome-flower">✳</span>
-                </section>
-                <div className="metric">
-                  <div>
-                    <p>전체 보상 건</p>
-                    <span>↗</span>
-                  </div>
-                  <b>
-                    {rows.length.toString().padStart(2, "0")}
-                    <small>건</small>
-                  </b>
-                  <p>
-                    <i className="green-dot" /> 전체 접수 현황
-                  </p>
-                </div>
-                <div className="metric lavender">
-                  <div>
-                    <p>확인이 필요한 건</p>
-                    <span>↗</span>
-                  </div>
-                  <b>
-                    {rows
-                      .filter((c) =>
-                        ["승인 대기", "보완 요청", "자료 대기"].includes(
-                          c.status,
-                        ),
-                      )
-                      .length.toString()
-                      .padStart(2, "0")}
-                    <small>건</small>
-                  </b>
-                  <p>자료 대기 · 보완 · 승인 대기</p>
+                  ))}
                 </div>
               </div>
-              <div className="summary-strip">
-                <div>
-                  <span className="mini-icon">◷</span>
-                  <p>
-                    자료 대기{" "}
-                    <b>
-                      {rows.filter((c) => c.status === "자료 대기").length}건
-                    </b>
-                  </p>
-                </div>
-                <div>
-                  <span className="mini-icon lilac">▤</span>
-                  <p>
-                    보완 요청{" "}
-                    <b>
-                      {rows.filter((c) => c.status === "보완 요청").length}건
-                    </b>
-                  </p>
-                </div>
-                <div>
-                  <span className="mini-icon peach">✓</span>
-                  <p>
-                    승인 대기{" "}
-                    <b>
-                      {rows.filter((c) => c.status === "승인 대기").length}건
-                    </b>
-                  </p>
-                </div>
-                <div>
-                  <span className="mini-icon">↗</span>
-                  <p>
-                    모의 지급 완료{" "}
-                    <b>
-                      {currency(
-                        rows
-                          .filter((c) => c.status === "지급 완료")
-                          .reduce((s, c) => s + c.amount, 0),
-                      )}
-                    </b>
-                  </p>
-                </div>
-              </div>
-            </>
-          )}
-          {page === "계약 관리" ? (
-            <section className="panel">
-              <div className="panel-heading">
-                <h2>가입 계약</h2>
-                <span>예시 계약 5건</span>
-              </div>
-              <input
-                className="search"
-                placeholder="계약자 이름 검색"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>계약 번호</th>
-                      <th>계약자</th>
-                      <th>가입 상품</th>
-                      <th>보장 기간 (KST)</th>
-                      <th>적용 조건</th>
-                      <th>상태</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows
-                      .filter((c) => c.name.includes(query))
-                      .map((c, i) => (
-                        <tr
-                          key={c.id}
-                          onClick={() => {
-                            setSelected(c.id);
-                            setModal("계약 상세");
-                          }}
-                        >
-                          <td>PL-2026-00{i + 1}</td>
-                          <td>{c.name}</td>
-                          <td>든든한 하루</td>
-                          <td>2026.11.01 – 2026.11.30</td>
-                          <td>체험 약관 v1</td>
-                          <td>
-                            <span className="status 지급완료">보장 중</span>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
+              <button
+                className="secondary small"
+                onClick={() => {
+                  setJobs(demoJobs);
+                  setCases(initialCases());
+                  setPreviewMode("normal");
+                  notify("시연 데이터를 처음 상태로 되돌렸어요.");
+                }}
+              >
+                <Icon name="refresh" size={14} /> 시연 초기화
+              </button>
             </section>
-          ) : page === "처리 이력" ? (
+          )}
+          {previewMode === "empty" ? (
             <section className="panel">
-              <div className="panel-heading">
-                <h2>보상 처리 이력</h2>
-                <span>접수 · 심사 · 지급</span>
-              </div>
-              {rows.map((c) => (
-                <div className="history-row" key={c.id}>
-                  <b>
-                    {c.id} · {c.name}
-                  </b>
-                  <p>{c.history.join(" → ")}</p>
-                </div>
+              <Empty
+                title="표시할 자료가 없어요"
+                description="아직 자료가 없는 상황의 화면 시안입니다."
+                action={
+                  <button
+                    className="secondary"
+                    onClick={() => setPreviewMode("normal")}
+                  >
+                    예시 데이터 보기
+                  </button>
+                }
+              />
+            </section>
+          ) : previewMode === "error" ? (
+            <section className="panel error-state" role="alert">
+              <span className="empty-icon icon-red">
+                <Icon name="alert" size={29} />
+              </span>
+              <h2>자료를 불러오지 못했어요</h2>
+              <p>
+                잠시 후 다시 시도해 주세요. 화면 오류를 확인하기 위한
+                예시입니다.
+              </p>
+              <button
+                className="secondary"
+                onClick={() => setPreviewMode("normal")}
+              >
+                <Icon name="refresh" size={16} /> 다시 보기
+              </button>
+            </section>
+          ) : previewMode === "loading" ? (
+            <section
+              className="panel loading-state"
+              role="status"
+              aria-label="자료 불러오는 중"
+            >
+              <div className="skeleton skeleton-title" />
+              {[0, 1, 2, 3].map((item) => (
+                <div className="skeleton skeleton-row" key={item} />
               ))}
+              <p>자료를 불러오는 중이에요.</p>
             </section>
           ) : (
-            <div className={"claims-layout " + (current ? "has-detail" : "")}>
-              <section className="panel claims-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>
-                      보상 접수 현황 <span>{rows.length}</span>
-                    </h2>
-                    <p>근무별 보상 건의 진행 상태를 확인하세요.</p>
-                  </div>
-                  <button
-                    className="more"
-                    aria-label="보상 관리 열기"
-                    onClick={() => changePage("보상 관리")}
-                  >
-                    ↗
-                  </button>
-                </div>
-                <div className="filters">
-                  <div className="filter-tabs">
-                    {[
-                      "전체",
-                      "승인 대기",
-                      "자료 대기",
-                      "보완 요청",
-                      "지급 완료",
-                      "미지급",
-                    ].map((f) => (
-                      <button
-                        key={f}
-                        className={filter === f ? "active" : ""}
-                        onClick={() => setFilter(f)}
-                      >
-                        {f}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="filter-inputs">
-                    <input
-                      className="search"
-                      placeholder="⌕ 이름, 접수번호 검색"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                    <select
-                      aria-label="조회 기간"
-                      value={period}
-                      onChange={(e) => setPeriod(e.target.value)}
-                    >
-                      <option>전체 기간</option>
-                      <option>오늘</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>근로자 / 접수번호</th>
-                        <th>근무일 · 작업지</th>
-                        <th>접수 경로</th>
-                        <th>상태</th>
-                        <th>지급 예정액</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {shown.map((c) => (
-                        <tr
-                          key={c.id}
-                          className={selected === c.id ? "selected" : ""}
-                          onClick={() => {
-                            setSelected(c.id);
-                            setSection("판정 근거");
-                          }}
-                        >
-                          <td>
-                            <button
-                              className="person-cell"
-                              onClick={() => {
-                                setSelected(c.id);
-                                setSection("판정 근거");
-                              }}
-                            >
-                              <span className={"avatar avatar-" + c.avatar}>
-                                {c.avatar}
-                              </span>
-                              <span>
-                                <b>{c.name}</b>
-                                <small>{c.id}</small>
-                              </span>
-                            </button>
-                          </td>
-                          <td>
-                            <b>{c.date.slice(5).replace("-", ". ")}</b>
-                            <small>{c.place}</small>
-                          </td>
-                          <td>
-                            <span className="source">{c.source}</span>
-                          </td>
-                          <td>
-                            <span
-                              className={"status " + c.status.replace(" ", "")}
-                            >
-                              {c.status}
-                            </span>
-                          </td>
-                          <td className="amount">
-                            {c.risk === null ? "미확정" : currency(c.amount)}
-                          </td>
-                          <td>↗</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!shown.length && (
-                    <div className="empty">조건에 맞는 보상 건이 없습니다.</div>
-                  )}
-                </div>
-                <div className="table-footer">
-                  <span>총 {shown.length}건 · 체험 데이터</span>
-                  <div>
-                    <button aria-label="이전 페이지" disabled>
-                      ←
-                    </button>
-                    <button className="page-number">1</button>
-                    <button aria-label="다음 페이지" disabled>
-                      →
-                    </button>
-                  </div>
-                </div>
-              </section>
-              {current && (
-                <aside className="panel detail-panel">
-                  <div className="detail-heading">
-                    <div>
-                      <p>CLAIM DETAILS</p>
-                      <h2>보상 건 상세</h2>
-                    </div>
+            <>
+              {route.page === "dashboard" && (
+                <OperationsDashboard cases={cases} navigate={navigate} />
+              )}
+              {route.page === "customers" && (
+                <Customers
+                  cases={cases}
+                  selected={route.id}
+                  navigate={navigate}
+                />
+              )}
+              {route.page === "contracts" && (
+                <Contracts
+                  cases={cases}
+                  selected={route.id}
+                  navigate={navigate}
+                />
+              )}
+              {route.page === "claims" && (
+                <Reviews
+                  cases={cases}
+                  selected={route.id}
+                  navigate={navigate}
+                  act={act}
+                />
+              )}
+              {route.page === "payments" && (
+                <Payments
+                  cases={cases}
+                  selected={route.id}
+                  navigate={navigate}
+                  act={act}
+                />
+              )}
+              {route.page === "weather" && (
+                <>
+                  <div className="operations-links">
                     <button
-                      aria-label="상세 닫기"
-                      onClick={() => setSelected(null)}
+                      className="secondary"
+                      onClick={() => navigate("stations")}
                     >
-                      ×
+                      관측소 기준정보 보기
                     </button>
-                  </div>
-                  <div className="detail-person">
-                    <span className="avatar">{current.avatar}</span>
-                    <div>
-                      <h3>{current.name}</h3>
-                      <small>{current.id}</small>
-                    </div>
-                    <span
-                      className={"status " + current.status.replace(" ", "")}
-                    >
-                      {current.status}
+                    <span>
+                      기상 수집·관측소 정보는 보상 심사를 지원하는 보조
+                      업무입니다.
                     </span>
                   </div>
-                  <div className="detail-tabs">
-                    {["판정 근거", "근무 기록", "처리 이력"].map((s) => (
-                      <button
-                        className={section === s ? "active" : ""}
-                        onClick={() => setSection(s)}
-                        key={s}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                  {section === "판정 근거" ? (
-                    <>
-                      <div className="risk-card">
-                        <div>
-                          <p>기상 복합위험지수</p>
-                          <span>체험 산식 v1 ↗</span>
-                        </div>
-                        <b>
-                          {current.risk ?? "—"}
-                          <small>/ 100</small>
-                        </b>
-                        <div className="risk-track">
-                          <span style={{ width: (current.risk ?? 0) + "%" }} />
-                          <i />
-                        </div>
-                        <div className="risk-labels">
-                          <span>0</span>
-                          <span>기준값 60</span>
-                          <span>100</span>
-                        </div>
-                        <p>
-                          {current.risk === null
-                            ? "관측 자료 확보 후 판정합니다."
-                            : current.risk > 60
-                              ? "약정 기준값을 초과한 예시입니다."
-                              : "약정 기준값 이하인 예시입니다."}
-                        </p>
-                      </div>
-                      <dl>
-                        <dt>고용주 취소 사유</dt>
-                        <dd>기상 · {current.reason}</dd>
-                        <dt>보험사 판정 사유</dt>
-                        <dd>
-                          {current.risk === null
-                            ? "관측 자료 대기"
-                            : current.risk > 60
-                              ? "기상지수 기준 초과"
-                              : "기상지수 기준 미충족"}
-                        </dd>
-                        <dt>관측 지점</dt>
-                        <dd>{current.place} 인근 관측소 (예시)</dd>
-                        <dt>관측 기간</dt>
-                        <dd>{current.date} 08:00–17:00</dd>
-                        <dt>관측값 예시</dt>
-                        <dd>
-                          {current.risk === null
-                            ? "자료 대기"
-                            : "강수 24mm · 풍속 8m/s"}
-                        </dd>
-                        <dt>지급률 예시</dt>
-                        <dd>
-                          {current.risk === null
-                            ? "미확정"
-                            : current.risk >= 90
-                              ? "100%"
-                              : current.risk > 60
-                                ? "60%"
-                                : "0%"}
-                        </dd>
-                      </dl>
-                      <div className="payout">
-                        <span>
-                          {current.status === "지급 완료"
-                            ? "모의 지급 완료 금액"
-                            : "지급 예정액"}
-                        </span>
-                        <b>
-                          {current.risk === null
-                            ? "미확정"
-                            : currency(current.amount)}
-                        </b>
-                      </div>
-                    </>
-                  ) : section === "근무 기록" ? (
-                    <>
-                      <h3 className="record-title">확정 당시 조건</h3>
-                      <dl>
-                        <dt>근무 식별자</dt>
-                        <dd>AS-{current.id.slice(-4)}</dd>
-                        <dt>작업</dt>
-                        <dd>{current.job}</dd>
-                        <dt>작업지</dt>
-                        <dd>{current.place}</dd>
-                        <dt>근무일</dt>
-                        <dd>{current.date} (GMT+09:00)</dd>
-                        <dt>예정 근무</dt>
-                        <dd>08:00–17:00</dd>
-                        <dt>무급 휴게 구간</dt>
-                        <dd>12:00–13:00</dd>
-                        <dt>약정 일급 예시</dt>
-                        <dd>120,000원</dd>
-                        <dt>취소 확정 시각</dt>
-                        <dd>{current.date} 07:15 KST</dd>
-                        <dt>취소 사유</dt>
-                        <dd>기상 · {current.reason}</dd>
-                        <dt>접수 경로</dt>
-                        <dd>{current.source}</dd>
-                      </dl>
-                    </>
-                  ) : (
-                    <ol className="timeline">
-                      {current.history.map((h, i) => (
-                        <li key={i}>
-                          <span />
-                          <p>{h}</p>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                  <div className="detail-actions">
-                    {!["지급 완료", "미지급"].includes(current.status) && (
-                      <>
-                        <button
-                          className="outline"
-                          onClick={() => setModal("보완 요청")}
-                        >
-                          보완 요청
-                        </button>
-                        <button
-                          className="outline"
-                          onClick={() => setModal("미지급 처리")}
-                        >
-                          미지급
-                        </button>
-                        <button
-                          className="solid"
-                          disabled={current.risk === null || current.risk <= 60}
-                          onClick={() =>
-                            setModal(
-                              current.status === "지급 대상"
-                                ? "모의 지급"
-                                : "지급 승인",
-                            )
-                          }
-                        >
-                          {current.status === "지급 대상"
-                            ? "모의 지급 ↗"
-                            : "지급 승인 ↗"}
-                        </button>
-                      </>
-                    )}
-                    {current.status === "지급 완료" && (
-                      <p className="complete">
-                        ✓ 모의 지급 완료 · {current.id}-PAY
-                      </p>
-                    )}
-                  </div>
-                  <p className="detail-note">
-                    승인·모의 지급은 1차 범위 협의를 위한 체험 기능입니다.
-                  </p>
-                </aside>
+                  <Weather
+                    jobs={jobs}
+                    selected={route.id}
+                    navigate={navigate}
+                    retry={setRetryJob}
+                  />
+                </>
               )}
-            </div>
+              {route.page === "stations" && <Stations />}
+            </>
           )}
           <footer className="content-footer">
-            <span>© 2026 WONDAY. All rights reserved.</span>
-            <span>
-              <i className="green-dot" /> 체험 모드 · 실제 지급 연동 전
-            </span>
+            <span>© 2026 WONDAY · 보험 운영</span>
+            <span>예시 데이터 · 서버 API 연결 전</span>
           </footer>
         </main>
       </div>
-      {notice && (
-        <div className="toast" role="status">
-          ✓ {notice}
-        </div>
+      {decision && activeDecision && (
+        <DecisionDialog
+          key={`${decision.id}-${decision.action}`}
+          item={activeDecision}
+          action={decision.action}
+          close={() => setDecision(null)}
+          confirm={(reason) => {
+            setCases((items) =>
+              transitionCases(
+                items,
+                decision.id,
+                decision.action,
+                reason,
+                new Date().toISOString(),
+              ),
+            );
+            notify(
+              decision.action === "APPROVE"
+                ? "예시 접수가 승인되어 지급 대기로 이동했어요."
+                : decision.action === "REJECT"
+                  ? "예시 접수를 반려하고 사유를 기록했어요."
+                  : "모의 지급을 완료했어요. 실제 송금은 발생하지 않았습니다.",
+            );
+            setDecision(null);
+          }}
+        />
       )}
-      {modal && (
-        <div className="modal-overlay" onClick={() => setModal("")}>
-          <section
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={modal}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="close-modal"
-              aria-label="닫기"
-              onClick={() => setModal("")}
-            >
-              ×
-            </button>
-            <span className="brand-symbol">✳</span>
-            <h2>{modal}</h2>
-            {["보완 요청", "미지급 처리", "지급 승인", "모의 지급"].includes(
-              modal,
-            ) ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const reason = String(
-                    new FormData(e.currentTarget).get("reason"),
-                  );
-                  update(
-                    modal === "미지급 처리"
-                      ? "미지급"
-                      : modal === "지급 승인"
-                        ? "지급 대상"
-                        : modal === "모의 지급"
-                          ? "지급 완료"
-                          : "보완 요청",
-                    reason,
-                  );
-                }}
-              >
-                <p>
-                  {current?.id} · {current?.name}
-                </p>
-                <label>
-                  {modal === "보완 요청"
-                    ? "근로자에게 요청할 자료"
-                    : "처리 사유"}
-                  <textarea
-                    name="reason"
-                    required
-                    placeholder="판정 근거와 안내 내용을 작성해 주세요."
-                  />
-                </label>
-                {modal === "모의 지급" && (
-                  <p>모의 지급 금액 {currency(current?.amount ?? 0)}</p>
-                )}
-                <button className="solid">{modal} 확정</button>
-              </form>
-            ) : modal === "계약 상세" ? (
-              <>
-                <h3>{current?.name} · 든든한 하루</h3>
-                <dl>
-                  <dt>보장 기간</dt>
-                  <dd>2026.11.01 00:00 – 11.30 23:59 KST</dd>
-                  <dt>약관 버전</dt>
-                  <dd>v1 (예시)</dd>
-                  <dt>보험료 예시</dt>
-                  <dd>9,900원</dd>
-                  <dt>보장 조건</dt>
-                  <dd>당일 시작 전 기상 취소 · 기준 초과</dd>
-                </dl>
-                <p>상품 단위 가입 · 여러 확정 근무에 조건 적용</p>
-              </>
-            ) : modal === "내 계정" ? (
-              <>
-                <p>윤지안 · 보상심사팀 관리자 체험 계정</p>
-                <button
-                  className="solid"
-                  onClick={() => {
-                    setLogged(false);
-                    setModal("");
-                  }}
-                >
-                  로그아웃
-                </button>
-              </>
-            ) : (
-              <p>
-                {modal === "알림"
-                  ? "자료 대기·보완 요청·승인 대기 건을 보상 관리에서 확인하세요."
-                  : "근무 기록과 기상 관측 근거를 확인한 후 보완·승인·미지급을 기록하세요. 화면의 계약, 위험지수, 기준값과 지급액은 예시이며 담당 팀 확정 후 실제 연동합니다."}
-              </p>
-            )}
-          </section>
-        </div>
+      {retryJob && (
+        <RetryDialog
+          job={retryJob}
+          close={() => setRetryJob(null)}
+          confirm={confirmRetry}
+        />
       )}
+      <div className={`toast ${toast ? "toast-visible" : ""}`} role="status">
+        {toast && (
+          <>
+            <Icon name="info" size={18} />
+            {toast}
+          </>
+        )}
+      </div>
     </div>
   );
 }
-export default App;

@@ -1,11 +1,19 @@
 package com.wonday.insurance.config;
 
+import com.wonday.insurance.member.LoginFormRequestFilter;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 @Configuration
 public class SecurityConfig {
@@ -14,10 +22,48 @@ public class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		return http
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers(HttpMethod.GET, "/").permitAll()
-				.anyRequest().authenticated()
-			)
-			.formLogin(Customizer.withDefaults())
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+				.requestMatchers(HttpMethod.GET, "/", "/api/auth/csrf", "/api/products", "/api/products/*").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/auth/me").hasAnyRole("WORKER", "ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/weather/stations", "/api/weather/stations/nearest").hasAnyRole("WORKER", "ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections", "/api/admin/weather/collections/*").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/admin/weather/collections").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collection-jobs", "/api/admin/weather/collection-jobs/*",
+					"/api/admin/weather/collection-jobs/*/attempts").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/admin/weather/collection-jobs/*/retry").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/contracts").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/contracts", "/api/contracts/*").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/claims", "/api/claims/*").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/admin/claims", "/api/admin/claims/*", "/api/admin/claims/*/history").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/platform/salary-account").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/platform/link").hasRole("WORKER")
+				.requestMatchers(HttpMethod.POST, "/api/platform/link").hasRole("WORKER")
+				.requestMatchers(HttpMethod.POST, "/api/rewards/salary-account/checks").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/rewards/salary-account/checks", "/api/rewards/salary-account/latest").hasRole("WORKER")
+				.anyRequest().denyAll())
+			.exceptionHandling(exceptions -> exceptions
+				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+			.requestCache(AbstractHttpConfigurer::disable)
+			.addFilterBefore(new LoginFormRequestFilter(), UsernamePasswordAuthenticationFilter.class)
+			.formLogin(login -> login
+				.loginPage("/api/auth/login")
+				.loginProcessingUrl("/api/auth/login")
+				.usernameParameter("loginId")
+				.successHandler((request, response, authentication) ->
+					response.setStatus(HttpStatus.NO_CONTENT.value()))
+				.failureHandler((request, response, exception) ->
+					response.setStatus(HttpStatus.UNAUTHORIZED.value())))
+			.logout(logout -> logout
+				.logoutUrl("/api/auth/logout")
+				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
 			.build();
+	}
+
+	@Bean
+	PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
 	}
 }
