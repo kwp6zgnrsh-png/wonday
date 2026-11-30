@@ -1,0 +1,17 @@
+.admin-live-claims { display: grid; gap: 22px; }
+.admin-claim-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; padding: 22px; }
+.admin-claim-filters label { display: grid; gap: 8px; flex: 1; min-width: 170px; font-size: 14px; }
+.admin-claim-filters input, .admin-claim-filters select { min-height: 44px; padding: 10px; border: 1px solid #cbd7e1; border-radius: 7px; width: 100%; }
+.admin-claim-filters p { flex-basis: 100%; color: #a12e31; }
+.admin-claim-results .section-head, .admin-claim-history .section-head { padding: 22px; }
+.admin-cell-note { display: block; margin-top: 7px; color: #526174; font-size: 13px; }
+.admin-query-actions { padding: 20px; }
+.admin-query-error, .admin-access-error { padding: 24px; }
+.admin-query-error p, .admin-access-error p { margin-bottom: 16px; }
+.admin-claim-evidence { display: grid; gap: 22px; }
+.admin-claim-evidence > .panel { padding: 24px; }
+.admin-claim-evidence .facts dd, .admin-prewrap, .admin-claim-history p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-claim-history > p, .admin-claim-history > button, .admin-claim-history .timeline { margin: 22px; }
+.admin-claim-evidence details { margin-top: 22px; }
+.admin-claim-evidence summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 680px) { .admin-claim-filters label { flex-basis: 100%; } .admin-claim-evidence > .panel { padding: 16px; } }
