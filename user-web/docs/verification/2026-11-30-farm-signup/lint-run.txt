@@ -1,0 +1,4 @@
+# cwd: C:\Users\HCB\Desktop\wonday\user-web
+# cmd: npm.cmd exec eslint -- tests/farm-signup-support.mjs tests/farm-signup-api.test.mjs tests/farm-signup-form.test.mjs tests/farm-signup-screen.test.mjs tests/farm-login-app.test.mjs --max-warnings 0
+# 참고: eslint.config.js의 규칙은 **/*.{ts,tsx}에만 적용되므로 .mjs 테스트 파일에는 규칙이 적용되지 않음(출력 없음)
+exit=0

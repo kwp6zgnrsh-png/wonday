@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
 import { CSRF, EMPLOYER, WORKER, byText, click, deferred, empty, flush, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
+import { REQUEST as SIGNUP_REQUEST, created as signupCreated, signupDriver, storageDump } from "./farm-signup-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -36,6 +37,17 @@ const loginReplies = (me, login = empty(204)) => fx.on("GET", "/api/farm/auth/cs
   .on("GET", "/api/farm/auth/me", me);
 const profileText = () => $(".farm-profile-account")?.textContent ?? "";
 const logoutButton = () => $(".farm-profile-logout");
+async function openSignup() { await act(async () => { click(byText(container, "button", "처음이신가요? 회원가입")); }); await settle(); }
+// 로그인 화면 → 회원가입 → 직접 입력(체험 인증 포함) → 가입 201까지 진행한다.
+async function signupThroughApp(expected, extra) {
+  fx.on("GET", "/api/farm/auth/me", empty(401));
+  await mount(); await openFarm(); await openSignup();
+  const ui = signupDriver(container, act);
+  await ui.fill({}, { role: expected.role === "EMPLOYER" ? "고용주" : "근로자", nationality: expected.nationalityType === "FOREIGN" ? "외국인" : "내국인" });
+  if (extra) await extra(ui);
+  fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on("POST", "/api/farm/auth/signup", json(201, signupCreated(expected)));
+  await ui.submit(); await settle();
+}
 
 beforeEach(() => { localStorage.clear(); fx = installFetch(); clock = installTimers(); });
 afterEach(async () => { if (root) await unmount(); clock.restore(); });
@@ -159,19 +171,81 @@ describe("다른 앱 이동·회원가입·보험", () => {
     assert.equal(loginInput(), null, "세션은 서버 확인대로 인증 상태");
   });
 
-  test("서버 연결 전 회원가입: 안내 표시·완료 버튼 비활성, 제출해도 인증 상태·로컬 회원 생성 없음", async () => {
-    fx.on("GET", "/api/farm/auth/me", empty(401));
-    await mount(); await openFarm();
-    await act(async () => { click(byText(container, "button", "처음이신가요? 회원가입")); }); await settle();
-    const done = byText(container, "button", "회원가입 완료");
-    assert.ok(done);
-    assert.equal(done.disabled, true);
-    assert.match($(".farm-signup").textContent, /회원가입 화면 연결은 준비 중이에요/);
-    await act(async () => { $(".farm-signup form").requestSubmit(); await flush(); }); await settle();
-    assert.ok($(".farm-signup"), "가입 화면 유지(완료 처리 없음)");
+  // 이전 「서버 연결 전 회원가입: 안내 표시·완료 버튼 비활성…」 테스트를 회원가입 API 연결 기준으로 갱신했다.
+  // 준비 중 문구·영구 차단 기대만 제거하고, 저장소 미사용·제출 차단 검증은 유지·강화했다.
+  test("회원가입 API 연결: 유효한 입력 → CSRF → signup 201 → 로그인 화면 복귀·아이디만 채움, 자동 로그인 없음, 브라우저 회원·민감정보 저장 없음", async () => {
+    const expected = { ...SIGNUP_REQUEST, role: "EMPLOYER", nationalityType: "FOREIGN",
+      salaryAccount: { bankCode: "020", accountNumber: "1002123456789", accountHolderName: "가상 예금주" } };
+    await signupThroughApp(expected, async ui => ui.account({ bank: "020", number: "1002123456789", holder: "가상 예금주" }));
+    assert.deepEqual(fx.auth(), ["GET /me", "GET /csrf", "POST /signup"], "가입 후 login·/me 요청 없음");
+    assert.deepEqual(JSON.parse(fx.calls.find(c => c.url === "/api/farm/auth/signup").init.body), expected);
+    assert.equal($(".farm-signup"), null);
+    assert.ok(loginInput(), "로그인 화면");
+    assert.equal(loginInput().value, SIGNUP_REQUEST.loginId, "가입한 아이디만 채움");
+    assert.equal($("input[name=password]").value, "", "비밀번호는 비어 있음");
+    assert.equal(byText(container, "button[aria-pressed]", "고용주").getAttribute("aria-pressed"), "true", "가입 역할로 로그인 유형 선택");
+    assert.match(container.textContent, /회원가입이 완료됐어요. 비밀번호를 입력해 로그인해 주세요/);
+    assert.equal(profileText(), "", "가입 응답만으로 인증 상태를 만들지 않음");
     assert.equal(localStorage.getItem("wonday-farm-members-v1"), null);
     assert.equal(localStorage.getItem("onday-farm-login"), null);
-    assert.deepEqual(fx.auth(), ["GET /me"], "가입으로 농업 인증 요청 없음");
+    const stored = storageDump();
+    for (const secret of [SIGNUP_REQUEST.loginId, SIGNUP_REQUEST.password.trim(), SIGNUP_REQUEST.identityNumber, SIGNUP_REQUEST.phone, "1002123456789"]) {
+      assert.ok(!stored.includes(secret), "브라우저 저장소에 민감값 없음: " + secret);
+    }
+  });
+
+  test("가입 후 비밀번호 재입력 → 기존 로그인(CSRF → login → /me), 화면은 /me의 서버 회원·역할 사용(nationalityType FOREIGN 응답 수용)", async () => {
+    const expected = { ...SIGNUP_REQUEST, role: "EMPLOYER", nationalityType: "FOREIGN" };
+    await signupThroughApp(expected);
+    const me = { id: 3003, name: "서버 가입 회원", role: "EMPLOYER", nationalityType: "FOREIGN" };
+    loginReplies(json(200, me));
+    setInput($("input[name=password]"), SIGNUP_REQUEST.password);
+    await act(async () => { loginInput().form.requestSubmit(); await flush(); }); await settle();
+    assert.deepEqual(fx.auth(), ["GET /me", "GET /csrf", "POST /signup", "GET /csrf", "POST /login", "GET /me"]);
+    const login = new URLSearchParams(fx.calls.find(c => c.url.endsWith("/login")).init.body);
+    assert.equal(login.get("loginId"), SIGNUP_REQUEST.loginId);
+    assert.equal(login.get("password"), SIGNUP_REQUEST.password, "다시 입력한 비밀번호 원문");
+    assert.equal(loginInput(), null);
+    await openMy();
+    assert.match(profileText(), /고용주 계정/);
+    assert.match(profileText(), /서버 가입 회원님/, "가입 입력 이름이 아니라 /me 이름");
+  });
+
+  test("가입 실패(409)·응답 이상(201): 로그인 성공처럼 전환하지 않고 가입 화면·오류 안내 유지, 인증 요청 없음", async () => {
+    fx.on("GET", "/api/farm/auth/me", empty(401));
+    await mount(); await openFarm(); await openSignup();
+    const ui = signupDriver(container, act);
+    await ui.fill();
+    fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on("POST", "/api/farm/auth/signup", json(409, { code: "IDENTITY_ALREADY_EXISTS" }));
+    await ui.submit(); await settle();
+    assert.ok($(".farm-signup"));
+    assert.match(ui.alert(), /이미 가입된 식별정보예요/);
+    fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on("POST", "/api/farm/auth/signup", json(201, { id: 1 }));
+    await ui.submit(); await settle();
+    assert.ok($(".farm-signup"));
+    assert.match(ui.alert(), /입력한 아이디로 로그인을 시도해 주세요/);
+    assert.equal(loginInput(), null);
+    assert.deepEqual(fx.auth(), ["GET /me", "GET /csrf", "POST /signup", "GET /csrf", "POST /signup"]);
+  });
+
+  test("잘못된 입력·미완료 체험 인증은 제출 차단: 입력 완료 전 버튼 비활성, CSRF·signup·인증 요청 없음, 가입 화면 유지·로컬 회원 생성 없음", async () => {
+    fx.on("GET", "/api/farm/auth/me", empty(401));
+    await mount(); await openFarm(); await openSignup();
+    const ui = signupDriver(container, act);
+    assert.equal(ui.submitButton().disabled, true, "입력 단계 완료 전 비활성");
+    assert.ok(!$(".farm-signup").textContent.includes("준비 중"));
+    await ui.fill();
+    await ui.type("memberPhone", "01055556666");
+    await ui.submit(); await settle();
+    assert.match(ui.alert(), /전화번호 체험 인증을 완료해 주세요/);
+    await ui.verifyPhone("01055556666");
+    await ui.type("confirmPassword", "다른 비밀번호");
+    await ui.submit(); await settle();
+    assert.match(ui.alert(), /비밀번호가 일치하지 않아요/);
+    assert.ok($(".farm-signup"), "가입 화면 유지");
+    assert.deepEqual(fx.auth(), ["GET /me"], "가입·인증 요청 없음");
+    assert.equal(localStorage.getItem("wonday-farm-members-v1"), null);
+    assert.equal(localStorage.getItem("onday-farm-login"), null);
   });
 
   test("보험 로그인 흐름은 농업 인증과 분리: 보험 MY 로그인 제출이 농업 인증 요청을 보내지 않고 기존처럼 보험 로그인 저장", async () => {

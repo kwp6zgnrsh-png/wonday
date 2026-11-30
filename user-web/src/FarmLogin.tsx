@@ -5,7 +5,8 @@ import type { FarmSessionMember } from "./farmAuthApi";
 import type { FarmAuthController } from "./useFarmAuth";
 
 type FarmRoleChoice = "근로자" | "고용주";
-export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false, onSuccess, onSignup }: {
+export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false, onSuccess, onSignup, initialLoginId = "" }: {
+  initialLoginId?: string;
   auth: FarmAuthController;
   role: string;
   onRoleChange: (role: FarmRoleChoice) => void;
@@ -46,7 +47,7 @@ export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false
         onClick={() => { setRoleError(""); onRoleChange(value); }}>{value}</button>)}
     </div>}
     <form method="post" onSubmit={submit} aria-busy={busy}>
-      <label>아이디<input name="loginId" autoComplete="username" required disabled={busy} /></label>
+      <label>아이디<input name="loginId" autoComplete="username" defaultValue={initialLoginId} required disabled={busy} /></label>
       <label>비밀번호<input name="password" type="password" autoComplete="current-password" required disabled={busy} /></label>
       <button type="submit" className="primary" disabled={busy}>
         {auth.operation === "restore" ? "로그인 상태 확인 중…" : auth.operation === "login" ? "로그인 중…" : "로그인"} <span>↗</span>
