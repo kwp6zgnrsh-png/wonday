@@ -35,7 +35,9 @@ public record CreateJobPostingRequest(
 	@NotBlank @Size(max = 64) String timeZone,
 	@NotNull @Positive @JsonDeserialize(using = StrictIntegerDeserializer.class) Integer headcount,
 	@NotNull @Positive @JsonDeserialize(using = StrictLongDeserializer.class) Long dailyWage,
-	@NotEmpty List<@NotNull @Valid Schedule> schedules
+	@NotEmpty List<@NotNull @Valid Schedule> schedules,
+	@NotBlank @jakarta.validation.constraints.Pattern(regexp = com.wonday.farm.job.validation.WorkGroupValidator.PATTERN)
+	@JsonDeserialize(using = com.wonday.farm.job.serialization.StrictWorkGroupDeserializer.class) String workGroupId
 ) {
 	public record Schedule(
 		@NotNull @JsonDeserialize(using = StrictLocalDateDeserializer.class) LocalDate workDate,

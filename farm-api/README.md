@@ -359,3 +359,10 @@ V15는 기존 데이터를 보존하고 마감 이력·성공 기록과 지원/�
 
 
 farm-demo의 `/demo/recruitment-close`에서 시연 세트 준비 후 일반 마감·동일 재요청 200·명단 변경 409·저장된 마감 이력과 미선정 지원 연결을 확인할 수 있다. CSRF·요청 키·명단 확인값은 자동 처리한다. 자세한 버튼 순서는 [WORK-05 문서](docs/work-05-recruitment-close-api.md)의 8절을 참고한다.
+
+
+## 작업군 저장과 약정 작업군
+
+공고 등록·목록·상세에 작업군을 추가하고, `PUT /api/job-postings/{jobPostingId}/work-group`에서 본인 공고의 작업군을 수정한다. 확정 근무가 남아 있으면 변경을 거절하고, 변경 시 조건 버전과 이력을 보관한다. 신규 선정은 작업군 보완 후 허용하며 보험 상세는 확정 당시 `agreedWorkGroupId`를 반환한다. 기존 자료의 null은 소급 보완하지 않는다.
+
+[작업군 API 문서](docs/job-work-group-api.md)에 요청·응답과 미검증 범위를 정리했다. farm-demo의 `/demo/job-work-group`에서 시연 공고 생성·수정·버전 충돌을 확인할 수 있다.

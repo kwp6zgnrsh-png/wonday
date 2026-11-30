@@ -42,7 +42,7 @@ class JobPostingQueryServiceMissingCountsTest {
 
 		JobPosting posting = new JobPosting(employer, new CreateJobPostingRequest("공고", "설명", "C", "W", "작업지",
 			new java.math.BigDecimal("37.123456"), new java.math.BigDecimal("127.123456"),
-			"GMT+9", 3, 120000L, List.of()));
+			"GMT+9", 3, 120000L, List.of(), "OPEN_FIELD_HARVEST"));
 		ReflectionTestUtils.setField(posting, "id", 1L);
 		WorkSchedule counted = schedule(11L, posting, "2026-12-01");
 		WorkSchedule notCounted = schedule(12L, posting, "2026-12-02");

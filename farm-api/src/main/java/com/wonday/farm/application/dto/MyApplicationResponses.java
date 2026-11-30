@@ -58,7 +58,7 @@ public final class MyApplicationResponses {
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime plannedEndAt,
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime breakStartAt,
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime breakEndAt,
-		List<String> unavailableFields) {}
+		List<String> unavailableFields, String workGroupId) {}
 
 	public record Assignment(long assignmentId,
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime confirmedAt,
@@ -73,7 +73,7 @@ public final class MyApplicationResponses {
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime plannedEndAt,
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime breakStartAt,
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime breakEndAt,
-		List<String> unavailableFields) {}
+		List<String> unavailableFields, String workGroupId) {}
 
 	public record Change(String changeType, String reasonCode, String weatherReasonCode, String reasonDetail,
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime effectiveAt,

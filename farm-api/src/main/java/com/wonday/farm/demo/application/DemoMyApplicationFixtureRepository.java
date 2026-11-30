@@ -40,10 +40,10 @@ public interface DemoMyApplicationFixtureRepository extends Repository<JobApplic
 	@Query(value = """
 		insert into work_assignment (application_id, confirmed_at, confirmed_at_utc,
 		 agreed_work_date, agreed_time_zone, agreed_work_location, agreed_latitude, agreed_longitude,
-		 agreed_crop_code, agreed_work_type_code, agreed_start_at, agreed_end_at,
+		 agreed_crop_code, agreed_work_type_code, agreed_work_group_id, agreed_start_at, agreed_end_at,
 		 agreed_break_start_at, agreed_break_end_at, agreed_daily_wage)
 		select app.id, :confirmedAt, :confirmedAt, schedule.work_date, posting.time_zone, posting.work_location,
-		 posting.latitude, posting.longitude, posting.crop_code, posting.work_type_code,
+		 posting.latitude, posting.longitude, posting.crop_code, posting.work_type_code, posting.work_group_id,
 		 schedule.planned_start_at, schedule.planned_end_at, schedule.break_start_at, schedule.break_end_at,
 		 posting.default_daily_wage
 		from application app join work_schedule schedule on schedule.id = app.work_schedule_id

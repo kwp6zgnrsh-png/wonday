@@ -46,7 +46,7 @@ public final class MyApplicationRows {
 		v.put("jobPostingId", 101L); v.put("title", "[가상] 콩 경운 작업"); v.put("description", "가상 작업 내용");
 		v.put("timeZone", "Asia/Seoul"); v.put("workLocation", "가상 작업지");
 		v.put("latitude", new BigDecimal("37.000000")); v.put("longitude", new BigDecimal("127.000000"));
-		v.put("cropCode", CROP); v.put("workTypeCode", WORK_TYPE); v.put("headcount", 3); v.put("dailyWage", 120000L);
+		v.put("workGroupId", "OPEN_FIELD_HARVEST"); v.put("cropCode", CROP); v.put("workTypeCode", WORK_TYPE); v.put("headcount", 3); v.put("dailyWage", 120000L);
 		v.put("workDate", LocalDate.parse("2026-12-10"));
 		v.put("plannedStartAt", LocalDateTime.parse("2026-12-10T09:00:00"));
 		v.put("plannedEndAt", LocalDateTime.parse("2026-12-10T17:00:00"));
@@ -68,6 +68,7 @@ public final class MyApplicationRows {
 	// 지원 버전과 같은 terms_version의 V6 이력 행(좌표·작업 내용 컬럼 없음). 기본 값은 최신 공고와 같다.
 	public static void revision(Map<String, Object> v) {
 		v.put("revisionId", 900L); v.put("revisionWorkDate", v.get("workDate")); v.put("revisionTimeZone", v.get("timeZone"));
+		v.put("revisionWorkGroupId", v.get("workGroupId"));
 		v.put("revisionWorkLocation", v.get("workLocation")); v.put("revisionCropCode", v.get("cropCode"));
 		v.put("revisionWorkTypeCode", v.get("workTypeCode")); v.put("revisionHeadcount", v.get("headcount"));
 		v.put("revisionDailyWage", v.get("dailyWage")); v.put("revisionStartAt", v.get("plannedStartAt"));
@@ -82,7 +83,7 @@ public final class MyApplicationRows {
 		v.put("agreedWorkDate", LocalDate.parse("2026-12-10")); v.put("agreedTimeZone", "Asia/Seoul");
 		v.put("agreedWorkLocation", "약정 당시 작업지"); v.put("agreedLatitude", new BigDecimal("36.500000"));
 		v.put("agreedLongitude", new BigDecimal("126.500000")); v.put("agreedCropCode", CROP);
-		v.put("agreedWorkTypeCode", WORK_TYPE); v.put("agreedDailyWage", 110000L);
+		v.put("agreedWorkGroupId", "OPEN_FIELD_HARVEST"); v.put("agreedWorkTypeCode", WORK_TYPE); v.put("agreedDailyWage", 110000L);
 		v.put("agreedStartAt", LocalDateTime.parse("2026-12-10T08:00:00"));
 		v.put("agreedEndAt", LocalDateTime.parse("2026-12-10T16:00:00"));
 		v.put("agreedBreakStartAt", LocalDateTime.parse("2026-12-10T12:00:00"));

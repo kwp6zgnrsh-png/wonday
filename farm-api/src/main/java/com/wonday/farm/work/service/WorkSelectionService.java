@@ -88,6 +88,9 @@ public class WorkSelectionService {
         }
         SelectionTerms.requireConditions(schedule);
         SelectionTerms.requireCoordinates(schedule);
+        if (!com.wonday.farm.job.validation.WorkGroupValidator.VALUES.contains(
+                java.util.Objects.toString(posting.getWorkGroupId(), "")))
+            throw WorkSelectionException.conflict("WORK_GROUP_INCOMPLETE", "작업군을 먼저 보완한 뒤 선정해 주세요.");
         if (schedules.countOccupyingAssignments(scheduleId) >= posting.getHeadcount()) {
             throw WorkSelectionException.conflict("CAPACITY_FULL", "확정 인원이 정원을 채웠습니다.");
         }
@@ -104,7 +107,7 @@ public class WorkSelectionService {
     }
     private static WorkSelectionResponse response(WorkAssignment assignment, long scheduleId, long workerId, String state) {
         return new WorkSelectionResponse(assignment.getApplicationId(), scheduleId, workerId, "SELECTED", assignment.getId(),
-            assignment.getAgreedTermsVersion(), display(assignment.getConfirmedAtUtc()), state, display(assignment.getCompletedAtUtc()));
+            assignment.getAgreedTermsVersion(), display(assignment.getConfirmedAtUtc()), state, display(assignment.getCompletedAtUtc()), assignment.getAgreedWorkGroupId());
     }
     private static java.time.OffsetDateTime display(LocalDateTime utc) {
         return utc == null ? null : utc.atOffset(ZoneOffset.UTC).withOffsetSameInstant(ZoneOffset.ofHours(9));

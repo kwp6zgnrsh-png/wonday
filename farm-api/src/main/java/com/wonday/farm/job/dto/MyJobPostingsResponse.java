@@ -21,7 +21,8 @@ public record MyJobPostingsResponse(List<Posting> jobPostings) {
 		long dailyWage,
 		List<Schedule> schedules,
 		BigDecimal latitude,
-		BigDecimal longitude
+		BigDecimal longitude,
+		String workGroupId
 	) {}
 
 	public record Schedule(

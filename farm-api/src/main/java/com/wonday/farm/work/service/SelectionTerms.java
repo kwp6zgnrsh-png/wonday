@@ -66,7 +66,8 @@ public final class SelectionTerms {
         values.put("termsVersion", schedule.getTermsVersion()); values.put("workDate", schedule.getWorkDate().toString());
         values.put("timeZone", posting.getTimeZone()); values.put("workLocation", posting.getWorkLocation());
         values.put("latitude", posting.getLatitude()); values.put("longitude", posting.getLongitude());
-        values.put("cropCode", posting.getCropCode()); values.put("workTypeCode", posting.getWorkTypeCode());
+        values.put("cropCode", posting.getCropCode()); values.put("workGroupId", posting.getWorkGroupId());
+        values.put("workTypeCode", posting.getWorkTypeCode());
         values.put("description", posting.getDescription()); values.put("headcount", posting.getHeadcount());
         values.put("dailyWage", posting.getDailyWage()); values.put("plannedStartAt", schedule.getPlannedStartAt().toString());
         values.put("plannedEndAt", schedule.getPlannedEndAt().toString());

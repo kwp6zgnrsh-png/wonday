@@ -18,18 +18,18 @@ import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V15를 적용해 결과를 확인한다.
+// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V16를 적용해 결과를 확인한다.
 @Tag("integration")
 class FlywayMigrationTests {
 
 	@Test
-	void emptyDatabaseAppliesV1ThroughV15() throws Exception {
+	void emptyDatabaseAppliesV1ThroughV16() throws Exception {
 		String schema = newSchema("mig_empty");
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(15);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15");
+		assertThat(result.migrationsExecuted).isEqualTo(16);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
 			assertColumn(connection, schema, "job_posting", "time_zone", "varchar(64)", "YES", null);
 			assertColumn(connection, schema, "work_schedule", "terms_version", "int", "NO", "1");
@@ -37,6 +37,9 @@ class FlywayMigrationTests {
 			assertColumn(connection, schema, "work_assignment", "agreed_time_zone", "varchar(64)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "confirmed_at_utc", "datetime(6)", "YES", null);
 			assertIdentityColumns(connection, schema);
+            assertColumn(connection, schema, "job_posting", "work_group_id", "varchar(40)", "YES", null);
+            assertColumn(connection, schema, "work_schedule_revision", "work_group_id", "varchar(40)", "YES", null);
+            assertColumn(connection, schema, "work_assignment", "agreed_work_group_id", "varchar(40)", "YES", null);
 			assertEmptySalaryAccountTable(connection, schema);
 			assertColumn(connection, schema, "work_assignment", "completed_at_utc", "datetime(6)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "completed_by", "bigint", "YES", null);
@@ -52,7 +55,7 @@ class FlywayMigrationTests {
 	}
 
 	@Test
-	void existingV3DataIsPreservedAndUpgradedByV15() throws Exception {
+	void existingV3DataIsPreservedAndUpgradedByV16() throws Exception {
 		String schema = newSchema("mig_upgrade");
 		assertThat(flyway(schema, "3").migrate().success).isTrue();
 		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3");
@@ -74,10 +77,13 @@ class FlywayMigrationTests {
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(12);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15");
+		assertThat(result.migrationsExecuted).isEqualTo(13);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema); Statement sql = connection.createStatement()) {
 			assertIdentityColumns(connection, schema);
+            assertColumn(connection, schema, "job_posting", "work_group_id", "varchar(40)", "YES", null);
+            assertColumn(connection, schema, "work_schedule_revision", "work_group_id", "varchar(40)", "YES", null);
+            assertColumn(connection, schema, "work_assignment", "agreed_work_group_id", "varchar(40)", "YES", null);
 			assertEmptySalaryAccountTable(connection, schema);
 			assertColumn(connection, schema, "work_assignment", "completed_at_utc", "datetime(6)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "completed_by", "bigint", "YES", null);

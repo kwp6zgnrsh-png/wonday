@@ -64,6 +64,6 @@ public class JobPostingQueryService {
 				posting.getCropCode(), posting.getWorkTypeCode(), posting.getWorkLocation(), posting.getTimeZone(),
 				posting.getHeadcount(), posting.getDailyWage(),
 				schedulesByPosting.getOrDefault(posting.getId(), List.of()),
-				posting.getLatitude(), posting.getLongitude())).toList());
+				posting.getLatitude(), posting.getLongitude(), posting.getWorkGroupId())).toList());
 	}
 }

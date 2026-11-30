@@ -32,7 +32,7 @@ public interface DemoJobApplicationRepository extends Repository<JobApplication,
 
 	@Query(value = """
 		select id from job_posting
-		where employer_id = :employerId and title = :marker
+		where employer_id = :employerId and title = :marker and work_group_id is not null
 		order by id
 		limit 1
 		""", nativeQuery = true)

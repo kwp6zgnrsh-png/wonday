@@ -29,6 +29,7 @@ public class SecurityConfig {
 				auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
 				// 데모 모드에서는 로그인 전에도 데모 페이지를 열 수 있다.
 				if (environment.matchesProfiles("farm-demo")) {
+					auth.requestMatchers(HttpMethod.GET, "/demo/job-work-group").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/login", "/demo/signup", "/demo/jobs", "/demo/worker-jobs", "/demo/job-location", "/demo/salary-account", "/demo/worker-verification", "/demo/insurance-salary-account").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/work-completion").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/job-apply").permitAll();
@@ -111,6 +112,7 @@ public class SecurityConfig {
 						"/api/job-postings/*/schedules/*/applications/*/contact").hasRole("EMPLOYER")
 					// /mine의 고용주 규칙을 먼저 적용하고 근로자의 목록·상세 조회를 구분한다.
 					.requestMatchers(HttpMethod.GET, "/api/job-postings", "/api/job-postings/*").hasRole("WORKER")
+					.requestMatchers(HttpMethod.PUT, "/api/job-postings/*/work-group").hasRole("EMPLOYER")
 					.requestMatchers(HttpMethod.PUT, "/api/job-postings/*/schedules/*").hasRole("EMPLOYER")
 					.requestMatchers(HttpMethod.POST, "/api/job-postings/*/schedules/*/cancel").hasRole("EMPLOYER")
 					.anyRequest().denyAll();

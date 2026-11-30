@@ -51,6 +51,9 @@ public class WorkAssignment {
 	private String agreedCropCode;
 	@Column(name = "agreed_work_type_code", nullable = false, length = 40)
 	private String agreedWorkTypeCode;
+
+	@Column(name = "agreed_work_group_id", length = 40)
+	private String agreedWorkGroupId;
 	@Column(name = "agreed_start_at", nullable = false)
 	private LocalDateTime agreedStartAt;
 	@Column(name = "agreed_end_at", nullable = false)
@@ -78,6 +81,7 @@ public class WorkAssignment {
         agreedLongitude = posting.getLongitude();
         agreedCropCode = posting.getCropCode();
         agreedWorkTypeCode = posting.getWorkTypeCode();
+		agreedWorkGroupId = posting.getWorkGroupId();
         agreedStartAt = schedule.getPlannedStartAt();
         agreedEndAt = schedule.getPlannedEndAt();
         agreedBreakStartAt = schedule.getBreakStartAt();
