@@ -205,6 +205,14 @@ $env:INSURANCE_IDENTITY_MIGRATION_JDBC_URL = "jdbc:mysql://127.0.0.1:3306/insura
 기본값 false에서는 기존 내국인 API를 유지하고 외국인 농업 연동·상품 가입은 503 `FOREIGN_VERIFICATION_NOT_READY`로 처리한다.
 리워드·은행 앱·송금 기능과 별도로 적용하는 설정이며, 실제 농업 V2 배포·통신 검증 후 활성화한다.
 
+#### 농업 서버용 보험 가입 상태 조회
+
+농업 서버가 지원 완료 시 가입 안내 생략 여부를 확인하는 내부 API는
+`GET /api/internal/farm/workers/{workerId}/insurance-status`다.
+`FARM_TO_INSURANCE_SERVICE_TOKEN`으로 인증하며 `INSURED`·`NOT_INSURED`·`LINK_REQUIRED`만 반환한다.
+기존 연결·계약을 읽기만 하고 동의 버전 비교는 하지 않는다.
+[농업 담당자 전달용 요청·응답·오류 규격](insurance-api/docs/farm-insurance-status-api.md)을 참고한다.
+
 #### 보험 가입 전 농업 계정 연동
 
 | 보험 API | 동작 |
@@ -376,6 +384,7 @@ POST에는 기존 CSRF 헤더가 필요하다. 회원·농업 근로자 ID를 �
   "productVersionId": 7,
   "termsAccepted": true,
   "platformConsentAccepted": true,
+  "consentVersion": "farm-platform-v1",
   "identity": {
     "name": "김가상",
     "phone": "010-0000-0000",
@@ -386,7 +395,10 @@ POST에는 기존 CSRF 헤더가 필요하다. 회원·농업 근로자 ID를 �
 ```
 
 위 예시는 V2를 활성화한 외국인 가입 요청이며 가상 번호다. 내국인은 `nationalityType=DOMESTIC`과 주민등록번호를 사용한다.
-두 동의가 모두 있어야 가입할 수 있다. 상품 상세가 제공한 productVersionId를 사용한다.
+두 동의가 모두 있어야 가입할 수 있다. 상품 상세가 제공한 productVersionId와 연동 상태의 requiredConsentVersion을 consentVersion으로 전달한다.
+consentVersion은 필수 문자열(최대 64자)이다. 현재 필수 버전과 다르면 원격 본인 확인 전과 DB 저장 직전에
+409 `CONSENT_VERSION_MISMATCH`로 거절하며 계약·동의·개인정보 변경을 저장하지 않는다.
+클라이언트는 연동 상태를 다시 조회하고 동의 체크를 해제한 뒤 새 버전에 명시적으로 동의받아 요청한다.
 이름 앞뒤 공백, 전화번호·식별번호의 하이픈과 공백을 정리한다. 이름·전화번호·식별번호·구분은 JSON 문자열로만 받고
 전화번호는 10~11자리, 식별번호는 13자리 숫자인지 검사한다. 외국인 이름의 내부 공백·표기를 임의 변경하지 않는다.
 
@@ -399,7 +411,7 @@ POST에는 기존 CSRF 헤더가 필요하다. 회원·농업 근로자 ID를 �
 V2는 응답의 `nationalityType`도 필수이며 요청과 같아야 한다. 잘못된 자료형·번호 범위·누락·불일치는 502로 처리한다.
 연결·응답 시간 제한은 각각 3초다.
 
-확인 성공 후 연락처·식별번호 종류·암호문, 농업 계정 연결, 계약을 하나의 트랜잭션으로 저장한다. 요청 본문에 보험 회원 ID를 받는 대신 로그인 세션의 회원을 사용한다. 연락처는 확인된 농업 서버 전화번호를 저장한다. 연동 동의 버전은 `farm-platform-v1`을 사용한다.
+확인 성공 후 연락처·식별번호 종류·암호문, 농업 계정 연결, 계약을 하나의 트랜잭션으로 저장한다. 요청 본문에 보험 회원 ID를 받는 대신 로그인 세션의 회원을 사용한다. 연락처는 확인된 농업 서버 전화번호를 저장한다. 연동 동의에는 요청에서 확인한 버전을 저장하며 기본 필수 버전은 `farm-platform-v1`이다.
 
 회원가입 때 선택한 내·외국인 구분과 요청이 다르면 원격 호출 전에 409 `NATIONALITY_TYPE_MISMATCH`로 거부한다.
 사전 확인은 JPA 값 프로젝션으로 조회해 회원 엔티티를 캐시에 남기지 않으며, 원격 호출이 끝난 뒤 회원 행을

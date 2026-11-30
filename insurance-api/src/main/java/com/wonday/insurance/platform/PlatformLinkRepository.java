@@ -11,6 +11,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.wonday.insurance.member.MemberRole;
 
 interface PlatformLinkRepository extends JpaRepository<PlatformLink, Long> {
+	// 가입 상태 조회는 동의 버전을 비교하지 않는다. 철회·미확인 연결과 근로자가 아닌 회원은 제외한다.
+	@Query("""
+		select l.memberId from PlatformLink l, Member m
+		where l.workerId = :workerId and m.id = l.memberId
+		  and m.role = com.wonday.insurance.member.MemberRole.WORKER
+		  and l.revokedAt is null and trim(l.consentVersion) <> ''
+		""")
+	Optional<Long> findVerifiedMemberIdByWorkerId(@Param("workerId") long workerId);
+
 	// 엔티티를 캐시에 남기지 않고 매 조회 시점의 연결·동의·현재 회원 역할만 읽는다.
 	@Transactional(readOnly = true)
 	@Query("""

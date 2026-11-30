@@ -8,6 +8,9 @@ server:
         same-site: lax
 
 insurance:
+  internal:
+    # 농업 → 보험 전용 자격증명. 기존 FARM_API_SERVICE_TOKEN(보험 → 농업)과 구분한다.
+    farm-service-token: ${FARM_TO_INSURANCE_SERVICE_TOKEN:}
   weather:
     collection-run-timeout: ${WEATHER_COLLECTION_RUN_TIMEOUT:15m}
     base-url: ${WEATHER_API_BASE_URL:https://apis.data.go.kr/1390802/AgriWeather}
