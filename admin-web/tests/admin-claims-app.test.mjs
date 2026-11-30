@@ -173,8 +173,8 @@ test("브라우저 저장소의 시안 자료를 읽거나 서버 접수·인증
 });
 
 test("다른 메뉴의 예시 접수 링크는 실제 서버의 같은 번호를 열지 않고 목록으로 이동", async () => {
-  await mount("#customers/28"); assert.ok($(".preview-banner")); assert.equal(dataCalls().length, 0);
-  await press("button", "접수 #108 심사 상세"); assert.equal(location.hash, "#claims");
+  await mount("#contracts/208"); assert.ok($(".preview-banner")); assert.equal(dataCalls().length, 0);
+  await press("button", "보상 접수 #108"); assert.equal(location.hash, "#claims");
   assert.ok($(".admin-claim-results")); assert.ok(dataCalls().every(call => call.url === "/api/insurance/admin/claims?limit=20"));
 });
 

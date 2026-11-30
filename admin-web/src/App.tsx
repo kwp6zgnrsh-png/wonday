@@ -7,7 +7,6 @@ import { demoJobs } from "./demo/fixtures";
 import type { CollectionJob, Page } from "./demo/types";
 import { stationName } from "./lib/presentation";
 import {
-  Customers,
   Contracts,
   Payments,
   DecisionDialog,
@@ -16,6 +15,7 @@ import { initialCases, transitionCases } from "./demo/workflow";
 import type { CaseAction, ReviewCase } from "./demo/workflow";
 
 import AdminClaims from "./pages/AdminClaims";
+import AdminCustomers from "./pages/AdminCustomers";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import OperationsDashboard from "./pages/OperationsDashboard";
@@ -39,7 +39,7 @@ const navigation: {
   {
     id: "customers",
     title: "고객 관리",
-    subtitle: "고객별 계약과 보상·지급 이력을 살펴보세요.",
+    subtitle: "보험 고객의 가입 계약과 보상 접수를 살펴보세요.",
     icon: "folder",
   },
   {
@@ -75,7 +75,7 @@ function readRoute(): Route {
   const [page, rawId] = parts;
   const validPage = navigation.some(item => item.id === page) || page === "stations" ? page as Page : "claims";
   const id = rawId && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;
-  return { page: validPage, id, invalidId: validPage === "claims" && (parts.length > 2 || rawId !== undefined && id === null) };
+  return { page: validPage, id, invalidId: (validPage === "claims" || validPage === "customers") && (parts.length > 2 || rawId !== undefined && id === null) };
 }
 
 function RetryDialog({
@@ -168,9 +168,9 @@ export default function App() {
       if (toastTimer.current) clearTimeout(toastTimer.current);
     };
   }, []);
-  function navigate(page: Page, id?: number) {
-    // 다른 메뉴의 예시 접수 ID를 실제 서버 접수 ID로 사용하지 않는다.
-    if (page === "claims" && route.page !== "claims") id = undefined;
+  function navigate(page: Page, id?: number, serverRecord = false) {
+    // 시연 메뉴의 고객·접수 ID는 버린다. 실제 조회 결과에서 이동할 때만 서버 ID를 유지한다.
+    if (!serverRecord && (page === "claims" || page === "customers") && route.page !== page) id = undefined;
     if (page === "dashboard") setDashboardVisit((visit) => visit + 1);
     window.location.hash = `${page}${id ? `/${id}` : ""}`;
     setPreviewMode("normal");
@@ -215,6 +215,7 @@ export default function App() {
       "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
     );
   }
+  const livePage = route.page === "claims" || route.page === "customers";
   const page = navigation.find((item) => item.id === route.page) ?? {
     title: "관측소 기준정보",
     subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
@@ -277,8 +278,8 @@ export default function App() {
           <div className="admin-profile">
             <span className="avatar profile-avatar">관</span>
             <div>
-              <strong>{route.page === "claims" ? "관리자 조회" : "시연 관리자"}</strong>
-              <small>{route.page === "claims" ? "서버 접수 조회" : "퍼블리싱 미리보기"}</small>
+              <strong>{livePage ? "관리자 조회" : "시연 관리자"}</strong>
+              <small>{livePage ? "서버 고객·접수 조회" : "퍼블리싱 미리보기"}</small>
             </div>
 
           </div>
@@ -303,7 +304,7 @@ export default function App() {
             <span className="timezone">GMT+9</span>
             <span className="topbar-divider" />
             <span className="live-label">
-              <i /> {route.page === "claims" ? "서버 자료 조회" : "화면 미리보기"}
+              <i /> {livePage ? "서버 자료 조회" : "화면 미리보기"}
             </span>
           </div>
         </header>}
@@ -325,11 +326,11 @@ export default function App() {
               </h1>
               {route.page !== "dashboard" && <p>{page.subtitle}</p>}
             </div>
-            {route.page !== "dashboard" && route.page !== "claims" && <span className="reference-date">
+            {route.page !== "dashboard" && !livePage && <span className="reference-date">
               <Icon name="clock" size={15} /> 시연 기준 2026.11.29
             </span>}
           </div>
-          {route.page !== "claims" && <div className="preview-banner">
+          {!livePage && <div className="preview-banner">
             <span>
               <Badge tone="blue">시연 모드</Badge>
               <span>예시 데이터 · 실제 승인·송금 없음</span>
@@ -342,7 +343,7 @@ export default function App() {
               시안 옵션 <Icon name={options ? "close" : "menu"} size={15} />
             </button>
           </div>}
-          {route.page !== "claims" && options && (
+          {!livePage && options && (
             <section className="preview-options" aria-label="시안 표시 옵션">
               <div>
                 <strong>화면 상태 확인</strong>
@@ -382,6 +383,9 @@ export default function App() {
           {route.page === "claims" ? (
             <AdminClaims selectedId={route.id} invalidId={route.invalidId}
               onSelect={id => navigate("claims", id)} onBack={() => navigate("claims")} />
+          ) : route.page === "customers" ? (
+            <AdminCustomers selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("customers", id)}
+              onBack={() => navigate("customers")} onClaimSelect={id => navigate("claims", id, true)} />
           ) : previewMode === "empty" ? (
             <section className="panel">
               <Empty
@@ -431,13 +435,6 @@ export default function App() {
               {route.page === "dashboard" && (
                 <OperationsDashboard key={dashboardVisit} cases={cases} jobs={jobs} navigate={navigate} act={act} />
               )}
-              {route.page === "customers" && (
-                <Customers
-                  cases={cases}
-                  selected={route.id}
-                  navigate={navigate}
-                />
-              )}
               {route.page === "contracts" && (
                 <Contracts
                   cases={cases}
@@ -480,11 +477,11 @@ export default function App() {
           )}
           <footer className="content-footer">
             <span>© 2026 WONDAY · 보험 운영</span>
-            <span>{route.page === "claims" ? "보상 접수 목록·상세·처리 이력 조회" : "예시 데이터 · 서버 API 연결 전"}</span>
+            <span>{livePage ? "고객·가입 계약·보상 접수 서버 조회" : "예시 데이터 · 서버 API 연결 전"}</span>
           </footer>
         </main>
       </div>
-      {route.page !== "claims" && decision && activeDecision && (
+      {!livePage && decision && activeDecision && (
         <DecisionDialog
           key={`${decision.id}-${decision.action}`}
           item={activeDecision}
@@ -511,7 +508,7 @@ export default function App() {
           }}
         />
       )}
-      {route.page !== "claims" && retryJob && (
+      {!livePage && retryJob && (
         <RetryDialog
           job={retryJob}
           close={() => setRetryJob(null)}

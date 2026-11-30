@@ -14,4 +14,9 @@
 .admin-claim-history > p, .admin-claim-history > button, .admin-claim-history .timeline { margin: 22px; }
 .admin-claim-evidence details { margin-top: 22px; }
 .admin-claim-evidence summary { cursor: pointer; font-weight: 600; }
+.admin-customer-detail { display: grid; gap: 22px; }
+.admin-customer-detail > .panel { padding: 24px; }
+.admin-customer-results .section-head { padding: 22px; }
+.admin-customer-detail .facts dd { overflow-wrap: anywhere; }
 @media (max-width: 680px) { .admin-claim-filters label { flex-basis: 100%; } .admin-claim-evidence > .panel { padding: 16px; } }
+@media (max-width: 680px) { .admin-customer-detail > .panel { padding: 16px; } }
