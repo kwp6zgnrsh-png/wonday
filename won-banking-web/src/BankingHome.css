@@ -122,3 +122,13 @@
 }
 
 .bank-scene-controls .bank-settings-icon { width: 17px; height: 17px; flex-shrink: 0; }
+
+.won-reference-home .bank-scroll-hint { animation: bank-scroll-hint-color 2.8s ease-in-out infinite; }
+@keyframes bank-scroll-hint-color {
+  0%, 100% { background: #145ebf; color: #fff; }
+  50% { background: #fff; color: #145ebf; }
+}
+.won-reference-home .bank-scroll-hint:is(:hover, :focus-visible) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .won-reference-home .bank-scroll-hint { animation: none; }
+}

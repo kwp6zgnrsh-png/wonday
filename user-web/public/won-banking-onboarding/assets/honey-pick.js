@@ -1,4 +1,4 @@
-const groupTabs = ["꿀 Pick", "카드", "보험", "캐피탈", "증권", "저축은행"];
+const groupTabs = ["꿀 Pick", "보험", "카드", "캐피탈", "증권", "저축은행"];
 const productCards = [
   { group: "보험", provider: "동양생명보험", title: "(무)우리WON하는미니상해보험", art: "insurance", icon: "🛡️" },
   { group: "카드", provider: "우리카드", title: "카드의정석2 SUPER", art: "card", icon: "SUPER" },
@@ -123,6 +123,7 @@ export function createHoneyPick(element, { useEffect, useRef, useState }) {
     }
 
     function changeTab(next) {
+      if (next !== "꿀 Pick" && next !== "보험") return;
       if (next === tab) return;
       setTab(next);
       setBanner(0);
@@ -545,6 +546,13 @@ export function createHoneyPick(element, { useEffect, useRef, useState }) {
     function insuranceTab() {
       const products = insuranceProducts.filter(item => item.category === insuranceCategory);
       return h("div", { className: "honey-insurance-tab" }, [
+        h("section", { className: "honey-wonday-payment" }, [
+          h("div", { className: "honey-balance" }, [
+            h("img", { className: "honey-mascot", src: "./assets/honey-mascot.png", alt: "", "aria-hidden": true }),
+            h("h2", {}, ["우리 WON데이 보험료", h("br", {}), "꿀머니로 납부하기"]),
+          ]),
+          h("button", { type: "button", onClick: () => window.parent.postMessage({ type: "wonday:pay-premium" }, window.location.origin) }, "꿀머니로 납부하기 →"),
+        ]),
         h("section", { className: "honey-insurance-intro" }, [
           h("p", {}, "더 든든해진 우리,"),
           h("h2", {}, ["동양생명·ABL생명이", h("br", {}), "우리금융그룹의 새 가족이 되었어요"]),
@@ -616,17 +624,12 @@ export function createHoneyPick(element, { useEffect, useRef, useState }) {
         h("h1", {}, tab === "보험" ? "유니버설뱅킹" : "우리금융그룹"),
       ]),
       h("nav", { className: "honey-tabs", "aria-label": "우리금융그룹 서비스" },
-        groupTabs.map(label => h("button", { type: "button", "aria-pressed": tab === label, onClick: () => changeTab(label) }, label, label))),
+        groupTabs.map(label => h("button", { type: "button", disabled: label !== "꿀 Pick" && label !== "보험", "aria-pressed": tab === label, onClick: () => changeTab(label) }, label, label))),
       h("main", { className: "honey-scroll", ref: scroll }, tab === "꿀 Pick" ? [
         h("section", { className: "honey-hero" }, [
           h("p", { className: "honey-callout" }, "꿀머니 확인하고, 그룹사 혜택도 Pick!"),
           h("div", { className: "honey-balance" }, [
-            h("div", { className: "honey-bee", "aria-hidden": true }, [
-              h("span", { className: "honey-bee-wing" }),
-              h("span", { className: "honey-bee-body" }),
-              h("span", { className: "honey-bee-head" }, "• ᴗ •"),
-              h("span", { className: "honey-bee-yarn" }),
-            ]),
+            h("img", { className: "honey-mascot", src: "./assets/honey-mascot.png", alt: "", "aria-hidden": true }),
             h("div", {}, [
               h("p", {}, [name ? name + "님의" : "고객님의", h("br", {}), "꿀단지는 달콤해지는 중"]),
               h("strong", {}, "0꿀"),
@@ -647,6 +650,13 @@ export function createHoneyPick(element, { useEffect, useRef, useState }) {
               h("button", {
                 type: "button", className: "honey-get", "aria-label": "WONDAY 보험 가입하기",
                 onClick: () => window.parent.postMessage({ type: "wonday:open-insurance" }, window.location.origin),
+              }, "Get 꿀"),
+            ]),
+            h("div", { className: "honey-earn-row" }, [
+              h("span", { className: "honey-earn-icon", "aria-hidden": true }, "🏦"),
+              h("strong", {}, "우리은행 급여 계좌 등록하기"),
+              h("button", { type: "button", className: "honey-get honey-get--salary", "aria-label": "우리은행 급여 계좌 등록하기",
+                onClick: () => window.parent.postMessage({ type: "wonday:register-salary-account" }, window.location.origin),
               }, "Get 꿀"),
             ]),
             ...[["🎮", "게임 한 판, 꿀 한 스푼"],

@@ -822,6 +822,7 @@
   color: #f5faf6;
 }
 .farm-profile-account {
+  padding-right: 100px;
   grid-column: 1 / -1;
   justify-self: start;
   grid-row: 1;
@@ -1373,16 +1374,25 @@
 .farm-profile-links .farm-profile-insurance-link:hover { background: #d9edfc; }
 .farm-profile-links .farm-profile-insurance-link:focus-visible { outline-color: #0162a6; }
 .farm-profile-logout {
-  display: block;
-  margin: 14px auto 0;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  color: var(--farm-muted);
+  position: absolute;
+  top: 12px;
+  right: var(--farm-inset);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 10px;
+  background: #ffffff18;
+  border: 1px solid #ffffff50;
+  border-radius: 10px;
+  color: #fff;
   font-size: calc(13px * var(--farm-font-scale, 1));
   text-decoration: none;
 }
-.farm-profile-logout:hover { color: var(--farm-dark); }
+.farm-profile-logout:hover { background: #ffffff30; color: #fff; }
+.farm-profile-logout .farm-icon-line { width: 17px; height: 17px; }
 .farm-profile-links:has(> .farm-profile-insurance-link) {
   padding: 0;
   border: 0;
@@ -1592,8 +1602,12 @@
 .farm-management-controls { margin-top: 14px; margin-bottom: 12px; }
 .farm-management-menu { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-
 /* 농업 서버 인증 전용 상태 표시 */
 .farm-ui .farm-auth-error { margin: 12px 0; padding: 12px; border: 1px solid #e6b9b5; border-radius: 12px; color: #8d2822; background: #fff3f1; line-height: 1.6; }
 .farm-ui .farm-server-login button:disabled,
 .farm-ui .farm-server-login input:disabled { opacity: .6; cursor: wait; }
+
+.farm-signup-reveal:not([hidden]) { animation: farm-signup-appear 140ms ease-out; }
+.farm-signup-reveal[hidden] { display: none; }
+@keyframes farm-signup-appear { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .farm-signup-reveal:not([hidden]) { animation: none; } }

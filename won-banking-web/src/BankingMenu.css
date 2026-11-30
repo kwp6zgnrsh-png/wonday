@@ -18,3 +18,20 @@
 .bank-menu-settings .bank-menu-artwork{width:21px;height:21px}
 .bank-menu-shortcuts .bank-menu-artwork{width:23px;height:23px}
 .bank-menu-featured .bank-menu-artwork{width:36px;height:36px}
+
+.bank-menu-page .bank-menu-featured > button:nth-child(2) { border-radius: 12px; animation: bank-honey-card-pulse 2.8s ease-in-out infinite; }
+@keyframes bank-honey-card-pulse {
+  0%, 100% { background: transparent; box-shadow: inset 0 0 0 1px transparent; }
+  50% { background: #cce7ff; box-shadow: inset 0 0 0 1px #298aeb; }
+}
+.bank-menu-page .bank-menu-featured > button:nth-child(2):is(:hover, :focus-visible) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .bank-menu-page .bank-menu-featured > button:nth-child(2) { animation: none; background: #e8f3ff; }
+}
+.bank-menu-page .bank-menu-featured { padding: 0; overflow: hidden; }
+.bank-menu-page .bank-menu-featured > button { padding: 18px 14px; }
+.bank-menu-page .bank-menu-featured > button:nth-child(2) { border-radius: 0 0 17px 17px; }
+@keyframes bank-honey-card-pulse {
+  0%, 100% { background: #edf6ff; box-shadow: none; }
+  50% { background: #a9d5ff; box-shadow: none; }
+}

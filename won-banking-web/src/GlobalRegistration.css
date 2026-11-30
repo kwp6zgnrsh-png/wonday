@@ -6,3 +6,39 @@
 .global-welcome-subtitle{font-size:clamp(9px,2.65vw,11px);white-space:nowrap;letter-spacing:-.15px;line-height:1.6}
 /* Reference alignment: lightweight checkmarks and clear all-agree control. */
 .global-checks label{position:relative;gap:10px}.global-checks input{position:absolute;left:0;top:0;opacity:0;width:24px;height:24px}.global-check-mark{position:relative;display:block;width:22px;height:22px;flex:0 0 22px;color:#8c949e}.global-check-mark:after{content:'';position:absolute;width:8px;height:14px;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(40deg);left:7px;top:0}.global-agree-all .global-check-mark{border:1px solid #8c949e;border-radius:5px;width:25px;height:25px;flex-basis:25px}.global-agree-all .global-check-mark:after{left:8px;top:2px}.global-checks input:checked+.global-check-mark{color:#1596f0}.global-agree-all input:checked+.global-check-mark{color:white;background:#1596f0;border-color:#1596f0}.global-checks input:focus-visible+.global-check-mark{outline:2px solid #1596f0;outline-offset:3px}.global-message-art>b>svg{width:32px;height:32px}.global-art-phone>small{font-size:7px}.global-registration:has(.global-permissions) .global-footer{border-top:4px solid #f2f5f8;padding-top:22px}.global-login{align-items:center;gap:10px}.global-login>span{font-size:11px}.global-login>button{font-size:12px}.global-welcome-art{margin-top:65px}.global-provider button{font-size:16px}.global-check-row{align-items:flex-start}.global-check-row label{line-height:1.5}.global-check-row>button{padding:0 4px;line-height:1.2}.global-languages button{min-height:49px;padding:13px 16px}
+
+.global-registration .global-login { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #edf7ff; gap: 12px; align-items: center; }
+.global-registration .global-login > span { color: #496078; font-size: 12px; }
+.global-registration .global-login > button { flex-shrink: 0; min-width: 102px; min-height: 44px; padding: 10px 18px; border-radius: 10px; background: #0878d1; color: #fff; font-size: 15px; font-weight: 750; box-shadow: 0 3px 10px #0878d133; animation: global-login-button-pulse 2.8s ease-in-out infinite; }
+@keyframes global-login-button-pulse { 0%, 100% { background: #0878d1; box-shadow: 0 3px 10px #0878d133; } 50% { background: #0055a7; box-shadow: 0 3px 16px #0878d166; } }
+.global-registration .global-login > button:is(:hover, :focus-visible) { animation: none; background: #0055a7; color: #fff; outline: 2px solid #0878d1; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .global-registration .global-login > button { animation: none; } }
+.global-registration .global-auto-preview { min-height: 82px; padding: 16px; gap: 12px; }
+.global-registration .global-auto-preview > span { font-size: 12px; line-height: 1.55; color: #526e88; }
+.global-registration .global-auto-preview > button { min-height: 46px; padding: 12px 16px; border-radius: 24px; font-size: 14px; font-weight: 700; white-space: normal; line-height: 1.4; flex-shrink: 0; }
+@media (max-width: 360px) { .global-registration .global-auto-preview { flex-wrap: wrap; } .global-registration .global-auto-preview > button { margin-left: auto; } }
+.global-face-login { position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: #f0f8ff; color: #07559a; text-align: center; }
+.global-face-login h2 { font-size: 22px; line-height: 1.5; }
+.global-face-login p { font-size: 14px; }
+.global-face-scan { width: 120px; height: 140px; display: grid; place-items: center; border: 3px solid #158beb; border-radius: 40%; font-size: 80px; animation: global-face-pulse 1s ease-in-out infinite; }
+@keyframes global-face-pulse { 50% { box-shadow: 0 0 0 12px #158beb18; } }
+@media (prefers-reduced-motion: reduce) { .global-face-scan { animation: none; } }
+.global-face-login { background: #f6f9fd; color: #15374f; gap: 18px; }
+.global-face-login h2 { font-size: 22px; font-weight: 650; letter-spacing: -.5px; }
+.global-face-login p { color: #758596; }
+.global-face-scan { position: relative; display: block; width: 104px; height: 104px; margin-bottom: 16px; border: 3px solid #168bd5; border-radius: 28px; font-size: 0; animation: face-id-frame 1.8s ease both; color: #168bd5; }
+.face-id-eyes { position: absolute; left: 23px; right: 23px; top: 27px; height: 13px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; border-radius: 3px; }
+.face-id-nose { position: absolute; top: 35px; left: 47px; width: 8px; height: 22px; border-right: 3px solid currentColor; border-bottom: 3px solid currentColor; border-radius: 0 0 5px; }
+.face-id-smile { position: absolute; left: 29px; top: 58px; width: 40px; height: 17px; border-bottom: 3px solid currentColor; border-radius: 0 0 50% 50%; }
+.face-id-eyes, .face-id-nose, .face-id-smile { animation: face-id-features 1.8s ease both; }
+.face-id-success { position: absolute; top: 28px; left: 37px; width: 23px; height: 39px; border-right: 4px solid #168bd5; border-bottom: 4px solid #168bd5; transform: rotate(42deg); opacity: 0; animation: face-id-check 1.8s ease both; }
+@keyframes face-id-frame { 0% { transform: scale(.92); opacity: .4; } 25%, 60% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 9px #168bd50c; } 80%, 100% { transform: scale(1); opacity: 1; box-shadow: none; } }
+@keyframes face-id-features { 0%, 60% { opacity: 1; } 76%, 100% { opacity: 0; } }
+@keyframes face-id-check { 0%, 70% { opacity: 0; } 85%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .global-face-scan, .face-id-eyes, .face-id-nose, .face-id-smile { animation: none; } .face-id-success { animation: none; opacity: 0; } }
+.demo-sms { margin: 14px 0; padding: 14px; border: 1px solid #cfe0ee; border-radius: 12px; }
+.demo-sms legend { font-weight: 700; font-size: 14px; }
+.demo-sms input { width: 100%; margin: 6px 0; padding: 12px; border: 1px solid #d8e2e9; border-radius: 9px; }
+.demo-sms button { padding: 10px 14px; border-radius: 9px; background: #e7f3ff; color: #0067aa; margin: 6px 0; }
+.demo-sms p { font-size: 12px; line-height: 1.6; }
+.demo-sms-validation { position: absolute; width: 1px !important; height: 1px; opacity: 0; padding: 0 !important; }
