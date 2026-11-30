@@ -715,3 +715,8 @@ td > small {
     padding: 20px 18px;
   }
 }
+.weather-layout.with-detail { grid-template-columns: minmax(340px, .85fr) minmax(0, 1.65fr); }
+.weather-layout .weather-detail-summary { scroll-margin-block: 24px; }
+@media (max-width: 1279px) {
+  .weather-layout.with-detail { grid-template-columns: minmax(0, 1fr); }
+}

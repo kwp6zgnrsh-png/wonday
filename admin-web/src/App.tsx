@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./components/Icon";
+import wooriSymbol from "./assets/woori-financial-symbol.ico";
 import type { IconName } from "./components/Icon";
 import { Badge, Notice, Empty } from "./components/ui";
 import { demoJobs } from "./demo/fixtures";
 import type { CollectionJob, Page } from "./demo/types";
 import { stationName } from "./lib/presentation";
 import {
-  OperationsDashboard,
   Customers,
   Contracts,
   Reviews,
@@ -18,8 +18,10 @@ import type { CaseAction, ReviewCase } from "./demo/workflow";
 
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
+import OperationsDashboard from "./pages/OperationsDashboard";
 import "./App.css";
 import "./workflow.css";
+import "./dashboard.css";
 
 const navigation: {
   id: Page;
@@ -226,7 +228,7 @@ export default function App() {
       <main className="entry-screen">
         <section className="entry-intro">
           <div className="brand">
-            <span className="brand-mark">W</span>
+            <img className="brand-symbol" src={wooriSymbol} alt="우리금융" width={38} height={38} />
             <span>
               WONDAY<small>INSURANCE OPERATIONS</small>
             </span>
@@ -267,7 +269,7 @@ export default function App() {
       </main>
     );
   return (
-    <div className="admin-shell">
+    <div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : ""}`}>
       <a
         className="skip-link"
         href="#main-content"
@@ -291,7 +293,7 @@ export default function App() {
           onClick={() => navigate("dashboard")}
           aria-label="WONDAY 대시보드"
         >
-          <span className="brand-mark">W</span>
+          <img className="brand-symbol" src={wooriSymbol} alt="우리금융" width={38} height={38} />
           <span>
             WONDAY<small>INSURANCE OPERATIONS</small>
           </span>
@@ -341,7 +343,7 @@ export default function App() {
         </div>
       </aside>
       <div className="admin-main">
-        <header className="topbar">
+        {route.page !== "dashboard" && <header className="topbar">
           <div className="breadcrumb">
             <button
               className="icon-button mobile-menu-button"
@@ -362,20 +364,30 @@ export default function App() {
               <i /> 화면 미리보기
             </span>
           </div>
-        </header>
+        </header>}
         <main id="main-content" className="main-content" tabIndex={-1}>
           <div className="page-heading">
             <div>
+              {route.page === "dashboard" && (
+                <button
+                  className="icon-button mobile-menu-button"
+                  aria-label="메뉴 열기"
+                  aria-expanded={mobileMenu}
+                  onClick={() => setMobileMenu(!mobileMenu)}
+                >
+                  <Icon name="menu" />
+                </button>
+              )}
               <h1 ref={top} tabIndex={-1}>
-                {page.title}
+                {route.page === "dashboard" ? "DASHBOARD" : page.title}
               </h1>
-              <p>{page.subtitle}</p>
+              {route.page !== "dashboard" && <p>{page.subtitle}</p>}
             </div>
-            <span className="reference-date">
+            {route.page !== "dashboard" && <span className="reference-date">
               <Icon name="clock" size={15} /> 시연 기준 2026.11.29
-            </span>
+            </span>}
           </div>
-          <div className="preview-banner">
+          {route.page !== "dashboard" && <div className="preview-banner">
             <span>
               <Badge tone="blue">시연 모드</Badge>
               <span>예시 데이터 · 실제 승인·송금 없음</span>
@@ -387,8 +399,8 @@ export default function App() {
             >
               시안 옵션 <Icon name={options ? "close" : "menu"} size={15} />
             </button>
-          </div>
-          {options && (
+          </div>}
+          {route.page !== "dashboard" && options && (
             <section className="preview-options" aria-label="시안 표시 옵션">
               <div>
                 <strong>화면 상태 확인</strong>
@@ -472,7 +484,7 @@ export default function App() {
           ) : (
             <>
               {route.page === "dashboard" && (
-                <OperationsDashboard cases={cases} navigate={navigate} />
+                <OperationsDashboard cases={cases} jobs={jobs} navigate={navigate} act={act} />
               )}
               {route.page === "customers" && (
                 <Customers
