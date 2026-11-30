@@ -248,18 +248,20 @@ describe("다른 앱 이동·회원가입·보험", () => {
     assert.equal(localStorage.getItem("onday-farm-login"), null);
   });
 
-  test("보험 로그인 흐름은 농업 인증과 분리: 보험 MY 로그인 제출이 농업 인증 요청을 보내지 않고 기존처럼 보험 로그인 저장", async () => {
-    fx.on("GET", "/api/farm/auth/me", empty(401));
+  test("보험 로그인은 보험 서버 세션을 사용하며 농업 인증 상태를 변경하지 않음", async () => {
+    fx.on("GET", "/api/farm/auth/me", empty(401)).on("GET", "/api/insurance/auth/me", empty(401));
     await mount(); await openInsurance(); await openMy();
-    const input = $("input[name=account]");
+    const input = $(".insurance-server-login input[name=loginId]");
     assert.ok(input, "보험 로그인 화면");
-    assert.equal(input.value, "haru.demo", "기존 보험 기본 계정 유지");
+    assert.equal(input.value, "", "기존 체험 계정을 자동 입력하지 않음");
+    fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF)).on("POST", "/api/insurance/auth/login", empty(204))
+      .on("GET", "/api/insurance/auth/me", json(200, WORKER));
+    setInput(input, "insurance-worker"); setInput($(".insurance-server-login input[name=password]"), "sample-password");
     await act(async () => { input.form.requestSubmit(); await flush(); }); await settle();
-    assert.equal(localStorage.getItem("onday-ins-login"), "true");
+    assert.equal($(".insurance-server-login"), null);
+    assert.equal(localStorage.getItem("onday-ins-login"), null);
     assert.deepEqual(fx.auth(), ["GET /me"]);
-    // 농업 인증 외 요청은 기존 날씨 위젯(Open-Meteo)뿐이며, 모두 모의 fetch가 응답했다(실제 네트워크 없음).
-    const others = fx.calls.filter(c => !c.url.startsWith("/api/farm/auth/"));
-    assert.ok(others.every(c => c.url.startsWith("https://api.open-meteo.com/v1/forecast?")), others.map(c => c.url).join(", "));
-    assert.equal(fx.unexpected.length, others.length);
+    assert.equal(fx.calls.filter(c => c.url === "/api/insurance/auth/login").length, 1);
+
   });
 });

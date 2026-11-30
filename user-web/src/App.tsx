@@ -1,4 +1,6 @@
-import DemoSmsVerification from "./DemoSmsVerification";
+import { useInsuranceAuth } from "./useInsuranceAuth";
+import type { InsuranceSessionMember } from "./insuranceAuthApi";
+import { InsuranceLogin, InsuranceSignup, InsuranceAuthMessage } from "./InsuranceAuth";
 import IphoneDock from "./IphoneDock";
 import IphoneHomeWidgets from "./IphoneHomeWidgets";
 import WooriBankingApp from "./WooriBankingApp";
@@ -290,12 +292,15 @@ function App() {
   const role = farmMember ? (farmMember.role === "EMPLOYER" ? "고용주" : "근로자") : farmRoleChoice;
   const farmLogin = farmAuth.status === "authenticated" && farmMember !== null;
   const [demoSalaryAccounts, setDemoSalaryAccounts] = useSaved<Record<string, FarmSalaryAccount | undefined>>("wonday-demo-salary-accounts", {});
-  const [insLogin, setInsLogin] = useSaved("onday-ins-login", false);
+  const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
+  const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
+  const insuranceContext = useRef(app);
+  useEffect(() => { insuranceContext.current = app; }, [app]);
   const [largeText, setLargeText] = useSaved("wonday-large-text-v2", false);
   const [weatherRegion, setWeatherRegion] = useSaved<GyeonggiRegion>("wonday-weather-region", defaultWeatherRegion);
-  const [account, setAccount] = useSaved("wonday-demo-account", "haru.demo");
-  const [insuranceNames, setInsuranceNames] = useSaved<Record<string, string>>("wonday-display-names", {});
-  const insuranceName = insuranceNames[account] ?? (account === "haru.demo" ? "이하루" : account);
+  // 인증은 보험 세션의 /me만 신뢰한다. 체험용 연동 정보도 로그인 ID 대신 서버 회원 ID로 구분한다.
+  const account = insuranceAuth.member ? `insurance:${insuranceAuth.member.id}` : "";
+  const insuranceName = insuranceAuth.member?.name ?? "";
   const [legacyLinked] = useSaved("onday-linked", false);
   const [connections, saveConnections] = useSaved<Record<string, "found" | "linked">>("wonday-demo-connections", {
     "haru.demo": legacyLinked ? "linked" : "found",
@@ -422,6 +427,9 @@ id: "AS-DEMO-5",
   const farmLoginContext = useRef({ app, platformVisit });
   useEffect(() => { farmLoginContext.current = { app, platformVisit }; }, [app, platformVisit]);
   const [pendingJoin, setPendingJoin] = useState(false);
+  const insuranceScreenVersion = useRef(0);
+  // 같은 MY로 돌아온 경우도 이전 화면과 구분해 늦은 요청이 새 입력창을 건드리지 않게 한다.
+  useEffect(() => { insuranceScreenVersion.current += 1; }, [app, tab, step, claimView, showConnection, modal]);
   const isEnrolling = app === "insurance" && step >= 0;
   const isClaimGuide = app === "insurance" && tab === "보험금 청구" && claimView === "guide";
   const [insuranceLaunching, setInsuranceLaunching] = useState(false);
@@ -834,93 +842,36 @@ id: "AS-DEMO-5",
     }
   }
 
+  function handleInsuranceAuthenticated(member: InsuranceSessionMember) {
+    // nav/open이 취소한 동작이나 다른 앱·입력창은 늦은 인증 응답으로 재개하지 않는다.
+    if (member.role !== "WORKER" || insuranceContext.current !== "insurance" ||
+      modal && modal !== "보험 회원가입") return;
+    if (modal === "보험 회원가입") setModal("");
+    resumeInsuranceAction();
+  }
+  function handleInsuranceLoginSuccess() {
+    if (insuranceContext.current !== "insurance") return;
+    notify("로그인했어요.");
+  }
+  async function handleInsuranceLogout() {
+    const version = insuranceScreenVersion.current;
+    if (!await insuranceAuth.logout()) return;
+    // 인증 훅은 서버 결과를 반영하되, 후처리는 요청을 시작한 화면에 머문 경우에만 한다.
+    if (insuranceContext.current !== "insurance" || insuranceScreenVersion.current !== version) return;
+    setModal("");
+    setStep(-1);
+    setPendingJoin(false);
+    notify("로그아웃했어요.");
+  }
+  function handleInsuranceSignupSuccess() {
+    if (insuranceContext.current !== "insurance") return;
+    setModal("");
+    notify("회원가입이 완료됐어요. 등록한 계정으로 로그인해 주세요.");
+  }
   function loginForm(insurance = false) {
     if (!insurance) return <FarmLogin auth={farmAuth} role={role} onRoleChange={setRole} initialLoginId={farmSignupLoginId}
       workerOnly={platformVisit} onSuccess={handleFarmLoginSuccess} onSignup={() => nav("회원가입")} />;
-    return (
-      <div className="login-page">
-        {insurance ? <Mark purple /> : <img className="farm-login-symbol" src={agriworkSymbol} width={44} height={44} alt="" />}
-        <h2>
-          {insurance ? (
-            <>
-              안심의 시작,
-              <br />
-              WONDAY 보험.
-            </>
-          ) : (
-            <>
-              반가워요.
-              <br />
-              오늘의 일을 시작해요.
-            </>
-          )}
-        </h2>
-        <p>
-          {platformVisit ? "등록된 근로자 체험 계정을 확인하면 보험 가입으로 돌아갑니다." : insurance
-            ? "나의 계약과 보상 내역을 확인하세요."
-            : "가입한 계정이나 체험 계정으로 로그인하세요."}
-        </p>
-        {!insurance && !platformVisit && (
-          <div className="segmented">
-            {["근로자", "고용주"].map((r) => (
-              <button
-                key={r}
-                className={role === r ? "active" : ""}
-                onClick={() => setRole(r)}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-        )}
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (insurance) {
-              setAccount(String(new FormData(e.currentTarget).get("account")).trim());
-              setInsLogin(true);
-              resumeInsuranceAction();
-            }
-            notify("로그인했어요.");
-          }}
-        >
-          <label>
-            아이디
-            <input
-              required
-              name="account"
-              defaultValue={
-                platformVisit ? "worker.demo" : insurance
-                  ? "haru.demo"
-                  : role === "고용주"
-                    ? "farmer.demo"
-                    : "worker.demo"
-              }
-              key="insurance-login"
-            />
-          </label>
-          <label>
-            비밀번호
-            <input name="password" type="password" required defaultValue="onday2026" />
-          </label>
-          <button className="primary">
-            로그인 <span>↗</span>
-          </button>
-        </form>
-        {!insurance && !platformVisit && <button type="button" className="text-button farm-signup-link" onClick={() => nav("회원가입")}>처음이신가요? 회원가입</button>}
-        {insurance && (
-          <button
-            className="text-button"
-            onClick={() => setModal("보험 회원가입")}
-          >
-            처음이신가요? 회원가입
-          </button>
-        )}
-        <p className="fine">
-          {insurance ? "체험 계정 haru.demo에는 근로자 정보가 있어요. new.demo로 로그인하면 연동 정보가 없는 경우를 확인할 수 있어요." : "화면 체험용 계정 · 인증은 서버 연동 후 제공됩니다."}
-        </p>
-      </div>
-    );
+    return <InsuranceLogin auth={insuranceAuth} onSignup={() => setModal("보험 회원가입")} onSuccess={handleInsuranceLoginSuccess} />;
   }
   const textSizeToggle = (
     <button className="text-size-toggle" aria-pressed={largeText}
@@ -1081,6 +1032,7 @@ id: "AS-DEMO-5",
               className={isEnrolling ? "screen enrollment-screen" : app === "farm" ? "screen farm-screen" : "screen"}
               key={app === "insurance" ? tab + step + showConnection + claimView : [tab, detail?.id, work?.id].join(":")}
             >
+              {app === "insurance" && <p className="fine insurance-demo-notice">계약·농업 연동·청구·납입 내역은 시연용 예시입니다.</p>}
               {isEnrolling && showConnection ? (
                 <ConnectionScreen
                   hasRecord={platformRecord || linked}
@@ -1711,7 +1663,7 @@ id: "AS-DEMO-5",
                   {tab === "홈" && (
                     <div className="insurance-home">
                       <div className="insurance-page-intro home-intro">
-                        <h2>안녕하세요. <strong>{insLogin ? insuranceName : "이하루"}님</strong>.</h2>
+                        <h2>안녕하세요. <strong>{insLogin ? `${insuranceName}님` : "방문자님"}</strong>.</h2>
                         <button className="insurance-profile" aria-label="MY 열기" onClick={() => nav("MY")}>
                           <Mark purple />
                         </button>
@@ -1775,7 +1727,7 @@ id: "AS-DEMO-5",
                     <>
                       <div className="insurance-page-intro my-intro">
                         <span className="my-profile-mark" aria-hidden="true"><Mark purple /></span>
-                        <div><h2>MY</h2><p>{account}</p></div>
+                        <div><h2>{insuranceName}님</h2><p>나의 보험</p></div>
                       </div>
                       {enrollmentComplete && (
                         <>
@@ -1811,13 +1763,12 @@ id: "AS-DEMO-5",
                       </div>
                       <button
                         className="secondary"
-                        onClick={() => {
-                          setInsLogin(false);
-                          notify("로그아웃했어요.");
-                        }}
+                        disabled={insuranceAuth.operation !== null}
+                        onClick={handleInsuranceLogout}
                       >
-                        보험 앱 로그아웃
+                        {insuranceAuth.operation === "logout" ? "로그아웃 중…" : "보험 앱 로그아웃"}
                       </button>
+                      <InsuranceAuthMessage auth={insuranceAuth}/>
                     </>
                   )}
                   {tab === "보험료 납입" && (
@@ -2346,40 +2297,7 @@ id: "AS-DEMO-5",
                   </div>
                 </>
               ) : modal === "보험 회원가입" ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const fields = new FormData(e.currentTarget);
-                    if (fields.get("smsVerified") !== "verified") return notify("전화번호 인증을 완료해 주세요.");
-                    const loginId = String(fields.get("account")).trim();
-                    const displayName = String(fields.get("displayName")).trim();
-                    setInsLogin(true);
-                    setModal("");
-                    setAccount(loginId);
-                    setInsuranceNames({ ...insuranceNames, [loginId]: displayName });
-                    resumeInsuranceAction();
-                    notify("체험 계정을 생성했어요.");
-                  }}
-                >
-                  <label>
-                    이름
-                    <input name="displayName" required />
-                  </label>
-                  <label>
-                    아이디
-                    <input name="account" required />
-                  </label>
-                  <label>
-                    비밀번호
-                    <input type="password" minLength={8} required />
-                  </label>
-                  <label className="check-row">
-                    <input type="checkbox" required />
-                    체험 서비스 이용에 동의합니다.
-                  </label>
-                  <DemoSmsVerification />
-                  <button className="primary">체험 계정 만들기</button>
-                </form>
+                <InsuranceSignup auth={insuranceAuth} onSuccess={handleInsuranceSignupSuccess}/>
               ) : modal === "보완 자료" ? (
                 claims.find((c) => c.id === claimId)?.status === "보완 요청" ? (
                   <form

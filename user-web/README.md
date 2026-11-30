@@ -82,7 +82,28 @@ export default defineConfig([
 기존 브라우저 체험 계정으로 인증하지 않습니다. 공고·지원·계좌 관리 화면의 서버 연결은 별도 단계입니다.
 [실행·수동 확인·배포 프록시 안내](docs/farm-login-api.md)를 참고하세요.
 
-
 농업 회원가입은 기존 단계별 입력·체험 문자 인증 화면을 유지하고 실제 가입 API에 JSON을 보냅니다.
 선택 계좌를 함께 저장하며, 성공하면 아이디만 로그인 화면으로 넘깁니다. 자동 로그인은 하지 않습니다.
 [회원가입 연결 안내](docs/farm-signup-api.md)를 참고하세요.
+
+## 보험 서버 회원 인증 연결
+
+보험 앱의 회원가입·로그인·로그인 상태 복원·로그아웃을 실제 보험 API로 연결합니다.
+
+| 기능 | 웹 요청 | 처리 |
+|---|---|---|
+| 가입 | `POST /api/insurance/auth/signup` | 이름·아이디·비밀번호·내/외국인 구분 전송. 생성 후 로그인은 별도로 수행 |
+| 로그인 | `GET /api/insurance/auth/csrf` → `POST /api/insurance/auth/login` → `GET /api/insurance/auth/me` | form-urlencoded 로그인 후 실제 세션 회원 확인 |
+| 상태 복원 | `GET /api/insurance/auth/me` | 401은 미로그인, 서버 오류는 재확인 안내 |
+| 로그아웃 | 새 CSRF 조회 → `POST /api/insurance/auth/logout` | 204 확인 후 화면 상태 초기화. 실패 시 회원 상태 유지 |
+
+- 인증은 `INSURANCESESSION` 쿠키와 `/me` 응답을 사용합니다. 기존 `onday-ins-login`·체험 계정·표시 이름 저장값을 인증 근거로 사용하지 않습니다.
+- 비밀번호·CSRF·회원 인증 상태는 웹 저장소에 쓰지 않습니다. MY와 홈의 이름은 서버 회원 응답을 사용합니다.
+- 내국인 `DOMESTIC`, 외국인 `FOREIGN` 가입을 지원합니다. 관리자 계정은 고객용 MY 대신 근로자 계정 이용 안내를 표시합니다.
+- 계약·농업 계정 연동·청구·납입은 아직 시연 데이터입니다. 해당 API 연결은 다음 기능 단위로 진행합니다.
+- 기존 농업 인증은 `/api/farm/auth`와 농업 서버 세션을 계속 사용합니다.
+
+로컬 실행: 보험 서버를 실행한 뒤 `npm ci`, `npm run dev -- --host 127.0.0.1`을 실행합니다.
+보험 서버 기본 주소는 `http://127.0.0.1:8080`이며 다른 주소는 `INSURANCE_API_TARGET` 환경변수로 지정할 수 있습니다. 이는 Vite 개발 프록시 설정이며 배포 서버에도 같은 경로의 역방향 프록시가 필요합니다.
+
+검증: `npm test`, `npm run build`, `npm run lint`. 새 보험 테스트는 모의 HTTP 응답과 jsdom으로 인증 상태·UI 전환·중복 제출·오류·세션 복원을 확인합니다.
