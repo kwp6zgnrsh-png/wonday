@@ -115,6 +115,11 @@ async function csrfHeaders(signal?: AbortSignal): Promise<Record<string, string>
   }, {}, signal);
 }
 
+// 공고 지원 등 농업 세션의 쓰기 요청도 같은 CSRF 검증을 재사용한다.
+export async function getFarmCsrfHeaders(signal?: AbortSignal): Promise<Record<string, string>> {
+  return csrfHeaders(signal);
+}
+
 export async function loginFarm(loginId: string, password: string, signal?: AbortSignal): Promise<FarmSessionMember> {
   const headers = await csrfHeaders(signal);
   await request("/login", async response => {

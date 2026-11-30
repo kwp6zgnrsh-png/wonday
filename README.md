@@ -500,6 +500,9 @@ V5는 `platform_work_event`에 `intake_processed_at`, `intake_result`, `intake_n
 
 관리자의 전체 접수 목록·상세·처리 이력 조회와 페이지 규격은 [관리자 접수 조회 API](insurance-api/docs/admin-claim-query.md)를 참고한다.
 
+`admin-web`의 기본 보상 접수 화면은 이 API로 목록·상세·이력을 조회한다. 로그인 화면 없이 기존 ADMIN 세션을 확인하며,
+권한이 없으면 접근 재확인을 안내한다. 다른 메뉴는 시연 자료로 구분한다. 실행·테스트·세션 준비 범위는 [관리자 웹 안내](admin-web/README.md)를 참고한다.
+
 세션으로 로그인한 근로자 본인의 내역을 제공한다. 목록은 최신 ID 순 배열이며 결과가 없으면 빈 배열이다. 상세는 `claim`에 계약·상품명·근무 ID·상태·접수 경로·시각, `intakeSource`에 최초 접수 원본 변경·사유·발생 시각, `work`에 확정 근무 JSON을 반환한다. 다른 회원의 상세는 404, 잘못된 ID는 400, 미로그인은 401, 관리자 계정은 403으로 응답한다. 보상 건과 약정의 응답 일시는 GMT+9 `+09:00`이다. DB의 UTC 시각·약정 원문은 유지하며 응답용 약정 객체의 알려진 일시 필드만 변환한다. 약정 날짜·작업지 시간대는 원래 합의한 메타데이터를 보존한다.
 
 고객 상세는 `weatherStation`에 저장된 선정 관측소를 함께 반환한다. 미선정은 명시적인 `null`이다.
@@ -560,3 +563,26 @@ python scripts/test_insurance_auth_browser.py
 - **MySQL 포트 충돌** — 루트 `.env`의 `MYSQL_PORT=3307`처럼 비어 있는 포트를 지정하고 `docker compose up -d --wait`를 다시 실행한 뒤 두 API를 재시작한다. 컨테이너 내부 포트는 3306이다.
 - **MySQL 인증 오류(1045)** — `MYSQL_PASSWORD`가 기존 볼륨의 `wonday` 계정 비밀번호와 같은지 확인한다. 이미 초기화한 볼륨에서는 `.env`의 값을 바꿔도 DB 계정 비밀번호가 자동 변경되지 않는다.
 - **웹 포트 충돌** — 두 웹은 지정된 포트가 사용 중이면 오류를 표시한다. 이전에 띄운 같은 앱의 터미널을 종료한 뒤 다시 실행한다.
+
+
+### 관리자 고객 관리 조회
+
+기존 ADMIN 세션으로 보험 근로자 회원(WORKER)을 조회한다. 화면은 `admin-web/#customers`이며 관리자 로그인 화면은 추가하지 않는다.
+
+| API | 조회 내용 |
+| --- | --- |
+| `GET /api/admin/customers?name=김&memberId=3&limit=20&beforeId=10` | 이름 부분 일치·회원 ID 교집합 검색, ID 내림차순 고객 목록 |
+| `GET /api/admin/customers/{memberId}` | 고객 기본 정보·마스킹 연락처·농업 계정 연결·동의 상태 |
+| `GET /api/admin/customers/{memberId}/contracts?limit=20&beforeId=42` | 해당 고객의 현재·과거 가입 계약 |
+| `GET /api/admin/claims?memberId={memberId}&limit=20&beforeId=101` | 기존 관리자 접수 API로 해당 고객 접수 조회 |
+
+- 웹에서는 `/api/insurance/admin/...` 경로를 사용하며 Vite가 보험 서버 경로로 변환한다.
+- 페이지 응답: `{items, hasMore, nextBeforeId}`. `limit` 기본 20, 허용 1~100. `hasMore=true`이면 같은 조건과 `beforeId=nextBeforeId`로 다음 페이지를 조회한다. 표시 건수는 불러온 개수이며 전체 집계가 아니다.
+- 이름은 앞뒤 공백 제거, 최대 100자, 부분 일치다. `%`·`_`도 일반 문자로 취급하며 빈 이름은 전체 조회다. `memberId`·`beforeId`는 양의 64비트 정수다.
+- 고객 항목: `{id, name, nationalityType, phoneMasked}`. 국적·연락처 미확보는 `null`; 연락처 예시는 `***-****-5678`이다. 관리자 계정은 고객 대상에서 제외한다.
+- 상세: `{customer, platformLink:{linked, consentRequired, consentVersion, consentedAt}}`. 현재 철회되지 않은 유효 연결만 표시하고 계정 연결이나 동의를 생성·갱신하지 않는다.
+- 계약 항목: `{id, memberId, productVersionId, productName, productVersionNo, status, acceptedAt, coverageFrom, coverageTo}`. 저장된 ACTIVE 계약의 시작 예정은 PENDING, 종료 시각부터 EXPIRED로 표시하며 DB 상태는 고치지 않는다. 과거·해지 계약도 조회한다.
+- 일시 응답은 GMT+9, DB·서버 내부 UTC 유지. 모든 성공·고정 오류 응답은 `Cache-Control: no-store`다.
+- 실패: 미인증 401, 관리자 권한 없음 403, 잘못된 ID 400 `INVALID_CUSTOMER_ID`, 필터·페이지 형식/범위 오류 400 `INVALID_CUSTOMER_QUERY`, 미존재·관리자 대상 404 `CUSTOMER_NOT_FOUND`. 오류 DTO는 `{code, message}`이며 401·403은 HTTP 상태로 처리한다.
+- 필터 조회와 상세·계약 조회마다 현재 DB의 관리자 역할을 재확인한다. 식별번호·암호문·로그인 정보는 projection에 포함하지 않고 원래 전화번호는 응답하지 않는다. 새 테이블·마이그레이션·외부 농업 API 호출은 없다.
+- 검증: 보험 모듈 `./gradlew test --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 저장소 루트 `node scripts/test_insurance_contract_proxy.mjs`. 서버 테스트는 위 격리 MySQL 설정을 사용한다.

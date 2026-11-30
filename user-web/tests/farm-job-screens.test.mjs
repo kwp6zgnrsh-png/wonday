@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
 import { WORKER, byText, click, deferred, empty, flush, installDom, installFetch, installTimers, json, lateIgnoringAbort, viteServer } from "./farm-login-support.mjs";
 import { DETAIL_URL, detail, detailSchedule, jobCalls, meAlways, nonGet, posting, recruitingSchedule } from "./farm-job-support.mjs";
+import { CSRF } from "./farm-login-support.mjs";
+import { APPLY_URL, CSRF_URL, SERVER_SECRET_MESSAGE, UUID_V4, bodyOf, headerOf, postCalls, receiptFor } from "./farm-apply-support.mjs";
+import { storageDump } from "./farm-signup-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -226,17 +229,25 @@ describe("FarmPostingDetail 상세 화면", () => {
     assert.equal(rows[1].getAttribute("aria-pressed"), "false");
   });
 
-  test("날짜 선택은 선택 표시만: 지원 완료·접수 성공 문구 없음, 쓰기 요청 없음, 브라우저 근무 내역 저장 없음", async () => {
+  // 2026-11-30 APP-02: 조회 전용 시절의 "온라인 지원은 준비 중·지원 버튼 없음·POST 없음" 기대를 실제 접수 계약으로 갱신
+  // (user-web/docs/farm-apply-api.md). 날짜 선택만으로는 접수되지 않는다는 핵심 단언은 유지한다.
+  test("날짜 선택만으로는 POST·접수 완료 없음: 선택 전 지원 버튼 비활성, 선택 후 'N개 날짜에 지원하기' 활성, 모의 근무 내역 저장 없음", async () => {
     meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7)));
     await mountDetail();
+    const submit = () => container.querySelector(".farm-server-apply button");
+    assert.equal(submit().disabled, true);
+    assert.match(submit().textContent, /지원할 날짜를 선택해 주세요/);
     await press(dateRows()[0]);
     assert.equal(dateRows()[0].getAttribute("aria-pressed"), "true");
     const status = container.querySelector(".farm-detail-dates [role=status]").textContent;
     assert.match(status, /1개 날짜 선택/);
-    assert.match(status, /온라인 지원은 준비 중이에요/);
+    assert.match(status, /최대 100개/);
+    assert.equal(submit().disabled, false);
+    assert.match(submit().textContent, /1개 날짜에 지원하기/);
     assert.ok(!/지원 완료|접수 완료|지원했어요|지원되었/.test(container.textContent));
-    assert.equal(button("지원하기"), undefined);
-    assert.deepEqual(nonGet(fx), []);
+    assert.deepEqual(nonGet(fx), [], "날짜 선택만으로 POST 없음");
+    await press(dateRows()[0]);
+    assert.equal(submit().disabled, true, "선택 해제 시 다시 비활성");
     assert.equal(localStorage.getItem("onday-works-v2"), null);
   });
 
@@ -319,6 +330,282 @@ describe("FarmPostingDetail 상세 화면", () => {
     assert.equal(fav.getAttribute("aria-pressed"), "true");
     await press(fav);
     assert.equal(toggles, 1);
+  });
+});
+
+describe("FarmPostingDetail 지원 접수 (APP-02)", () => {
+  let applied, member;
+  const mountApply = (props = {}) => render(h(FarmPostingDetail, { memberId: WORKER.id, postingId: 7, onCheckSession: () => {},
+    onApplied: result => { applied.push(result); }, ...props }));
+  const submitButton = () => container.querySelector(".farm-server-apply button");
+  const receipt = () => container.querySelector(".farm-application-receipt");
+  const resultArea = () => container.querySelector(".farm-server-application");
+  const detailGets = () => jobCalls(fx).filter(c => c.method === "GET" && c.url === DETAIL_URL(7)).length;
+  const keyOf = call => headerOf(call, "Idempotency-Key");
+  beforeEach(() => {
+    applied = []; member = WORKER;
+    fx.always("GET", "/api/farm/auth/me", () => json(200, member));
+    fx.always("GET", CSRF_URL, () => json(200, CSRF));
+  });
+  const applyAt = async (rows = [0]) => {
+    for (const i of rows) await press(dateRows()[i]);
+    await press(submitButton());
+  };
+
+  test("선택 후 지원 버튼을 눌렀을 때만 POST(오름차순·조건 버전), 201 → 지원 접수 완료·지원 번호·회차·접수 시각, 상세 재조회·완료 콜백", async () => {
+    fx.on("GET", DETAIL_URL(7), json(200, detail(7)))
+      .on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: detail(7).schedules.map(s => ({ ...s, canApply: false, unavailableReason: "ALREADY_APPLIED" })) })))
+      .on("POST", APPLY_URL(7), receiptFor(7));
+    await mountApply();
+    await press(dateRows()[1]); await press(dateRows()[0]);
+    assert.equal(postCalls(fx).length, 0, "선택만으로는 POST 없음");
+    await press(submitButton());
+    assert.equal(postCalls(fx).length, 1);
+    assert.deepEqual(bodyOf(postCalls(fx)[0]), { schedules: [{ workScheduleId: 71, termsVersion: 1 }, { workScheduleId: 72, termsVersion: 1 }] });
+    assert.match(keyOf(postCalls(fx)[0]), UUID_V4);
+    const text = receipt().textContent;
+    assert.match(text, /지원 접수 완료/);
+    assert.match(text, /지원 번호 9001 · 1회차/);
+    assert.match(text, /지원 번호 9002 · 1회차/);
+    assert.match(text, /2026-12-07 · 접수 당시 지원 대기/);
+    assert.match(text, /접수 시각 .*2026.*\(한국 시간\)/);
+    assert.match(text, /최초 접수 결과예요\. 이후 선정·취소 상태는 지원 내역에서 확인/);
+    assert.ok(!/선정됐|선정 완료|확정됐|근무 확정/.test(text), "현재 선정 상태로 오해할 표시 없음");
+    assert.equal(detailGets(), 2, "접수 후 상세 재조회");
+    assert.equal(applied.length, 1);
+    assert.equal(applied[0].status, 201);
+    assert.ok(dateRows().every(r => r.getAttribute("aria-pressed") === "false"), "선택 해제");
+    assert.match(dateRows()[0].textContent, /이미 지원한 날짜/);
+    assert.equal(localStorage.getItem("onday-works-v2"), null, "모의 근무 내역 없음");
+  });
+
+  test("'접수 결과 다시 확인' → 같은 키·본문 POST, 200 → '기존 접수 결과 확인'(지원 번호 유지)", async () => {
+    fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    fx.on("POST", APPLY_URL(7), receiptFor(7)).on("POST", APPLY_URL(7), receiptFor(7, 200));
+    await mountApply();
+    await applyAt([0]);
+    await press(byText(container, ".farm-application-receipt button", "접수 결과 다시 확인"));
+    const [first, second] = postCalls(fx);
+    assert.equal(keyOf(second), keyOf(first));
+    assert.equal(second.init.body, first.init.body);
+    assert.match(receipt().textContent, /기존 접수 결과 확인/);
+    assert.match(receipt().textContent, /지원 번호 9001 · 1회차/);
+    assert.deepEqual(applied.map(r => r.status), [201, 200]);
+  });
+
+  test("결과 미확정(500): 날짜 변경·새 지원·일정 재조회 차단, '같은 요청으로 접수 확인' → 같은 키·본문, 201 표시", async () => {
+    fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    fx.on("POST", APPLY_URL(7), json(500, { message: SERVER_SECRET_MESSAGE })).on("POST", APPLY_URL(7), receiptFor(7));
+    await mountApply();
+    await applyAt([0, 1]);
+    assert.equal(applied.length, 0);
+    assert.equal(receipt(), null);
+    assert.ok(dateRows().every(r => r.disabled), "날짜 변경 차단");
+    assert.equal(submitButton().disabled, true, "새 지원 차단");
+    assert.equal(button("최신 일정 다시 조회").disabled, true);
+    assert.ok(!container.textContent.includes("SERVER-RAW-MESSAGE"));
+    assert.equal(detailGets(), 1, "미확정에서 상세 재조회 없음");
+    await press(dateRows()[0]);
+    assert.equal(postCalls(fx).length, 1, "자동 재전송 없음");
+    await press(button("같은 요청으로 접수 확인"));
+    const [first, second] = postCalls(fx);
+    assert.equal(keyOf(second), keyOf(first));
+    assert.equal(second.init.body, first.init.body);
+    assert.match(receipt().textContent, /지원 접수 완료/);
+    assert.equal(applied.length, 1);
+  });
+
+  test("조건 충돌 409 → '최신 조건 확인하고 다시 선택'(자동 재접수 없음), 선택 해제·최신 버전, 새 키로 재지원", async () => {
+    fx.on("GET", DETAIL_URL(7), json(200, detail(7)))
+      .on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: [detailSchedule(71, "2026-12-07", { termsVersion: 2 }), detail(7).schedules[1]] })))
+      .always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    fx.on("POST", APPLY_URL(7), json(409, { code: "SCHEDULE_TERMS_CHANGED", message: SERVER_SECRET_MESSAGE })).on("POST", APPLY_URL(7), receiptFor(7));
+    await mountApply();
+    await applyAt([0]);
+    assert.match(resultArea().querySelector("[role=alert]").textContent, /근무 조건이 변경됐어요/);
+    assert.ok(!container.textContent.includes("SERVER-RAW-MESSAGE"));
+    assert.ok(dateRows().every(r => r.disabled));
+    assert.equal(button("같은 요청으로 접수 확인"), undefined);
+    await press(button("최신 조건 확인하고 다시 선택"));
+    assert.equal(postCalls(fx).length, 1, "최신 조건 확인은 재접수하지 않음");
+    assert.equal(detailGets(), 2);
+    assert.ok(dateRows().every(r => r.getAttribute("aria-pressed") === "false"));
+    assert.equal(resultArea(), null, "거절 안내 해제");
+    await applyAt([0]);
+    const [first, second] = postCalls(fx);
+    assert.notEqual(keyOf(second), keyOf(first));
+    assert.deepEqual(bodyOf(second).schedules, [{ workScheduleId: 71, termsVersion: 2 }]);
+  });
+
+  for (const [label, status, code, buttonText] of [
+    ["이미 지원 409", 409, "ALREADY_APPLIED", "최신 조건 확인하고 다시 선택"],
+    ["정원 충족 409", 409, "CAPACITY_FULL", "최신 조건 확인하고 다시 선택"],
+    ["공고 없음 404", 404, "JOB_POSTING_NOT_FOUND", "최신 일정 확인하고 다시 선택"],
+  ]) {
+    test(`${label} → 확정된 거절 안내와 '${buttonText}'`, async () => {
+      fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+      fx.on("POST", APPLY_URL(7), json(status, { code }));
+      await mountApply();
+      await applyAt([0]);
+      assert.ok(button(buttonText));
+      assert.equal(button("같은 요청으로 접수 확인"), undefined);
+      assert.equal(receipt(), null);
+    });
+  }
+
+  test("접수 성공 후 상세 재조회가 실패해도(500) 접수 성공 결과 유지", async () => {
+    fx.on("GET", DETAIL_URL(7), json(200, detail(7))).on("GET", DETAIL_URL(7), json(500, {}));
+    fx.on("POST", APPLY_URL(7), receiptFor(7));
+    await mountApply();
+    await applyAt([0]);
+    assert.match(container.querySelector(".farm-auth-error").textContent, /불러오지 못했어요/);
+    assert.match(receipt().textContent, /지원 접수 완료/);
+    assert.match(receipt().textContent, /일정 번호 71|2026-12-07/);
+  });
+
+  test("지원 버튼 중복 클릭 → POST 1회, 진행 중 '지원 접수 확인 중…'", async () => {
+    const reply = deferred();
+    fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    fx.on("POST", APPLY_URL(7), reply.promise);
+    await mountApply();
+    await press(dateRows()[0]);
+    await act(async () => { click(submitButton()); click(submitButton()); });
+    await settle();
+    await act(async () => { click(submitButton()); });
+    await settle();
+    assert.equal(postCalls(fx).length, 1);
+    assert.match(submitButton().textContent, /지원 접수 확인 중/);
+    assert.equal(submitButton().disabled, true);
+    reply.resolve(receiptFor(7)({ init: postCalls(fx)[0].init }));
+    await settle();
+    assert.equal(postCalls(fx).length, 1);
+    assert.match(receipt().textContent, /지원 접수 완료/);
+  });
+
+  test("지원 불가 날짜는 선택·전송 불가, 101개 중 최대 100개만 선택·전송", async () => {
+    const day = i => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
+    const schedules = Array.from({ length: 101 }, (_, i) => detailSchedule(1000 + i, day(i)));
+    schedules.push(detailSchedule(2000, day(200), { canApply: false, unavailableReason: "CAPACITY_FULL", remainingSlots: 0, confirmedCount: 3 }));
+    fx.always("GET", DETAIL_URL(7), () => json(200, detail(7, { schedules })));
+    fx.on("POST", APPLY_URL(7), receiptFor(7));
+    await mountApply();
+    const rows = dateRows();
+    await press(rows[101]);
+    assert.equal(rows[101].getAttribute("aria-pressed"), "false");
+    for (let i = 0; i < 101; i++) await act(async () => { click(dateRows()[i]); });
+    await settle();
+    assert.match(container.querySelector(".farm-detail-dates [role=status]").textContent, /^100개 날짜 선택/);
+    assert.equal(dateRows()[100].getAttribute("aria-pressed"), "false", "101번째는 선택되지 않음");
+    await press(submitButton());
+    const body = bodyOf(postCalls(fx)[0]);
+    assert.equal(body.schedules.length, 100);
+    assert.ok(!body.schedules.some(s => s.workScheduleId === 2000 || s.workScheduleId === 1100));
+  });
+
+  test("응답 후 계정이 바뀌면 접수 성공을 표시하지 않고 로그인 확인 안내, 완료 콜백 없음", async () => {
+    let checks = 0;
+    fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    fx.on("POST", APPLY_URL(7), call => { member = { ...WORKER, id: 1002 }; return receiptFor(7)(call); });
+    await mountApply({ onCheckSession: () => { checks++; } });
+    await applyAt([0]);
+    assert.equal(receipt(), null);
+    assert.ok(!/지원 접수 완료|기존 접수 결과 확인/.test(container.textContent));
+    assert.equal(applied.length, 0);
+    await press(byText(container, ".farm-server-application button", "로그인 상태 다시 확인"));
+    assert.equal(checks, 1);
+  });
+
+  for (const [label, url, reply] of [
+    ["CSRF 500", CSRF_URL, () => json(500, {})],
+    ["/me 통신 실패", "/api/farm/auth/me", () => new TypeError("Failed to fetch")],
+  ]) {
+    test("최초 POST 미확정 후 " + label + "에도 같은 키 확인·날짜 잠금 유지, 이후 200 복구", async () => {
+      fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+      fx.on("POST", APPLY_URL(7), new TypeError("Failed to fetch"));
+      await mountApply();
+      await applyAt([0]);
+      const first = postCalls(fx)[0];
+      fx.on("GET", url, reply());
+      await press(button("같은 요청으로 접수 확인"));
+      assert.equal(postCalls(fx).length, 1);
+      assert.ok(button("같은 요청으로 접수 확인"));
+      assert.ok(dateRows().every(row => row.disabled));
+      assert.equal(submitButton().disabled, true);
+      assert.equal(button("최신 일정 다시 조회").disabled, true);
+      assert.equal(byText(resultArea(), "button", "최신 조건 확인하고 다시 선택"), undefined);
+      fx.on("POST", APPLY_URL(7), receiptFor(7, 200));
+      await press(button("같은 요청으로 접수 확인"));
+      assert.match(receipt().textContent, /기존 접수 결과 확인/);
+      assert.equal(keyOf(postCalls(fx)[1]), keyOf(first));
+      assert.equal(postCalls(fx)[1].init.body, first.init.body);
+      assert.deepEqual(applied.map(result => result.status), [200]);
+    });
+  }
+
+  for (const label of ["다른 회원", "로그아웃"]) {
+    test("성공·상세 조회 완료 후 " + label + " 감지 시 receipt 숨김·로그인 경로 유지·동일 회원 확인 뒤 복구", async () => {
+      let checks = 0;
+      let session = WORKER;
+      fx.always("GET", "/api/farm/auth/me", () => session ? json(200, session) : json(401, {}));
+      fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+      fx.on("POST", APPLY_URL(7), receiptFor(7));
+      await mountApply({ onCheckSession: () => { checks++; } });
+      await applyAt([0]);
+      assert.ok(receipt());
+      assert.equal(detailGets(), 2, "초기 성공 후 상세 조회도 완료");
+      const first = postCalls(fx)[0];
+      session = label === "다른 회원" ? { ...WORKER, id: 1002 } : null;
+      await press(byText(receipt(), "button", "접수 결과 다시 확인"));
+      assert.equal(receipt(), null);
+      assert.ok(!resultArea().textContent.includes("지원 번호 9001"));
+      assert.ok(!resultArea().textContent.includes("접수 시각"));
+      assert.equal(postCalls(fx).length, 1);
+      assert.equal(applied.length, 1, "기존 성공 외 완료 콜백 없음");
+      assert.ok(dateRows().every(row => row.disabled));
+      assert.equal(submitButton().disabled, true);
+      await press(byText(resultArea(), "button", "로그인 상태 다시 확인"));
+      assert.equal(checks, 1);
+      assert.equal(receipt(), null, "확인 버튼 클릭만으로 결과를 다시 표시하지 않음");
+
+      session = WORKER;
+      fx.on("GET", CSRF_URL, json(500, {}));
+      await press(button("같은 요청으로 접수 확인"));
+      assert.equal(receipt(), null, "동일 회원으로 돌아와도 실패한 재확인만으로 노출하지 않음");
+      assert.ok(byText(resultArea(), "button", "로그인 상태 다시 확인"));
+      const reply = deferred();
+      fx.on("POST", APPLY_URL(7), reply.promise);
+      await press(button("같은 요청으로 접수 확인"));
+      assert.equal(receipt(), null, "대기 중 error가 지워져도 이전 결과 미노출");
+      const second = postCalls(fx)[1];
+      assert.equal(keyOf(second), keyOf(first));
+      assert.equal(second.init.body, first.init.body);
+      reply.resolve(receiptFor(7, 200)(second));
+      await settle();
+      assert.match(receipt().textContent, /기존 접수 결과 확인.*지원 번호 9001/s);
+      assert.deepEqual(applied.map(result => result.status), [201, 200]);
+    });
+  }
+
+  test("POST 대기 중 unmount → 늦은 성공이 와도 완료 콜백 없음", async () => {
+    const late = lateIgnoringAbort();
+    fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    fx.on("POST", APPLY_URL(7), late.promise);
+    await mountApply();
+    await applyAt([0]);
+    await act(async () => { root.unmount(); }); root = null; container.remove();
+    assert.equal(postCalls(fx)[0].signal.aborted, true);
+    late.resolve(receiptFor(7)({ init: postCalls(fx)[0].init }));
+    await flush(15);
+    assert.equal(applied.length, 0);
+  });
+
+  test("요청 키를 브라우저 저장소에 남기지 않음", async () => {
+    fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    fx.on("POST", APPLY_URL(7), json(503, {}));
+    await mountApply();
+    await applyAt([0]);
+    const key = keyOf(postCalls(fx)[0]);
+    assert.ok(!storageDump().includes(key));
   });
 });
 

@@ -9,14 +9,16 @@ import type { CollectionJob, Page } from "./demo/types";
 import { stationName } from "./lib/presentation";
 import {
   Customers,
-  Contracts,
   Reviews,
+  Contracts,
   Payments,
   DecisionDialog,
 } from "./pages/CustomerOperations";
 import { initialCases, transitionCases } from "./demo/workflow";
 import type { CaseAction, ReviewCase } from "./demo/workflow";
 
+import AdminClaims from "./pages/AdminClaims";
+import AdminCustomers from "./pages/AdminCustomers";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import OperationsDashboard from "./pages/OperationsDashboard";
@@ -24,6 +26,7 @@ import ManagementSummary from "./components/ManagementSummary";
 import "./App.css";
 import "./workflow.css";
 import "./dashboard.css";
+import "./adminClaims.css";
 import "./management.css";
 
 const navigation: {
@@ -41,7 +44,7 @@ const navigation: {
   {
     id: "customers",
     title: "고객 관리",
-    subtitle: "고객별 계약과 보상·지급 이력을 살펴보세요.",
+    subtitle: "보험 고객의 가입 계약과 보상 접수를 살펴보세요.",
     icon: "folder",
   },
   {
@@ -69,23 +72,15 @@ const navigation: {
     icon: "cloud",
   },
 ];
-type Route = { page: Page; id: number | null };
+type Route = { page: Page; id: number | null; invalidId: boolean };
 type PreviewMode = "normal" | "empty" | "error" | "loading";
 // URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
 function readRoute(): Route {
-  const [page, rawId] = window.location.hash.replace(/^#\/?/, "").split("/");
-  const validPage =
-    navigation.some((item) => item.id === page) || page === "stations"
-      ? (page as Page)
-      : "dashboard";
-  const id =
-    rawId &&
-    /^\d+$/.test(rawId) &&
-    Number.isSafeInteger(Number(rawId)) &&
-    Number(rawId) > 0
-      ? Number(rawId)
-      : null;
-  return { page: validPage, id };
+  const parts = window.location.hash.replace(/^#\/?/, "").split("/");
+  const [page, rawId] = parts;
+  const validPage = navigation.some(item => item.id === page) || page === "stations" ? page as Page : "claims";
+  const id = rawId && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;
+  return { page: validPage, id, invalidId: (validPage === "claims" || validPage === "customers") && (parts.length > 2 || rawId !== undefined && id === null) };
 }
 
 function RetryDialog({
@@ -156,7 +151,6 @@ export default function App() {
     setDecision({ id: item.claim.id, action });
   const [retryJob, setRetryJob] = useState<CollectionJob | null>(null);
   const [previewMode, setPreviewMode] = useState<PreviewMode>("normal");
-  const [entered, setEntered] = useState(true);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
   const [options, setOptions] = useState(false);
@@ -179,7 +173,9 @@ export default function App() {
       if (toastTimer.current) clearTimeout(toastTimer.current);
     };
   }, []);
-  function navigate(page: Page, id?: number) {
+  function navigate(page: Page, id?: number, serverRecord = false) {
+    // 시연 메뉴의 고객·접수 ID는 버린다. 실제 조회 결과에서 이동할 때만 서버 ID를 유지한다.
+    if (!designPreview && !serverRecord && (page === "claims" || page === "customers") && route.page !== page) id = undefined;
     if (page === "dashboard") setDashboardVisit((visit) => visit + 1);
     window.location.hash = `${page}${id ? `/${id}` : ""}`;
     setPreviewMode("normal");
@@ -224,55 +220,12 @@ export default function App() {
       "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
     );
   }
+  const designPreview = new URLSearchParams(window.location.search).get("preview") === "1";
+  const livePage = !designPreview && (route.page === "claims" || route.page === "customers");
   const page = navigation.find((item) => item.id === route.page) ?? {
     title: "관측소 기준정보",
     subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
   };
-  if (!entered)
-    return (
-      <main className="entry-screen">
-        <section className="entry-intro">
-          <div className="brand">
-            <img className="brand-symbol" src={wooriSymbol} alt="우리금융" width={38} height={38} />
-            <span>
-              WONDAY<small>INSURANCE OPERATIONS</small>
-            </span>
-          </div>
-          <span className="eyebrow">하루를 지키는 든든한 운영</span>
-          <h1>
-            근거를 살피고,
-            <br />
-            안심을 이어갑니다.
-          </h1>
-          <p>
-            접수부터 자료 확인까지.
-            <br />
-            보험 운영 업무를 한곳에서 준비하세요.
-          </p>
-        </section>
-        <section className="entry-card">
-          <Badge tone="blue">관리자 화면 시안</Badge>
-          <h2>WON데이 보험 관리자</h2>
-          <p>
-            실제 로그인은 보험 서버 연결 시 제공됩니다.
-            <br />
-            지금은 예시 데이터로 화면을 살펴볼 수 있어요.
-          </p>
-          <button
-            className="primary full-width"
-            onClick={() => {
-              setEntered(true);
-              navigate("dashboard");
-            }}
-          >
-            시안으로 둘러보기 <Icon name="arrow" size={18} />
-          </button>
-          <span className="helper-text">
-            계정·비밀번호를 입력하거나 저장하지 않습니다.
-          </span>
-        </section>
-      </main>
-    );
   return (
     <div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : "management-shell"}`}>
       <a
@@ -331,19 +284,10 @@ export default function App() {
           <div className="admin-profile">
             <span className="avatar profile-avatar">관</span>
             <div>
-              <strong>시연 관리자</strong>
-              <small>퍼블리싱 미리보기</small>
+              <strong>{livePage ? "관리자 조회" : "시연 관리자"}</strong>
+              <small>{livePage ? "서버 고객·접수 조회" : "퍼블리싱 미리보기"}</small>
             </div>
-            <button
-              className="icon-button"
-              aria-label="미리보기 종료"
-              onClick={() => {
-                setMobileMenu(false);
-                setEntered(false);
-              }}
-            >
-              <Icon name="exit" size={18} />
-            </button>
+
           </div>
         </div>
       </aside>
@@ -366,11 +310,11 @@ export default function App() {
             <span className="timezone">GMT+9</span>
             <span className="topbar-divider" />
             <span className="live-label">
-              <i /> 화면 미리보기
+              <i /> {livePage ? "서버 자료 조회" : "화면 미리보기"}
             </span>
           </div>
         </header>}
-        <main id="main-content" className={`main-content ${route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
+        <main id="main-content" className={`main-content ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
           <div className="page-heading">
             <div>
               {route.page === "dashboard" && (
@@ -388,13 +332,13 @@ export default function App() {
               </h1>
               {route.page !== "dashboard" && <p>{page.subtitle}</p>}
             </div>
-            {route.page !== "dashboard" && <span className="reference-date">
+            {route.page !== "dashboard" && !livePage && <span className="reference-date">
               <Icon name="clock" size={15} /> 시연 기준 2026.11.29
             </span>}
           </div>
-          {route.page !== "dashboard" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
-          {route.page === "customers" && route.id === null && <CustomerInsights cases={cases} navigate={navigate} />}
-          {route.page !== "dashboard" && <div className="preview-banner">
+          {!livePage && route.page !== "dashboard" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
+          {!livePage && route.page === "customers" && route.id === null && <CustomerInsights cases={cases} navigate={navigate} />}
+          {!livePage && <div className="preview-banner">
             <span>
               <Badge tone="blue">시연 모드</Badge>
               <span>예시 데이터 · 실제 승인·송금 없음</span>
@@ -407,7 +351,7 @@ export default function App() {
               시안 옵션 <Icon name={options ? "close" : "menu"} size={15} />
             </button>
           </div>}
-          {route.page !== "dashboard" && options && (
+          {!livePage && options && (
             <section className="preview-options" aria-label="시안 표시 옵션">
               <div>
                 <strong>화면 상태 확인</strong>
@@ -444,7 +388,13 @@ export default function App() {
               </button>
             </section>
           )}
-          {previewMode === "empty" ? (
+          {livePage && route.page === "claims" ? (
+            <AdminClaims selectedId={route.id} invalidId={route.invalidId}
+              onSelect={id => navigate("claims", id)} onBack={() => navigate("claims")} />
+          ) : livePage && route.page === "customers" ? (
+            <AdminCustomers selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("customers", id)}
+              onBack={() => navigate("customers")} onClaimSelect={id => navigate("claims", id, true)} />
+          ) : previewMode === "empty" ? (
             <section className="panel">
               <Empty
                 title="표시할 자료가 없어요"
@@ -493,26 +443,13 @@ export default function App() {
               {route.page === "dashboard" && (
                 <OperationsDashboard key={dashboardVisit} cases={cases} jobs={jobs} navigate={navigate} act={act} />
               )}
-              {route.page === "customers" && (
-                <Customers
-                  cases={cases}
-                  selected={route.id}
-                  navigate={navigate}
-                />
-              )}
+              {route.page === "customers" && <Customers cases={cases} selected={route.id} navigate={navigate} />}
+              {route.page === "claims" && <Reviews cases={cases} selected={route.id} navigate={navigate} act={act} />}
               {route.page === "contracts" && (
                 <Contracts
                   cases={cases}
                   selected={route.id}
                   navigate={navigate}
-                />
-              )}
-              {route.page === "claims" && (
-                <Reviews
-                  cases={cases}
-                  selected={route.id}
-                  navigate={navigate}
-                  act={act}
                 />
               )}
               {route.page === "payments" && (
@@ -550,11 +487,11 @@ export default function App() {
           )}
           <footer className="content-footer">
             <span>© 2026 WONDAY · 보험 운영</span>
-            <span>예시 데이터 · 서버 API 연결 전</span>
+            <span>{livePage ? "고객·가입 계약·보상 접수 서버 조회" : "예시 데이터 · 서버 API 연결 전"}</span>
           </footer>
         </main>
       </div>
-      {decision && activeDecision && (
+      {!livePage && decision && activeDecision && (
         <DecisionDialog
           key={`${decision.id}-${decision.action}`}
           item={activeDecision}
@@ -581,7 +518,7 @@ export default function App() {
           }}
         />
       )}
-      {retryJob && (
+      {!livePage && retryJob && (
         <RetryDialog
           job={retryJob}
           close={() => setRetryJob(null)}
