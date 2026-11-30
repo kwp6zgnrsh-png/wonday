@@ -1,6 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// 농업 서버를 18081로 실행한다면 FARM_API_TARGET 환경변수로 지정한다.
+const farmApiTarget = process.env.FARM_API_TARGET || "http://127.0.0.1:8081"
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
@@ -8,6 +11,10 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
+      '/api/farm/': {
+        target: farmApiTarget,
+        rewrite: (path) => path.replace(/^\/api\/farm(?=\/)/, '/api'),
+      },
       '/api/insurance/admin/claims': {
         target: 'http://127.0.0.1:8080',
         rewrite: (path) => path.replace('/api/insurance/admin/claims', '/api/admin/claims'),
