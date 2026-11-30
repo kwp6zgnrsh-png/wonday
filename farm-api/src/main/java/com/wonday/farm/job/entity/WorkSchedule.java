@@ -61,6 +61,10 @@ public class WorkSchedule {
 	@Column(name = "cancelled_at")
 	private LocalDateTime cancelledAt;
 
+	// 현재 상태를 만든 일반 마감만 연결한다. 이전 마감 이력 자체는 별도 테이블에 남는다.
+	@Column(name = "recruitment_closure_id")
+	private Long recruitmentClosureId;
+
 	public WorkSchedule(JobPosting posting, CreateJobPostingRequest.Schedule schedule) {
 		jobPosting = posting;
 		workDate = schedule.workDate();
@@ -95,12 +99,23 @@ public class WorkSchedule {
 		termsVersion = nextVersion;
 	}
 
+	// 실제 일반 마감 전환만 호출한다. 조건 버전·약정·모집 취소 시각은 유지한다.
+	public void closeRecruitment(long closureId) {
+		if ((status != Status.OPEN && status != Status.PAUSED) || closureId <= 0) {
+			throw new IllegalStateException("Schedule cannot be closed");
+		}
+		status = Status.CLOSED;
+		recruitmentClosureId = closureId;
+	}
+
 	// CHANGE-05의 검증과 명단 잠금이 끝난 뒤 호출한다. JOB-07의 REMOVED와 구분한다.
 	public void closeForWorkCancellation() {
 		if (status != Status.OPEN && status != Status.PAUSED && status != Status.CLOSED) {
 			throw new IllegalStateException("Schedule cannot be closed");
 		}
 		status = Status.CLOSED;
+		// 전체 작업 취소를 과거 일반 마감으로 오인하지 않는다. 기존 이력 행은 삭제하지 않는다.
+		recruitmentClosureId = null;
 	}
 
 	// 서비스의 권한·시작 시각·확정자 검사를 통과한 뒤 호출한다.
@@ -108,6 +123,7 @@ public class WorkSchedule {
 	public void cancelRecruitment(LocalDateTime cancelledAtUtc) {
 		if (status == Status.REMOVED) return;
 		status = Status.REMOVED;
+		recruitmentClosureId = null;
 		cancelledAt = cancelledAtUtc;
 	}
 }
