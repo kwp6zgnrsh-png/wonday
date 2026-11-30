@@ -1,4 +1,5 @@
 .studio.farm-ui {
+  font-family: var(--app-font);
   --farm-ink: #172e22;
   --farm-green: #246847;
   --farm-dark: #183c28;
@@ -17,7 +18,6 @@
   --farm-font-scale: 1;
   background: var(--farm-paper);
   color: var(--farm-ink);
-  font-family: "Apple SD Gothic Neo", "Pretendard Variable", "Noto Sans KR", system-ui, sans-serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

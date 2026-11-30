@@ -17,7 +17,8 @@
 }
 :root {
   --default-font: "DM Sans", "Noto Sans KR", sans-serif;
-  --insurance-font: "Apple SD Gothic Neo", "Pretendard Variable", "Noto Sans KR", system-ui, sans-serif;
+  --app-font: "Apple SD Gothic Neo", AppleGothic, "Pretendard Variable", "Noto Sans KR", system-ui, sans-serif;
+  --insurance-font: var(--app-font);
   font-family: var(--default-font);
   color: #20231f;
   background: #e9eddf;

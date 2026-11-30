@@ -1,0 +1,346 @@
+.honey-screen { height: 100dvh; min-height: 0; display: flex; flex-direction: column; position: relative; background: #fff; color: #303840; font-size: 14px; }
+.honey-screen * { box-sizing: border-box; }
+.honey-screen button { cursor: pointer; color: inherit; font: inherit; background: none; border: 0; }
+.honey-screen h1, .honey-screen h2, .honey-screen h3, .honey-screen p { margin: 0; }
+.honey-header { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; padding: 0 14px; min-height: 59px; text-align: center; flex-shrink: 0; }
+.honey-header h1 { font-size: 18px; }
+.honey-header button { font-size: 30px; line-height: 1; min-height: 42px; }
+.honey-tabs { display: flex; justify-content: space-between; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #dbe0e5; padding: 0 12px; flex-shrink: 0; }
+.honey-tabs button { padding: 13px 7px 10px; white-space: nowrap; font-size: 14px; font-weight: 650; color: #666f7a; border-bottom: 2px solid transparent; }
+.honey-tabs button[aria-pressed="true"] { color: #303840; border-color: #303840; }
+.honey-scroll { overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
+.honey-hero { padding: 11px 17px 22px; background: linear-gradient(180deg, #fff, #e7f3fd); }
+.honey-screen .honey-callout { display: inline-block; padding: 7px 11px; border-radius: 30px; background: linear-gradient(105deg, #885cea, #766dd8); color: #fff; font-weight: 700; font-size: 12px; }
+.honey-balance { display: grid; grid-template-columns: minmax(100px, 39%) minmax(0, 1fr); align-items: center; gap: 8px; min-height: 155px; padding-block: 8px 15px; }
+.honey-balance p { line-height: 1.45; font-weight: 600; }
+.honey-balance strong { display: block; margin-top: 10px; font-size: 29px; }
+.honey-bee { height: 123px; width: 105px; position: relative; margin: auto; }
+.honey-bee-wing { position: absolute; inset: 47px 3px 22px; border-radius: 48%; background: radial-gradient(ellipse at 20% 38%, #fff, #e6edf7); transform: rotate(-13deg); box-shadow: 0 5px 12px #adbfcc44; }
+.honey-bee-body { position: absolute; inset: 39px 17px 4px; border-radius: 43% 43% 47% 47%; background: repeating-linear-gradient(175deg, #ffd25a 0 15px, #e7a33c 15px 19px, #90521b 19px 25px); box-shadow: inset -8px -5px 10px #b771284d; }
+.honey-bee-head { position: absolute; inset: 23px 22px 50px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #fff39e, #ffba31 80%); font-size: 16px; font-weight: 750; color: #5a3518; }
+.honey-bee-head::before, .honey-bee-head::after { content: ""; position: absolute; width: 5px; height: 20px; top: -14px; border-radius: 6px; background: #935321; }
+.honey-bee-head::before { left: 16px; transform: rotate(-18deg); }
+.honey-bee-head::after { right: 16px; transform: rotate(18deg); }
+.honey-bee-yarn { position: absolute; left: 3px; bottom: 0; width: 30px; aspect-ratio: 1; border-radius: 50%; background: repeating-linear-gradient(132deg,#ff8664 0 2px,#d94735 3px 4px); box-shadow: 0 3px 6px #733a3a3b; }
+.honey-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.honey-quick button { background: #fff; border-radius: 12px; padding: 14px 5px; box-shadow: 0 1px 3px #456a9a28; font-weight: 700; font-size: 13px; }
+.honey-quick button span { margin-right: 4px; }
+.honey-tip { display: flex; align-items: center; gap: 7px; margin-top: 15px; padding: 0; font-weight: 600 !important; }
+.honey-tip b { padding: 3px 7px; border-radius: 12px; color: #fff; background: #626d7c; font-size: 12px; }
+.honey-section { padding: 25px 17px 12px; }
+.honey-section h2, .honey-travel h2 { font-size: 19px; line-height: 1.35; }
+.honey-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; }
+.honey-section-heading button { color: #58636e; font-size: 11px; padding: 5px 0; }
+.honey-earn { margin-top: 16px; padding: 4px 12px; border: 1px solid #e6ebf3; border-radius: 16px; box-shadow: 0 4px 13px #22466d14; }
+.honey-earn-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 14px 0; }
+.honey-earn-row + .honey-earn-row { border-top: 1px solid #e9edf2; }
+.honey-earn-icon { display: grid; place-items: center; height: 40px; border-radius: 11px; background: #eaf3fd; font-size: 23px; }
+.honey-earn-row:nth-child(2) .honey-earn-icon { background: #f3eaf9; }
+.honey-earn button { background: #e8f3ff; color: #174eae; font-weight: 700; padding: 8px; border-radius: 8px; }
+.honey-products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.honey-product { min-width: 0; }
+.honey-product .honey-product-art { position: relative; width: 100%; aspect-ratio: 1; border-radius: 15px; display: grid; place-items: center; overflow: hidden; }
+.honey-product .honey-product-art--insurance { background: #c8edb3; font-size: 59px; }
+.honey-product .honey-product-art--card { background: #9ddcf8; }
+.honey-product-art--card > span:first-child { display: grid; place-items: center; width: 55%; height: 60%; border-radius: 6px; color: #fff; background: linear-gradient(135deg, #1ce9e3, #088fd7); box-shadow: -11px -7px #263953; transform: rotate(9deg); font-size: 19px; font-weight: 850; }
+.honey-pick-badge { display: inline-block; color: #a8500b; border: 1px solid #ed984e; border-radius: 4px; margin: 10px 0 7px; padding: 2px 5px; font-size: 11px; font-weight: 750; }
+.honey-product p { color: #626c77; font-size: 13px; }
+.honey-product h3 { font-size: 15px; line-height: 1.4; margin-top: 4px; overflow-wrap: anywhere; }
+.honey-travel { position: relative; margin-top: 21px; padding: 24px 90px 23px 17px; background: #e5f3ff; }
+.honey-travel p { margin: 9px 0 13px; color: #4d5c68; line-height: 1.5; }
+.honey-travel .honey-travel-link { background: #fff; border: 1px solid #d3dde7; padding: 7px 10px; border-radius: 20px; font-weight: 700; }
+.honey-travel-icon { position: absolute; right: 17px; bottom: 26px; font-size: 50px; }
+.honey-campaign { position: relative; isolation: isolate; border-radius: 15px; min-height: 137px; padding: 15px 97px 38px 15px; background: #d7f5f6; }
+.honey-campaign--sky { background: #e3f1ff; }
+.honey-campaign--gold { background: #fff1cd; }
+.honey-campaign--lilac { background: #ede6ff; }
+.honey-campaign h2 { font-size: 16px; }
+.honey-campaign p { font-size: 13px; margin-top: 5px; line-height: 1.4; color: #475c68; }
+.honey-campaign-icon { position: absolute; right: 20px; bottom: 38px; font-size: 44px; }
+.honey-campaign-controls { position: absolute; display: flex; align-items: center; gap: 3px; right: 10px; bottom: 8px; padding: 0 4px; border-radius: 15px; background: #ffffffe8; color: #354653; font-size: 12px; }
+.honey-campaign-controls button { min-width: 26px; min-height: 26px; padding: 0 3px; }
+.honey-pills { display: flex; gap: 7px; flex-wrap: wrap; margin: 13px 0; }
+.honey-pills button { padding: 7px 13px; border-radius: 18px; background: #eff1f3; font-weight: 650; }
+.honey-pills button[aria-pressed="true"] { background: #1578d8; color: #fff; }
+.honey-screen .honey-offer-card { border: 1px solid #d8dfe5; border-radius: 15px; width: 100%; min-height: 272px; text-align: left; padding: 16px; display: flex; flex-direction: column; gap: 7px; }
+.honey-offer-card strong { font-size: 17px; }
+.honey-offer-copy { font-size: 14px; }
+.honey-offer-art { align-self: center; margin: auto; font-size: 104px; line-height: 1.3; }
+.honey-footer { padding-bottom: 18px; }
+.honey-screen .honey-members { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 15px 10px; border-radius: 14px; background: #ebf3fc; text-align: left; }
+.honey-members > span { padding: 8px 5px; background: #fff; color: #174a95; border-radius: 8px; font-size: 11px; font-weight: 800; }
+.honey-members strong, .honey-members small { display: block; }
+.honey-members small { color: #5c6978; margin-top: 3px; }
+.honey-screen .honey-terminate { width: 100%; margin-top: 15px; border-top: 1px solid #e6ebf1; padding: 18px 0 8px; color: #606d79; }
+.honey-overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: end stretch; background: #28384d66; }
+.honey-overlay section { border-radius: 18px 18px 0 0; background: #fff; padding: 20px; }
+.honey-overlay p { margin: 12px 0; line-height: 1.5; }
+.honey-overlay button { background: #176ec4; color: #fff; width: 100%; margin-top: 4px; padding: 9px; border-radius: 8px; }
+.honey-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bank-home-page-stack { position: relative; height: 100dvh; overflow: hidden; }
+.honey-page-overlay { position: absolute; inset: 0; z-index: 10; }
+
+.honey-card-overview { padding: 16px 17px 20px; background: linear-gradient(#fff 15%, #e3f2fc 54%, #f6f7f8 100%); }
+.honey-card-payment { overflow: hidden; border-radius: 16px; background: linear-gradient(105deg, #173ec4, #5ca8f2); color: #fff; }
+.honey-card-payment > p { padding: 18px 18px 0; font-size: 14px; }
+.honey-card-payment > strong { display: block; margin-top: 23px; text-align: center; font-size: 29px; }
+.honey-card-bee { margin-top: 13px; height: 108px; }
+.honey-card-bee .honey-bee-wing { background: #d9f4ff; }
+.honey-card-bee .honey-bee-body { background: repeating-linear-gradient(174deg, #4bbaef 0 11px, #4bbaef 11px 15px, #ffdb56 15px 20px); box-shadow: inset -7px -3px 10px #216eb566; }
+.honey-card-bee .honey-bee-head { background: radial-gradient(circle at 35% 32%, #95eaff, #42a8e3 83%); color: #10243d; }
+.honey-card-bee .honey-bee-head::before, .honey-card-bee .honey-bee-head::after { background: #3387c4; }
+.honey-card-mini { flex: 0 0 auto; display: inline-block; width: 42px; height: 27px; border-radius: 4px; background: linear-gradient(#ffe49c,#dba05e) 6px 9px / 6px 5px no-repeat, linear-gradient(90deg, #1228b7 0 49%, #5099f8 50%); box-shadow: 0 1px 3px #1e54a830; }
+.honey-card-bee .honey-card-mini { position: absolute; top: 30px; right: -13px; transform: rotate(-23deg); background-color: #6bddf3; background-image: linear-gradient(#fff1ab,#d6a743), linear-gradient(125deg,#9decfc,#4496eb); }
+.honey-card-payment-actions { display: grid; grid-template-columns: 1fr 1fr; background: #2285e9; border-top: 1px solid #6dadf5; }
+.honey-card-payment-actions button { padding: 13px 6px; font-weight: 700; }
+.honey-card-payment-actions button + button { border-left: 1px solid #ffffff44; }
+.honey-card-payment-actions span { margin-right: 5px; }
+.honey-card-benefits { padding-top: 31px; }
+.honey-card-benefits h2 { font-size: 19px; }
+.honey-card-benefits h2 button { padding: 0; font-weight: 750; }
+.honey-card-benefits > p { margin: 8px 0 15px; color: #5b6b78; }
+.honey-card-benefit-list { list-style: none; margin: 0; padding: 5px 13px; background: #fff; border-radius: 16px; }
+.honey-card-benefit-list li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 7px; min-height: 46px; padding: 4px 0; }
+.honey-card-benefit-list li + li { border-top: 1px solid #edf0f3; }
+.honey-card-benefit-list li > span { display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 750; border-radius: 50%; width: 18px; height: 18px; background: #548fec; }
+.honey-card-benefit-list li > .honey-card-benefit-points { background: #a86200; }
+.honey-card-benefit-list li > .honey-card-benefit-miles { background: #3453ae; }
+.honey-card-benefit-list button { padding: 6px 7px; border-radius: 7px; background: #eff2f4; font-size: 12px; font-weight: 700; }
+.honey-card-management { padding: 0 17px 19px; background: #f6f7f8; }
+.honey-card-owned { padding: 16px; background: #fff; border: 1px solid #e5edf5; border-radius: 16px; box-shadow: 0 3px 13px #22466d12; }
+.honey-card-owned-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+.honey-card-owned-head h2 { font-size: 15px; line-height: 1.35; }
+.honey-card-owned-head p { margin-top: 4px; color: #62717e; }
+.honey-card-owned-head b { padding: 1px 5px; color: #1765c5; background: #e2f2ff; border-radius: 10px; font-size: 12px; }
+.honey-card-owned-head .honey-card-change { padding: 5px 7px; border: 1px solid #dce2e7; border-radius: 15px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.honey-card-unavailable { padding: 35px 7px 26px; text-align: center; }
+.honey-card-unavailable span { font-size: 30px; }
+.honey-card-unavailable p { margin-top: 16px; line-height: 1.5; }
+.honey-card-management .honey-card-management-title { margin: 19px 0 12px; font-size: 17px; }
+.honey-card-management-title span { margin-right: 7px; }
+.honey-card-manage-grid { display: grid; grid-template-columns: 1fr 1fr; padding: 7px 11px; border-radius: 15px; background: #fff; }
+.honey-card-manage-grid button { min-height: 40px; padding: 7px 3px; font-weight: 650; }
+.honey-card-manage-grid button:nth-child(odd) { border-right: 1px solid #edf0f3; }
+.honey-card-manage-grid button:nth-child(n+3) { border-top: 1px solid #edf0f3; }
+.honey-card-finance .honey-card-sample { margin: 5px 0 12px; color: #5c6874; font-size: 12px; }
+.honey-card-finance .honey-card-loan { position: relative; display: block; margin-top: 10px; width: 100%; border-radius: 16px; padding: 15px 12px; background: #e3f3fe; text-align: left; }
+.honey-card-finance .honey-card-loan--long { background: #def6ec; }
+.honey-card-loan > strong { font-size: 17px; }
+.honey-card-loan-copy { display: block; margin-top: 4px; color: #526575; }
+.honey-card-loan-art { position: absolute; right: 17px; top: 17px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #2485da; color: #fff; font-weight: 750; }
+.honey-card-loan dl { display: flex; gap: 22px; margin: 22px 0 0; }
+.honey-card-loan dt { color: #155faf; font-size: 12px; }
+.honey-card-loan dd { margin: 5px 0 0; font-weight: 750; }
+.honey-card-types { display: grid; grid-template-columns: 1fr 1fr; margin-top: 13px; border-bottom: 1px solid #e1e5eb; }
+.honey-card-types button { border-bottom: 2px solid transparent; padding: 9px 4px; color: #677484; font-weight: 650; }
+.honey-card-types button[aria-pressed="true"] { border-color: #303840; color: #303840; }
+.honey-card-categories { flex-wrap: nowrap; overflow-x: auto; }
+.honey-card-categories button { white-space: nowrap; flex-shrink: 0; }
+.honey-card-listing { border: 1px solid #dce2e8; border-radius: 15px; padding: 11px; }
+.honey-card-listing-head { display: flex; gap: 6px; align-items: center; }
+.honey-card-listing-head span, .honey-card-listing-head b { font-size: 11px; padding: 3px 6px; border-radius: 10px; }
+.honey-card-listing-head span { color: #4c45a6; border: 1px solid #c5bfeb; }
+.honey-card-listing-head b { color: #954500; background: #fff1df; }
+.honey-card-listing-head button { margin-left: auto; padding: 0 4px; line-height: 1; font-size: 22px; }
+.honey-card-listing-head button[aria-pressed="true"] { color: #bb3c59; }
+.honey-card-listing .honey-card-recommend-link { display: flex; gap: 9px; align-items: center; margin-top: 11px; padding: 0; text-align: left; font-weight: 750; }
+.honey-card-empty { padding: 13px 0; color: #677484; }
+
+.honey-insurance-intro { margin: 19px 17px 27px; padding: 19px 17px 17px; border: 1px solid #e6edf6; border-radius: 17px; box-shadow: 0 5px 13px #1f426420; }
+.honey-insurance-intro > p { font-size: 15px; margin-bottom: 5px; }
+.honey-insurance-intro h2 { font-size: 19px; line-height: 1.4; }
+.honey-insurance-family { display: flex; align-items: center; justify-content: center; height: 130px; background: radial-gradient(ellipse at center, #edf6ff, transparent 65%); }
+.honey-insurance-family-person, .honey-insurance-family-bear {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 55px;
+  height: 65px;
+  border-radius: 48% 48% 40% 40%;
+  box-shadow: inset -5px -5px 9px #898d9b30, 0 4px 10px #58728b27;
+}
+.honey-insurance-family-person { background: linear-gradient(140deg, #fff, #dbeafa); color: #3e6591; font-size: 26px; transform: rotate(-8deg); }
+.honey-insurance-family-bear { margin-left: -3px; background: linear-gradient(135deg, #fff7ed, #ecccba); color: #e64e50; font-size: 32px; transform: rotate(9deg); }
+.honey-insurance-family-bear::before, .honey-insurance-family-bear::after { content: ""; position: absolute; top: 1px; width: 12px; height: 12px; border-radius: 50%; background: #f3d8ca; }
+.honey-insurance-family-bear::before { left: 2px; }
+.honey-insurance-family-bear::after { right: 2px; }
+.honey-insurance-intro .honey-insurance-connect { display: block; width: 100%; padding: 12px 8px; border-radius: 9px; background: #1574d2; color: #fff; font-weight: 750; }
+.honey-insurance-mini { border-top: 7px solid #f3f5f7; }
+.honey-insurance-mini em { font-style: normal; color: #1369c5; }
+.honey-insurance-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 15px; }
+.honey-insurance-tiles .honey-insurance-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 190px;
+  padding: 12px 9px;
+  border-radius: 15px;
+  text-align: left;
+  color: #fff;
+}
+.honey-insurance-tiles .honey-insurance-tile--blue { background: #397dbd; }
+.honey-insurance-tiles .honey-insurance-tile--red { background: #bd454d; }
+.honey-insurance-tile > span { border-radius: 12px; padding: 3px 6px; background: #fff; color: #195ea1; font-size: 11px; font-weight: 750; }
+.honey-insurance-tile--red > span { color: #af2336; }
+.honey-insurance-tile strong { line-height: 1.35; margin-top: 9px; word-break: keep-all; }
+.honey-insurance-tile small { margin-top: 5px; line-height: 1.35; }
+.honey-insurance-tile i { align-self: flex-end; margin-top: auto; padding: 4px 5px 0; font-size: 34px; font-style: normal; }
+.honey-insurance-diagnosis { position: relative; min-height: 199px; padding: 17px 81px 17px 14px; border-radius: 16px; background: #4d68c1; color: #fff; }
+.honey-insurance-diagnosis p { margin-top: 7px; line-height: 1.4; }
+.honey-insurance-diagnosis button { margin-top: 17px; padding: 0; font-weight: 750; text-align: left; }
+.honey-insurance-shield { display: grid; place-items: center; position: absolute; right: 14px; bottom: 16px; width: 61px; height: 68px; border-radius: 13px 13px 25px 25px; border: 3px solid #e8f3ff; background: linear-gradient(150deg, #75d5fd, #2079cf); font-size: 32px; font-weight: 800; box-shadow: 0 3px 6px #17285244; }
+.honey-insurance-campaign { margin-top: 17px; }
+.honey-campaign--insurance { background: #e9eff5; }
+.honey-insurance-filters { flex-wrap: nowrap; overflow-x: auto; }
+.honey-insurance-filters button { flex-shrink: 0; white-space: nowrap; }
+.honey-insurance-product { border: 1px solid #dce2e8; border-radius: 15px; padding: 13px; margin-bottom: 10px; }
+.honey-insurance-product-head { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.honey-insurance-product-head span, .honey-insurance-product-head b { font-size: 11px; font-weight: 750; padding: 3px 6px; border-radius: 9px; background: #e5f3ff; color: #145daa; }
+.honey-insurance-product-head span.is-abl { background: #fbe9ec; color: #a91c32; }
+.honey-insurance-product-head b { background: #fff1c7; color: #8a4b00; }
+.honey-insurance-product-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; }
+.honey-insurance-product-row .honey-insurance-name { padding: 0; text-align: left; overflow-wrap: anywhere; }
+.honey-insurance-name strong { display: block; line-height: 1.4; }
+.honey-insurance-name small { display: block; margin-top: 4px; color: #626e79; line-height: 1.4; }
+.honey-insurance-product-row .honey-insurance-favorite { padding: 0 3px; font-size: 22px; line-height: 1; color: #637384; }
+.honey-insurance-favorite[aria-pressed="true"] { color: #ac2851; }
+
+.honey-point-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 17px; gap: 4px; }
+.honey-point-tabs button { padding: 13px 4px 10px; font-size: clamp(12px, 4vw, 16px); }
+.honey-point-list { padding: 17px 17px 24px; }
+.honey-point-list ul { list-style: none; padding: 0; margin: 0; }
+.honey-point-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 63px;
+  padding-block: 12px;
+  border-bottom: 1px solid #dce1e7;
+}
+.honey-point-mark { display: grid; place-items: center; width: 34px; aspect-ratio: 1; border-radius: 50%; background: #e8edf1; color: #273b56; font-size: 8px; font-weight: 800; text-align: center; }
+.honey-point-mark[data-color="naver"] { color: #102c16; background: #65d76d; }
+.honey-point-mark[data-color="ssg"] { color: #fff; background: #30333e; }
+.honey-point-mark[data-color="payco"] { color: #fff; background: #ba2f26; }
+.honey-point-mark[data-color="cj"] { color: #fff; background: #523396; }
+.honey-point-mark[data-color="cashback"] { color: #fff; background: #bc3545; }
+.honey-point-mark[data-color="beauty"] { background: #f6f2e9; color: #5e5550; }
+.honey-point-mark[data-color="smile"] { color: #ffe979; background: #354396; }
+.honey-point-mark[data-color="happy"], .honey-point-mark[data-color="city"] { color: #1645b3; background: #edf2ff; }
+.honey-point-mark[data-color="lpoint"] { color: #fff; background: #176bc0; }
+.honey-point-mark[data-color="moneytree"] { color: #fff; background: #ac4929; font-size: 14px; }
+.honey-point-mark[data-color="oil"] { color: #9df17e; background: #1c377c; }
+.honey-point-mark[data-color="bc"], .honey-point-mark[data-color="coupang"] { color: #a62c24; background: #f8eae8; }
+.honey-point-name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.honey-point-details small { display: block; color: #69737d; font-size: 12px; margin-top: 3px; }
+.honey-point-badge { padding: 2px 5px; border-radius: 10px; background: #edf5ff; color: #215db5; white-space: nowrap; font-size: 10px; }
+.honey-point-row .honey-point-action { padding: 7px 8px; min-height: 33px; border-radius: 7px; background: #eff2f4; color: #37434f; font-size: 13px; font-weight: 700; }
+.honey-point-row .honey-point-action:hover { background: #e0e9f3; }
+
+.honey-usage-overlay { background: #111a25a3; }
+.honey-usage-overlay .honey-usage-sheet { max-height: 85%; overflow: auto; padding: 20px 16px 25px; border-radius: 23px 23px 0 0; }
+.honey-usage-sheet header { display: grid; grid-template-columns: minmax(0, 1fr) 32px; align-items: center; gap: 5px; margin-bottom: 12px; }
+.honey-usage-sheet h2 { font-size: 19px; line-height: 1.35; word-break: keep-all; }
+.honey-usage-overlay .honey-usage-close, .honey-usage-overlay .honey-usage-option { color: #303840; background: none; margin: 0; }
+.honey-usage-overlay .honey-usage-close { min-height: 32px; font-size: 25px; padding: 0; line-height: 1; }
+.honey-usage-sheet ul { list-style: none; margin: 0; padding: 0; }
+.honey-usage-overlay .honey-usage-option { display: flex; align-items: center; justify-content: space-between; gap: 7px; padding: 13px 2px; min-height: 51px; text-align: left; font-weight: 700; }
+.honey-usage-option:hover { background: #eef5fc; }
+.honey-usage-option > span:last-child { font-size: 20px; line-height: 1; }
+.honey-usage-option-label, .honey-usage-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.honey-usage-tags b { padding: 3px 6px; border-radius: 11px; background: #e1f7ee; color: #087552; font-size: 10px; }
+.honey-usage-tags b + b { background: #e4edff; color: #1347ab; }
+.honey-usage-page .honey-usage-info { font-size: 13px; color: #2064d5; font-weight: 700; padding: 0; }
+.honey-usage-content { padding: 17px 17px 23px; }
+.honey-usage-balance { display: grid; gap: 12px; margin: 0 0 20px; padding: 16px; border-radius: 15px; background: #f4f6f8; }
+.honey-usage-balance > div { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.honey-usage-balance dt { color: #5e6a78; }
+.honey-usage-balance dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.honey-usage-balance > div + div dd { color: #255dc7; }
+.honey-atm-guide { padding-top: 14px; border-top: 1px solid #edf0f2; }
+.honey-atm-guide h2, .honey-gift-guide h2 { font-size: 17px; }
+.honey-atm-guide ol { counter-reset: atm; list-style: none; margin: 11px 0 20px; padding: 0; }
+.honey-atm-guide li { counter-increment: atm; position: relative; padding-left: 28px; margin: 13px 0; line-height: 1.45; color: #46525e; }
+.honey-atm-guide li::before { content: counter(atm); position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #e8edf1; color: #596371; font-size: 11px; font-weight: 700; }
+.honey-atm-art { margin-top: 11px; padding: 11px 12px 14px; background: #edf0f4; border-radius: 13px; color: #1a5eaa; }
+.honey-atm-art > strong { font-size: 12px; }
+.honey-atm-art > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; padding-inline: 9px; }
+.honey-atm-art i, .honey-atm-art span { display: grid; place-items: center; min-height: 25px; border-radius: 6px; background: #fff; }
+.honey-atm-art i::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #dce3e9; }
+.honey-atm-art span { grid-column: span 2; border: 1px solid #3b80df; color: #215fc2; background: #e4f1ff; font-weight: 700; font-size: 11px; }
+.honey-usage-page .honey-usage-primary { display: block; width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 11px; background: #2774d8; color: #fff; font-weight: 750; }
+.honey-gift-guide { text-align: center; padding: 25px 10px; }
+.honey-gift-guide > span { font-size: 43px; }
+.honey-gift-guide h2 { margin: 9px 0 6px; }
+.honey-gift-guide p { color: #5d6977; line-height: 1.4; }
+.honey-savings-content > h2 { margin: 13px 0 21px; font-size: 21px; line-height: 1.35; }
+.honey-savings-content ul { list-style: none; padding: 0; margin: 0; }
+.honey-savings-content li + li { margin-top: 9px; }
+.honey-savings-content .honey-savings-check { width: 100%; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 9px; align-items: center; text-align: left; min-height: 68px; padding: 9px 10px; border-radius: 14px; background: #f4f6f8; }
+.honey-savings-content .honey-savings-check--action { border: 1px solid #dbe1e8; background: #fff; }
+.honey-savings-icon { width: 31px; aspect-ratio: 1; display: grid; place-items: center; background: #508de4; color: #fff; border-radius: 9px; font-size: 11px; font-weight: 750; }
+.honey-savings-check strong, .honey-savings-check small { display: block; line-height: 1.35; }
+.honey-savings-check small { margin-top: 3px; color: #617181; }
+.honey-savings-check--action small { color: #255dc7; }
+.honey-savings-status { display: grid; place-items: center; width: 17px; height: 17px; font-size: 11px; font-weight: 750; border-radius: 50%; color: #fff; background: #2b865e; }
+.honey-savings-check--action .honey-savings-status { color: #5d6977; background: transparent; font-size: 19px; }
+.honey-savings-content .honey-savings-note { margin-top: 23px; padding-top: 12px; border-top: 1px solid #edf0f3; color: #525f6f; font-size: 12px; }
+
+.honey-point-consent-overlay { background: #141c27a3; }
+.honey-point-consent-overlay .honey-point-consent { padding: 20px 16px 19px; max-height: 92%; overflow: auto; border-radius: 23px 23px 0 0; }
+.honey-point-consent header { display: grid; grid-template-columns: minmax(0, 1fr) 31px; gap: 6px; align-items: start; margin-bottom: 16px; }
+.honey-point-consent h2 { font-size: 20px; line-height: 1.35; }
+.honey-point-consent .honey-point-close { padding: 0; margin: 0; min-height: 31px; background: none; color: #303840; font-size: 25px; line-height: 1; }
+.honey-point-check-all { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 9px 11px; border-radius: 9px; background: #f4f6f8; font-size: 15px; font-weight: 750; cursor: pointer; }
+.honey-point-consent input[type="checkbox"] { min-width: 18px; width: 18px; height: 18px; margin: 0; accent-color: #2476d5; cursor: pointer; }
+.honey-point-terms { list-style: none; margin: 8px 0 13px; padding: 0; }
+.honey-point-terms li { display: grid; grid-template-columns: minmax(0, 1fr) 25px; gap: 6px; align-items: start; padding: 9px 4px; }
+.honey-point-terms label { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.45; cursor: pointer; overflow-wrap: anywhere; }
+.honey-point-terms label input { margin-top: 1px; }
+.honey-point-terms li button { color: #5e6c7b; background: none; margin: 0; padding: 0; font-size: 19px; line-height: 1; }
+.honey-point-consent .honey-point-info { padding: 10px; background: #f4f6f8; border-radius: 8px; color: #4c5a6a; font-size: 12px; line-height: 1.4; margin: 0 0 13px; }
+.honey-point-consent .honey-point-term-detail { font-weight: 650; }
+.honey-screen .honey-point-continue { display: block; width: 100%; border-radius: 10px; min-height: 44px; padding: 8px 12px; background: #2478d6; color: #fff; font-weight: 750; margin: 0; }
+.honey-screen .honey-point-continue:disabled { background: #c9dff7; color: #405b7c; cursor: default; }
+.honey-amount-screen .honey-usage-info { font-size: 13px; padding: 0; color: #2064d5; font-weight: 700; }
+.honey-amount-main { min-height: 0; flex: 1; overflow: auto; padding: 20px 16px 18px; text-align: center; }
+.honey-amount-coin { display: grid; place-items: center; width: 49px; height: 49px; margin: 0 auto 8px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, #ffdc67, #e7a821); color: #6f4308; font-size: 24px; font-weight: 850; }
+.honey-screen p.honey-amount-partner { font-size: 13px; color: #52677c; }
+.honey-screen p.honey-amount-available { margin: 7px 0 10px; font-weight: 650; }
+.honey-amount-available strong { color: #155fc4; margin-left: 3px; }
+.honey-amount-main > input { width: 100%; margin: 5px 0 14px; min-height: 43px; padding: 3px 4px; text-align: center; border: 0; border-radius: 8px; color: #273545; background: #fff; font: inherit; font-size: 24px; font-weight: 750; }
+.honey-amount-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 5px 0 12px; }
+.honey-amount-keypad button { min-height: 40px; border-radius: 7px; font-size: 17px; font-weight: 700; }
+.honey-amount-keypad button:hover { background: #eff5fc; }
+
+.honey-hero .honey-attention {
+  animation: honey-action-highlight 2.6s ease-in-out infinite;
+}
+.honey-hero .honey-tip { animation: honey-tip-text-highlight 2.6s ease-in-out infinite; }
+.honey-hero .honey-tip b { animation: honey-tip-badge-highlight 2.6s ease-in-out infinite; }
+@keyframes honey-tip-text-highlight {
+  0%, 100% { color: #303840; }
+  38%, 65% { color: #1558ad; }
+}
+@keyframes honey-tip-badge-highlight {
+  0%, 100% { background-color: #626d7c; }
+  38%, 65% { background-color: #1767c8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .honey-hero .honey-tip { animation: none; color: #1558ad; }
+  .honey-hero .honey-tip b { animation: none; background-color: #1767c8; }
+}
+@keyframes honey-action-highlight {
+  0%, 100% { background-color: #fff; color: #24384d; }
+  38%, 65% { background-color: #1767c8; color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .honey-hero .honey-attention {
+    animation: none;
+    background-color: #1767c8;
+    color: #fff;
+  }
+}
+.honey-earn-row--wonday .honey-earn-icon { color: #185ca2; }
+.honey-earn-row--wonday .honey-get { background: #1767c8; color: #fff; }

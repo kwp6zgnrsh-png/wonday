@@ -1,5 +1,5 @@
 .won-phone { background: #f3f6fa; color: #1c2734; }
-.won-app { display: flex; flex-direction: column; flex: 1; min-height: 0; font-family: "Pretendard Variable", system-ui, sans-serif; }
+.won-app { display: flex; flex-direction: column; flex: 1; min-height: 0; font-family: var(--app-font); }
 .won-app button { cursor: pointer; }
 .won-app .farm-icon-line { width: 21px; height: 21px; }
 .won-app-header { display: flex; align-items: center; gap: 8px; padding: 10px 17px; min-height: 58px; background: #fff; }
@@ -155,7 +155,7 @@
 .launcher .iphone-widgets button, .launcher .home-apps button { font-family: inherit; font-weight: 300; }
 .launcher .home-apps b, .launcher .iphone-weather-widget > strong, .launcher .iphone-calendar-weekday, .launcher .iphone-calendar-event, .launcher .iphone-widget-label { font-weight: 300; }
 .launcher .iphone-weather-temp, .launcher .iphone-calendar-widget > strong { font-weight: 200; }
-.won-imported-onboarding { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #fff; }
+.won-imported-onboarding { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #fff; font-family: var(--app-font); }
 .won-imported-onboarding iframe { width: 100%; flex: 1; min-height: 0; border: 0; }
 .won-imported-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 7px 10px; background: #f4f8ff; color: #3879b7; font-size: 10px; }
 .won-imported-toolbar button { padding: 6px 3px; font-size: 11px; color: #1479db; }

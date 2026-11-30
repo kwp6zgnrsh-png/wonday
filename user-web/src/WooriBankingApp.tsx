@@ -4,12 +4,12 @@ import "./WooriBanking.css";
 export default function WooriBankingApp({ global, onClose, onInsurance }: {
   global: boolean;
   onClose: () => void;
-  onInsurance?: () => void;
+  onInsurance?: (english: boolean) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
-      if (event.origin === window.location.origin && event.source === frame.current?.contentWindow && event.data?.type === "wonday:open-insurance") onInsurance?.();
+      if (event.origin === window.location.origin && event.source === frame.current?.contentWindow && event.data?.type === "wonday:open-insurance") onInsurance?.(event.data.english === true);
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);

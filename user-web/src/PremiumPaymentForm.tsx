@@ -2,9 +2,10 @@ import { useState } from "react";
 import { initialInstallment, paymentMethods } from "./insurancePolicies";
 import type { PaymentMethod, Policy } from "./insurancePolicies";
 
-export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConfirm }: {
+export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConfirm, onRegisterSalaryAccount }: {
   policy: Policy;
   availableHoneyMoney: number;
+  onRegisterSalaryAccount: () => void;
   onConfirm: (method: PaymentMethod, honeyMoney: number) => void;
 }) {
   const [method, setMethod] = useState<PaymentMethod | undefined>(policy.paymentMethod);
@@ -24,12 +25,15 @@ export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConf
       </div>
       <fieldset className="payment-options">
         <legend>납입 방법</legend>
-        {[...paymentMethods, "꿀머니" as const].map((option) => (
-          <label className="check-row" key={option}>
+        {["꿀머니" as const, ...paymentMethods].map((option) => (
+          <div key={option}>
+          <label className="check-row">
             <input type="radio" name="premium-method" value={option} checked={method === option}
               onChange={() => setMethod(option)} required />
             {option}
           </label>
+          {option === "꿀머니" && <p className="fine premium-honey-note"><a href="#salary-account-registration" onClick={(event) => { event.preventDefault(); onRegisterSalaryAccount(); }}>도농인력중개플랫폼</a>에서 우리은행 계좌를 급여 수령계좌로 등록하면 리워드 지급</p>}
+          </div>
         ))}
       </fieldset>
       {method === "꿀머니" && (

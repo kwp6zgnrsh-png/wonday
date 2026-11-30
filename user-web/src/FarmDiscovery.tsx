@@ -208,7 +208,8 @@ export function FarmJobList({ employer, regionContent, jobs, mode, onModeChange,
   );
 }
 
-export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount }: {
+export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount, registerSalaryAccount = false }: {
+  registerSalaryAccount?: boolean;
   employer: boolean;
   displayName?: string;
   metrics: ReadonlyArray<readonly [string, number]>;
@@ -258,7 +259,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           ["이력서 관리", "clipboard", onResumeManagement],
         ]} />
       </section> : <div ref={jobSection} id="farm-profile-content">{children}</div>}
-      {onSaveSalaryAccount && <FarmSalaryAccountCard employer={employer} value={salaryAccount} onSave={onSaveSalaryAccount} />}
+      {onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} employer={employer} value={salaryAccount} onSave={onSaveSalaryAccount} />}
       <section className="farm-profile-section" aria-labelledby="farm-profile-services">
         <h3 id="farm-profile-services">서비스 및 계정</h3>
         <div className="farm-profile-links">

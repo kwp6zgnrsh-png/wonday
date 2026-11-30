@@ -67,12 +67,13 @@ export function SalaryAccountFields({ value, employer = false }: { value?: FarmS
   </fieldset>;
 }
 
-export default function FarmSalaryAccountCard({ value, onSave, employer = false }: {
+export default function FarmSalaryAccountCard({ value, onSave, employer = false, initiallyEditing = false }: {
+  initiallyEditing?: boolean;
   employer?: boolean;
   value?: FarmSalaryAccount;
   onSave: (value: FarmSalaryAccount | undefined) => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(initiallyEditing);
   const [error, setError] = useState("");
   const titleId = useId();
   return <section className="farm-profile-section farm-salary-section" aria-labelledby={titleId}>

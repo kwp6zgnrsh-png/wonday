@@ -1,0 +1,126 @@
+.won-job-screen {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #151c24;
+}
+.won-job-header {
+  flex-shrink: 0;
+  min-height: 59px;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  text-align: center;
+  padding-inline: 12px;
+  border-bottom: 1px solid #edf0f4;
+}
+.won-job-header strong { font-size: 15px; line-height: 1.35; }
+.won-job-header button { width: 32px; min-height: 40px; font-size: 30px; line-height: 1; }
+.won-job-scroll { flex: 1; min-height: 0; overflow: auto; }
+.won-job-intro {
+  min-height: 268px;
+  padding: 32px 20px 29px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(68px, 29%, 110px);
+  align-items: center;
+  column-gap: 13px;
+  row-gap: 22px;
+  background: #f4f6f9;
+}
+.won-job-intro h1 { max-width: 190px; margin: 0 0 19px; font-size: 23px; line-height: 1.3; word-break: keep-all; }
+.won-job-intro p { margin: 0; color: #626970; font-size: 15px; line-height: 1.46; word-break: keep-all; }
+.won-job-intro .won-job-source-note { grid-column: 1 / -1; font-size: 13px; }
+.won-job-illustration { position: relative; align-self: end; aspect-ratio: 1; }
+.won-job-paper {
+  position: absolute;
+  inset: 2% 25% 9% 1%;
+  border-radius: 8px;
+  background: repeating-linear-gradient(to bottom, #b8c7e0 0 5px, transparent 5px 13px) center 14px / 70% 46px no-repeat, linear-gradient(135deg, #edf0fa, #dce2ee);
+  box-shadow: inset 0 0 0 1px #a7b1c333;
+}
+.won-job-lens {
+  position: absolute;
+  right: 11%;
+  bottom: 15%;
+  width: 42%;
+  aspect-ratio: 1;
+  border: 5px solid #30373e;
+  border-radius: 50%;
+  background: #ecf2ff55;
+}
+.won-job-lens::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 7px;
+  top: 89%;
+  left: 86%;
+  border-radius: 4px;
+  background: #4d79df;
+  transform: rotate(46deg);
+  transform-origin: left center;
+}
+.won-job-providers {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  padding-inline: 16px;
+  border-bottom: 1px solid #e3e7ee;
+}
+.won-job-providers button {
+  padding: 18px 10px 12px;
+  border-bottom: 2px solid transparent;
+  flex: 1 0 auto;
+  color: #737b86;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+}
+.won-job-providers button[aria-pressed="true"] { color: #151c24; border-bottom-color: #151c24; }
+.won-job-content {
+  --job-content-inset: 20px;
+  padding: 15px var(--job-content-inset) 22px;
+}
+.won-job-filters {
+  display: flex;
+  gap: 5px;
+  margin-inline: calc(5px - var(--job-content-inset));
+  margin-bottom: 16px;
+}
+.won-job-filters select:not(:only-child) {
+  flex: 1 1 0;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.won-job-filters select {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #18212a;
+  background: #ebeff4;
+  border: 0;
+  border-radius: 7px;
+  max-width: 100%;
+  padding: 7px 8px;
+}
+.won-job-listing { border-bottom: 1px solid #ebeff3; padding: 19px 0 16px; }
+.won-job-source { margin: 0 0 12px; color: #325cce; font-size: 13px; font-weight: 700; }
+.won-job-listing[data-source="wanted"] .won-job-source { color: #151c24; }
+.won-job-company { margin: 0 0 6px; color: #626970; font-size: 14px; line-height: 1.3; }
+.won-job-listing h2 { font-size: 16px; margin: 0 0 14px; line-height: 1.4; }
+.won-job-tags { display: flex; flex-wrap: wrap; list-style: none; gap: 5px; margin: 0; padding: 0; }
+.won-job-tags li {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 600;
+  color: #626970;
+  border: 1px solid #858d96;
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+.won-job-empty { font-size: 13px; color: #626970; padding-block: 10px; }
+.won-job-source-links { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 16px; }
+.won-job-source-links a { color: #165a9e; font-size: 12px; padding-block: 3px; text-underline-offset: 2px; }

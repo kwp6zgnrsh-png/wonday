@@ -392,9 +392,11 @@ id: "AS-DEMO-5",
   const [claimView, setClaimView] = useState<"guide" | "history" | "login">("guide");
   const [claimCategory, setClaimCategory] = useState<ClaimCategory>("기후");
   const [premiumIndex, setPremiumIndex] = useState(0);
+  const [registerSalaryAccount, setRegisterSalaryAccount] = useState(false);
   const [availableHoneyMoney, setAvailableHoneyMoney] = useState(12000);
   const [enrollmentPayment, setEnrollmentPayment] = useState<PaymentMethod>(paymentMethods[0]);
   const [modal, setModal] = useState("");
+  const [insuranceHandoffEnglish, setInsuranceHandoffEnglish] = useState(false);
   const [toast, setToast] = useState("");
   const [filter, setFilter] = useState("전체");
   const [myWorkPeriod, setMyWorkPeriod] = useState<WorkPeriod>("30일");
@@ -920,7 +922,7 @@ id: "AS-DEMO-5",
           {(app !== "home" || modal) ? <div className="studio-screen-guide" role="status" aria-atomic="true">
             <span className="overline">{app === "farm" ? agriworkName : app === "insurance" ? "WONDAY 보험" : "온데이"}</span>
             <h1>{app === "banking" ? "우리WON뱅킹" : app === "global" ? "우리WON글로벌" : guideTitle}</h1>
-            <p>{app === "banking" ? "공식 앱의 계좌 카드와 금융 메뉴 구성을 참고한 체험 화면이에요. 계좌 조회와 이체 입력 흐름을 둘러보세요." : app === "global" ? "공식 앱의 언어 선택과 해외송금 중심 구성을 참고했어요. 주요 메뉴는 한국어·영어·베트남어로 전환할 수 있어요." : guideDescription}</p>
+            <p>{app === "banking" ? "공식 앱의 계좌 카드와 금융 메뉴 구성을 참고한 체험 화면이에요. 계좌 조회와 이체 입력 흐름을 둘러보세요." : app === "global" ? "공식 앱의 언어 선택과 해외송금 중심 구성을 참고했어요. 주요 메뉴는 영어와 한국어로 전환할 수 있어요." : guideDescription}</p>
           </div> : <>
           <span className="overline">일하는 오늘을, 더 든든하게</span>
           <h1>
@@ -1566,6 +1568,7 @@ id: "AS-DEMO-5",
                         )}
                         {tab === "마이페이지" && (
                           <FarmProfile displayName={farmMember?.name} employer={isEmployer}
+                            registerSalaryAccount={registerSalaryAccount}
                             salaryAccount={farmMember ? farmMember.salaryAccount : demoSalaryAccounts[role]}
                             onSaveSalaryAccount={(value) => {
                               if (farmMember) setFarmMembers(farmMembers.map((member) => member.id === farmMember.id ? { ...member, salaryAccount: value } : member));
@@ -1999,8 +2002,8 @@ id: "AS-DEMO-5",
               >
                 ×
               </button>
-              <h2 onClick={modal === "지원 완료" ? () => setModal("") : undefined}>{modal === "취소 확인" && cancellationTarget ? cancellationTarget.status === "지원 중" ? "지원을 취소할까요?" : "근무를 취소할까요?" : modal === "보험 앱으로 이동할까요?" ? (app === "global" ? "WONday Insurance" : "WONDAY 보험") : modal}</h2>
-              {modal === "보험 앱으로 이동할까요?" ? <FarmApplicationBanner handoff english={app === "global"} onInsurance={launchInsurance} onDismiss={() => setModal("")} /> : modal === "지원 완료" ? (
+              <h2 onClick={modal === "지원 완료" ? () => setModal("") : undefined}>{modal === "취소 확인" && cancellationTarget ? cancellationTarget.status === "지원 중" ? "지원을 취소할까요?" : "근무를 취소할까요?" : modal === "보험 앱으로 이동할까요?" ? (insuranceHandoffEnglish ? "WONday Insurance" : "WONDAY 보험") : modal}</h2>
+              {modal === "보험 앱으로 이동할까요?" ? <FarmApplicationBanner handoff english={insuranceHandoffEnglish} onInsurance={launchInsurance} onDismiss={() => setModal("")} /> : modal === "지원 완료" ? (
                 <FarmApplicationBanner onInsurance={() => { setModal(""); setApp("insurance"); nav("상품"); }} onDismiss={() => {
                   setModal("");
                   setApp("farm");
@@ -2215,6 +2218,13 @@ id: "AS-DEMO-5",
                 <PremiumPaymentForm
                   policy={displayedPolicies[premiumIndex]}
                   availableHoneyMoney={availableHoneyMoney}
+                  onRegisterSalaryAccount={() => {
+                    setModal("");
+                    setApp("farm");
+                    setRole("근로자");
+                    nav("마이페이지");
+                    setRegisterSalaryAccount(true);
+                  }}
                   onConfirm={(method, honeyMoney) => payPremium(premiumIndex, method, honeyMoney)}
                 />
               ) : modal === "수동 접수" ? (
