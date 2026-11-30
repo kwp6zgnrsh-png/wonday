@@ -1,4 +1,6 @@
-﻿param([string]$Python = "", [string]$OutputDir = "")
+﻿param([string]$Python = "", [string]$OutputDir = "",
+    [double]$BaseRiskLoading = 0.20, [double]$BaseExpenseRatio = 0.15,
+    [double]$AdjustedRiskLoading = 0.15, [double]$AdjustedExpenseRatio = 0.10)
 $ErrorActionPreference = "Stop"
 $candidates = @()
 if ($Python) { $candidates += $Python }
@@ -16,5 +18,10 @@ foreach ($candidate in $candidates) {
 if (-not $selectedPython) { throw "필요한 패키지가 없습니다. python -m pip install -r $PSScriptRoot/requirements.txt 실행 후 다시 실행하세요." }
 $scriptArgs = @((Join-Path $PSScriptRoot 'build_if_payout.py'))
 if ($OutputDir) { $scriptArgs += @('--output-dir', $OutputDir) }
+$culture = [System.Globalization.CultureInfo]::InvariantCulture
+$scriptArgs += @('--base-risk-loading', $BaseRiskLoading.ToString($culture),
+    '--base-expense-ratio', $BaseExpenseRatio.ToString($culture),
+    '--adjusted-risk-loading', $AdjustedRiskLoading.ToString($culture),
+    '--adjusted-expense-ratio', $AdjustedExpenseRatio.ToString($culture))
 & $selectedPython @scriptArgs
 if ($LASTEXITCODE -ne 0) { throw "IF 지급표 생성 실패 (exit $LASTEXITCODE)" }

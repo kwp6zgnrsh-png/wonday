@@ -3,6 +3,23 @@ import unittest
 from build_if_payout import band, cause_expectation, calculate, CUTS, R2_CUTS
 
 class LatestTermsTests(unittest.TestCase):
+    def test_cost_conditions_and_rounding(self):
+        from build_if_payout import quote_premium
+        raw, rounded = quote_premium(10000, .20, .15)
+        adjusted, adjusted_rounded = quote_premium(10000, .15, .10)
+        self.assertAlmostEqual(raw, 10000 * 1.20 / .85)
+        self.assertAlmostEqual(adjusted, 10000 * 1.15 / .90)
+        self.assertEqual((rounded, adjusted_rounded), (15000, 13000))
+        self.assertEqual(quote_premium(0, .15, .10), (0, 0))
+        self.assertEqual(quote_premium(10000, 0, 0), (10000, 10000))
+        self.assertEqual(quote_premium(10000, .25, .20), (15625, 16000))
+
+    def test_invalid_cost_conditions(self):
+        from build_if_payout import quote_premium
+        for risk, expense in [(-.1, .1), (.1, -.1), (.1, 1), (.1, 2), (math.nan, .1), (.1, math.inf)]:
+            with self.assertRaises(ValueError):
+                quote_premium(10000, risk, expense)
+
     def test_threshold_boundaries(self):
         for cuts in CUTS + [R2_CUTS]:
             for stage, cut in enumerate(cuts, 1):

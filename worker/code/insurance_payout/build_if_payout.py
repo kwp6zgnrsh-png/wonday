@@ -73,7 +73,22 @@ def calculate(if_rows, ec_rows):
     return daily
 
 
-def summarize(daily):
+def validate_costs(risk_loading, expense_ratio):
+    if not math.isfinite(risk_loading) or risk_loading < 0:
+        raise ValueError('Risk loading must be finite and >= 0')
+    if not math.isfinite(expense_ratio) or not 0 <= expense_ratio < 1:
+        raise ValueError('Expense ratio must be finite and in [0, 1)')
+
+
+def quote_premium(expected, risk_loading, expense_ratio):
+    validate_costs(risk_loading, expense_ratio)
+    raw = expected * (1 + risk_loading) / (1 - expense_ratio)
+    return raw, math.ceil(raw / 1000) * 1000
+
+
+def summarize(daily, base_risk_loading=.20, base_expense_ratio=.15, adjusted_risk_loading=.15, adjusted_expense_ratio=.10):
+    validate_costs(base_risk_loading, base_expense_ratio)
+    validate_costs(adjusted_risk_loading, adjusted_expense_ratio)
     stats = []
     for g in GROUPS:
         rows = [r for r in daily if r['group'] == g]
@@ -110,9 +125,12 @@ def summarize(daily):
                 o = dict(term_months=term, start_month=start, cancellation_probability=q)
                 for model in ['IF', 'ECOD']:
                     expected = sum(losses[model][m] for m in months)*q
-                    raw = expected*1.2/.85
+                    raw, rounded = quote_premium(expected, base_risk_loading, base_expense_ratio)
+                    adjusted_raw, adjusted_rounded = quote_premium(expected, adjusted_risk_loading, adjusted_expense_ratio)
                     o.update({model+'_expected_payout': expected, model+'_premium_raw': raw,
-                              model+'_premium_ceil1000': math.ceil(raw/1000)*1000})
+                              model+'_premium_ceil1000': rounded,
+                              model+'_adjusted_premium_raw': adjusted_raw,
+                              model+'_adjusted_premium_ceil1000': adjusted_rounded})
                 o['payout_difference'] = o['IF_expected_payout']-o['ECOD_expected_payout']
                 premiums.append(o)
     return stats, monthly, premiums
@@ -125,7 +143,7 @@ def write_csv(path, rows):
         w.writerows(rows)
 
 
-def build_pdf(out, stats, premiums):
+def build_pdf(out, stats, premiums, cost_conditions):
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
@@ -156,11 +174,17 @@ def build_pdf(out, stats, premiums):
     table(['작업·지수','IF 30/60/90% 건수','ECOD 30/60/90% 건수'], [[s['group']+' '+s['index'] if s['index']=='R1' else '온열 R2 공통',' / '.join(str(s[f'IF_band{i}']) for i in [1,2,3]),' / '.join(str(s[f'ECOD_band{i}']) for i in [1,2,3])] for s in shown])
     p('건수는 관측소·작업일 수이며 실제 취소나 보험 사고 수가 아니다. R2는 작업군 공통이므로 한 번 표시했다. 공통 유효 행을 사용하므로 초기 보고서의 지수별 분모와 다를 수 있다.')
     story.append(PageBreak()); story.append(Paragraph('기간별 시나리오 비용 비교', title))
-    p('월 15일 근무, 작업군별 1/6 비중. 월별 기상 표본 평균을 이용한 계절 시나리오이며 특정 개인의 실제 연속 근무 이력이 아니다. 아래는 조건부 적격 취소 비율 50%를 가정했다. 보험료는 예상 지급액×1.2÷0.85를 1,000원 단위 올림했다.')
+    base = cost_conditions['base']; adjusted = cost_conditions['adjusted']
+    p(f"월 15일 근무, 작업군별 1/6 비중, 조건부 적격 취소 비율 50% 가정. 월별 기상 평균을 이용한 계절 시나리오다. 기존 조건의 위험 할증 {base['risk_loading']:.1%}, 사업비율 {base['expense_ratio']:.1%}를 적용하고 1,000원 단위 올림했다.")
     select = [r for r in premiums if r['cancellation_probability']==.5 and ((r['term_months']==3 and r['start_month'] in [1,6,7]) or (r['term_months']==6 and r['start_month']==4) or (r['term_months']==12 and r['start_month']==1))]
     table(['기간/시작월','IF 예상 지급액','ECOD 예상 지급액','IF 보험료','ECOD 보험료'], [[f"{r['term_months']}개월/{r['start_month']}월",f"{r['IF_expected_payout']:,.0f}",f"{r['ECOD_expected_payout']:,.0f}",f"{r['IF_premium_ceil1000']:,}",f"{r['ECOD_premium_ceil1000']:,}"] for r in select])
     p('3·6·12개월 × 시작월 12개 × 취소 가정 4개(25·50·75·100%)의 144개 비교를 CSV로 제공한다. 양 모델의 취소 가정은 같지만 발동일 구성이 다르면 가정된 사유 배분도 달라질 수 있다. 실제 취소 사유를 고정한 성능 검증이 아니다.')
     p('판단: 지급 차이의 크기는 동봉 집계로 평가한다. 발동 빈도가 높거나 비용이 낮다는 이유만으로 정확도가 우수하다고 해석하지 않는다. ECOD를 설명 가능성 중심의 기본 후보로 두고 IF를 비교 후보로 유지하되, 실제 취소자료로 오탐·미탐 검증이 필요하다.')
+    story.append(PageBreak()); story.append(Paragraph('기존·비용 조정 보험료 비교', title))
+    p(f"기존: 위험 할증 {base['risk_loading']:.1%}, 사업비율 {base['expense_ratio']:.1%}. 비용 조정: 위험 할증 {adjusted['risk_loading']:.1%}, 사업비율 {adjusted['expense_ratio']:.1%}. 두 조건 모두 예상 지급액×(1+위험 할증)÷(1-사업비율)로 계산한다.")
+    table(['기간/시작월','IF 기존','IF 조정','ECOD 기존','ECOD 조정'], [[f"{r['term_months']}개월/{r['start_month']}월", f"{r['IF_premium_ceil1000']:,}", f"{r['IF_adjusted_premium_ceil1000']:,}", f"{r['ECOD_premium_ceil1000']:,}", f"{r['ECOD_adjusted_premium_ceil1000']:,}"] for r in select])
+    p('조정 조건의 위험 할증 15%·사업비율 10%는 초기 기본값이다. 실제 운영에서 손해율과 비용 자료를 검토하여 실행 옵션으로 변경하고 재계산할 수 있다. 지수·지급 경계·보험금 지급률·예상 지급액은 비용 비율 변경의 영향을 받지 않는다. 이 스크립트는 계산 도구이며 운영 서버나 기존 계약을 자동 변경하지 않는다.')
+    p('각 실행의 비용 비율은 run_report.json에 저장한다. 운영 반영 전 적용 시점과 대상 계약을 구분하여 관리한다. 144개 행 각각에 기존·조정 조건을 함께 저장한다.')
     SimpleDocTemplate(str(out/'IF_ECOD_latest_comparison.pdf'), leftMargin=42,rightMargin=42,topMargin=38,bottomMargin=38).build(story)
 
 
@@ -172,10 +196,20 @@ def main():
     parser.add_argument('--comparison',type=Path,default=data/'insurance_payout_inputs/composite_ecod_recalculated_wide.csv')
     parser.add_argument('--output-dir',type=Path,default=data/'insurance_payout/IF_latest')
     parser.add_argument('--reference-premiums',type=Path,help='Optional original ECOD 144-scenario CSV for regression validation')
+    parser.add_argument('--base-risk-loading', type=float, default=.20)
+    parser.add_argument('--base-expense-ratio', type=float, default=.15)
+    parser.add_argument('--adjusted-risk-loading', type=float, default=.15)
+    parser.add_argument('--adjusted-expense-ratio', type=float, default=.10)
     parser.add_argument('--skip-pdf', action='store_true')
     args = parser.parse_args()
+    try:
+        validate_costs(args.base_risk_loading, args.base_expense_ratio)
+        validate_costs(args.adjusted_risk_loading, args.adjusted_expense_ratio)
+    except ValueError as exc:
+        parser.error(str(exc))
+    cost_conditions = {'base': {'risk_loading': args.base_risk_loading, 'expense_ratio': args.base_expense_ratio}, 'adjusted': {'risk_loading': args.adjusted_risk_loading, 'expense_ratio': args.adjusted_expense_ratio}}
     daily = calculate(read(args.if_scores), read(args.comparison))
-    stats, monthly, premiums = summarize(daily)
+    stats, monthly, premiums = summarize(daily, args.base_risk_loading, args.base_expense_ratio, args.adjusted_risk_loading, args.adjusted_expense_ratio)
     checks = {'144_scenarios': len(premiums)==144, 'counts_reconcile': all(sum(s[f'{m}_band{b}'] for b in range(4))==s['common_valid'] for s in stats for m in ['IF','ECOD'])}
     if args.reference_premiums:
         refs = read(args.reference_premiums)
@@ -186,10 +220,10 @@ def main():
     args.output_dir.mkdir(parents=True,exist_ok=True)
     for name, rows in [('daily_matched.csv',daily),('frequency_comparison.csv',stats),('monthly_comparison.csv',monthly),('premium_comparison_144.csv',premiums)]:
         write_csv(args.output_dir/name, rows)
-    meta = dict(version='latest-ecod-terms-v2', score_option='2안', weights=WEIGHTS, r1_cuts=dict(zip(GROUPS,CUTS)),r2_cuts=R2_CUTS,wage=WAGE,rates=RATES,workdays_per_month=15,risk_loading=.2,expense_ratio=.15,common_valid_per_group=len(daily)//6,checks=checks,source_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [args.if_scores,args.comparison]},notes='Saved IF; no retraining. Fixed ECOD thresholds, no IF recalibration. Cause-consistent pricing assumptions, overlap 50/50. No observed cancellation labels. Monthly climatology, six equal work-group weights.')
+    meta = dict(version='latest-ecod-terms-v3', score_option='2안', weights=WEIGHTS, r1_cuts=dict(zip(GROUPS,CUTS)),r2_cuts=R2_CUTS,wage=WAGE,rates=RATES,workdays_per_month=15,risk_loading=args.base_risk_loading,expense_ratio=args.base_expense_ratio,cost_conditions=cost_conditions,common_valid_per_group=len(daily)//6,checks=checks,source_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [args.if_scores,args.comparison]},notes='Saved IF; no retraining. Fixed ECOD thresholds, no IF recalibration. Cause-consistent pricing assumptions, overlap 50/50. No observed cancellation labels. Monthly climatology, six equal work-group weights.')
     (args.output_dir/'run_report.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf-8')
     if not args.skip_pdf:
-        build_pdf(args.output_dir,stats,premiums)
+        build_pdf(args.output_dir,stats,premiums,cost_conditions)
     print(json.dumps({'output':str(args.output_dir),'checks':checks,'common_valid':meta['common_valid_per_group']},ensure_ascii=True))
 
 

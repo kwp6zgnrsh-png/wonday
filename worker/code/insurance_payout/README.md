@@ -58,3 +58,36 @@ python -m unittest discover -s worker/code/insurance_payout -p "test_*.py" -v
 `--reference-premiums 기존ECOD_144개.csv`를 지정하면 기존 ECOD의 예상 지급액·올림 보험료 144개가 재현되는지 검사합니다. 기본 실행에서도 단계별 건수 합계와 시나리오 개수를 검사합니다. 이번 실행에서 원본 ECOD 144개가 모두 일치했습니다.
 
 비교 CSV·검증 결과·PDF는 실행 후 기본 출력 폴더에서 확인합니다. 데이터 기반 산출물은 이 커밋에 포함하지 않습니다.
+
+
+## 기존 조건과 비용 조정 조건을 함께 계산
+
+매 실행의 144개 시나리오 각각에 두 조건의 보험료를 함께 저장합니다. IF와 ECOD 모두 적용합니다.
+
+| 구분 | 위험 할증 | 사업비율 | 계산식 |
+| --- | ---: | ---: | --- |
+| 기존 기본값 | 20% | 15% | 기대 보험금 × 1.20 ÷ 0.85 |
+| 비용 조정 초기 기본값 | 15% | 10% | 기대 보험금 × 1.15 ÷ 0.90 |
+
+**비용 조정의 15%·10%는 초기 기본값이며 고정된 운영 요율이 아닙니다. 실제 운영하면서 관측된 손해율·사업비 등 비용 자료를 검토하여 비율을 변경하고 다시 계산할 수 있습니다.**
+
+모든 비율은 소수로 입력합니다(15%는 `0.15`). 위험 할증은 0 이상, 사업비율은 0 이상 1 미만의 유한한 값이어야 합니다. 비용 조정값이 항상 기존보다 낮아야 한다는 제한은 없습니다.
+
+```powershell
+# 비용 조정값을 위험 할증 18%, 사업비율 12%로 변경
+python worker/code/insurance_payout/build_if_payout.py --adjusted-risk-loading 0.18 --adjusted-expense-ratio 0.12
+
+# 기존 조건도 실행 옵션으로 변경 가능
+python worker/code/insurance_payout/build_if_payout.py --base-risk-loading 0.22 --base-expense-ratio 0.16 --adjusted-risk-loading 0.18 --adjusted-expense-ratio 0.12
+
+# PowerShell 실행기에서도 동일하게 지정
+& ./worker/code/insurance_payout/run.ps1 -Python "C:/경로/python.exe" -AdjustedRiskLoading 0.18 -AdjustedExpenseRatio 0.12
+```
+
+`premium_comparison_144.csv`의 `IF_premium_*`, `ECOD_premium_*`는 기존 조건이며 `IF_adjusted_premium_*`, `ECOD_adjusted_premium_*`는 조정 조건입니다. `raw`는 올림 전, `ceil1000`은 1,000원 단위 올림 후 보험료입니다. PDF에도 두 조건을 함께 표시합니다.
+
+보험금 지급 기준·지급률과 기대 보험금은 비용 비율 변경의 영향을 받지 않습니다. 실제 적용한 두 조건의 비율은 실행별 `run_report.json`의 `cost_conditions`에 기록합니다. 다른 비율의 결과를 보존하려면 `--output-dir`를 새 폴더로 지정하세요.
+
+이 기능은 계산 설정 변경 및 재산출 기능입니다. 운영 서버나 이미 체결된 계약의 보험료를 자동 변경하지 않습니다. 실제 운영 반영 시 적용 시점·대상 계약과 설정 이력을 별도로 관리해야 합니다.
+
+`--reference-premiums`는 기존 조건을 원본 ECOD 보험료와 비교합니다. 기존 비율을 원본과 다르게 설정했다면 해당 회귀 검사는 일치하지 않을 수 있습니다.
