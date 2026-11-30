@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
 import { CSRF, WORKER, byText, click, deferred, empty, flush, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
+import { PRODUCT, DETAIL } from "./insurance-product-fixtures.mjs";
 
 installDom();
 const React = await import("react");
@@ -54,6 +55,8 @@ const loginReplies = member => fx.on("GET", "/api/insurance/auth/csrf", json(200
 beforeEach(() => {
   localStorage.clear(); fx = installFetch(); timers = installTimers();
   fx.always("GET", "/api/farm/auth/me", empty(401)).always("GET", "/api/insurance/auth/me", empty(401));
+  fx.always("GET", "/api/insurance/products", () => json(200, [PRODUCT]))
+    .always("GET", `/api/insurance/products/${PRODUCT.id}`, () => json(200, DETAIL));
 });
 afterEach(async () => { if (root) await unmount(); timers.restore(); });
 

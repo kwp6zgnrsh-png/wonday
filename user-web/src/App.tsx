@@ -34,6 +34,7 @@ import ClaimGuide from "./ClaimGuide";
 import type { ClaimCategory } from "./ClaimGuide";
 import InsuranceIcon from "./InsuranceIcon";
 import InsuranceProducts from "./InsuranceProducts";
+import InsuranceProductDetail from "./InsuranceProductDetail";
 import TodayWeather, { WorkplaceWeather } from "./TodayWeather";
 import { defaultWeatherRegion, gyeonggiRegions, isGyeonggiRegion, isGyeonggiWorkplace } from "./gyeonggiRegions";
 import type { GyeonggiRegion } from "./gyeonggiRegions";
@@ -422,6 +423,7 @@ id: "AS-DEMO-5",
   const [enrollmentComplete, setEnrollmentComplete] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [product, setProduct] = useState("든든한 하루");
+  const [productId, setProductId] = useState<number | null>(null);
   const [showConnection, setShowConnection] = useState(false);
   const [platformVisit, setPlatformVisit] = useState(false);
   const farmLoginContext = useRef({ app, platformVisit });
@@ -1718,8 +1720,9 @@ id: "AS-DEMO-5",
                     </div>
                   )}
                   {tab === "상품" && (
-                    <InsuranceProducts onSelect={(name) => {
-                      setProduct(name);
+                    <InsuranceProducts onSelect={(selectedProduct) => {
+                      setProduct(selectedProduct.name);
+                      setProductId(selectedProduct.id);
                       setModal("상품 상세");
                     }} />
                   )}
@@ -2163,23 +2166,10 @@ id: "AS-DEMO-5",
                   ))}
                   <button className="primary">변경 저장</button>
                 </form>
-              ) : modal === "상품 상세" ? (
-                <>
-                  <Badge>보험료 · 지급 조건은 예시</Badge>
-                  <h3>{product}</h3>
-                  <p>월 9,900원 · 30일 보장</p>
-                  <p>
-                    당일 시작 전 기상 사유 취소에 관측자료와 가입 당시 약정
-                    기준을 적용합니다. 기준값을 초과하면 지급하며 같거나 낮으면
-                    미지급됩니다.
-                  </p>
-                  <p>
-                    농장 사정·전날 취소·조기 종료는 접수 제외, 기타 사유는 처리
-                    방식 협의 중입니다.
-                  </p>
-                  <button
-                    className="primary"
-                    onClick={() => {
+              ) : modal === "상품 상세" && productId !== null ? (
+                <InsuranceProductDetail key={productId} productId={productId} onContinue={(detail) => {
+                      // 상세 조회로 확인한 최신 상품 이름을 가입 체험 화면에 전달한다.
+                      setProduct(detail.product.name);
                       setModal("");
                       if (!insLogin) {
                         nav("MY");
@@ -2188,11 +2178,7 @@ id: "AS-DEMO-5",
                       } else {
                         startEnrollment();
                       }
-                    }}
-                  >
-                    상품 가입하기 ↗
-                  </button>
-                </>
+                    }} />
               ) : modal === "모의 납입" && displayedPolicies[premiumIndex] ? (
                 <PremiumPaymentForm
                   policy={displayedPolicies[premiumIndex]}
