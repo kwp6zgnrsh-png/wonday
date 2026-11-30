@@ -29,6 +29,7 @@ public class SecurityConfig {
 				auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
 				// 데모 모드에서는 로그인 전에도 데모 페이지를 열 수 있다.
 				if (environment.matchesProfiles("farm-demo")) {
+                    auth.requestMatchers(HttpMethod.GET, "/demo/farm-job-list").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/job-work-group").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/login", "/demo/signup", "/demo/jobs", "/demo/worker-jobs", "/demo/job-location", "/demo/salary-account", "/demo/worker-verification", "/demo/insurance-salary-account").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/work-completion").permitAll();

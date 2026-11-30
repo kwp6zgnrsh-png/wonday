@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="오류" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:01.895Z" hostname="DESKTOP-AREU9S4" time="9.562">
+  <properties/>
+  <testcase name="id=&quot;0&quot;" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Errors" time="1.669"/>
+  <testcase name="id=&quot;-1&quot;" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Errors" time="0.015"/>
+  <testcase name="id=&quot;abc&quot;" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Errors" time="0.075"/>
+  <testcase name="id=&quot;9223372036854775808&quot;" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Errors" time="0.017"/>
+  <testcase name="없는 공고 404, DB 오류 503, 준비 충돌 409, 그 밖의 예외 500이고 예외 메시지 미노출" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Errors" time="0.095"/>
+  <testcase name="고용주 세션은 이력·준비 모두 403 WORKER_ROLE_REQUIRED이고 저장소 호출 없음" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Errors" time="0.018"/>
+  <testcase name="principal 없음(standalone)은 403, 회원 조회 없음 — 실제 체인의 익명 401과는 별개" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Errors" time="0.011"/>
+  <system-out><![CDATA[17:42:08.319 [Test worker] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 9.1.5.Final
+17:42:09.313 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:09.318 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:09.329 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 10 ms
+17:42:11.053 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.055 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.056 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+17:42:11.098 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.098 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.098 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:11.208 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.208 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.209 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+17:42:11.267 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.269 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.270 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:11.397 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.397 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.397 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:11.445 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.446 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.447 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+]]></system-out>
+  <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\HCB\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.18.15\de6980bb799c25bb1fe9e6c434201299cb5e694e\byte-buddy-agent-1.18.15.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

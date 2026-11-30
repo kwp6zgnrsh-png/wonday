@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공고 조회 시연 준비 · WON데이</title><style>
+body{font-family:system-ui,'Malgun Gothic',sans-serif;background:#edf4ef;color:#173328;padding:24px;margin:0}main{max-width:750px;margin:auto;background:white;padding:24px;border-radius:16px}p,li{line-height:1.8}button{font:inherit;padding:12px;margin:8px;border:1px solid #6f947b;border-radius:8px;background:#e8f3ec;color:#173328;cursor:pointer}button:disabled{opacity:.5;cursor:wait}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#f1f6f3}[data-error=true]{color:#a12c26}
+</style></head><body><main>
+<a href="/demo/login">로그인 · 계정 전환</a> · <a href="/demo/work-selection">마감·취소·정원 충족 사례 준비</a>
+<h1>실제 공고 목록·상세 확인용 시연 데이터</h1>
+<p id="account">고용주 로그인 확인 중…</p>
+<p>고용주로 로그인한 뒤 버튼을 누르세요. 기존 데이터를 바꾸지 않고, 실제 등록 API로 가상 공고를 새로 만듭니다. 각 공고는 7일 뒤와 9일 뒤 일정 두 개를 가집니다.</p>
+<button id="small" type="button" disabled>기본 시연 공고 3개 준비</button>
+<button id="pages" type="button" disabled>다음 페이지 확인용 공고 25개 준비</button>
+<ol><li>이 화면에서 시연 공고를 준비합니다.</li><li>프런트 화면에서 근로자로 로그인하고 홈 또는 일자리를 엽니다.</li><li>공고를 눌러 날짜별 서로 다른 근무시간·휴게시간을 확인합니다.</li><li>25개를 준비했다면 목록 아래의 다음 공고 불러오기를 누릅니다.</li></ol>
+<p>누를 때마다 새 공고가 추가됩니다. 일부 등록 후 실패하면 이미 생성된 공고는 남고, 자동 재시도하지 않습니다. 재실행해도 초기화되지 않습니다.</p>
+<p id="status" role="status">준비 전</p><pre id="result">아직 생성한 공고가 없습니다.</pre>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);let owner=null,busy=false;
+function controls(){for(const id of ['small','pages'])$(id).disabled=busy||owner===null}
+async function json(path,options={}){const response=await fetch(path,{...options,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...options.headers}});let body=null;try{body=await response.json()}catch{}return {response,body}}
+async function account(){const r=await json('/api/auth/me');if(!r.response.ok||r.body?.role!=='EMPLOYER'||!Number.isSafeInteger(r.body.id)){owner=null;$('account').textContent='고용주로 로그인해 주세요.';return false}if(owner!==null&&owner!==r.body.id)throw Error('로그인 계정이 바뀌었습니다. 화면을 새로 열어 주세요.');owner=r.body.id;$('account').textContent=r.body.name+' · 고용주 · 회원 ID '+owner;return true}
+async function prepare(count){if(busy)return;busy=true;controls();const created=[];$('status').dataset.error='false';try{if(!await account())return;const token=await json('/api/auth/csrf');if(!token.response.ok||!['x-csrf-token','x-xsrf-token'].includes(String(token.body?.headerName).toLowerCase())||typeof token.body?.token!=='string'||!token.body.token)throw Error('CSRF 토큰을 확인할 수 없습니다.');const reference=new Date();const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(reference);const day=n=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};const marker=crypto.randomUUID().slice(0,8);for(let i=0;i<count;i++){if(!await account())throw Error('고용주 로그인을 다시 확인해 주세요.');const body={title:'[공고조회 시연 '+marker+'] '+String(i+1).padStart(2,'0'),description:'실제 모집이 아닌 프런트 공고 조회 확인용 가상 데이터입니다.',cropCode:'FC03030100030103',workTypeCode:'0003',workGroupId:'OPEN_FIELD_HARVEST',workLocation:'경기도 이천시 시연 농장',latitude:37.28,longitude:127.44,timeZone:'GMT+9',headcount:3,dailyWage:120000+i*1000,schedules:[{workDate:day(7),plannedStartAt:day(7)+'T09:00:00',plannedEndAt:day(7)+'T17:00:00',breakStartAt:day(7)+'T12:00:00',breakEndAt:day(7)+'T13:00:00'},{workDate:day(9),plannedStartAt:day(9)+'T10:00:00',plannedEndAt:day(9)+'T15:00:00',breakStartAt:null,breakEndAt:null}]};const result=await json('/api/job-postings',{method:'POST',headers:{'Content-Type':'application/json',[token.body.headerName]:token.body.token},body:JSON.stringify(body)});if(!result.response.ok)throw Error('HTTP '+result.response.status+' · '+(result.body?.message||'공고 등록 실패'));created.push({jobPostingId:result.body.jobPostingId,title:body.title,schedules:result.body.schedules});$('result').textContent=JSON.stringify(created,null,2);$('status').textContent=created.length+' / '+count+'개 생성 완료'}$('status').textContent='시연 공고 '+created.length+'개 준비 완료. 프런트에서 근로자로 로그인해 목록을 새로 조회하세요.'}catch(error){$('status').dataset.error='true';$('status').textContent=error.message+' · 현재까지 생성 '+created.length+'개'}finally{busy=false;controls()}}
+$('small').addEventListener('click',()=>prepare(3));$('pages').addEventListener('click',()=>prepare(25));
+account().catch(error=>{$('status').textContent=error.message}).finally(controls);
+</script></main></body></html>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="선언 확인 (실행 검증 아님)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:12.709Z" hostname="DESKTOP-AREU9S4" time="0.079">
+  <properties/>
+  <testcase name="SecurityConfig: farm-demo 분기에 화면 permitAll·조회 API hasRole(EMPLOYER), 완료 POST는 분기 밖 hasRole(EMPLOYER), CSRF 예외 없음" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Declarations" time="0.007"/>
+  <testcase name="API·서비스·저장소·오류 처리기 모두 @Profile(&quot;farm-demo&quot;), 서비스는 readOnly 트랜잭션" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Declarations" time="0.009"/>
+  <testcase name="목록 SQL: posting.employer_id 필터, id desc, limit 100 / 상세 SQL: 고용주·근무 ID 둘 다 필터, 변경 행 left join" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Declarations" time="0.003"/>
+  <system-out><![CDATA[17:42:12.726 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.727 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.727 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:12.758 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.758 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.759 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:12.784 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.785 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.785 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

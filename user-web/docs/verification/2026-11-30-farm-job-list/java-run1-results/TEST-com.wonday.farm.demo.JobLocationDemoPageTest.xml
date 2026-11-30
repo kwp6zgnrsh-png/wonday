@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="farm-demo 좌표 확인 페이지 리소스" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:01.326Z" hostname="DESKTOP-AREU9S4" time="0.119">
+  <properties/>
+  <testcase name="로그인 화면에 좌표 확인 화면으로 이동하는 링크가 있다" classname="com.wonday.farm.demo.JobLocationDemoPageTest" time="0.004"/>
+  <testcase name="정적 회귀 방지: 좌표 페이지 스크립트는 innerHTML·브라우저 저장소·Authorization 헤더·보험 내부 경로를 쓰지 않는다" classname="com.wonday.farm.demo.JobLocationDemoPageTest" time="0.09"/>
+  <testcase name="/demo/job-location은 실제 farm-job-location.html 리소스를 반환하고 읽을 수 있다" classname="com.wonday.farm.demo.JobLocationDemoPageTest" time="0.009"/>
+  <testcase name="매핑 경로·HTML 타입·farm-demo 프로필 선언 (실제 프로필별 등록은 미검증)" classname="com.wonday.farm.demo.JobLocationDemoPageTest" time="0.003"/>
+  <testcase name="기존 demo 페이지 리소스도 누락 없이 존재한다" classname="com.wonday.farm.demo.JobLocationDemoPageTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

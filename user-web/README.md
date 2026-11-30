@@ -132,3 +132,8 @@ export default defineConfig([
 
 주요 코드: `insurancePlatformLinkApi.ts`(요청·응답·오류 코드), `useInsurancePlatformLink.ts`(조회·제출·취소), `InsurancePlatformLink.tsx`(동의·내외국인 본인정보 입력).
 검증: `npm test`, `npm run build`, `npm run lint`. 프론트 검증은 모의 HTTP 응답과 jsdom을 사용하며 실제 농업 서버와의 통신 검증은 별도입니다.
+
+
+## 농업 공고 목록·상세 연결
+
+근로자 홈·일자리 화면은 `/api/farm/job-postings` 목록·상세를 사용한다. 서버 검색과 실제 지원 접수 연결은 후속 범위다. [공고 조회 연결·직접 확인 순서](docs/farm-job-list-api.md)와 [합의한 서버 검색 기준](docs/farm-job-search-policy.md)을 참고한다.
