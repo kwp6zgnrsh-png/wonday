@@ -486,6 +486,22 @@ V5는 `platform_work_event`에 `intake_processed_at`, `intake_result`, `intake_n
 
 개발 웹 경로 검증은 기존 `node scripts/test_insurance_contract_proxy.mjs`에 보상 목록·상세 검사를 추가했다.
 
+#### 확정 작업군 수신·저장·조회
+
+농업 확정 근무 API의 `agreedWorkGroupId`를 다음 6개 문자열 중 하나로 받는다.
+
+`OPEN_FIELD_HARVEST`, `OPEN_FIELD_TRANSPLANTING`, `OPEN_FIELD_PESTICIDE_SPRAYING`,
+`FACILITY_HARVEST`, `FACILITY_TRANSPLANTING`, `FACILITY_PESTICIDE_SPRAYING`
+
+- 공통 `WorkGroupId` enum으로 수신하며 숫자 enum 순번·빈 문자열·공백·잘못된 대소문자·허용값 외 문자열·배열·객체는 거부한다. 농업 응답 오류는 기존 `502 INVALID_PLATFORM_RESPONSE`로 처리하고 해당 페이지 저장·커서 이동을 롤백한다.
+- 기존 약정은 필드 누락 또는 JSON `null`을 허용한다. `agreedCropCode`, `agreedWorkTypeCode`에서 작업군을 추론하지 않는다.
+- 수신한 값은 기존 경로를 따라 `platform_work_event.work_snapshot`에, 최초 접수 시 `claim_case.work_snapshot`에 JSON으로 보관한다. 별도 컬럼·DB 마이그레이션은 추가하지 않는다.
+- 고객 `GET /api/claims/{claimId}`와 관리자 `GET /api/admin/claims/{claimId}` 상세 응답의 `work.agreedWorkGroupId`에 저장값을 제공한다. 작업군이 없는 과거 기록은 응답에서 명시적 `null`이며, 저장된 JSON은 수정하지 않는다.
+- 같은 변경 ID·버전의 중복 수신이나 이후 변경 버전은 기존 접수의 최초 작업군을 덮어쓰지 않는다. 작업군이 없다는 이유로 접수를 제외하지 않는다.
+- 모델 요청·RabbitMQ 전송·분석 대기 상태 관리는 이번 범위에 포함하지 않는다. 이후 모델 요청을 만들 때 스냅샷의 작업군을 `work_group_id`로 전달하고, 값이 없는 접수는 임의 작업군으로 요청하지 않는 기준을 적용한다.
+
+관련 회귀 검증은 보험 모듈에서 `./gradlew test --tests '*FarmWorkClientTests' --tests '*ClaimIntakeTests' --tests '*AdminClaimQueryTests' --tests '*WorkChangePollingTests' --tests '*ClaimWorkResponseTimeTests'`로 실행한다. HTTP 응답은 모의 처리하며 통합 테스트는 아래의 격리 MySQL 설정을 사용한다.
+
 #### 보험 API 테스트 환경
 
 보험 API 테스트는 실행할 때마다 `insurance_test_<임의 UUID>` 스키마를 생성한다. 개발 데이터와 분리된 테스트 MySQL 인스턴스를 권장한다. `MYSQL_HOST`·`MYSQL_PORT`로 서버를 지정하고, 새 테스트 스키마를 생성할 수 있는 계정을 `MYSQL_TEST_USER`·`MYSQL_TEST_PASSWORD`로 전달한 뒤 보험 모듈에서 `./gradlew test`를 실행한다. 이 값이 없으면 기존 MySQL 접속 계정을 사용하며 스키마 생성 권한이 필요하다. CI의 테스트 계정은 작업마다 제공되는 임시 MySQL에만 적용한다. 로컬에 생성된 테스트 스키마는 검증 후 정리할 수 있다.

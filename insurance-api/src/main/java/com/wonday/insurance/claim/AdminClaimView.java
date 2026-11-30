@@ -2,6 +2,7 @@ package com.wonday.insurance.claim;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.wonday.insurance.api.ApiTime;
+import com.wonday.insurance.work.WorkGroupId;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -28,12 +29,13 @@ final class AdminClaimView {
 		@NotBlank @Size(max = 40) String agreedWorkTypeCode, @NotBlank String agreedStartAt, @NotBlank String agreedEndAt,
 		String agreedBreakStartAt, String agreedBreakEndAt, @NotNull @Positive Long agreedDailyWage,
 		@DecimalMin("-90") @DecimalMax("90") BigDecimal agreedLatitude,
-		@DecimalMin("-180") @DecimalMax("180") BigDecimal agreedLongitude) {
+		@DecimalMin("-180") @DecimalMax("180") BigDecimal agreedLongitude,
+		WorkGroupId agreedWorkGroupId) {
 		Work responseTime() {
 			return new Work(assignmentId, workerId, ApiTime.fromOffsetString(confirmedAt), agreedWorkDate, agreedTimeZone,
 				agreedWorkLocation, agreedCropCode, agreedWorkTypeCode, ApiTime.fromOffsetString(agreedStartAt),
 				ApiTime.fromOffsetString(agreedEndAt), ApiTime.fromOffsetString(agreedBreakStartAt),
-				ApiTime.fromOffsetString(agreedBreakEndAt), agreedDailyWage, agreedLatitude, agreedLongitude);
+				ApiTime.fromOffsetString(agreedBreakEndAt), agreedDailyWage, agreedLatitude, agreedLongitude, agreedWorkGroupId);
 		}
 	}
 }

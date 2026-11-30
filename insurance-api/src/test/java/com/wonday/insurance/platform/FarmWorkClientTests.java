@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -24,6 +25,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
+import com.wonday.insurance.work.WorkGroupId;
 
 class FarmWorkClientTests {
 	private ValidatorFactory validators;
@@ -162,6 +164,41 @@ class FarmWorkClientTests {
 	private String pageJson() {
 		return json.writeValueAsString(WorkChangePollingTests.page("c2",false,
 			WorkChangePollingTests.change(9001,"1",7001)));
+	}
+
+	@ParameterizedTest
+	@EnumSource(WorkGroupId.class)
+	void receivesEachAgreedWorkGroupAsAnExactString(WorkGroupId group) {
+		ObjectNode body = assignmentJson().put("agreedWorkGroupId", group.name());
+		server.expect(anything()).andRespond(withSuccess(json.writeValueAsString(body), MediaType.APPLICATION_JSON));
+		assertThat(client.assignment(123, 7001).agreedWorkGroupId()).isEqualTo(group);
+		server.verify();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"omitted", "null"})
+	void absentWorkGroupRemainsUnknownForLegacyAssignments(String shape) {
+		ObjectNode body = assignmentJson();
+		if (shape.equals("omitted")) body.remove("agreedWorkGroupId");
+		else body.putNull("agreedWorkGroupId");
+		server.expect(anything()).andRespond(withSuccess(json.writeValueAsString(body), MediaType.APPLICATION_JSON));
+		assertThat(client.assignment(123, 7001).agreedWorkGroupId()).isNull();
+		server.verify();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"\"\"", "\" \"", "\"open_field_harvest\"", "\"OPEN_FIELD_HARVEST \"",
+		"\"UNKNOWN\"", "\"PEST_CONTROL\"", "0", "1", "1.5", "true", "[]", "{}", "[\"OPEN_FIELD_HARVEST\"]"})
+	void rejectsInvalidWorkGroupWithoutCoercionOrLeakingTheResponse(String value) {
+		ObjectNode body = assignmentJson();
+		body.set("agreedWorkGroupId", json.readTree(value));
+		body.put("identityNumber", "private-invalid-group-data");
+		server.expect(anything()).andRespond(withSuccess(json.writeValueAsString(body), MediaType.APPLICATION_JSON));
+		assertThatThrownBy(() -> client.assignment(123, 7001))
+			.isInstanceOfSatisfying(PlatformVerificationException.class,
+				error -> assertThat(error.getCode()).isEqualTo("INVALID_PLATFORM_RESPONSE"))
+			.hasMessageNotContaining("private-invalid-group-data").hasNoCause();
+		server.verify();
 	}
 
 	private ObjectNode assignmentJson() {
