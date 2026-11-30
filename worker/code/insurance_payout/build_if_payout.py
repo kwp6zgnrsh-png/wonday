@@ -1,101 +1,197 @@
-from pathlib import Path
-import csv,json,hashlib,math
-import numpy as np
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import SimpleDocTemplate,Paragraph,Spacer,Table,TableStyle,PageBreak
-from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib import colors
-import pypdfium2 as pdfium
+"""Compare IF and ECOD using the same latest ECOD contract assumptions."""
 import argparse
+import csv
+import hashlib
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+GROUPS = ['노지 수확', '노지 정식', '노지 농약 살포', '시설 수확', '시설 정식', '시설 농약 살포']
+CUTS = [[61.1, 66.4, 73.0], [54.4, 58.9, 64.2], [41.5, 44.4, 48.0]] + [[38.5, 41.1, 44.1]] * 3
+R2_CUTS = [90.0, 93.3, 98.7]
+WEIGHTS = [(0.635, 0.265, 0.10), (0.529, 0.371, 0.10), (0.318, 0.582, 0.10)] + [(0.265, 0.635, 0.10)] * 3
+RATES = [0.0, 0.3, 0.6, 0.9]
+WAGE = 142300
+KEY = ['station_code', 'work_date', 'work_start', 'work_end', 'is_mountain']
+
+
+def read(path):
+    with path.open(encoding='utf-8-sig', newline='') as f:
+        return list(csv.DictReader(f))
+
+
+def key(row):
+    return tuple(row[k] for k in KEY)
+
+
+def number(value):
+    return float(value) if value else math.nan
+
+
+def band(value, cuts):
+    return sum(value >= c for c in cuts)
+
+
+def cause_expectation(a, b):
+    # Pricing assumption only: actual claim uses the single employer-selected cause.
+    if a > 0 and b > 0:
+        return (a + b) / 2
+    return a + b
+
+
+def calculate(if_rows, ec_rows):
+    lookup = {key(r): r for r in if_rows}
+    if len(lookup) != len(if_rows) or len({key(r) for r in ec_rows}) != len(ec_rows):
+        raise ValueError('Duplicate input keys')
+    if set(lookup) != {key(r) for r in ec_rows}:
+        raise ValueError('Input key sets differ')
+    daily = []
+    for r in ec_rows:
+        if r['period'] != 'validation':
+            continue
+        f = lookup[key(r)]
+        if f['period'] != r['period']:
+            raise ValueError('Period mismatch')
+        sr, sw, sh = (number(r[k]) for k in ['S_R', 'S_W', 'S_H'])
+        ai1, ai2 = (number(f[k]) for k in ['S_AI1', 'S_AI2'])
+        for g, w, cuts in zip(GROUPS, WEIGHTS, CUTS):
+            values = {'IF': (w[0]*sr + w[1]*sw + w[2]*ai1, .9*sh + .1*ai2),
+                      'ECOD': (number(r[f'2안_{g}_R1']), number(r['2안_6개 작업군 공통_R2']))}
+            # Common joint-valid exposure for both models and both causes.
+            if not all(math.isfinite(x) for pair in values.values() for x in pair):
+                continue
+            out = {k: r[k] for k in KEY}
+            out.update(group=g, month=int(r['work_date'][5:7]))
+            for model, (r1, r2) in values.items():
+                b1, b2 = band(r1, cuts), band(r2, R2_CUTS)
+                out.update({f'{model}_R1': r1, f'{model}_R2': r2,
+                            f'{model}_R1_band': b1, f'{model}_R2_band': b2,
+                            f'{model}_R1_pay': WAGE*RATES[b1], f'{model}_R2_pay': WAGE*RATES[b2],
+                            f'{model}_cause_expected_pay': cause_expectation(WAGE*RATES[b1], WAGE*RATES[b2])})
+            daily.append(out)
+    return daily
+
+
+def summarize(daily):
+    stats = []
+    for g in GROUPS:
+        rows = [r for r in daily if r['group'] == g]
+        if not rows:
+            raise ValueError(f'No valid rows: {g}')
+        for index in ['R1', 'R2']:
+            o = dict(group=g, index=index, common_valid=len(rows))
+            for model in ['IF', 'ECOD']:
+                counts = [sum(r[f'{model}_{index}_band'] == b for r in rows) for b in range(4)]
+                for b, n in enumerate(counts):
+                    o[f'{model}_band{b}'] = n
+                o[f'{model}_trigger_pct'] = 100*(1-counts[0]/len(rows))
+                o[f'{model}_mean_pay'] = sum(r[f'{model}_{index}_pay'] for r in rows)/len(rows)
+            o['IF_only'] = sum(r[f'IF_{index}_band'] > 0 and r[f'ECOD_{index}_band'] == 0 for r in rows)
+            o['ECOD_only'] = sum(r[f'ECOD_{index}_band'] > 0 and r[f'IF_{index}_band'] == 0 for r in rows)
+            o['different_tier'] = sum(r[f'IF_{index}_band'] != r[f'ECOD_{index}_band'] for r in rows)
+            stats.append(o)
+    monthly = []
+    for m in range(1, 13):
+        for g in GROUPS:
+            rows = [r for r in daily if r['month'] == m and r['group'] == g]
+            if not rows:
+                raise ValueError(f'Missing month/group exposure: {m}, {g}')
+            monthly.append(dict(month=m, group=g, valid=len(rows), **{
+                model+'_mean_daily_pay': sum(r[model+'_cause_expected_pay'] for r in rows)/len(rows)
+                for model in ['IF', 'ECOD']}))
+    losses = {model: {m: 15*sum(r[model+'_mean_daily_pay'] for r in monthly if r['month'] == m)/6
+                       for m in range(1, 13)} for model in ['IF', 'ECOD']}
+    premiums = []
+    for term in [3, 6, 12]:
+        for start in range(1, 13):
+            months = [(start-1+k) % 12+1 for k in range(term)]
+            for q in [.25, .5, .75, 1.0]:
+                o = dict(term_months=term, start_month=start, cancellation_probability=q)
+                for model in ['IF', 'ECOD']:
+                    expected = sum(losses[model][m] for m in months)*q
+                    raw = expected*1.2/.85
+                    o.update({model+'_expected_payout': expected, model+'_premium_raw': raw,
+                              model+'_premium_ceil1000': math.ceil(raw/1000)*1000})
+                o['payout_difference'] = o['IF_expected_payout']-o['ECOD_expected_payout']
+                premiums.append(o)
+    return stats, monthly, premiums
+
+
+def write_csv(path, rows):
+    with path.open('w', encoding='utf-8-sig', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+
+def build_pdf(out, stats, premiums):
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib import colors
+    pdfmetrics.registerFont(TTFont('K', 'C:/Windows/Fonts/malgun.ttf'))
+    style = ParagraphStyle('body', fontName='K', fontSize=9, leading=14, wordWrap='CJK')
+    title = ParagraphStyle('title', parent=style, fontSize=18, leading=26, spaceAfter=16)
+    story = []
+    def p(text):
+        story.extend([Paragraph(text, style), Spacer(1, 10)])
+    def table(head, rows):
+        data = [[Paragraph(str(x), style) for x in row] for row in [head]+rows]
+        t = Table(data, colWidths=[510/len(head)]*len(head), repeatRows=1)
+        t.setStyle(TableStyle([('BACKGROUND', (0,0), (-1,0), colors.HexColor('#dceeee')),
+                              ('GRID', (0,0), (-1,-1), .3, colors.lightgrey), ('VALIGN', (0,0), (-1,-1), 'TOP'),
+                              ('TOPPADDING', (0,0), (-1,-1), 7), ('BOTTOMPADDING', (0,0), (-1,-1), 7)]))
+        story.extend([t, Spacer(1, 12)])
+    story.append(Paragraph('IF·ECOD 최신 지급표 동일조건 비교', title))
+    p('2026.11.30 수정본 | 초기 AI 15%·일급 12만원 비교를 대체')
+    p('지수 2안(AI 10%), 일급 142,300원, 지급률 30·60·90%로 통일했다. IF 모델을 재학습하지 않고 저장된 AI 점수를 사용했다. 기상 S값은 ECOD 비교 입력과 동일하다. 2024~2025년 두 모델의 R1·R2가 모두 유효한 동일 행만 비교했다.')
+    table(['작업·지수', '1단계 경계', '2단계 경계', '3단계 경계'], [[g]+c for g,c in zip(GROUPS[:4],CUTS[:4])]+[['온열 R2']+R2_CUTS])
+    p('시설 수확·정식·살포는 동일 경계·가중치의 비교 시나리오다. 각 경계부터 일급의 30·60·90%, 즉 42,690원·85,380원·128,070원을 적용한다. 첫 경계 미만은 0원이다.')
+    p('사고 처리 원칙: 실제 취소 사유로 R1 또는 R2 하나만 적용한다. 아래 보험료 시나리오는 사유 자료가 없어 단독 발동일은 해당 사유, 동시 발동일은 사유 50:50을 가정한다. 이는 실제 접수에서 평균 지급하거나 더 큰 보험금을 고르는 규칙이 아니다.')
+    story.append(PageBreak()); story.append(Paragraph('구간별 빈도와 지급 단계 차이', title))
+    shown = [s for s in stats if (s['index']=='R1' and s['group'] not in GROUPS[4:]) or (s['index']=='R2' and s['group']==GROUPS[0])]
+    table(['작업·지수','공통 유효','IF 발동 건수','ECOD 발동 건수','단계 차이'], [[s['group']+' '+s['index'] if s['index']=='R1' else '온열 R2 공통', s['common_valid'],s['common_valid']-s['IF_band0'],s['common_valid']-s['ECOD_band0'],s['different_tier']] for s in shown])
+    table(['작업·지수','IF 30/60/90% 건수','ECOD 30/60/90% 건수'], [[s['group']+' '+s['index'] if s['index']=='R1' else '온열 R2 공통',' / '.join(str(s[f'IF_band{i}']) for i in [1,2,3]),' / '.join(str(s[f'ECOD_band{i}']) for i in [1,2,3])] for s in shown])
+    p('건수는 관측소·작업일 수이며 실제 취소나 보험 사고 수가 아니다. R2는 작업군 공통이므로 한 번 표시했다. 공통 유효 행을 사용하므로 초기 보고서의 지수별 분모와 다를 수 있다.')
+    story.append(PageBreak()); story.append(Paragraph('기간별 시나리오 비용 비교', title))
+    p('월 15일 근무, 작업군별 1/6 비중. 월별 기상 표본 평균을 이용한 계절 시나리오이며 특정 개인의 실제 연속 근무 이력이 아니다. 아래는 조건부 적격 취소 비율 50%를 가정했다. 보험료는 예상 지급액×1.2÷0.85를 1,000원 단위 올림했다.')
+    select = [r for r in premiums if r['cancellation_probability']==.5 and ((r['term_months']==3 and r['start_month'] in [1,6,7]) or (r['term_months']==6 and r['start_month']==4) or (r['term_months']==12 and r['start_month']==1))]
+    table(['기간/시작월','IF 예상 지급액','ECOD 예상 지급액','IF 보험료','ECOD 보험료'], [[f"{r['term_months']}개월/{r['start_month']}월",f"{r['IF_expected_payout']:,.0f}",f"{r['ECOD_expected_payout']:,.0f}",f"{r['IF_premium_ceil1000']:,}",f"{r['ECOD_premium_ceil1000']:,}"] for r in select])
+    p('3·6·12개월 × 시작월 12개 × 취소 가정 4개(25·50·75·100%)의 144개 비교를 CSV로 제공한다. 양 모델의 취소 가정은 같지만 발동일 구성이 다르면 가정된 사유 배분도 달라질 수 있다. 실제 취소 사유를 고정한 성능 검증이 아니다.')
+    p('판단: 지급 차이의 크기는 동봉 집계로 평가한다. 발동 빈도가 높거나 비용이 낮다는 이유만으로 정확도가 우수하다고 해석하지 않는다. ECOD를 설명 가능성 중심의 기본 후보로 두고 IF를 비교 후보로 유지하되, 실제 취소자료로 오탐·미탐 검증이 필요하다.')
+    SimpleDocTemplate(str(out/'IF_ECOD_latest_comparison.pdf'), leftMargin=42,rightMargin=42,topMargin=38,bottomMargin=38).build(story)
+
 
 def main():
- parser=argparse.ArgumentParser(description='저장 IF 점수로 지급기준표와 ECOD 비교 결과 생성')
- project=Path(__file__).resolve().parents[3]
- data=project/'worker/data/gyeonggi_processed'
- parser.add_argument('--if-scores',type=Path,default=data/'step04/recovered_daily_20261125/weather_ai_scores.csv')
- parser.add_argument('--comparison',type=Path,default=data/'insurance_payout_inputs/composite_ecod_recalculated_wide.csv')
- parser.add_argument('--output-dir',type=Path,default=data/'insurance_payout/IF')
- args=parser.parse_args()
- source=args.if_scores;ec=args.comparison;OUT=args.output_dir
- for path in (source,ec):
-  if not path.is_file():parser.error(f'입력 파일이 없습니다: {path}')
- OUT.mkdir(parents=True,exist_ok=True)
- def read(p):
-  with p.open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))
- def write(name,rows):
-  with (OUT/name).open('w',encoding='utf-8-sig',newline='') as f:
-   w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
- keys=['station_code','work_date','work_start','work_end','is_mountain']
- def key(r):return tuple(r[k] for k in keys)
- a=read(source);b=read(ec);lookup={key(r):r for r in a}
- assert len(lookup)==len(a) and len({key(r) for r in b})==len(b) and set(lookup)=={key(r) for r in b}, '입력 키 중복 또는 불일치'
- def num(x):return float(x) if x else float('nan')
- groups=['노지 수확','노지 정식','노지 농약 살포','시설 수확','시설 정식','시설 농약 살포']
- weights={'1안':[(.60,.25,.15),(.50,.35,.15),(.30,.55,.15)]+[(.25,.60,.15)]*3,'2안':[(.635,.265,.10),(.529,.371,.10),(.318,.582,.10)]+[(.265,.635,.10)]*3,'3안':[(.565,.235,.20),(.471,.329,.20),(.282,.518,.20)]+[(.235,.565,.20)]*3}
- wide=[];summ=[];comp=[]
- for r in b:
-  f=lookup[key(r)];assert f['period']==r['period']
-  o={k:r[k] for k in keys+['period']}
-  for k in ['S_R','S_W','S_H']:o[k]=num(r[k])
-  for k in ['S_AI1','S_AI2']:o[k]=num(f[k])
-  for plan,ws in weights.items():
-   for g,w in zip(groups,ws):o[f'{plan}_{g}_R1']=sum(x*o[k] for x,k in zip(w,['S_R','S_W','S_AI1']))
-   ai={'1안':.15,'2안':.10,'3안':.20}[plan];o[f'{plan}_6개 작업군 공통_R2']=(1-ai)*o['S_H']+ai*o['S_AI2']
-  o['초기IF_농약살포_R1']=.25*o['S_R']+.60*o['S_W']+.15*o['S_AI1']
-  wide.append(o)
- for plan in weights:
-  for group,idx in [(g,'R1') for g in groups]+[('6개 작업군 공통','R2')]:
-   col=f'{plan}_{group}_{idx}'
-   v=np.array([r[col] for r in wide]);e=np.array([num(r[col]) for r in b]);val=np.array([r['period']=='validation' for r in b]);valid=val&np.isfinite(v);x=v[valid]
-   bands=np.searchsorted([60,75,90],x,side='right');counts=np.bincount(bands,minlength=4);assert sum(counts)==len(x)
-   rec=dict(plan=plan,group=group,index=idx,valid=len(x),below60=int(counts[0]),band60_75=int(counts[1]),band75_90=int(counts[2]),band90=int(counts[3]),trigger_pct=100*float((x>=60).mean()))
-   for opt,rates in {'A':[0,.3,.3,.3],'B':[0,.18,.36,.6],'C':[0,.24,.48,.8]}.items():rec['mean_payout_'+opt]=float(np.array(rates)[bands].mean()*120000)
-   summ.append(rec)
-   common=valid&np.isfinite(e);comp.append(dict(plan=plan,group=group,index=idx,common_valid=int(common.sum()),IF_trigger_pct=float((v[common]>=60).mean()*100),ECOD_trigger_pct=float((e[common]>=60).mean()*100)))
- write('frequency_and_payout.csv',summ);write('IF_ECOD_matched_comparison.csv',comp)
- write('composite_if_scores.csv',[{k:('' if isinstance(v,float) and not math.isfinite(v) else v) for k,v in r.items()} for r in wide])
- # Training-only alternative thresholds, evaluated out of sample.
- thresholds=[]
- for group,idx in [(g,'R1') for g in groups[:4]]+[('6개 작업군 공통','R2')]:
-  col=f'1안_{group}_{idx}';train=np.array([r[col] for r in wide if r['period']=='train' and math.isfinite(r[col])]);val=np.array([r[col] for r in wide if r['period']=='validation' and math.isfinite(r[col])])
-  for opt,qs in {'절약형':[.975,.99,.995],'균형형':[.95,.98,.995],'확대형':[.93,.97,.99]}.items():
-   cuts=np.ceil(np.quantile(train,qs)).astype(int);assert cuts[0]<cuts[1]<cuts[2]
-   thresholds.append(dict(option=opt,group=group,index=idx,cut1=int(cuts[0]),cut2=int(cuts[1]),cut3=int(cuts[2]),validation_trigger_pct=float((val>=cuts[0]).mean()*100)))
- write('individual_thresholds.csv',thresholds)
- meta={'sources':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [source,ec]},'method':'Reuse saved STEP04 IF scores; recompute STEP05 and payouts. No IF retraining. Same recalibrated physical scores and weights as ECOD comparison.','IF_model_ids':{k:sorted({r[k+'_model_id'] for r in a}) for k in ['AI1','AI2']},'rows':len(wide),'weights':weights,'evaluation':'2024-2025','training':'2016-2023','wage':120000,'claim_rule':'Actual cancellation cause selects R1 or R2; no double payment. Missing selected index is held.','limitations':'Weights and payout rates are scenarios, not fitted cancellation losses. Facility groups are comparison scenarios, not validated facility models.'}
- (OUT/'run_report.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf-8')
- pdfmetrics.registerFont(TTFont('K','C:/Windows/Fonts/malgun.ttf'));pdfmetrics.registerFont(TTFont('KB','C:/Windows/Fonts/malgunbd.ttf'))
- style=ParagraphStyle('p',fontName='K',fontSize=9,leading=14,wordWrap='CJK');title=ParagraphStyle('t',fontName='KB',fontSize=19,leading=28,spaceAfter=15)
- story=[]
- def p(t):story.extend([Paragraph(t,style),Spacer(1,10)])
- def table(head,rows):
-  data=[[Paragraph(str(c),style) for c in row] for row in [head]+rows];t=Table(data,colWidths=[510/len(head)]*len(head),repeatRows=1);t.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#dceeee')),('VALIGN',(0,0),(-1,-1),'TOP'),('GRID',(0,0),(-1,-1),.3,colors.lightgrey),('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7)]));story.extend([t,Spacer(1,12)])
- story.append(Paragraph('IF 기반 보험금 지급기준표',title))
- p('2026.11.30 | STEP04 IF 저장 결과로 STEP05·지급 구간 재계산')
- p('기상 S값 + IF 백분위 이상점수 → 작업별 R1·R2 → 취소 사유별 지수 선택 → 지급률 적용. IF를 새로 학습하지 않고 기존 복원 일자료 기반 IF 결과를 사용했다. ECOD와 비교할 때 기상 S값·가중치·평가기간을 동일하게 맞췄다.')
- table(['지수 구간','A 단순형','B 균형형','C 강화형'],[['60 미만','0%','0%','0%'],['60~75 미만','30%','18%','24%'],['75~90 미만','30%','36%','48%'],['90 이상','30%','60%','80%']])
- p('일급 12만원 기준 B 지급액은 21,600원 / 43,200원 / 72,000원. 실제 취소 및 계약 조건 충족을 전제로 한다. 강수·강풍 취소는 R1, 고온 취소는 R2를 적용한다. 중복 지급하지 않으며 사유 불명·복합 사유와 선택 지수 결측은 보완 확인한다.')
- table(['작업군','강수 / 강풍 / IF (1안)'],[[g,' / '.join(str(round(x*100,1)) for x in w)] for g,w in zip(groups,weights['1안'])])
- p('R2는 1안 온열 85%+IF 15%. 2안 IF 10%, 3안 IF 20%를 비교했다. ECOD와 조건을 맞추기 위해 노지 살포는 30/55/15를 사용했다. 초기 IF 코드의 25/60/15 결과도 별도 열로 보존했다. 시설은 비교 시나리오이며 시설 전용 입력 검증은 별도 필요하다.')
- story.append(PageBreak());story.append(Paragraph('평가기간 탐지 빈도와 지급액',title))
- p('2024~2025년 유효 관측소·작업일 기준. 아래는 지수 1안이며 동일 시설 3종은 한 번 표시한다. 평균 지급액은 모든 발동일에 적격 취소가 있었다고 가정한 기상 시나리오 비용이다.')
- sel=[s for s in summ if s['plan']=='1안' and s['group'] not in groups[4:]]
- table(['작업·지수','유효 행','60~75','75~90','90 이상','발동률'],[[s['group']+' '+s['index'],s['valid'],s['band60_75'],s['band75_90'],s['band90'],f"{s['trigger_pct']:.2f}%"] for s in sel])
- table(['작업·지수','A 원/일','B 원/일','C 원/일'],[[s['group']+' '+s['index']]+[f"{s['mean_payout_'+o]:,.2f}" for o in 'ABC'] for s in sel])
- p('결측은 0점으로 채우지 않고 해당 지수의 분모에서 제외했다. 관측소·작업일 수는 실제 가입자 수나 사고 건수가 아니다. 실제 취소 이력이 없어 이 결과만으로 확정 보험료를 제시하지 않는다.')
- story.append(PageBreak());story.append(Paragraph('ECOD 비교 및 개별 경계 검토',title))
- table(['작업·지수','공통 유효 행','IF 발동률','ECOD 발동률'],[[s['group']+' '+s['index'],s['common_valid'],f"{s['IF_trigger_pct']:.2f}%",f"{s['ECOD_trigger_pct']:.2f}%"] for s in comp if s['plan']=='1안' and s['group'] not in groups[4:]])
- p('두 모델 모두 계산 가능한 동일 행에서 60점 이상 비율을 비교했다. 빈도가 높다고 취소 예측 성능이 좋은 것은 아니다.')
- table(['균형형 개별 경계','1단계','2단계','3단계','평가 발동률'],[[s['group'],s['cut1'],s['cut2'],s['cut3'],f"{s['validation_trigger_pct']:.2f}%"] for s in thresholds if s['option']=='균형형'])
- p('개별 경계는 2016~2023년 IF 복합지수의 95·98·99.5백분위수를 정수 올림하여 정했다. 각 경계부터 B 지급률 18·36·60%를 적용하는 대안이다. 평가기간은 경계 결정에 사용하지 않았다. 절약형·확대형은 동봉 CSV에 포함했다. 이 표는 채택이 확정된 약관이 아닌 비교안이다.')
- p('동봉 자료: 전체 IF 복합지수, 가중치 3안별 지급 빈도·평균액, 동일 행 ECOD 비교, 개별 경계 3안, 입력 해시 및 모델 ID. 가중치와 지급률은 실제 취소 라벨로 최적화한 값이 아니다.')
- path=OUT/'WONDAY_IF_보험금지급기준.pdf';SimpleDocTemplate(str(path),rightMargin=42,leftMargin=42,topMargin=38,bottomMargin=38).build(story)
- doc=pdfium.PdfDocument(str(path))
- for i,pg in enumerate(doc):pg.render(scale=1.3).to_pil().save(str(OUT/f'preview_{i+1}.png'))
- assert len(doc)==3,len(doc)
- print(json.dumps({'pages':len(doc),'rows':len(wide),'baseline':sel},ensure_ascii=False))
+    project = Path(__file__).resolve().parents[3]
+    data = project/'worker/data/gyeonggi_processed'
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--if-scores',type=Path,default=data/'step04/recovered_daily_20261125/weather_ai_scores.csv')
+    parser.add_argument('--comparison',type=Path,default=data/'insurance_payout_inputs/composite_ecod_recalculated_wide.csv')
+    parser.add_argument('--output-dir',type=Path,default=data/'insurance_payout/IF_latest')
+    parser.add_argument('--reference-premiums',type=Path,help='Optional original ECOD 144-scenario CSV for regression validation')
+    parser.add_argument('--skip-pdf', action='store_true')
+    args = parser.parse_args()
+    daily = calculate(read(args.if_scores), read(args.comparison))
+    stats, monthly, premiums = summarize(daily)
+    checks = {'144_scenarios': len(premiums)==144, 'counts_reconcile': all(sum(s[f'{m}_band{b}'] for b in range(4))==s['common_valid'] for s in stats for m in ['IF','ECOD'])}
+    if args.reference_premiums:
+        refs = read(args.reference_premiums)
+        ref = {(int(r['보장기간_개월']),int(r['보장시작월']),float(r['취소확률'])):r for r in refs}
+        checks['ECOD_original_144_match'] = len(ref)==144 and all(math.isclose(r['ECOD_expected_payout'],float(ref[r['term_months'],r['start_month'],r['cancellation_probability']]['예상누적보험금_원']),abs_tol=1e-7) and r['ECOD_premium_ceil1000']==int(ref[r['term_months'],r['start_month'],r['cancellation_probability']]['가입보험료_1000원올림_원']) for r in premiums)
+    if not all(checks.values()):
+        raise ValueError(f'Validation failed: {checks}')
+    args.output_dir.mkdir(parents=True,exist_ok=True)
+    for name, rows in [('daily_matched.csv',daily),('frequency_comparison.csv',stats),('monthly_comparison.csv',monthly),('premium_comparison_144.csv',premiums)]:
+        write_csv(args.output_dir/name, rows)
+    meta = dict(version='latest-ecod-terms-v2', score_option='2안', weights=WEIGHTS, r1_cuts=dict(zip(GROUPS,CUTS)),r2_cuts=R2_CUTS,wage=WAGE,rates=RATES,workdays_per_month=15,risk_loading=.2,expense_ratio=.15,common_valid_per_group=len(daily)//6,checks=checks,source_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [args.if_scores,args.comparison]},notes='Saved IF; no retraining. Fixed ECOD thresholds, no IF recalibration. Cause-consistent pricing assumptions, overlap 50/50. No observed cancellation labels. Monthly climatology, six equal work-group weights.')
+    (args.output_dir/'run_report.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf-8')
+    if not args.skip_pdf:
+        build_pdf(args.output_dir,stats,premiums)
+    print(json.dumps({'output':str(args.output_dir),'checks':checks,'common_valid':meta['common_valid_per_group']},ensure_ascii=True))
 
 
 if __name__ == '__main__':
- main()
+    main()

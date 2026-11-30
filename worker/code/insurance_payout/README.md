@@ -1,45 +1,60 @@
-# IF 지급기준표 계산
+# IF·ECOD 최신 지급표 동일조건 비교
 
-프로젝트 루트에서 실행:
+기존 초기 비교(AI 15%, 일급 12만원, 공통 60/75/90점)는 이 버전으로 대체합니다.
+
+## 고정 조건
+
+- 지수 2안: AI 10%, R2 온열 90% + AI2 10%.
+- R1 강수/강풍/AI: 수확 63.5/26.5/10, 정식 52.9/37.1/10, 노지 살포 31.8/58.2/10, 시설 26.5/63.5/10.
+- R1 경계: 수확 61.1/66.4/73, 정식 54.4/58.9/64.2, 노지 살포 41.5/44.4/48, 시설 38.5/41.1/44.1.
+- R2 경계: 90/93.3/98.7. 경계 이상부터 해당 단계 적용.
+- 일급 142,300원, 지급률 30/60/90%, 지급액 42,690/85,380/128,070원.
+- 월 15일, 6개 작업군 동일 비중. 3/6/12개월 × 시작월 12개 × 취소 가정 25/50/75/100% = 144개 시나리오.
+- 보험료: 예상 지급액 × 1.2 ÷ 0.85, 1,000원 단위 올림.
+
+## 실행
+
+프로젝트 루트에서 필요한 패키지를 설치한 Python으로 실행합니다.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File worker/code/insurance_payout/run.ps1
+python -m pip install -r worker/code/insurance_payout/requirements.txt
+python worker/code/insurance_payout/build_if_payout.py
 ```
 
-어느 폴더에서든 실행:
-
-```powershell
-& "C:/Users/user/wonday/worker/code/insurance_payout/run.ps1"
-```
-
-실행기는 기존 STEP04 가상환경, 기본 Python, 설치된 Codex Python 중 필요한 패키지가 있는 환경을 선택합니다. 자동 설치는 하지 않습니다.
-
-직접 실행하려면 `python -m pip install -r worker/code/insurance_payout/requirements.txt` 후 `python worker/code/insurance_payout/build_if_payout.py`를 실행합니다.
-
-## 입력과 출력
-
-- IF 입력: `worker/data/gyeonggi_processed/step04/recovered_daily_20261125/weather_ai_scores.csv`
-- 비교 입력: `worker/data/gyeonggi_processed/insurance_payout_inputs/composite_ecod_recalculated_wide.csv`
-- 출력: `worker/data/gyeonggi_processed/insurance_payout/IF`
-- 기본 출력에 같은 이름의 결과가 있으면 갱신합니다. 별도 실행 결과는 `run.ps1 -OutputDir 경로`로 지정합니다.
-- Python 옵션: `--if-scores`, `--comparison`, `--output-dir`. 작업 디렉터리와 무관하게 코드 위치에서 프로젝트 루트를 찾습니다.
-
-## 처리 범위
-
-기존 IF 점수를 재사용하여 STEP05 가중치 3안, 지급표 A/B/C, 동일 유효 행 ECOD 비교, 학습기간 분위수별 개별 경계를 계산합니다. CSV, 입력 해시·모델 ID를 포함한 JSON, 3쪽 PDF와 미리보기 PNG를 생성합니다. IF 재학습은 하지 않습니다.
-
-비교 입력은 기존 ECOD 분석 산출물의 스냅샷입니다. 공정한 비교를 위해 여기의 재보정된 S_R/S_W/S_H와 동일 가중치를 사용합니다. 따라서 이 파일이 필요합니다. 새 기상자료로 갱신하려면 두 입력을 같은 관측소·날짜·작업시간·산지 여부로 다시 만들어야 합니다.
-
-노지 살포 1안은 ECOD 비교용 30/55/15이며 초기 IF의 25/60/15는 별도 열에 보존합니다. 시설은 비교 시나리오입니다. 2016~2023년 학습분포로 개별 경계를 정하고 2024~2025년을 평가합니다. 결측은 0점으로 채우지 않습니다. 지급액은 일급 12만원, 발동일의 적격 취소를 가정한 비교값이며 확정 보험료가 아닙니다.
-
-PDF에는 Windows 맑은 고딕 폰트를 사용합니다.
-
-## 새 환경에서 실행하기
-
-입력 데이터는 저장소의 `/worker/data/` 제외 규칙에 따라 이 커밋에 포함하지 않습니다. 위 두 CSV를 안내된 위치에 준비하거나 `--if-scores`와 `--comparison`으로 지정해야 합니다. 코드만 내려받은 새 환경에서는 입력 준비가 필요합니다.
-
-실행기에서 환경을 찾지 못하면 필요한 패키지가 설치된 Python을 직접 지정하세요.
+실행기 또는 Python 지정도 가능합니다.
 
 ```powershell
 & ./worker/code/insurance_payout/run.ps1 -Python "C:/경로/python.exe"
 ```
+
+PDF가 필요 없으면 `--skip-pdf`로 표준 라이브러리만 사용하여 CSV·JSON을 생성할 수 있습니다. PDF는 Windows 맑은 고딕 폰트를 사용합니다.
+
+## 입력·출력
+
+기본 입력:
+- `worker/data/gyeonggi_processed/step04/recovered_daily_20261125/weather_ai_scores.csv`
+- `worker/data/gyeonggi_processed/insurance_payout_inputs/composite_ecod_recalculated_wide.csv`
+
+기본 출력: `worker/data/gyeonggi_processed/insurance_payout/IF_latest`
+
+`--if-scores`, `--comparison`, `--output-dir`로 경로를 변경할 수 있습니다. 입력 데이터는 저장소 제외 규칙에 따라 깃에 포함하지 않습니다. 새 환경에서는 두 CSV를 별도로 준비해야 합니다. 경로는 코드 위치에서 찾으므로 작업 디렉터리와 무관합니다. 출력은 같은 이름으로 갱신됩니다.
+
+출력: 동일 행의 일별 점수·단계·금액, 지수별 빈도, 월별 평균, 144개 기간별 비교, 입력 해시·설정·검증 결과, PDF.
+
+## 비교 해석
+
+저장된 IF AI 점수를 재사용하며 재학습하지 않습니다. 기상 S값은 ECOD 비교 입력을 그대로 사용합니다. ECOD 경계도 고정하므로 모델 교체 효과를 비교하며 IF에 맞는 최적 경계를 찾는 실험은 아닙니다.
+
+2024~2025년 양 모델의 두 지수가 모두 유효한 같은 관측소·작업일을 사용합니다. 결측을 0점으로 채우지 않습니다. 산출된 공통 유효 행은 작업군당 16,110개입니다. 시설은 비교 시나리오입니다.
+
+실제 접수에서는 취소 사유로 지수 하나를 적용합니다. 보험료 시나리오는 취소 사유 자료가 없어 단독 발동일은 해당 사유, 동시 발동일은 사유 50:50으로 가정합니다. 이는 실제 지급시 평균액을 쓰는 규칙이 아닙니다. 월별 기상 평균을 연결한 계절 시나리오이며 실제 연속 계약이나 관측된 보험 사고가 아닙니다.
+
+## 검증
+
+```powershell
+python -m unittest discover -s worker/code/insurance_payout -p "test_*.py" -v
+```
+
+`--reference-premiums 기존ECOD_144개.csv`를 지정하면 기존 ECOD의 예상 지급액·올림 보험료 144개가 재현되는지 검사합니다. 기본 실행에서도 단계별 건수 합계와 시나리오 개수를 검사합니다. 이번 실행에서 원본 ECOD 144개가 모두 일치했습니다.
+
+`worker/docs/insurance_payout/latest_comparison/`에 입력 원자료를 제외한 집계 CSV·검증 결과·비교 PDF를 제공합니다.

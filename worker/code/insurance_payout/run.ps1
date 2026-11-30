@@ -10,7 +10,7 @@ else {
 $selectedPython = $null
 foreach ($candidate in $candidates) {
     if (-not (Test-Path -LiteralPath $candidate)) { continue }
-    try { & $candidate -c "import numpy, reportlab, pypdfium2" 2>$null } catch { continue }
+    try { & $candidate -c "import reportlab" 2>$null } catch { continue }
     if ($LASTEXITCODE -eq 0) { $selectedPython = $candidate; break }
 }
 if (-not $selectedPython) { throw "필요한 패키지가 없습니다. python -m pip install -r $PSScriptRoot/requirements.txt 실행 후 다시 실행하세요." }
