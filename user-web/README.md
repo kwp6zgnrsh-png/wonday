@@ -128,7 +128,7 @@ export default defineConfig([
 - `CONSENT_VERSION_MISMATCH`는 이전 동의 버전 재제출을 막고 GET 재조회·명시적 재동의를 요구합니다. 오류·시간 초과 후 상태 재조회로 저장 여부를 확인할 수 있으며 자동 POST 재시도는 하지 않습니다.
 - 기존 브라우저 연동 플래그와 타이머 기반 확인·간편 인증 체험을 제거했습니다. 실제 확인·현재 동의가 완료되어야 가입의 다음 단계로 이동하며 자동 입력은 동의·본인 확인을 수행하지 않습니다.
 - 요청은 중복 제출을 차단하고 15초 시간 제한·화면 종료 시 중단을 적용합니다. 늦은 응답은 다른 앱·새 화면·다른 회원의 상태를 바꾸지 않습니다.
-- 급여계좌 조회·리워드 확인·철회는 후속 범위입니다. 실제 계약 생성은 아래 가입 연결을 사용합니다. 백엔드와 DB 스키마는 변경하지 않습니다.
+- 급여계좌 리워드 대상 확인은 아래 MY 연결을 사용합니다. 철회는 후속 범위입니다. 실제 계약 생성은 아래 가입 연결을 사용합니다. 이 연동 화면 작업의 백엔드와 DB 스키마는 변경하지 않습니다.
 
 주요 코드: `insurancePlatformLinkApi.ts`(요청·응답·오류 코드), `useInsurancePlatformLink.ts`(조회·제출·취소), `InsurancePlatformLink.tsx`(동의·내외국인 본인정보 입력).
 검증: `npm test`, `npm run build`, `npm run lint`. 프론트 검증은 모의 HTTP 응답과 jsdom을 사용하며 실제 농업 서버와의 통신 검증은 별도입니다.
@@ -164,3 +164,16 @@ export default defineConfig([
 
 주요 코드: `insuranceClaimApi.ts`(응답 검증), `useInsuranceClaims.ts`(회원·화면별 조회 수명), `insuranceClaimPresentation.ts`(공통 상태 분류), `InsuranceClaimList.tsx`·`InsuranceClaimDetail.tsx`(화면), `InsuranceClaimCount.tsx`(홈 건수).
 검증: 프론트 모의 HTTP 응답·jsdom 테스트와 빌드·lint, 보험 서버의 보상 API·소유권·관측소 조회 테스트. 실제 보험·농업 서버 간 통신 검증은 별도이며 DB 스키마 변경은 없습니다.
+
+## MY 급여계좌 리워드 대상 확인
+
+- 농업 계정 연결을 확인한 근로자에게 **리워드 대상 확인** 버튼을 제공합니다. MY 진입 시 자동 확인하거나 과거 판정 목록을 조회하지 않습니다.
+- 버튼 클릭 시 보험 CSRF 조회 후 `POST /api/insurance/rewards/salary-account/checks`를 호출합니다. 세션 쿠키와 `Idempotency-Key: <UUID>`만 사용하며 회원 ID·계좌번호·혜택 금액을 보내지 않습니다.
+- 은행 등록 여부와 대상 판정은 같은 응답을 표시합니다. 별도 급여계좌 GET과 판정 이력 GET은 호출하지 않습니다. 서버의 기존 판정 기록 기능은 유지합니다.
+- `ELIGIBLE`은 대상, `INELIGIBLE`은 비대상, `UNAVAILABLE`은 확인 불가로 구분합니다. 등록 은행과 GMT+9 확인 시각을 표시하며 등록 은행·사유·판정이 모순된 응답은 성공으로 표시하지 않습니다. 지원하는 판정 규칙은 `salary-woori-v1`입니다.
+- 결과는 확인 시각 기준입니다. 리워드 종류·금액·보험료 할인·지급을 적용하지 않으며 전체 이력 화면도 이번 범위에 포함하지 않습니다.
+- 중복 클릭과 늦은 응답을 차단합니다. 정상 응답 후 새 확인은 새 UUID를 사용하고, 통신 실패·시간 초과 등 결과 미확정 요청은 사용자가 **요청 결과 다시 확인**을 누르면 같은 UUID로 복구합니다. POST 자동 재시도는 하지 않습니다.
+- 인증 오류는 로그인 확인, 연결 오류는 연동 상태 재조회로 안내합니다. 회원·화면·농업 연결 변경 시 요청을 취소하고 이전 결과·요청 키를 폐기합니다. 판정 결과나 요청 키를 브라우저 저장소에 보관하지 않습니다.
+
+주요 코드: `insuranceSalaryRewardApi.ts`(기존 API 호출·응답 검증), `useSalaryRewardCheck.ts`(확인 요청 수명·중복 및 결과 미확정 처리), `InsuranceSalaryReward.tsx`(대상 여부·은행·확인 시각).
+검증: 모의 HTTP 응답·jsdom 테스트와 프론트 빌드·lint. 백엔드·DB 스키마·환경 설정은 변경하지 않으며 실제 농업 서버 통신 검증은 별도입니다.

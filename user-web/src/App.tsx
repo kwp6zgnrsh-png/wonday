@@ -35,6 +35,7 @@ import InsuranceContractList from "./InsuranceContractList";
 import InsuranceContractCount from "./InsuranceContractCount";
 import InsuranceClaimCount from "./InsuranceClaimCount";
 import InsuranceClaimList from "./InsuranceClaimList";
+import InsuranceSalaryReward from "./InsuranceSalaryReward";
 import { useInsuranceClaims } from "./useInsuranceClaims";
 import { contractTime } from "./insuranceContractPresentation";
 import type { InsuranceContract } from "./insuranceContractApi";
@@ -303,6 +304,7 @@ function App() {
   const [weatherRegion, setWeatherRegion] = useSaved<GyeonggiRegion>("wonday-weather-region", defaultWeatherRegion);
   const insuranceName = insuranceAuth.member?.name ?? "";
   const [platformLink, setPlatformLink] = useState<{ memberId: number; status: PlatformLinkStatus } | null>(null);
+  const [platformLinkRevision, setPlatformLinkRevision] = useState(0);
   // 연동은 보험 서버 응답과 현재 세션 회원이 일치하고 최신 동의까지 확인된 경우만 인정한다.
   const linked = insLogin && platformLink?.memberId === insuranceAuth.member?.id &&
     platformLink?.status.linked === true && !platformLink.status.consentRequired;
@@ -713,6 +715,10 @@ function App() {
   function handlePlatformSessionCheck() {
     setPlatformLink(null);
     void insuranceAuth.refresh();
+  }
+  function handleRewardLinkRefresh() {
+    setPlatformLink(null);
+    setPlatformLinkRevision(value => value + 1);
   }
   function handlePlatformLinkComplete() {
     setStep(1);
@@ -1525,8 +1531,11 @@ function App() {
                           <b>보험료 납입</b>
                           <span aria-hidden="true">›</span>
                         </button>
-                        {insuranceAuth.member && <InsurancePlatformLink key={insuranceAuth.member.id} member={insuranceAuth.member}
+                        {insuranceAuth.member && <InsurancePlatformLink key={`${insuranceAuth.member.id}:${platformLinkRevision}`} member={insuranceAuth.member}
                           onStatus={handlePlatformLinkStatus} onSessionCheck={handlePlatformSessionCheck} />}
+                        {insuranceAuth.member && <InsuranceSalaryReward key={insuranceAuth.member.id}
+                          link={platformLink?.memberId === insuranceAuth.member.id ? platformLink.status : null}
+                          onSessionCheck={handlePlatformSessionCheck} onRefreshLink={handleRewardLinkRefresh} />}
                       </div>
                       <button
                         className="secondary"
