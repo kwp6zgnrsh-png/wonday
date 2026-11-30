@@ -25,6 +25,9 @@ spring:
       ddl-auto: validate
 
 farm:
+  insurance-status:
+    base-url: ${FARM_INSURANCE_API_BASE_URL:http://127.0.0.1:8080}
+    service-token: ${FARM_TO_INSURANCE_SERVICE_TOKEN:}
   insurance:
     service-token: ${FARM_API_SERVICE_TOKEN:}
   identity:

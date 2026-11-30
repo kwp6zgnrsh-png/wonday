@@ -177,3 +177,7 @@ export default defineConfig([
 
 주요 코드: `insuranceSalaryRewardApi.ts`(기존 API 호출·응답 검증), `useSalaryRewardCheck.ts`(확인 요청 수명·중복 및 결과 미확정 처리), `InsuranceSalaryReward.tsx`(대상 여부·은행·확인 시각).
 검증: 모의 HTTP 응답·jsdom 테스트와 프론트 빌드·lint. 백엔드·DB 스키마·환경 설정은 변경하지 않으며 실제 농업 서버 통신 검증은 별도입니다.
+
+## 실제 지원 후 보험 안내
+
+실제 APP-02 접수 성공(201·200) 뒤 농업 본인 세션으로 보험 가입 상태를 확인합니다. 가입자는 기존 보험 안내 창을 생략하고, 미가입자에게만 표시합니다. 연결 필요·조회 실패는 미가입과 구분하며 접수 성공 결과를 유지합니다. 서버 전용 토큰과 확인 방법은 [보험 안내 연결 문서](../farm-api/docs/farm-insurance-guide.md)를 참고합니다.
