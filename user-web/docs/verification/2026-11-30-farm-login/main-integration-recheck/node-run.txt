@@ -1,0 +1,128 @@
+실행 위치: C:\Users\HCB\Desktop\wonday\user-web · 브랜치 farm-login · HEAD d784f29
+명령: node --test --test-reporter=spec tests/farm-auth-api.test.mjs tests/farm-auth-hook.test.mjs tests/farm-login-screen.test.mjs tests/farm-login-app.test.mjs
+
+▶ 요청 공통 옵션
+  ✔ 모든 요청은 /api/farm/auth 아래, same-origin·no-store·redirect error·Accept JSON·중단 신호 (33.3221ms)
+✔ 요청 공통 옵션 (37.4298ms)
+▶ 로그인
+  ✔ 순서 CSRF → POST login → GET me, form-urlencoded 본문, CSRF 응답의 헤더 이름으로 토큰 전달, 서버 회원 반환 (3.3423ms)
+  ✔ loginId 앞뒤 공백만 제거, 비밀번호는 공백·특수문자 그대로이고 &·+·=·%·공백·한글이 올바르게 인코딩 (5.1974ms)
+  ✔ login 204만으로 성공하지 않음: 이후 /me 401·잘못된 회원·500이면 실패 (6.9736ms)
+  ✔ login 실패 응답(401·403·404·500·200)이면 /me를 조회하지 않고 상태별 안내 (5.6367ms)
+  ✔ CSRF 조회 실패·잘못된 응답이면 로그인 POST를 보내지 않음 (3.6742ms)
+  ✔ 잘못된 CSRF 헤더 이름(공백·숫자 시작·밑줄·콜론·빈 값·비문자열)과 덮어쓰면 안 되는 헤더(Cookie·Authorization·Host·Content-Type·Accept) 거절 (4.7921ms)
+  ✔ 브라우저 금지 요청 헤더(Fetch 표준의 Origin·Referer·Content-Length·Connection·Set-Cookie·Proxy-*·Sec-*)도 CSRF 헤더로 받지 않음 (4.0531ms)
+✔ 로그인 (36.0129ms)
+▶ 로그아웃
+  ✔ 매번 CSRF를 새로 조회해 그 토큰으로 logout POST, 204면 성공 (3.1184ms)
+  ✔ logout 204가 아니면 실패(200·401·403·500·통신 오류), CSRF 실패면 POST 없음 (5.4928ms)
+✔ 로그아웃 (10.6773ms)
+▶ /me 응답
+  ✔ 200: WORKER·EMPLOYER, DOMESTIC·FOREIGN·null·생략(null), 네 필드만 반환 (4.445ms)
+  ✔ 401은 오류가 아니라 미로그인(null) (0.6411ms)
+  ✔ 잘못된 ID·이름·역할·국적, 배열·null·문자열 응답 거절 (12.8399ms)
+  ✔ HTML 응답·Content-Type 없음·깨진 JSON·예상하지 않은 상태코드는 성공 아님 (6.5512ms)
+✔ /me 응답 (25.1386ms)
+▶ 시간 제한·중단 신호·정리
+  ✔ 응답 헤더 대기 중 15초가 지나면 중단·연결 오류, 그 전에는 끝나지 않음 (159.5043ms)
+  ✔ 15초 제한은 응답 본문을 읽는 동안에도 적용 (101.5786ms)
+  ✔ 외부 신호 중단: 요청 중이면 AbortError로 중단, 이미 중단된 신호면 즉시 실패하고 로그인 POST 없음 (329.7889ms)
+(node:16232) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✔ 외부 신호 중단은 본문 읽기 중에도 적용 (10.109ms)
+  ✔ 요청 종료 후 타이머와 외부 신호 리스너 정리(성공·HTTP 실패·통신 실패·중단) (17.0264ms)
+  ✔ API 모듈은 웹 저장소·console·document.cookie를 사용하지 않음(호출 감시) (20.0529ms)
+✔ 시간 제한·중단 신호·정리 (640.3579ms)
+▶ 개발 프록시 vite.config.ts (설정값·rewrite 함수만)
+  ✔ /api/farm/auth/* → 농업 서버 /api/auth/*, 기본 대상 127.0.0.1:8081 (457.8176ms)
+  ✔ FARM_API_TARGET 설정 시 지정 주소, 빈 값이면 기본 주소 (910.0012ms)
+  ✔ 기존 보험 프록시 10개 경로·대상·rewrite 결과 유지, 농업 경로와 겹치지 않음 (687.7319ms)
+✔ 개발 프록시 vite.config.ts (설정값·rewrite 함수만) (2061.7573ms)
+▶ 최초 복원
+  ✔ 초기 상태는 로그인 확인 중(checking·restore), /me 200이면 서버 회원으로 인증 (442.769ms)
+  ✔ /me 401이면 미인증, 500이면 오류 상태와 안내 (416.4952ms)
+  ✔ 세션 확인 오류 후 refresh로 다시 확인해 복구(확인 중 → 인증) (66.4788ms)
+  ✔ /me가 15초 응답하지 않으면 실제 대기 없이 제어 타이머로 오류 전환 (43.5056ms)
+✔ 최초 복원 (992.6279ms)
+▶ 중복 호출 차단
+  ✔ 복원 중에는 login·logout·refresh가 요청을 보내지 않음 (45.1039ms)
+  ✔ 로그인 중 두 번째 login·logout·refresh 무시, 끝난 뒤에는 다시 호출 가능 (88.2352ms)
+✔ 중복 호출 차단 (136.5011ms)
+▶ 로그인·로그아웃 상태
+  ✔ 로그인 성공: 서버 /me 회원을 저장·반환, 실패: 인증하지 않고 오류 안내 (47.744ms)
+  ✔ 로그인 204 후 /me 401이면 인증하지 않음 (31.1498ms)
+  ✔ 로그아웃 성공: 회원 제거·미인증, 실패: 기존 회원·인증 유지하고 오류 안내 (49.9676ms)
+✔ 로그인·로그아웃 상태 (131.359ms)
+▶ 언마운트·늦은 응답·StrictMode
+  ✔ 복원 중 언마운트: 요청 중단, 늦게 도착한 응답이 상태를 바꾸지 않음 (23.1651ms)
+  ✔ 로그인 중 언마운트: 요청 중단, 결과 null, 이후 렌더 없음 (20.0084ms)
+  ✔ StrictMode: 첫 effect 요청은 중단, 이전 요청의 늦은 200이 최신 401 결과를 덮지 않음, 이후 로그인 가능 (37.1059ms)
+  ✔ StrictMode: 정상 복원(두 번째 요청 200) (32.3053ms)
+  ✔ 재마운트(새로고침 해당) 시 /me로 다시 복원 (68.4293ms)
+✔ 언마운트·늦은 응답·StrictMode (189.1021ms)
+▶ 기존 체험 로그인 제거
+  ✔ localStorage의 기존 로그인 플래그·회원 ID·역할·브라우저 회원만으로 인증되지 않음(/me 401이면 로그인 화면) (691.9019ms)
+  ✔ 고정 체험 계정(worker.demo/onday2026)은 서버가 401이면 통과하지 않음 (392.392ms)
+✔ 기존 체험 로그인 제거 (1094.7738ms)
+▶ 서버 회원 연결
+  ✔ 근로자 탭에서 고용주 계정 로그인: 서버 역할(고용주)·이름으로 화면 전환, 프로필에 서버 이름 (293.0642ms)
+  ✔ 재마운트(새로고침 해당): /me 200으로 로그인 복원, 자격 증명 재입력 없음, 근로자 이름·역할 표시 (578.2259ms)
+  ✔ 체험 급여 계좌는 역할이 아니라 서버 회원 ID별로 분리(기존 역할 키 값은 사용하지 않음) (261.4241ms)
+  ✔ 고용주 공고 소유자 ID는 서버 회원 ID: farmer.demo 데모 공고로 대체하지 않음 (1.3517ms)
+✔ 서버 회원 연결 (1136.404ms)
+▶ 로그아웃
+  ✖ 프로필 로그아웃: CSRF → 서버 logout, 처리 중 버튼 잠금·중복 클릭 차단, 204 후 로그인 화면 (218.755ms)
+  ✔ 로그아웃 실패: 화면만 로그아웃하지 않고 회원 유지·오류 안내 (314.6951ms)
+✖ 로그아웃 (534.9364ms)
+▶ 다른 앱 이동·회원가입·보험
+  ✔ 로그인 응답 대기 중 보험 앱으로 이동: 늦은 로그인 성공이 화면을 농업으로 강제 전환하지 않음 (270.6342ms)
+  ✔ 서버 연결 전 회원가입: 안내 표시·완료 버튼 비활성, 제출해도 인증 상태·로컬 회원 생성 없음 (145.4405ms)
+  ✔ 보험 로그인 흐름은 농업 인증과 분리: 보험 MY 로그인 제출이 농업 인증 요청을 보내지 않고 기존처럼 보험 로그인 저장 (173.5104ms)
+✔ 다른 앱 이동·회원가입·보험 (592.1216ms)
+▶ 초기 화면
+  ✔ 고정 체험 계정이 채워져 있지 않음, 확인 중에는 입력·제출·역할·회원가입 잠금과 상태 안내 (836.3878ms)
+✔ 초기 화면 (852.6092ms)
+▶ 로그인 제출
+  ✔ 입력값이 실제 로그인 요청으로 연결: loginId 공백 제거·비밀번호 그대로, 성공 시 서버 회원으로 onSuccess (295.0632ms)
+  ✔ 처리 중: 입력·제출·역할 선택 차단, 다시 제출·역할 클릭해도 요청·변경 없음 (121.6215ms)
+  ✔ 로그인 실패(401): 비밀번호 비움·아이디 유지·오류 표시, onSuccess 없음 (69.1157ms)
+  ✔ 연결 장애·CSRF 오류도 비밀번호 비움·오류 표시, 체험 로그인으로 통과하지 않음 (69.9181ms)
+  ✔ 선택한 역할(고용주)과 서버 역할(WORKER)이 달라도 서버 회원으로 onSuccess (90.763ms)
+  ✔ workerOnly: 역할 탭·회원가입 숨김, 고용주 응답이면 근로자 성공 흐름에 들어가지 않고 안내 (122.7774ms)
+  ✔ workerOnly: 근로자 응답이면 onSuccess (81.1073ms)
+✔ 로그인 제출 (855.2361ms)
+▶ 세션 확인 오류·기타
+  ✔ 세션 확인 오류: 안내와 「로그인 상태 다시 확인」, 누르면 /me 재조회 후 복구 (66.9454ms)
+  ✔ 회원가입 링크는 onSignup 호출, 역할 선택은 onRoleChange (66.5297ms)
+✔ 세션 확인 오류·기타 (134.5803ms)
+ℹ tests 58
+ℹ suites 17
+ℹ pass 57
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18318.9772
+
+✖ failing tests:
+
+test at tests\farm-login-app.test.mjs:118:3
+✖ 프로필 로그아웃: CSRF → 서버 logout, 처리 중 버튼 잠금·중복 클릭 차단, 204 후 로그인 화면 (218.755ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/Desktop/wonday/user-web/tests/farm-login-app.test.mjs:124:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+exit=1

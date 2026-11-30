@@ -230,7 +230,15 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
     <div className="farm-profile">
       <section className="farm-profile-hero" aria-labelledby="farm-profile-title">
         <FarmCropBackground />
-        <button type="button" className="farm-profile-logout" onClick={onLogout}><FarmIcon name="logout" />로그아웃</button>
+        <button
+          type="button"
+          className="farm-profile-logout"
+          disabled={logoutPending}
+          onClick={onLogout}
+        >
+          <FarmIcon name="logout" />
+          {logoutPending ? "로그아웃 중…" : "로그아웃"}
+        </button>
         <div className="farm-profile-account">
           <span className="farm-profile-avatar" aria-hidden="true">{displayName?.slice(0, 1) || (employer ? "온" : "하")}</span>
           <div>
@@ -266,17 +274,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
         <h3 id="farm-profile-services">서비스 및 계정</h3>
         <div className="farm-profile-links">
           <button className="farm-profile-insurance-link" onClick={onInsurance}><FarmIcon name="shield" />WONDAY 보험<FarmIcon name="arrow" /></button>
-          </div>
-<FarmCropBackground />
-<button
-  type="button"
-  className="farm-profile-logout"
-  disabled={logoutPending}
-  onClick={onLogout}
->
-  <FarmIcon name="logout" />
-  {logoutPending ? "로그아웃 중…" : "로그아웃"}
-</button>
+        </div>
       </section>
     </div>
   );
