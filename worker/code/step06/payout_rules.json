@@ -1,0 +1,545 @@
+{
+  "schema_version": 1,
+  "rule_version": "step06_tail_candidates_v1",
+  "status": "experimental",
+  "production_approved": false,
+  "primary_scheme": null,
+  "calibration_period": [
+    "2016-01-01",
+    "2023-12-31"
+  ],
+  "description_period": [
+    "2024-01-01",
+    "2025-12-31"
+  ],
+  "algorithm": "ECOD_training_frozen_v1",
+  "comparison_model_id": "5b189730-97ba-4280-856a-59c326b3e90f",
+  "work_start": "08:00",
+  "work_end": "17:00",
+  "source_sha256": "1c8834180e7acb016832fa4436dc79be06e2c324259e8ef195ae010fe52da958",
+  "weights_sha256": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+  "method": {
+    "reference_workdays": 180,
+    "target_union_events": 2,
+    "r2_entry": 90,
+    "threshold_step": 0.1,
+    "conditional_tail_at_60pct": 0.5,
+    "conditional_tail_at_100pct": 0.15,
+    "fit_period_only": "train",
+    "tie_break": "higher_threshold",
+    "require_nonempty_training_tail": true
+  },
+  "schemes": {
+    "graded": {
+      "rates": [
+        0.3,
+        0.6,
+        1.0
+      ],
+      "combine": "max"
+    },
+    "full": {
+      "rate": 1,
+      "threshold": "first_boundary_of_each_index",
+      "combine": "or"
+    }
+  },
+  "claim_policy": {
+    "cancellation_required": true,
+    "unconfirmed_cancellation": "pending",
+    "missing_either_index": "pending",
+    "threshold_comparator": ">=",
+    "simultaneous_hazards": "highest_single_rate",
+    "round_krw": "half_up",
+    "duplicate_claim_key": [
+      "contract_id",
+      "work_date"
+    ],
+    "pin_at_contract": [
+      "station_code",
+      "work_date",
+      "work_start",
+      "work_end",
+      "work_group_id",
+      "weight_profile",
+      "weights_sha256",
+      "comparison_model_id",
+      "component_score_version",
+      "rule_version",
+      "scheme",
+      "daily_wage"
+    ]
+  },
+  "assumptions": {
+    "illustrative_daily_wage_krw": 120000,
+    "mixed_group_workdays_each": 30,
+    "all_weather_trigger_days_assumed_eligible_cancellations": true,
+    "actual_cancellation_or_wage_loss_labels_available": false
+  },
+  "stations": {
+    "011104F031": "포천시 영북면",
+    "017414F020": "이천시 장호원",
+    "017421F029": "이천시 진암리",
+    "018544F032": "화성시 마도면",
+    "411801A001": "고양시 구산동",
+    "412040A002": "고양시 덕양구",
+    "413813A001": "파주시 아동동",
+    "415743A001": "김포시 월곶면",
+    "429843A001": "시흥시 하중동",
+    "441707D001": "수원시 서둔동",
+    "445891A001": "화성시 장안면",
+    "449872A001": "용인시 처인구",
+    "451873A001": "평택시 오성면",
+    "456871A001": "안성시 보개면",
+    "464030A001": "광주시 목현동",
+    "467800A001": "이천시 중리동",
+    "469803A001": "여주시 상거동",
+    "472830A001": "남양주 진건읍",
+    "476801A001": "양평군 양평읍",
+    "477802A001": "가평군 가평읍",
+    "482841A001": "양주시 은현면",
+    "486803A001": "연천군 연천읍",
+    "486831E011": "연천군 신서면",
+    "487915A001": "포천시 신북면"
+  },
+  "profiles": {
+    "plan1": {
+      "OPEN_FIELD_HARVEST": {
+        "R1": [
+          64.8,
+          69.4,
+          75.3
+        ],
+        "R2": [
+          90.0,
+          93.0,
+          98.2
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            247,
+            124,
+            37
+          ],
+          "R2": [
+            399,
+            199,
+            60
+          ]
+        }
+      },
+      "OPEN_FIELD_TRANSPLANTING": {
+        "R1": [
+          58.4,
+          62.0,
+          66.8
+        ],
+        "R2": [
+          90.0,
+          93.0,
+          98.2
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            247,
+            121,
+            38
+          ],
+          "R2": [
+            399,
+            199,
+            60
+          ]
+        }
+      },
+      "OPEN_FIELD_PESTICIDE_SPRAYING": {
+        "R1": [
+          45.6,
+          48.1,
+          51.1
+        ],
+        "R2": [
+          90.0,
+          93.0,
+          98.2
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            251,
+            126,
+            39
+          ],
+          "R2": [
+            399,
+            199,
+            60
+          ]
+        }
+      },
+      "FACILITY_HARVEST": {
+        "R1": [
+          42.6,
+          44.8,
+          47.5
+        ],
+        "R2": [
+          90.0,
+          93.0,
+          98.2
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            246,
+            122,
+            35
+          ],
+          "R2": [
+            399,
+            199,
+            60
+          ]
+        }
+      },
+      "FACILITY_TRANSPLANTING": {
+        "R1": [
+          42.6,
+          44.8,
+          47.5
+        ],
+        "R2": [
+          90.0,
+          93.0,
+          98.2
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            246,
+            122,
+            35
+          ],
+          "R2": [
+            399,
+            199,
+            60
+          ]
+        }
+      },
+      "FACILITY_PESTICIDE_SPRAYING": {
+        "R1": [
+          42.6,
+          44.8,
+          47.5
+        ],
+        "R2": [
+          90.0,
+          93.0,
+          98.2
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            246,
+            122,
+            35
+          ],
+          "R2": [
+            399,
+            199,
+            60
+          ]
+        }
+      }
+    },
+    "plan2": {
+      "OPEN_FIELD_HARVEST": {
+        "R1": [
+          61.1,
+          66.4,
+          73.0
+        ],
+        "R2": [
+          90.0,
+          93.3,
+          98.7
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            304,
+            152,
+            45
+          ],
+          "R2": [
+            343,
+            170,
+            52
+          ]
+        }
+      },
+      "OPEN_FIELD_TRANSPLANTING": {
+        "R1": [
+          54.4,
+          58.9,
+          64.2
+        ],
+        "R2": [
+          90.0,
+          93.3,
+          98.7
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            301,
+            151,
+            46
+          ],
+          "R2": [
+            343,
+            170,
+            52
+          ]
+        }
+      },
+      "OPEN_FIELD_PESTICIDE_SPRAYING": {
+        "R1": [
+          41.5,
+          44.4,
+          48.0
+        ],
+        "R2": [
+          90.0,
+          93.3,
+          98.7
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            305,
+            152,
+            46
+          ],
+          "R2": [
+            343,
+            170,
+            52
+          ]
+        }
+      },
+      "FACILITY_HARVEST": {
+        "R1": [
+          38.5,
+          41.1,
+          44.1
+        ],
+        "R2": [
+          90.0,
+          93.3,
+          98.7
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            303,
+            153,
+            48
+          ],
+          "R2": [
+            343,
+            170,
+            52
+          ]
+        }
+      },
+      "FACILITY_TRANSPLANTING": {
+        "R1": [
+          38.5,
+          41.1,
+          44.1
+        ],
+        "R2": [
+          90.0,
+          93.3,
+          98.7
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            303,
+            153,
+            48
+          ],
+          "R2": [
+            343,
+            170,
+            52
+          ]
+        }
+      },
+      "FACILITY_PESTICIDE_SPRAYING": {
+        "R1": [
+          38.5,
+          41.1,
+          44.1
+        ],
+        "R2": [
+          90.0,
+          93.3,
+          98.7
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            303,
+            153,
+            48
+          ],
+          "R2": [
+            343,
+            170,
+            52
+          ]
+        }
+      }
+    },
+    "plan3": {
+      "OPEN_FIELD_HARVEST": {
+        "R1": [
+          68.5,
+          72.1,
+          77.7
+        ],
+        "R2": [
+          90.0,
+          92.6,
+          97.6
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            192,
+            97,
+            29
+          ],
+          "R2": [
+            452,
+            225,
+            68
+          ]
+        }
+      },
+      "OPEN_FIELD_TRANSPLANTING": {
+        "R1": [
+          61.9,
+          65.4,
+          69.3
+        ],
+        "R2": [
+          90.0,
+          92.6,
+          97.6
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            193,
+            96,
+            29
+          ],
+          "R2": [
+            452,
+            225,
+            68
+          ]
+        }
+      },
+      "OPEN_FIELD_PESTICIDE_SPRAYING": {
+        "R1": [
+          49.6,
+          51.8,
+          54.2
+        ],
+        "R2": [
+          90.0,
+          92.6,
+          97.6
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            197,
+            97,
+            30
+          ],
+          "R2": [
+            452,
+            225,
+            68
+          ]
+        }
+      },
+      "FACILITY_HARVEST": {
+        "R1": [
+          46.9,
+          48.6,
+          51.4
+        ],
+        "R2": [
+          90.0,
+          92.6,
+          97.6
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            194,
+            97,
+            29
+          ],
+          "R2": [
+            452,
+            225,
+            68
+          ]
+        }
+      },
+      "FACILITY_TRANSPLANTING": {
+        "R1": [
+          46.9,
+          48.6,
+          51.4
+        ],
+        "R2": [
+          90.0,
+          92.6,
+          97.6
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            194,
+            97,
+            29
+          ],
+          "R2": [
+            452,
+            225,
+            68
+          ]
+        }
+      },
+      "FACILITY_PESTICIDE_SPRAYING": {
+        "R1": [
+          46.9,
+          48.6,
+          51.4
+        ],
+        "R2": [
+          90.0,
+          92.6,
+          97.6
+        ],
+        "training_hazard_counts": {
+          "R1": [
+            194,
+            97,
+            29
+          ],
+          "R2": [
+            452,
+            225,
+            68
+          ]
+        }
+      }
+    }
+  }
+}

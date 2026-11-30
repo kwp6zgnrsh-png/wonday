@@ -286,6 +286,7 @@ function App() {
   const [tab, setTab] = useState("홈");
   const farmAuth = useFarmAuth();
   const [farmRoleChoice, setRole] = useState("근로자");
+  const [farmSignupLoginId, setFarmSignupLoginId] = useState("");
   const farmMember = farmAuth.member;
   const farmMemberId = farmMember ? String(farmMember.id) : "";
   const role = farmMember ? (farmMember.role === "EMPLOYER" ? "고용주" : "근로자") : farmRoleChoice;
@@ -868,7 +869,7 @@ id: "AS-DEMO-5",
     notify("회원가입이 완료됐어요. 등록한 계정으로 로그인해 주세요.");
   }
   function loginForm(insurance = false) {
-    if (!insurance) return <FarmLogin auth={farmAuth} role={role} onRoleChange={setRole}
+    if (!insurance) return <FarmLogin auth={farmAuth} role={role} onRoleChange={setRole} initialLoginId={farmSignupLoginId}
       workerOnly={platformVisit} onSuccess={handleFarmLoginSuccess} onSignup={() => nav("회원가입")} />;
     return <InsuranceLogin auth={insuranceAuth} onSignup={() => setModal("보험 회원가입")} onSuccess={handleInsuranceLoginSuccess} />;
   }
@@ -1051,10 +1052,12 @@ id: "AS-DEMO-5",
                 />
               ) : app === "farm" ? (
                 !farmLogin || platformVisit ? (
-                  !platformVisit && tab === "회원가입" ? <FarmSignup initialRole={role} members={[]}
-                    submissionDisabledMessage="회원가입 화면 연결은 준비 중이에요. 현재는 서버에 등록된 계정으로 로그인해 주세요."
-                    onCancel={() => nav("홈")} onRegister={() => {
+                  !platformVisit && tab === "회원가입" ? <FarmSignup initialRole={role}
+                    onCancel={() => nav("홈")} onRegister={member => {
+                      setFarmSignupLoginId(member.loginId);
+                      setRole(member.role === "EMPLOYER" ? "고용주" : "근로자");
                       nav("홈");
+                      notify("회원가입이 완료됐어요. 비밀번호를 입력해 로그인해 주세요.");
                     }} /> : loginForm()
                 ) : (
                   <>

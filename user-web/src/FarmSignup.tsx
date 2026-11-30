@@ -1,22 +1,18 @@
 import DemoSmsVerification from "./DemoSmsVerification";
-import { SalaryAccountFields } from "./FarmSalaryAccountCard";
-import { readSalaryAccount } from "./farmSalaryAccount";
-import { useState } from "react";
-import { hashFarmPassword, identityNumberError } from "./farmRegistration";
-import type { FarmMember, FarmNationality } from "./farmRegistration";
+import { useEffect, useRef, useState } from "react";
+import { FarmAuthError, signupFarm } from "./farmAuthApi";
+import type { FarmSignupResult } from "./farmAuthApi";
+import type { FarmNationality } from "./farmRegistration";
+import { formatSignupAccount, readFarmSignup, signupAccountHint, signupBanks } from "./farmSignupForm";
 
 export default function FarmSignup({
   initialRole,
-  members,
   onRegister,
   onCancel,
-  submissionDisabledMessage,
 }: {
   initialRole: string;
-  members: readonly FarmMember[];
-  onRegister: (member: FarmMember) => void;
+  onRegister: (member: FarmSignupResult) => void;
   onCancel: () => void;
-  submissionDisabledMessage?: string;
 }) {
   const [memberRole, setMemberRole] = useState(initialRole);
   const [nationality, setNationality] = useState<FarmNationality>("내국인");
@@ -24,6 +20,19 @@ export default function FarmSignup({
   const [submitting, setSubmitting] = useState(false);
   const [autoFill, setAutoFill] = useState(false);
   const [visibleStep, setVisibleStep] = useState(0);
+  const [includeAccount, setIncludeAccount] = useState(false);
+  const [bank, setBank] = useState("");
+  const [customBank, setCustomBank] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
+  const active = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; active.current?.abort(); };
+  }, []);
+  const bankCode = bank === "custom" ? customBank : bank;
+  const bankReady = /^[0-9]{3}$/.test(bankCode);
 
   const identityLabel =
     nationality === "내국인" ? "주민등록번호" : "외국인등록번호";
@@ -31,15 +40,10 @@ export default function FarmSignup({
   return (
     <section className="farm-signup" aria-labelledby="farm-signup-title">
       <h2 id="farm-signup-title">회원가입</h2>
-      <p>회원 구분과 가입 정보를 입력해 주세요.</p>
-
-      {submissionDisabledMessage && (
-        <p className="farm-auth-error" role="status">
-          {submissionDisabledMessage}
-        </p>
-      )}
+      <p>회원 구분과 가입 정보를 입력해 주세요. 가입 후에는 별도로 로그인해 주세요.</p>
 
       <form
+        aria-busy={submitting}
         onChange={(event) => {
           const form = event.currentTarget;
           const stages = [
@@ -74,76 +78,42 @@ export default function FarmSignup({
         }}
         onSubmit={async (event) => {
           event.preventDefault();
-          if (submitting || submissionDisabledMessage) return;
-
+          if (active.current || visibleStep < 6) return;
           const form = event.currentTarget;
           const data = new FormData(form);
-
           if (data.get("smsVerified") !== "verified") {
-            return setError("전화번호 인증을 완료해 주세요.");
+            setErrorStatus(null);
+            return setError("전화번호 체험 인증을 완료해 주세요.");
           }
-
-          const id = String(data.get("memberId") ?? "").trim();
-          const password = String(data.get("newPassword") ?? "");
-          const name = String(data.get("memberName") ?? "").trim();
-          const phone = String(data.get("memberPhone") ?? "").replace(/\D/g, "");
-
-          if (!/^01[016789]\d{7,8}$/.test(phone)) {
-            return setError("전화번호를 확인해 주세요.");
+          let input;
+          try { input = readFarmSignup(data); }
+          catch (failure) {
+            setError(failure instanceof Error ? failure.message : "입력한 정보를 확인해 주세요.");
+            setErrorStatus(null);
+            return;
           }
-
-          const identityError = identityNumberError(
-            String(data.get("identityFront") ?? ""),
-            String(data.get("identityBack") ?? ""),
-            nationality,
-          );
-
-          if (!name) return setError("이름을 입력해 주세요.");
-
-          if (
-            members.some(
-              (member) => member.id.toLowerCase() === id.toLowerCase(),
-            ) ||
-            ["worker.demo", "farmer.demo"].includes(id.toLowerCase())
-          ) {
-            return setError("이미 사용 중인 아이디예요.");
-          }
-
-          if (password !== data.get("confirmPassword")) {
-            return setError("비밀번호가 일치하지 않아요.");
-          }
-          if (identityError) return setError(identityError);
-
-          const salary = readSalaryAccount(data, true);
-          if (salary.error) return setError(salary.error);
-
-          setError("");
+          const controller = new AbortController();
+          active.current = controller;
           setSubmitting(true);
-
+          setError("");
+          setErrorStatus(null);
           try {
-            const salt = crypto.randomUUID();
-            const passwordHash = await hashFarmPassword(password, salt);
-
-            onRegister({
-              id,
-              name,
-              phone,
-              role:
-                data.get("memberRole") === "고용주" ? "고용주" : "근로자",
-              nationality,
-              salt,
-              passwordHash,
-              ...(salary.account ? { salaryAccount: salary.account } : {}),
-            });
-
+            const member = await signupFarm(input, controller.signal);
+            if (!mounted.current || controller.signal.aborted) return;
             form.reset();
-          } catch {
-            setError("가입 정보를 저장하지 못했어요. 다시 시도해 주세요.");
+            onRegister(member);
+          } catch (failure) {
+            if (mounted.current && !controller.signal.aborted) {
+              setError(failure instanceof Error ? failure.message : "가입 결과를 확인하지 못했어요.");
+              setErrorStatus(failure instanceof FarmAuthError ? failure.status : null);
+            }
           } finally {
-            setSubmitting(false);
+            if (active.current === controller) active.current = null;
+            if (mounted.current) setSubmitting(false);
           }
         }}
       >
+        <fieldset className="farm-signup-fields" disabled={submitting}>
         <button
           type="button"
           className="secondary"
@@ -151,11 +121,12 @@ export default function FarmSignup({
             const form = event.currentTarget.form;
             if (!form) return;
 
+            const suffix = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
             const values: Record<string, string> = {
               memberName: "김하루",
-              identityFront: "950101",
+              identityFront: "000000",
               identityBack:
-                nationality === "내국인" ? "1234567" : "5234567",
+                (nationality === "내국인" ? "1" : "5") + suffix,
               memberId: "demo." + crypto.randomUUID().slice(0, 8),
               newPassword: "Demo1234!",
               confirmPassword: "Demo1234!",
@@ -218,7 +189,7 @@ export default function FarmSignup({
           <input
             name="memberName"
             autoComplete="name"
-            maxLength={60}
+            maxLength={100}
             required
           />
         </label>
@@ -269,15 +240,13 @@ export default function FarmSignup({
             <input
               name="memberId"
               autoComplete="username"
-              minLength={4}
-              maxLength={20}
-              pattern="[A-Za-z0-9._-]{4,20}"
+              maxLength={100}
               aria-describedby="farm-signup-id-help"
               required
             />
           </label>
           <p id="farm-signup-id-help" className="farm-signup-help">
-            영문·숫자·점·밑줄·하이픈 4~20자
+            아이디는 최대 100자까지 입력할 수 있어요.
           </p>
         </div>
 
@@ -288,9 +257,8 @@ export default function FarmSignup({
               name="newPassword"
               type="password"
               autoComplete="new-password"
-              minLength={8}
-              maxLength={64}
-              placeholder="8자 이상"
+              maxLength={72}
+              placeholder="UTF-8 기준 최대 72바이트"
               required
             />
           </label>
@@ -303,24 +271,53 @@ export default function FarmSignup({
               name="confirmPassword"
               type="password"
               autoComplete="new-password"
-              minLength={8}
-              maxLength={64}
+              maxLength={72}
               required
             />
           </label>
         </div>
 
         <div className="farm-signup-reveal" hidden={visibleStep < 6}>
-          <SalaryAccountFields employer={memberRole === "고용주"} />
-          <p className="farm-signup-help">
-            체험용 가입이에요. 실제 등록번호를 입력하지 마세요.
-            입력한 등록번호는 저장하지 않아요.
-          </p>
+        <label className="farm-signup-account-toggle">
+          <input type="checkbox" name="includeSalaryAccount" checked={includeAccount} onChange={event => setIncludeAccount(event.currentTarget.checked)} />
+          계좌도 함께 등록하기 · 선택
+        </label>
+        {includeAccount && <fieldset className="farm-signup-account">
+          <legend>계좌 정보</legend>
+          <label>은행<select name="bankCode" value={bank} required onChange={event => {
+            const value = event.currentTarget.value;
+            setBank(value);
+            setAccountNumber(previous => formatSignupAccount(previous, value === "custom" ? customBank : value));
+          }}>
+            <option value="">은행을 선택하세요</option>
+            {signupBanks.map(([code, label]) => <option key={code} value={code}>{label} ({code})</option>)}
+            <option value="custom">기타 금융기관 · 코드 직접 입력</option>
+          </select></label>
+          {bank === "custom" && <label>은행 코드<input name="customBankCode" value={customBank} onChange={event => setCustomBank(event.currentTarget.value)} inputMode="numeric" pattern="[0-9]{3}" maxLength={3} placeholder="숫자 3자리" required /></label>}
+          <label>계좌번호<input name="accountNumber" value={accountNumber} disabled={!bankReady} onChange={event => {
+            const element = event.currentTarget;
+            const raw = element.value;
+            const caret = element.selectionStart ?? raw.length;
+            const count = raw.slice(0, caret).replace(/-/g, "").length;
+            const formatted = formatSignupAccount(raw, bankCode);
+            setAccountNumber(formatted);
+            if (formatted !== raw) requestAnimationFrame(() => {
+              if (!element.isConnected || document.activeElement !== element) return;
+              let end = 0, seen = 0;
+              while (end < formatted.length && seen < count) { if (formatted[end] !== "-") seen++; end++; }
+              element.setSelectionRange(end, end);
+            });
+          }} inputMode="numeric" maxLength={100} autoComplete="off" placeholder={bankReady ? "숫자와 하이픈" : "은행을 먼저 선택하세요"} required /></label>
+          <p className="farm-signup-help">{signupAccountHint(bankCode)} 확인된 대표 형식만 하이픈을 자동 표시하며 다른 상품·구계좌 형식도 입력할 수 있어요.</p>
+          <label>예금주명<input name="accountHolderName" autoComplete="off" maxLength={100} required /></label>
+          <p className="farm-signup-help">계좌번호는 하이픈을 제외한 숫자 1~30자리예요. 실제 계좌·예금주 인증은 하지 않아요.</p>
+        </fieldset>}
+        <p className="farm-signup-help">식별번호와 계좌번호는 서버에서 암호화해 저장하며 브라우저 저장소에는 보관하지 않아요.</p>
         </div>
 
         {error && (
           <p className="farm-signup-error" role="alert">
-            {error}
+            {errorStatus !== null ? "HTTP " + errorStatus + " · " : ""}{error}
           </p>
         )}
 
@@ -328,7 +325,7 @@ export default function FarmSignup({
           type="submit"
           className="primary"
           disabled={
-            submitting || !!submissionDisabledMessage || visibleStep < 6
+            submitting || visibleStep < 6
           }
         >
           {submitting ? "가입 처리 중…" : "회원가입 완료"}
@@ -342,6 +339,7 @@ export default function FarmSignup({
         >
           로그인으로 돌아가기
         </button>
+        </fieldset>
       </form>
     </section>
   );
