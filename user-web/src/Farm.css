@@ -1623,3 +1623,15 @@
 .farm-ui .farm-signup-account-toggle input { width: 18px; min-height: 18px; height: 18px; margin: 0; padding: 0; }
 .farm-signup-account { min-width: 0; padding: 14px; margin: 0 0 16px; border: 1px solid var(--farm-line); border-radius: 12px; background: #f4f8f3; }
 .farm-signup-account input:disabled { opacity: .55; cursor: not-allowed; }
+
+
+/* 실제 공고 조회 상태와 날짜별 일정 */
+.farm-ui .farm-query-notice { padding: 12px 14px; margin: 12px 0; border-radius: 12px; background: #e8f3ec; line-height: 1.6; }
+.farm-ui .farm-query-caption { color: var(--farm-muted); font-size: .9em; line-height: 1.6; }
+.farm-ui .farm-query-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 18px 0; }
+.farm-ui .farm-query-pages .farm-auth-error { width: 100%; }
+.farm-ui .farm-server-search-fields { padding: 0; margin: 0; min-width: 0; border: 0; }
+.farm-ui .farm-server-search-fields:disabled { opacity: .6; }
+.farm-ui .farm-server-date { width: 100%; text-align: left; margin-top: 10px; }
+.farm-ui .farm-server-date small { display: block; line-height: 1.7; }
+.farm-ui .farm-server-date:disabled { opacity: .65; cursor: default; }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="farm-demo 공고 조회 시연 준비 페이지 제공" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:01.202Z" hostname="DESKTOP-AREU9S4" time="0.122">
+  <properties/>
+  <testcase name="farm-demo 프로필 컨트롤러만 제공, GET /demo/farm-job-list, HTML·no-store, 같은 이름의 번들 페이지 반환" classname="com.wonday.farm.demo.FarmJobListDemoPageTest" time="0.081"/>
+  <testcase name="[소스 검사] SecurityConfig의 새 허용은 farm-demo 블록 안 GET /demo/farm-job-list 한 줄, 공고 등록 API 허용 추가 없음" classname="com.wonday.farm.demo.FarmJobListDemoPageTest" time="0.028"/>
+  <testcase name="AuthDemoPage에서 /demo/farm-job-list를 다루는 메서드는 GET 하나뿐, 쓰기 매핑 없음" classname="com.wonday.farm.demo.FarmJobListDemoPageTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

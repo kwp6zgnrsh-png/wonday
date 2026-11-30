@@ -92,7 +92,11 @@ describe("서버 회원 연결", () => {
   });
 
   test("재마운트(새로고침 해당): /me 200으로 로그인 복원, 자격 증명 재입력 없음, 근로자 이름·역할 표시", async () => {
-    fx.on("GET", "/api/farm/auth/me", json(200, WORKER));
+    // 2026-11-30 farm-job-list: 근로자 로그인 후 공고 목록 API를 요청하고 요청 전후 /me로 같은 근로자인지 확인하는
+    // 신규 계약(user-web/docs/farm-job-list-api.md). 세션 복원 /me 1회 + 공고 목록 전후 /me 2회, 고용주는 공고 목록 요청 없음.
+    fx.on("GET", "/api/farm/auth/me", json(200, WORKER)).on("GET", "/api/farm/auth/me", json(200, WORKER))
+      .on("GET", "/api/farm/job-postings?page=0&size=20", json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }))
+      .on("GET", "/api/farm/auth/me", json(200, WORKER));
     await mount(); await openFarm();
     assert.equal(loginInput(), null);
     await openMy();
@@ -102,7 +106,8 @@ describe("서버 회원 연결", () => {
     fx.on("GET", "/api/farm/auth/me", json(200, EMPLOYER));
     await mount(); await openFarm(); await openMy();
     assert.match(profileText(), /가상 고용주님/);
-    assert.deepEqual(fx.auth(), ["GET /me", "GET /me"]);
+    assert.deepEqual(fx.auth(), ["GET /me", "GET /me", "GET /me", "GET /me"]);
+    assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings")).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
     assert.ok(!fx.auth().some(x => x.includes("login")));
   });
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 type Props<T extends { id: string | number }> = {
+  remote?: boolean;
   items: T[];
   queryKey: string;
   pageSize?: number;
@@ -9,6 +10,7 @@ type Props<T extends { id: string | number }> = {
 };
 
 export default function FarmCursorList<T extends { id: string | number }>(props: Props<T>) {
+  if (props.remote) return <>{props.items.map(props.renderItem)}</>;
   return <CursorSession key={JSON.stringify([props.queryKey, props.items.map(item => item.id)])} {...props} />;
 }
 

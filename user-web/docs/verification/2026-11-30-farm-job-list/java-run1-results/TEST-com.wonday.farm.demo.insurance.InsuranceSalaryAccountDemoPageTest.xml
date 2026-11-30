@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="farm-demo 보험용 계좌 화면·보안 설정 선언 (정적)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:13.129Z" hostname="DESKTOP-AREU9S4" time="0.055">
+  <properties/>
+  <testcase name="로그인 화면: 보험용 계좌 링크는 기본 숨김이고 근로자일 때만 표시하는 구조" classname="com.wonday.farm.demo.insurance.InsuranceSalaryAccountDemoPageTest" time="0.002"/>
+  <testcase name="보안 선언: 내부 API는 INSURANCE_SERVICE GET 규칙에, demo 조회는 farm-demo 분기의 hasRole(WORKER)·화면은 permitAll, CSRF 설정 변경 없음" classname="com.wonday.farm.demo.insurance.InsuranceSalaryAccountDemoPageTest" time="0.004"/>
+  <testcase name="화면: 토큰·회원 ID 입력 칸 없음, 관리 화면 새 창 링크, 데모 경로만 호출, 내부 API·Authorization·저장소·innerHTML·console 미사용" classname="com.wonday.farm.demo.insurance.InsuranceSalaryAccountDemoPageTest" time="0.046"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

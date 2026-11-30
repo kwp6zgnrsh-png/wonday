@@ -12,6 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("farm-demo")
 @RestController
 class AuthDemoPage {
+    @GetMapping(value = "/demo/farm-job-list", produces = "text/html;charset=UTF-8")
+    ResponseEntity<Resource> farmJobListPage() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(new ClassPathResource("demo/farm-job-list.html"));
+    }
+
     @GetMapping(value = "/demo/job-work-group", produces = "text/html;charset=UTF-8")
     ResponseEntity<Resource> workGroupPage() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())

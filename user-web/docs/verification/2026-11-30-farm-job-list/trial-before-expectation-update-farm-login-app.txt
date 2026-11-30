@@ -1,0 +1,152 @@
+TAP version 13
+# Subtest: 기존 체험 로그인 제거
+    # Subtest: localStorage의 기존 로그인 플래그·회원 ID·역할·브라우저 회원만으로 인증되지 않음(/me 401이면 로그인 화면)
+    ok 1 - localStorage의 기존 로그인 플래그·회원 ID·역할·브라우저 회원만으로 인증되지 않음(/me 401이면 로그인 화면)
+      ---
+      duration_ms: 185.1624
+      type: 'test'
+      ...
+    # Subtest: 고정 체험 계정(worker.demo/onday2026)은 서버가 401이면 통과하지 않음
+    ok 2 - 고정 체험 계정(worker.demo/onday2026)은 서버가 401이면 통과하지 않음
+      ---
+      duration_ms: 103.1705
+      type: 'test'
+      ...
+    1..2
+ok 1 - 기존 체험 로그인 제거
+  ---
+  duration_ms: 290.8636
+  type: 'suite'
+  ...
+# Subtest: 서버 회원 연결
+    # Subtest: 근로자 탭에서 고용주 계정 로그인: 서버 역할(고용주)·이름으로 화면 전환, 프로필에 서버 이름
+    ok 1 - 근로자 탭에서 고용주 계정 로그인: 서버 역할(고용주)·이름으로 화면 전환, 프로필에 서버 이름
+      ---
+      duration_ms: 169.3123
+      type: 'test'
+      ...
+    # Subtest: 재마운트(새로고침 해당): /me 200으로 로그인 복원, 자격 증명 재입력 없음, 근로자 이름·역할 표시
+    not ok 2 - 재마운트(새로고침 해당): /me 200으로 로그인 복원, 자격 증명 재입력 없음, 근로자 이름·역할 표시
+      ---
+      duration_ms: 100.8748
+      type: 'test'
+      location: 'C:\\Users\\HCB\\Desktop\\wonday\\user-web\\tests\\farm-login-app.test.mjs:94:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+
+          [
+            'GET /me',
+            'GET /me',
+        +   'GET /me'
+          ]
+
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0: 'GET /me'
+        1: 'GET /me'
+      actual:
+        0: 'GET /me'
+        1: 'GET /me'
+        2: 'GET /me'
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (file:///C:/Users/HCB/Desktop/wonday/user-web/tests/farm-login-app.test.mjs:105:12)
+        async Test.run (node:internal/test_runner/test:1409:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+      ...
+    # Subtest: 체험 급여 계좌는 역할이 아니라 서버 회원 ID별로 분리(기존 역할 키 값은 사용하지 않음)
+    ok 3 - 체험 급여 계좌는 역할이 아니라 서버 회원 ID별로 분리(기존 역할 키 값은 사용하지 않음)
+      ---
+      duration_ms: 89.223
+      type: 'test'
+      ...
+    # Subtest: 고용주 공고 소유자 ID는 서버 회원 ID: farmer.demo 데모 공고로 대체하지 않음
+    ok 4 - 고용주 공고 소유자 ID는 서버 회원 ID: farmer.demo 데모 공고로 대체하지 않음
+      ---
+      duration_ms: 2.1938
+      type: 'test'
+      ...
+    1..4
+not ok 2 - 서버 회원 연결
+  ---
+  duration_ms: 362.7455
+  type: 'suite'
+  location: 'C:\\Users\\HCB\\Desktop\\wonday\\user-web\\tests\\farm-login-app.test.mjs:80:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: 로그아웃
+    # Subtest: 프로필 로그아웃: CSRF → 서버 logout, 처리 중 버튼 잠금·중복 클릭 차단, 204 후 로그인 화면
+    ok 1 - 프로필 로그아웃: CSRF → 서버 logout, 처리 중 버튼 잠금·중복 클릭 차단, 204 후 로그인 화면
+      ---
+      duration_ms: 65.6804
+      type: 'test'
+      ...
+    # Subtest: 로그아웃 실패: 화면만 로그아웃하지 않고 회원 유지·오류 안내
+    ok 2 - 로그아웃 실패: 화면만 로그아웃하지 않고 회원 유지·오류 안내
+      ---
+      duration_ms: 43.3399
+      type: 'test'
+      ...
+    1..2
+ok 3 - 로그아웃
+  ---
+  duration_ms: 109.5863
+  type: 'suite'
+  ...
+# Subtest: 다른 앱 이동·회원가입·보험
+    # Subtest: 로그인 응답 대기 중 보험 앱으로 이동: 늦은 로그인 성공이 화면을 농업으로 강제 전환하지 않음
+    ok 1 - 로그인 응답 대기 중 보험 앱으로 이동: 늦은 로그인 성공이 화면을 농업으로 강제 전환하지 않음
+      ---
+      duration_ms: 53.8237
+      type: 'test'
+      ...
+    # Subtest: 회원가입 API 연결: 유효한 입력 → CSRF → signup 201 → 로그인 화면 복귀·아이디만 채움, 자동 로그인 없음, 브라우저 회원·민감정보 저장 없음
+    ok 2 - 회원가입 API 연결: 유효한 입력 → CSRF → signup 201 → 로그인 화면 복귀·아이디만 채움, 자동 로그인 없음, 브라우저 회원·민감정보 저장 없음
+      ---
+      duration_ms: 181.2775
+      type: 'test'
+      ...
+    # Subtest: 가입 후 비밀번호 재입력 → 기존 로그인(CSRF → login → /me), 화면은 /me의 서버 회원·역할 사용(nationalityType FOREIGN 응답 수용)
+    ok 3 - 가입 후 비밀번호 재입력 → 기존 로그인(CSRF → login → /me), 화면은 /me의 서버 회원·역할 사용(nationalityType FOREIGN 응답 수용)
+      ---
+      duration_ms: 125.2982
+      type: 'test'
+      ...
+    # Subtest: 가입 실패(409)·응답 이상(201): 로그인 성공처럼 전환하지 않고 가입 화면·오류 안내 유지, 인증 요청 없음
+    ok 4 - 가입 실패(409)·응답 이상(201): 로그인 성공처럼 전환하지 않고 가입 화면·오류 안내 유지, 인증 요청 없음
+      ---
+      duration_ms: 61.5118
+      type: 'test'
+      ...
+    # Subtest: 잘못된 입력·미완료 체험 인증은 제출 차단: 입력 완료 전 버튼 비활성, CSRF·signup·인증 요청 없음, 가입 화면 유지·로컬 회원 생성 없음
+    ok 5 - 잘못된 입력·미완료 체험 인증은 제출 차단: 입력 완료 전 버튼 비활성, CSRF·signup·인증 요청 없음, 가입 화면 유지·로컬 회원 생성 없음
+      ---
+      duration_ms: 58.6171
+      type: 'test'
+      ...
+    # Subtest: 보험 로그인은 보험 서버 세션을 사용하며 농업 인증 상태를 변경하지 않음
+    ok 6 - 보험 로그인은 보험 서버 세션을 사용하며 농업 인증 상태를 변경하지 않음
+      ---
+      duration_ms: 37.4327
+      type: 'test'
+      ...
+    1..6
+ok 4 - 다른 앱 이동·회원가입·보험
+  ---
+  duration_ms: 518.6994
+  type: 'suite'
+  ...
+1..4
+# tests 14
+# suites 4
+# pass 13
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5917.5409

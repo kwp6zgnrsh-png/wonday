@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="보안 설정 선언 (실제 필터 체인 실행 검증 아님)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:13.186Z" hostname="DESKTOP-AREU9S4" time="0.01">
+  <properties/>
+  <testcase name="농업 체인: farm-demo 분기 안에서 GET 화면 permitAll, POST demo API는 hasRole(&quot;WORKER&quot;)" classname="com.wonday.farm.demo.insurance.WorkerVerificationDemoPageTest$SecurityDeclarations" time="0.003"/>
+  <testcase name="농업 체인에 CSRF 비활성화·예외 경로(ignoringRequestMatchers) 선언을 추가하지 않았다" classname="com.wonday.farm.demo.insurance.WorkerVerificationDemoPageTest$SecurityDeclarations" time="0.003"/>
+  <testcase name="내부 보험 체인: V2 POST 경로가 V1과 함께 INSURANCE_SERVICE 권한 규칙에 선언돼 있고 나머지는 denyAll" classname="com.wonday.farm.demo.insurance.WorkerVerificationDemoPageTest$SecurityDeclarations" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

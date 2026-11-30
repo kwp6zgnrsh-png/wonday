@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="오류" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:12.789Z" hostname="DESKTOP-AREU9S4" time="0.278">
+  <properties/>
+  <testcase name="id=&quot;0&quot;" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.037"/>
+  <testcase name="id=&quot;-1&quot;" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.009"/>
+  <testcase name="id=&quot;abc&quot;" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.01"/>
+  <testcase name="id=&quot;9223372036854775808&quot;" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.008"/>
+  <testcase name="저장된 시간대 해석 불가는 503 SERVICE_UNAVAILABLE" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.007"/>
+  <testcase name="근로자 세션은 목록·상세 모두 403 EMPLOYER_ROLE_REQUIRED이고 저장소 조회 없음" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.011"/>
+  <testcase name="principal 없음(standalone)은 403이고 회원 조회 없음 — 실제 체인의 익명 401과는 별개" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.006"/>
+  <testcase name="DB 연결·잠금 오류는 503, 그 밖의 예외는 500이고 예외 메시지를 노출하지 않는다" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.016"/>
+  <testcase name="없는·타인 근무 상세는 404 WORK_ASSIGNMENT_NOT_FOUND" classname="com.wonday.farm.demo.completion.DemoWorkCompletionApiTest$Errors" time="0.006"/>
+  <system-out><![CDATA[17:42:12.831 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.832 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.833 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+17:42:12.888 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.889 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.890 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:12.916 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.917 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.917 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:12.943 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.943 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.944 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+17:42:12.966 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.966 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.967 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+17:42:12.987 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:12.987 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:12.988 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+17:42:13.011 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:13.011 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:13.012 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:13.030 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:13.031 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:13.031 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:13.061 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:13.061 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:13.062 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

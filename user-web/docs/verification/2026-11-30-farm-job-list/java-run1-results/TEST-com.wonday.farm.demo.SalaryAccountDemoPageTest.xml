@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="farm-demo 급여 계좌 화면 리소스·보안 설정 선언 (정적)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:01.549Z" hostname="DESKTOP-AREU9S4" time="0.082">
+  <properties/>
+  <testcase name="로그인 화면: 급여 계좌 링크는 기본 숨김이고 근로자일 때만 표시하는 구조" classname="com.wonday.farm.demo.SalaryAccountDemoPageTest" time="0.006"/>
+  <testcase name="SecurityConfig 선언: GET·PUT·DELETE /api/me/salary-account는 hasRole(WORKER), 화면 GET은 farm-demo 분기 permitAll, CSRF 비활성·예외 경로 없음" classname="com.wonday.farm.demo.SalaryAccountDemoPageTest" time="0.02"/>
+  <testcase name="/demo/salary-account: farm-demo 프로필 선언, 실제 farm-salary-account.html을 200·no-store로 반환 (실제 프로필 등록은 미검증)" classname="com.wonday.farm.demo.SalaryAccountDemoPageTest" time="0.052"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

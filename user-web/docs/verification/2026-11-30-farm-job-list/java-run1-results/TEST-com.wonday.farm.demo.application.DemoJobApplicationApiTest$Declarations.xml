@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="선언 확인 (실행 검증 아님)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:11.783Z" hostname="DESKTOP-AREU9S4" time="0.081">
+  <properties/>
+  <testcase name="SecurityConfig: farm-demo 분기에 화면 permitAll·이력 GET/준비 POST hasRole(WORKER), 지원 POST는 분기 밖 hasRole(WORKER), CSRF 예외 없음" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Declarations" time="0.01"/>
+  <testcase name="API·서비스·저장소·오류 처리기 모두 @Profile(&quot;farm-demo&quot;)" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Declarations" time="0.007"/>
+  <testcase name="저장소 SQL: 이력은 worker_id·공고로 제한·id desc·limit 500, 변경 쿼리는 INSERT 하나뿐(UPDATE·DELETE 없음)" classname="com.wonday.farm.demo.application.DemoJobApplicationApiTest$Declarations" time="0.002"/>
+  <system-out><![CDATA[17:42:11.802 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.802 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.803 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+17:42:11.831 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.833 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.833 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+17:42:11.861 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+17:42:11.861 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+17:42:11.862 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
