@@ -78,24 +78,24 @@ export default function App() {
     if (!autoPreview || modal || step === 'welcome') return
     const frames: Array<() => void> = []
     const typeText = (text: string, update: (value: string) => void) => {
-      update('')
+      frames.push(() => update(''))
       for (let index = 1; index <= text.length; index++) frames.push(() => update(text.slice(0, index)))
     }
-    if (step === 'consent') { setChecks({}); for (const key of ['smsService', 'smsPrivacy']) frames.push(() => setChecks(previous => ({ ...previous, [key]: true }))) }
-    if (step === 'identity') { setNationality('내국인'); setCarrier('SKT'); typeText('김우리', setName); typeText('950101', setBirth); typeText('01000000000', setPhone) }
+    if (step === 'consent') { frames.push(() => setChecks({})); for (const key of ['smsService', 'smsPrivacy']) frames.push(() => setChecks(previous => ({ ...previous, [key]: true }))) }
+    if (step === 'identity') { frames.push(() => { setNationality('내국인'); setCarrier('SKT') }); typeText('김우리', setName); typeText('950101', setBirth); typeText('01000000000', setPhone) }
     if (step === 'sms') typeText('123456', setSms)
     if (step === 'terms') { for (const key of ['cert', 'privacy', 'unique']) frames.push(() => setChecks(previous => ({ ...previous, [key]: true }))) }
-    if (step === 'account') { setBank('우리은행'); typeText('1002000012345', setAccount) }
+    if (step === 'account') { frames.push(() => setBank('우리은행')); typeText('1002000012345', setAccount) }
     if (step === 'deposit') typeText('1234', setDeposit)
-    if (step === 'pin') { setFirstPin(''); typeText('123456', setPin) }
-    if (step === 'pattern') { setPattern([]); for (const point of [0, 1, 4, 7, 8]) frames.push(() => setPattern(previous => [...previous, point])) }
+    if (step === 'pin') { frames.push(() => setFirstPin('')); typeText('123456', setPin) }
+    if (step === 'pattern') { frames.push(() => setPattern([])); for (const point of [0, 1, 4, 7, 8]) frames.push(() => setPattern(previous => [...previous, point])) }
     if (step === 'customer') { typeText('KIM WOORI', setEnglish); typeText('woori@example.com', setEmail); typeText('서울특별시 중구 세종대로 00', setAddress); typeText('가상빌딩 101호', setDetail) }
     if (step === 'withdrawal') frames.push(() => setChecks(previous => ({ ...previous, withdrawal: true })))
     const inputTimers = frames.map((frame, index) => window.setTimeout(frame, 100 + (index / Math.max(frames.length, 1)) * 650))
     const timer = window.setTimeout(() => {
       if (step === 'complete') {
         setAutoPreview(false)
-        setSignedIn(true);
+        setSignedIn(true); 
       } else {
         const following = steps[Math.min(steps.indexOf(step) + 1, steps.length - 1)]
         setStep(following); setError('')

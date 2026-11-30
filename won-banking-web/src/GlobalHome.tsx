@@ -1,7 +1,7 @@
 import TransferHistory from './TransferHistory'
 import wooriHomeReference from './assets/woori-global-home-reference.png'
 import { useRef, useState } from 'react'
-import { groups } from './BankingMenu'
+import { groups } from './bankingMenuGroups'
 import wooriSymbol from './assets/woori-financial-symbol.ico'
 import './BankingHome.css'
 import './GlobalHome.css'
