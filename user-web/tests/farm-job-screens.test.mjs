@@ -72,6 +72,67 @@ describe("farmJobPresentation 변환", () => {
     const noBreak = detail(7, { schedules: [detailSchedule(71, "2026-12-07", { breakStartAt: null, breakEndAt: null })] });
     assert.equal(P.detailCard(noBreak).rest, "휴게 없음");
   });
+  test("timeRange: 당일·자정·연말·윤년 경계와 24시간 초과의 상대 날짜 보존", () => {
+    const cases = [
+      ["2026-12-07T09:00:00", "2026-12-07T17:00:00", "09:00–17:00"],
+      ["2026-12-07T22:00:00", "2026-12-08T06:00:00", "22:00–다음 날 06:00"],
+      ["2026-12-07T09:00:00", "2026-12-08T17:00:00", "09:00–다음 날 17:00"],
+      ["2026-12-07T09:00:00", "2026-12-09T17:00:00", "09:00–2일 뒤 17:00"],
+      ["2026-12-31T22:00:00", "2027-01-01T06:00:00", "22:00–다음 날 06:00"],
+      ["2028-02-28T22:00:00", "2028-03-01T06:00:00", "22:00–2일 뒤 06:00"],
+    ];
+    for (const [start, end, expected] of cases) assert.equal(P.timeRange(start, end), expected);
+  });
+  test("breakTime: 자정을 넘는 휴게는 근무일을 기준으로 종료 날짜 표시", () => {
+    const row = detailSchedule(71, "2026-12-07", {
+      plannedStartAt: "2026-12-07T22:00:00", plannedEndAt: "2026-12-08T06:00:00",
+      breakStartAt: "2026-12-07T23:30:00", breakEndAt: "2026-12-08T00:30:00",
+    });
+    assert.equal(P.breakTime(row), "23:30–다음 날 00:30");
+  });
+  test("breakTime: 휴게 양끝이 다음 날 또는 2일 뒤여도 근무일 대비 날짜 표시", () => {
+    const row = detailSchedule(71, "2026-12-07", {
+      plannedEndAt: "2026-12-09T17:00:00",
+      breakStartAt: "2026-12-08T12:00:00", breakEndAt: "2026-12-08T13:00:00",
+    });
+    assert.equal(P.breakTime(row), "다음 날 12:00–다음 날 13:00");
+    assert.equal(P.breakTime({ ...row, breakStartAt: "2026-12-09T12:00:00", breakEndAt: "2026-12-09T13:00:00" }),
+      "2일 뒤 12:00–2일 뒤 13:00");
+  });
+  test("detailCard: HH:mm이 같아도 당일 근무와 32시간 근무를 공통 시간으로 합치지 않음", () => {
+    const value = detail(7, { schedules: [
+      detailSchedule(71, "2026-12-07"),
+      detailSchedule(72, "2026-12-09", { plannedEndAt: "2026-12-10T17:00:00" }),
+    ] });
+    assert.equal(P.detailCard(value).scheduleSummary, "날짜별 일정 확인");
+    assert.equal(P.detailCard(value).rest, "12:00–13:00");
+  });
+  test("detailCard: 근무일 대비 휴게 날짜가 다르면 같은 HH:mm 휴게를 합치지 않음", () => {
+    const value = detail(7, { schedules: [
+      detailSchedule(71, "2026-12-07", { plannedEndAt: "2026-12-08T17:00:00" }),
+      detailSchedule(72, "2026-12-09", { plannedEndAt: "2026-12-10T17:00:00",
+        breakStartAt: "2026-12-10T12:00:00", breakEndAt: "2026-12-10T13:00:00" }),
+    ] });
+    assert.equal(P.detailCard(value).scheduleSummary, "09:00–다음 날 17:00");
+    assert.equal(P.detailCard(value).rest, "날짜별 일정 확인");
+  });
+  test("detailCard: 절대 날짜가 달라도 상대 근무·휴게 조건이 같으면 공통 요약 유지", () => {
+    const value = detail(7, { schedules: [
+      detailSchedule(71, "2026-12-07", { plannedStartAt: "2026-12-07T22:00:00", plannedEndAt: "2026-12-08T06:00:00",
+        breakStartAt: "2026-12-08T00:00:00", breakEndAt: "2026-12-08T00:30:00" }),
+      detailSchedule(72, "2026-12-31", { plannedStartAt: "2026-12-31T22:00:00", plannedEndAt: "2027-01-01T06:00:00",
+        breakStartAt: "2027-01-01T00:00:00", breakEndAt: "2027-01-01T00:30:00" }),
+    ] });
+    assert.equal(P.detailCard(value).scheduleSummary, "22:00–다음 날 06:00");
+    assert.equal(P.detailCard(value).rest, "다음 날 00:00–다음 날 00:30");
+  });
+  test("detailCard: 다음 날과 2일 뒤의 동일한 종료 시각을 다른 조건으로 구분", () => {
+    const value = detail(7, { schedules: [
+      detailSchedule(71, "2026-12-07", { plannedEndAt: "2026-12-08T17:00:00" }),
+      detailSchedule(72, "2026-12-09", { plannedEndAt: "2026-12-11T17:00:00" }),
+    ] });
+    assert.equal(P.detailCard(value).scheduleSummary, "날짜별 일정 확인");
+  });
   test("사유·상태·작업군 이름: 알려진 값은 이름, 알 수 없는 사유·null은 일반 안내, 미등록 작업군", () => {
     assert.equal(P.unavailableMessage("CAPACITY_FULL"), "정원 충족");
     assert.equal(P.unavailableMessage("ALREADY_APPLIED"), "이미 지원한 날짜");
@@ -106,6 +167,39 @@ describe("FarmPostingDetail 상세 화면", () => {
     assert.match(rows[1], /근무 10:00–15:00 · 휴게 없음/);
     assert.match(container.textContent, /시간대: GMT\+9/);
     assert.match(container.textContent, /작업군 · 노지 수확/);
+    assert.deepEqual(nonGet(fx), []);
+  });
+
+  test("자정을 넘는 근무·휴게의 종료 날짜를 일정 행과 상세 요약에 표시", async () => {
+    meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: [
+      detailSchedule(71, "2026-12-31", {
+        plannedStartAt: "2026-12-31T22:00:00", plannedEndAt: "2027-01-01T06:00:00",
+        breakStartAt: "2026-12-31T23:30:00", breakEndAt: "2027-01-01T00:30:00",
+      }),
+    ] })));
+    await mountDetail();
+    assert.match(dateRows()[0].textContent, /2026-12-31 · 모집 중/);
+    assert.match(dateRows()[0].textContent, /근무 22:00–다음 날 06:00 · 23:30–다음 날 00:30/);
+    const summary = container.querySelector(".farm-condition-grid");
+    assert.ok(summary, "상세 조건 요약");
+    assert.match(summary.textContent, /22:00–다음 날 06:00/);
+    assert.match(summary.textContent, /23:30–다음 날 00:30/);
+  });
+
+  test("32시간·2일 초과 근무와 다음 날 휴게를 구분하고 상이한 조건의 공통 요약을 막음", async () => {
+    meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: [
+      detailSchedule(71, "2026-12-07", { plannedEndAt: "2026-12-08T17:00:00",
+        breakStartAt: "2026-12-08T12:00:00", breakEndAt: "2026-12-08T13:00:00" }),
+      detailSchedule(72, "2026-12-09", { plannedEndAt: "2026-12-11T17:00:00",
+        breakStartAt: "2026-12-11T12:00:00", breakEndAt: "2026-12-11T13:00:00" }),
+    ] })));
+    await mountDetail();
+    const rows = dateRows().map(row => row.textContent);
+    assert.match(rows[0], /근무 09:00–다음 날 17:00 · 다음 날 12:00–다음 날 13:00/);
+    assert.match(rows[1], /근무 09:00–2일 뒤 17:00 · 2일 뒤 12:00–2일 뒤 13:00/);
+    const summary = container.querySelector(".farm-condition-grid");
+    assert.ok(summary, "상세 조건 요약");
+    assert.equal((summary.textContent.match(/날짜별 일정 확인/g) ?? []).length, 2);
     assert.deepEqual(nonGet(fx), []);
   });
 

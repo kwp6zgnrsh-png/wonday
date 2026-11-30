@@ -40,7 +40,7 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
           <span className="farm-apply-date-mark" aria-hidden="true">{row.canApply ? "✓" : "−"}</span>
           <span>
             <strong>{row.workDate} · {recruitmentName(row.status)}</strong>
-            <small>근무 {timeRange(row.plannedStartAt, row.plannedEndAt)} · {breakTime(row)}</small>
+            <small>근무 {timeRange(row.plannedStartAt, row.plannedEndAt, row.workDate)} · {breakTime(row)}</small>
             <small>확정 {row.confirmedCount}명 · 남은 자리 {row.remainingSlots}명</small>
             <small>{row.canApply ? "지원 가능한 날짜" : unavailableMessage(row.unavailableReason)}</small>
           </span>

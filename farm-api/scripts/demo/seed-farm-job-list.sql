@@ -2,6 +2,7 @@
 -- Flyway 마이그레이션이 아니다. 서버 담당자가 대상 DB를 선택한 전용 새 연결에서 실행한다.
 -- 아래 두 설정만 수정한다. 비밀번호/암호화 키/개인정보를 이 파일에 넣지 않는다.
 -- 같은 DB + 고용주 + 고정 표식은 동일 묶음이다. 재실행은 기존 공고/일정을 변경하지 않는다.
+-- 신규 묶음의 50개 일정은 서울 기준 7~20일 뒤(14일)에 날짜별 3~4개로 분산한다.
 SET NAMES utf8mb4;
 SET @demo_expected_database = 'farm_db';
 SET @demo_employer_login_id = 'REPLACE_WITH_EXISTING_EMPLOYER_LOGIN_ID';
@@ -21,8 +22,9 @@ BEGIN
     DECLARE v_role VARCHAR(32) DEFAULT NULL;
     DECLARE v_now_utc DATETIME(6);
     DECLARE v_base_date DATE;
-    DECLARE v_day_7 DATE;
-    DECLARE v_day_9 DATE;
+    DECLARE v_first_day DATE;
+    DECLARE v_second_day DATE;
+    DECLARE v_day_offset INT;
     DECLARE v_index INT DEFAULT 1;
     DECLARE v_posting_id BIGINT DEFAULT NULL;
     DECLARE v_matches INT DEFAULT 0;
@@ -84,8 +86,6 @@ BEGIN
     -- 서버/세션 시간대에 의존하지 않고, 잠금 후 서울 기준 날짜를 한 번만 확정한다.
     SET v_now_utc = UTC_TIMESTAMP(6);
     SET v_base_date = DATE(DATE_ADD(v_now_utc, INTERVAL 9 HOUR));
-    SET v_day_7 = DATE_ADD(v_base_date, INTERVAL 7 DAY);
-    SET v_day_9 = DATE_ADD(v_base_date, INTERVAL 9 DAY);
 
     -- 제목 표식과 01~25 번호는 이 스크립트의 재실행 식별자다.
     -- 일부만 남았거나 같은 제목이 중복된 경우, 새로 보충하거나 덮어쓰지 않고 중단한다.
@@ -134,6 +134,12 @@ BEGIN
             );
             SET v_posting_id = LAST_INSERT_ID();
 
+            -- 01: +7/+8일, 02: +9/+10일, ... 07: +19/+20일 후 다시 순환한다.
+            -- 공고당 서로 다른 2일, 전체 14일에 각 3~4개 일정으로 배치한다.
+            SET v_day_offset = 7 + MOD((v_index - 1) * 2, 14);
+            SET v_first_day = DATE_ADD(v_base_date, INTERVAL v_day_offset DAY);
+            SET v_second_day = DATE_ADD(v_first_day, INTERVAL 1 DAY);
+
             -- planned_* / break_*는 UTC가 아닌 공고 시간대(GMT+9)의 현지 일시다.
             -- updated_at은 UTC로 명시한다. 최초 등록처럼 조건 버전 1 / OPEN만 생성한다.
             INSERT INTO work_schedule (
@@ -141,14 +147,14 @@ BEGIN
                 break_start_at, break_end_at, status, terms_version, updated_at
             ) VALUES
             (
-                v_posting_id, v_day_7,
-                TIMESTAMP(v_day_7, '09:00:00'), TIMESTAMP(v_day_7, '17:00:00'),
-                TIMESTAMP(v_day_7, '12:00:00'), TIMESTAMP(v_day_7, '13:00:00'),
+                v_posting_id, v_first_day,
+                TIMESTAMP(v_first_day, '09:00:00'), TIMESTAMP(v_first_day, '17:00:00'),
+                TIMESTAMP(v_first_day, '12:00:00'), TIMESTAMP(v_first_day, '13:00:00'),
                 'OPEN', 1, v_now_utc
             ),
             (
-                v_posting_id, v_day_9,
-                TIMESTAMP(v_day_9, '10:00:00'), TIMESTAMP(v_day_9, '15:00:00'),
+                v_posting_id, v_second_day,
+                TIMESTAMP(v_second_day, '10:00:00'), TIMESTAMP(v_second_day, '15:00:00'),
                 NULL, NULL, 'OPEN', 1, v_now_utc
             );
 

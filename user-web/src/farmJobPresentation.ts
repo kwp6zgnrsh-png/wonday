@@ -21,14 +21,22 @@ export function postingCard(posting: FarmPosting): FarmJob {
     start: "", end: "", rest: "", description: "", serverPosting: true, workGroupId: posting.workGroupId,
   };
 }
-export function timeRange(start: string, end: string) {
-  return start.slice(11, 16) + "–" + end.slice(11, 16);
+function relativeTime(value: string, workDate: string) {
+  // 현지 일시의 날짜 부분만 UTC 자정으로 비교해 브라우저 시간대·서머타임에 영향받지 않는다.
+  const days = (Date.parse(value.slice(0, 10) + "T00:00:00Z") - Date.parse(workDate + "T00:00:00Z")) / 86_400_000;
+  const prefix = days === 0 ? "" : days === 1 ? "다음 날 " : days > 1 ? days + "일 뒤 " : value.slice(0, 10) + " ";
+  return prefix + value.slice(11, 16);
+}
+export function timeRange(start: string, end: string, workDate = start.slice(0, 10)) {
+  return relativeTime(start, workDate) + "–" + relativeTime(end, workDate);
 }
 export function breakTime(schedule: FarmPostingSchedule) {
-  return schedule.breakStartAt && schedule.breakEndAt ? timeRange(schedule.breakStartAt, schedule.breakEndAt) : "휴게 없음";
+  return schedule.breakStartAt && schedule.breakEndAt
+    ? timeRange(schedule.breakStartAt, schedule.breakEndAt, schedule.workDate) : "휴게 없음";
 }
 export function detailCard(posting: FarmPostingDetail): FarmJob {
-  const times = new Set(posting.schedules.map(row => timeRange(row.plannedStartAt, row.plannedEndAt)));
+  // 표시값에 근무일 대비 날짜 차이가 포함되므로 같은 시각의 당일·다일 근무를 합치지 않는다.
+  const times = new Set(posting.schedules.map(row => timeRange(row.plannedStartAt, row.plannedEndAt, row.workDate)));
   const breaks = new Set(posting.schedules.map(breakTime));
   return {
     ...postingCard({ ...posting, recruitingWorkDates: posting.schedules.map(row => row.workDate), recruitingSchedules: [] }),
