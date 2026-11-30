@@ -31,6 +31,7 @@ async function openProduct(id = PRODUCT.id) {
 beforeEach(() => {
   localStorage.clear(); fx = installFetch(); timers = installTimers();
   fx.always("GET", "/api/farm/auth/me", empty(401)).always("GET", "/api/insurance/auth/me", empty(401));
+  fx.always("GET", "/api/insurance/claims", () => json(200, []));
 });
 afterEach(async () => { if (root) { await act(async () => root.unmount()); root = null; container.remove(); } timers.restore(); });
 
