@@ -41,6 +41,7 @@ beforeEach(() => {
   fx.always("GET", "/api/farm/auth/me", empty(401)).always("GET", "/api/insurance/auth/me", () => json(200, WORKER))
     .always("GET", "/api/insurance/platform/link", () => json(200, UNLINKED))
     .always("GET", "/api/insurance/contracts", () => json(200, []))
+    .always("GET", "/api/insurance/claims", () => json(200, []))
     .always("GET", "/api/insurance/products", () => json(200, [PRODUCT]))
     .always("GET", `/api/insurance/products/${PRODUCT.id}`, () => json(200, DETAIL));
 });

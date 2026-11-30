@@ -1012,6 +1012,14 @@ dd {
 }
 .claim-record summary::-webkit-details-marker { display: none; }
 .claim-record-copy { display: grid; min-width: 0; gap: 4px; text-align: left; }
+.claim-record-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 16px; border: 0; background: #fff; color: inherit; text-align: left; cursor: pointer; }
+.claim-record-summary[aria-expanded="true"] { background: #f2f8fc; }
+.claim-record-summary:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
+.insurance-claim-list > p { margin-block: 14px; }
+.insurance-claim-list .claim-record-detail h4 { margin-top: 22px; }
+.insurance-claim-list .claim-record-detail dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.home-insurance-counts strong small { display: block; font-size: 11px; font-weight: 400; }
+.home-insurance-counts strong { min-width: 0; white-space: normal; text-align: right; }
 .claim-record-copy strong { font-size: 14px; color: #142d40; }
 .claim-record-copy small { color: #52677a; overflow-wrap: anywhere; }
 .claim-record-status { color: var(--brand); font-size: 11px; font-weight: 700; }
