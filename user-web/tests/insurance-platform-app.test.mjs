@@ -40,6 +40,7 @@ beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); fx = installFetch(); timers = installTimers();
   fx.always("GET", "/api/farm/auth/me", empty(401)).always("GET", "/api/insurance/auth/me", () => json(200, WORKER))
     .always("GET", "/api/insurance/platform/link", () => json(200, UNLINKED))
+    .always("GET", "/api/insurance/contracts", () => json(200, []))
     .always("GET", "/api/insurance/products", () => json(200, [PRODUCT]))
     .always("GET", `/api/insurance/products/${PRODUCT.id}`, () => json(200, DETAIL));
 });
@@ -153,14 +154,14 @@ test("POST 응답 시간 초과 뒤에는 상태 재조회로 이미 저장된 �
 
 test("가입 첫 단계는 자동 동의를 차단하고 실제 연동 성공 후에만 본인 확인 완료로 이동", async () => {
   await mount(); await enrollment();
-  assert.equal(byText(container, "button", "자동 입력하고 가입하기").disabled, true);
+  assert.equal(byText(container, "button", "자동 입력하고 가입하기"), undefined);
   assert.ok($(".insurance-platform-form")); assert.equal($(".enrollment-footer"), null);
   csrf().on("POST", "/api/insurance/platform/link", json(200, LINKED)); await submit();
   assert.ok(container.textContent.includes("농업 본인 확인과 연동을 완료했어요"));
   assert.equal($(".insurance-platform-form"), null);
   assert.equal($(".enrollment-footer button").disabled, false);
   await press(".enrollment-footer button", "확인하고 다음으로");
-  assert.ok(container.textContent.includes("가입에 필요한 정보 이용"));
+  assert.ok(container.textContent.includes("상품 약관·보험 가입"));
   assert.equal(fx.calls.filter(call => call.method === "POST" && !["/api/insurance/platform/link"].includes(call.url)).length, 0);
 });
 

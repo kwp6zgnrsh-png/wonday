@@ -29,7 +29,7 @@ class PlatformAccountService {
 		// 보험 상품이나 계약을 만들지 않고 본인 확인만 수행한다. 원격 호출 중에는 DB 쓰기 트랜잭션을 열지 않는다.
 		var worker = farm.verify(request.identity());
 		try {
-			return writer.save(memberId, request.identity(), worker);
+			return writer.save(memberId, request.identity(), worker, request.consentVersion());
 		} catch (DataIntegrityViolationException exception) {
 			// 다른 보험 회원이 같은 농업 계정을 동시에 등록한 경우 DB 유일성 제약이 최종 차단한다.
 			if (exception.getCause() instanceof ConstraintViolationException violation

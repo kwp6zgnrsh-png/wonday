@@ -15,7 +15,7 @@ import type { FarmSalaryAccount } from "./farmSalaryAccount";
 import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
 import { useFarmAuth } from "./useFarmAuth";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./App.css";
 import wooriSymbol from "./assets/woori-financial-symbol.ico";
@@ -26,7 +26,11 @@ import InsurancePlatformLink from "./InsurancePlatformLink";
 import type { PlatformLinkStatus } from "./insurancePlatformLinkApi";
 import EnrollmentProgress from "./EnrollmentProgress";
 import { enrollmentSteps } from "./enrollmentSteps";
-import EnrollmentDocuments from "./EnrollmentDocuments";
+import InsuranceEnrollment from "./InsuranceEnrollment";
+import InsuranceContractList from "./InsuranceContractList";
+import InsuranceContractCount from "./InsuranceContractCount";
+import { contractTime } from "./insuranceContractPresentation";
+import type { InsuranceContract } from "./insuranceContractApi";
 import { dialogDescriptions, farmScreenDescriptions, insuranceScreenDescriptions } from "./screenGuide";
 import { PolicyPaymentCard } from "./PolicyPaymentCard";
 import PremiumPaymentForm from "./PremiumPaymentForm";
@@ -59,7 +63,7 @@ import { emptyFarmFilters, emptyFarmSearchFilters, experienceOptions, hasFarmFil
 import type { FarmBrowseMode, FarmFilters, FarmProfilePage, FarmResume, FarmSearchFilters } from "./farmSearch";
 import { addRegionalDemoJobs, normalizeRegionalDemoJob } from "./farmRegionalJobs";
 import "./Farm.css";
-import { initialInstallment, paymentMethods, samplePolicies } from "./insurancePolicies";
+import { initialInstallment, samplePolicies } from "./insurancePolicies";
 import type { PaymentMethod, Policy } from "./insurancePolicies";
 
 type Work = FarmWork;
@@ -384,6 +388,7 @@ id: "AS-DEMO-5",
       decision: "작업지 확인 자료를 추가해 주세요.",
     },
   ], (saved) => saved.map((claim) => ({ ...claim, work: updateDemoWorkPlace(claim.work) })));
+  // 납입·청구 시연용 자료다. 실제 계약 생성과 MY 계약 목록은 보험 API만 사용한다.
   const [policies, setPolicies] = useSaved<Policy[]>("onday-policies-v2", []);
   const [sampleContracts, setSampleContracts] = useSaved("wonday-premium-samples", samplePolicies);
   const usingSamples = policies.length === 0;
@@ -400,7 +405,6 @@ id: "AS-DEMO-5",
   const [premiumIndex, setPremiumIndex] = useState(0);
   const [registerSalaryAccount, setRegisterSalaryAccount] = useState(false);
   const [availableHoneyMoney, setAvailableHoneyMoney] = useState(12000);
-  const [enrollmentPayment, setEnrollmentPayment] = useState<PaymentMethod>(paymentMethods[0]);
   const [modal, setModal] = useState("");
   const [insuranceHandoffEnglish, setInsuranceHandoffEnglish] = useState(false);
   const [toast, setToast] = useState("");
@@ -415,9 +419,8 @@ id: "AS-DEMO-5",
   const [farmPreferences, setFarmPreferences] = useSaved<FarmFilters>("onday-farm-preferences", emptyFarmFilters, normalizeFarmFilters);
   const [farmResume, setFarmResume] = useSaved<FarmResume>("onday-farm-resume", { summary: "", experience: "" });
   const [step, setStep] = useState(-1);
-  const [autoEnrollment, setAutoEnrollment] = useState(false);
   const [enrollmentComplete, setEnrollmentComplete] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  const [createdContract, setCreatedContract] = useState<{ memberId: number; contract: InsuranceContract } | null>(null);
   const [product, setProduct] = useState("든든한 하루");
   const [productId, setProductId] = useState<number | null>(null);
   const farmLoginContext = useRef({ app });
@@ -468,13 +471,10 @@ id: "AS-DEMO-5",
     }, 1000);
   }
   function startEnrollment() {
-    setAutoEnrollment(false);
     setEnrollmentComplete(false);
     setPendingJoin(false);
     setTab("상품");
     setStep(0);
-    setAgreed(false);
-    setEnrollmentPayment(paymentMethods[0]);
   }
   function notify(s: string) {
     window.clearTimeout(toastTimer.current);
@@ -482,7 +482,6 @@ id: "AS-DEMO-5",
     toastTimer.current = window.setTimeout(() => setToast(""), 2600);
   }
   function nav(t: string, rememberFarmScreen = true) {
-    setAutoEnrollment(false);
     if (rememberFarmScreen && app === "farm" && farmLogin &&
       ["홈", "일자리", "내 공고", "공고 등록", "이력서 알림", "내 근무", "마이페이지"].includes(t) &&
       (t !== tab || detail || work)) {
@@ -524,36 +523,8 @@ id: "AS-DEMO-5",
     }
   }
   function advanceEnrollment() {
-    if (step === 0 || !linked) return;
-
-    if (step === 9) {
-      const from = today();
-      const end = new Date(from + "T12:00:00+09:00");
-      end.setDate(end.getDate() + 29);
-      const to = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(end);
-      setPolicies([...policies, {
-        name: product, from, to, installments: initialInstallment, paymentMethod: enrollmentPayment,
-      }]);
-      nav("MY");
-      setEnrollmentComplete(true);
-      notify("모의 가입을 완료했어요.");
-      return;
-    }
-
-    notify(enrollmentSteps[step].title + " 완료!");
-    setStep(step + 1);
-    setAgreed(false);
+    if (step === 1 && linked) setStep(2);
   }
-
-  const autoAdvanceEnrollment = useEffectEvent(() => advanceEnrollment());
-  useEffect(() => {
-    if (!isEnrolling || step <= 1 || !linked || !autoEnrollment) return;
-    const timer = window.setTimeout(() => {
-      if (!agreed) setAgreed(true);
-      else { if (step === 9) setAutoEnrollment(false); autoAdvanceEnrollment(); }
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [autoEnrollment, isEnrolling, linked, step, agreed]);
 
   function payPremium(index: number, paymentMethod: PaymentMethod, honeyMoney = 0) {
     const policy = displayedPolicies[index];
@@ -607,7 +578,7 @@ id: "AS-DEMO-5",
         : detail ? isEmployer ? "공고의 근무 일정과 지원자를 확인하세요." : "일급과 작업 조건을 확인하고 가능한 날짜에 지원하세요."
         : tab === "홈" ? isEmployer ? "공고를 등록하고 모집 현황을 확인하세요." : "모집 중인 일자리와 지원 현황을 확인하세요. 지역별 일자리는 목록이나 지도에서 선택할 수 있어요. 지도는 끌어서 이동하고, Ctrl 또는 Shift + 휠로 확대·축소하세요."
         : farmScreenDescriptions[guideTitle] ?? "계정과 서비스 설정을 확인하세요."
-      : isEnrolling ? step <= 1 ? "보험 서버에서 동의와 농업 근로자 정보를 확인해 계정을 연결하세요." : enrollmentSteps[step].stageIndex === 3 ? "결제 방법을 선택하고 모의 결제로 가입을 마치세요." : "이 단계의 정보를 확인하고 다음 단계로 진행하세요."
+      : isEnrolling ? step <= 1 ? "보험 서버에서 동의와 농업 근로자 정보를 확인해 계정을 연결하세요." : "상품 약관과 본인정보를 확인하고 보험 가입을 신청하세요."
         : guideTitle === "보험 가입 완료" ? "가입을 마쳤어요. MY에서 계약 내용을 확인할 수 있어요."
         : guideTitle === "보험 로그인" ? "로그인하면 계약 조회, 보험료 납입, 청구를 이용할 수 있어요."
         : insuranceScreenDescriptions[tab === "홈" ? tab : guideTitle] ?? "현재 화면에서 보험 서비스 정보를 확인하세요.";
@@ -813,6 +784,8 @@ id: "AS-DEMO-5",
 
   function handleInsuranceAuthenticated(member: InsuranceSessionMember) {
     setPlatformLink(null);
+    setCreatedContract(null);
+    setEnrollmentComplete(false);
     // nav/open이 취소한 동작이나 다른 앱·입력창은 늦은 인증 응답으로 재개하지 않는다.
     if (member.role !== "WORKER" || insuranceContext.current !== "insurance" ||
       modal && modal !== "보험 회원가입") return;
@@ -827,6 +800,7 @@ id: "AS-DEMO-5",
     const version = insuranceScreenVersion.current;
     if (!await insuranceAuth.logout()) return;
     setPlatformLink(null);
+    setCreatedContract(null);
     // 인증 훅은 서버 결과를 반영하되, 후처리는 요청을 시작한 화면에 머문 경우에만 한다.
     if (insuranceContext.current !== "insurance" || insuranceScreenVersion.current !== version) return;
     setModal("");
@@ -854,9 +828,18 @@ id: "AS-DEMO-5",
   }
   function handlePlatformLinkComplete() {
     setStep(1);
-    setAgreed(true);
     notify("농업 본인 확인과 연동을 완료했어요.");
   }
+  function handleContractCreated(contract: InsuranceContract) {
+    const member = insuranceAuth.member;
+    if (insuranceContext.current !== "insurance" || !isEnrolling || !member || member.role !== "WORKER") return;
+    setCreatedContract({ memberId: member.id, contract });
+    nav("MY");
+    setEnrollmentComplete(true);
+    notify("보험 가입을 완료했어요.");
+  }
+  function browseEnrollmentProducts() { nav("상품"); }
+  function confirmEnrollmentLink() { setStep(0); }
   const textSizeToggle = (
     <button className="text-size-toggle" aria-pressed={largeText}
       aria-label={largeText ? "작은 글씨로 전환" : "큰 글씨로 전환"}
@@ -968,17 +951,14 @@ id: "AS-DEMO-5",
               <header className="enrollment-header">
                 <div className="enrollment-topline">
                   <button className="back" onClick={() => {
-                    setAutoEnrollment(false);
                     setStep(step - 1);
-                    setAgreed(false);
                   }}>← 이전</button>
                   <span>{product}</span>
                   {textSizeToggle}
                 </div>
                 <EnrollmentProgress step={step} compact />
                 <div className="enrollment-auto">
-                  <span>{step <= 1 ? "농업 계정 연동은 실제 정보로 확인해요" : "이후 가입 단계는 화면 체험이에요"}</span>
-                  <button type="button" disabled={!insLogin || step <= 1 || !linked} aria-pressed={autoEnrollment} onClick={() => setAutoEnrollment(value => !value)}>{autoEnrollment ? "일시정지" : "자동 입력하고 가입하기"}</button>
+                  <span>농업 계정 연동과 보험 가입은 실제로 저장됩니다.</span>
                 </div>
               </header>
             ) : (
@@ -1013,7 +993,7 @@ id: "AS-DEMO-5",
               className={isEnrolling ? "screen enrollment-screen" : app === "farm" ? "screen farm-screen" : "screen"}
               key={app === "insurance" ? tab + step + claimView : [tab, detail?.id, work?.id].join(":")}
             >
-              {app === "insurance" && <p className="fine insurance-demo-notice">계약·청구·납입 내역은 시연용 예시입니다. 농업 계정 연동은 실제로 저장됩니다.</p>}
+              {app === "insurance" && <p className="fine insurance-demo-notice">청구·납입 내역은 시연용 예시입니다. 농업 계정 연동과 보험 가입은 실제로 저장됩니다.</p>}
               {app === "farm" ? (
                 !farmLogin ? (
                   tab === "회원가입" ? <FarmSignup initialRole={role}
@@ -1564,63 +1544,10 @@ id: "AS-DEMO-5",
                     ) : step === 1 ? (
                       <div className="identity-success" role="status"><h3>{linked ? "농업 본인 확인과 연동을 완료했어요" : "농업 계정 연동을 다시 확인해 주세요"}</h3>
                         {!linked && <button className="secondary" onClick={() => setStep(0)}>연동 확인으로 돌아가기</button>}</div>
-                    ) : step === 3 ? (
-                      <>
-                        <h3>보험금을 받을 분을 확인해요</h3>
-                        {["피보험자", "계약자", "수익자"].map((t) => (
-                          <label key={t}>
-                            {t}
-                            <input defaultValue="김하루" />
-                          </label>
-                        ))}
-                        <label className="check-row">
-                          <input
-                            type="checkbox"
-                            checked={agreed}
-                            onChange={(e) => setAgreed(e.target.checked)}
-                          />
-                          설정한 내용을 확인했습니다.
-                        </label>
-                      </>
-                    ) : step === 9 ? (
-                      <>
-                        <h3>결제 방법</h3>
-                        <select aria-label="결제 방법" value={enrollmentPayment}
-                          onChange={(event) => {
-                            setEnrollmentPayment(event.target.value as PaymentMethod);
-                            setAgreed(false);
-                          }}>
-                          {paymentMethods.map((method) => <option key={method} value={method}>{method} (모의)</option>)}
-                        </select>
-                        <dl>
-                          <dt>보험료 예시</dt>
-                          <dd>9,900원</dd>
-                        </dl>
-                        <p className="fine">
-                          모의 결제로 가입 화면을 체험합니다.
-                        </p>
-                        <label className="check-row">
-                          <input
-                            type="checkbox"
-                            checked={agreed}
-                            onChange={(e) => setAgreed(e.target.checked)}
-                          />
-                          모의 결제 및 가입 내용을 확인했습니다.
-                        </label>
-                      </>
-                    ) : (
-                      <>
-                        <EnrollmentDocuments step={step} product={product} />
-                        <label className="check-row">
-                          <input
-                            type="checkbox"
-                            checked={agreed}
-                            onChange={(e) => setAgreed(e.target.checked)}
-                          />
-                          내용을 확인하고 동의합니다.
-                        </label>
-                      </>
-                    )}
+                    ) : productId !== null && insuranceAuth.member ? (
+                      <InsuranceEnrollment key={`${insuranceAuth.member.id}:${productId}`} productId={productId} member={insuranceAuth.member}
+                        onCreated={handleContractCreated} onBrowseProducts={browseEnrollmentProducts} onLink={confirmEnrollmentLink} onSessionCheck={handlePlatformSessionCheck} />
+                    ) : <p role="alert">상품 목록에서 가입할 상품을 다시 선택해 주세요.</p>}
                   </Card>
                 </>
               ) : (
@@ -1659,7 +1586,7 @@ id: "AS-DEMO-5",
                         <div className="home-insurance-counts">
                           <button onClick={() => nav("MY")}>
                             <span>가입한 보험</span>
-                            <strong>{insLogin ? `${policies.length}건` : "계약 조회"}</strong>
+                            {insLogin && insuranceAuth.member ? <InsuranceContractCount key={insuranceAuth.member.id} /> : <strong>계약 조회</strong>}
                           </button>
                           <button onClick={() => openClaimHistory("진행 중")}>
                             <span>진행 중 청구</span>
@@ -1695,30 +1622,15 @@ id: "AS-DEMO-5",
                         <span className="my-profile-mark" aria-hidden="true"><Mark purple /></span>
                         <div><h2>{insuranceName}님</h2><p>나의 보험</p></div>
                       </div>
-                      {enrollmentComplete && (
+                      {enrollmentComplete && createdContract && createdContract.memberId === insuranceAuth.member?.id && (
                         <>
-                          <h2>모의 가입이 완료됐어요</h2>
+                          <h2>보험 가입이 완료됐어요</h2>
+                          <p role="status">{createdContract.contract.productName} · 계약 번호 {createdContract.contract.id}</p>
+                          <p>보장 기간: {contractTime(createdContract.contract.coverageFrom)}부터 {contractTime(createdContract.contract.coverageTo)} 직전까지</p>
                           <EnrollmentProgress step={enrollmentSteps.length} />
                         </>
                       )}
-                      <div className="section-heading">
-                        <h2>계약현황</h2>
-                        <span className="contract-count">계약 {policies.length}건</span>
-                      </div>
-                      {usingSamples && (
-                        <div className="contract-empty">
-                          <p>가입한 보험이 없어요. 아래에서 계약 카드 예시를 확인할 수 있어요.</p>
-                          <button className="secondary" onClick={() => nav("상품")}>보험 상품 보기 ↗</button>
-                        </div>
-                      )}
-                      {displayedPolicies.map((policy, index) => (
-                        <PolicyPaymentCard
-                          key={index}
-                          policy={policy}
-                          sample={usingSamples}
-                          coverageStatus={today() >= policy.from && today() <= policy.to ? "보장 중" : "보장 종료"}
-                        />
-                      ))}
+                      {insuranceAuth.member && <InsuranceContractList key={insuranceAuth.member.id} onSessionCheck={handlePlatformSessionCheck} />}
                       <div className="insurance-settings">
                         <button className="list-link" onClick={() => nav("보험료 납입")}>
                           <span aria-hidden="true">₩</span>
@@ -1857,10 +1769,10 @@ id: "AS-DEMO-5",
               </div>
             )}
             {isEnrolling ? (
-              insLogin && step > 0 && (
+              insLogin && step === 1 && (
                 <div className="enrollment-footer">
-                  <button className="primary" disabled={!linked || step !== 1 && !agreed} onClick={advanceEnrollment}>
-                    {step === 9 ? "모의 결제하고 가입 완료" : "확인하고 다음으로"}
+                  <button className="primary" disabled={!linked} onClick={advanceEnrollment}>
+                    확인하고 다음으로
                     <span aria-hidden="true">↗</span>
                   </button>
                 </div>
@@ -2132,7 +2044,7 @@ id: "AS-DEMO-5",
                 </form>
               ) : modal === "상품 상세" && productId !== null ? (
                 <InsuranceProductDetail key={productId} productId={productId} onContinue={(detail) => {
-                      // 상세 조회로 확인한 최신 상품 이름을 가입 체험 화면에 전달한다.
+                      // 상세 조회로 확인한 상품 이름을 가입 화면에 전달한다. 최종 약관은 가입 전 다시 조회한다.
                       setProduct(detail.product.name);
                       setModal("");
                       if (!insLogin) {
@@ -2301,7 +2213,7 @@ id: "AS-DEMO-5",
                     ? "현재 보완 요청이 없습니다. 요청을 받으면 해당 건에 자료를 추가할 수 있습니다."
                     : modal === "알림"
                       ? "새 알림이 없어요. 지원 및 근무 변경은 내 근무에서 확인하세요."
-                      : `${agriworkName}에서 날짜별 일을 찾고, WONDAY 보험에서 보장과 보상을 확인하세요. 당일 시작 전 기상 사유 취소는 약정 기준에 따라 심사합니다. 데이터와 인증·결제는 화면 체험용입니다.`}
+                      : `${agriworkName}에서 날짜별 일을 찾고, WONDAY 보험에서 보장을 확인하세요. 계정 연동·보험 가입·계약 조회는 보험 서버를 이용합니다. 취소 보상 기준은 가입 약관을 확인해 주세요. 청구·납입 내역은 시연용입니다.`}
                 </p>
               )}
             </section>

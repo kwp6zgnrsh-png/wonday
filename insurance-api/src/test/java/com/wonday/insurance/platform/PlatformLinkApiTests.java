@@ -35,6 +35,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -59,9 +60,11 @@ class PlatformLinkApiTests {
 	@MockitoBean FarmPlatformClient farm;
 	@MockitoBean FarmSalaryAccountClient salary;
 	@MockitoBean Clock clock;
+	@MockitoSpyBean FarmPlatformProperties farmProperties;
 
 	@BeforeEach
 	void prepare() {
+		doReturn(VERSION).when(farmProperties).consentVersion();
 		tx(() -> {
 			entities.createQuery("delete from SalaryRewardCheck").executeUpdate();
 			links.deleteAllInBatch();
@@ -307,6 +310,19 @@ class PlatformLinkApiTests {
 		try { accounts.register(memberId, request); return 200; }
 		catch (PlatformVerificationException exception) { return exception.getStatus().value(); }
 	}
+	@Test
+	void policyChangedDuringVerificationCannotSilentlyRenewConsent() throws Exception {
+		Account own = account(NationalityType.DOMESTIC);
+		doAnswer(invocation -> {
+			doReturn("farm-platform-v2").when(farmProperties).consentVersion();
+			return verified(123, invocation.getArgument(0));
+		}).when(farm).verify(any());
+		mvc.perform(post(ROOT).session(own.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+			.content(payload(NationalityType.DOMESTIC))).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("CONSENT_VERSION_MISMATCH"));
+		assertNoLocalWrites(own);
+	}
+
 	private void assertNoLocalWrites(Account account) {
 		assertThat(count("platform_link")).isZero();
 		assertNoContactWrites(account);
