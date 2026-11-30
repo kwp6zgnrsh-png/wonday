@@ -32,6 +32,12 @@ const upstream = createHttpServer((request, response) => {
   } else if (request.method === 'GET' && request.url === '/api/claims/99') {
     response.writeHead(200, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify({ claim: { id: 99, status: 'REVIEWING' }, work: { assignmentId: 7001 } }))
+  } else if (request.method === 'GET' && request.url.startsWith('/api/admin/customers')) {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    const expected = ['/api/admin/customers?limit=2&name=%EA%B9%80&memberId=3&beforeId=4', '/api/admin/customers/3', '/api/admin/customers/3/contracts?limit=2&beforeId=43']
+    assert.ok(expected.includes(request.url), request.url)
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ customerRoute: request.url }))
   } else if (request.method === 'GET' && request.url === '/api/admin/claims?status=REVIEWING&limit=2') {
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
@@ -124,6 +130,7 @@ try {
           '/api/insurance/contracts': { target },
           '/api/insurance/claims': { target },
           '/api/insurance/admin/claims': { target },
+          ...(web === 'admin-web' ? { '/api/insurance/admin/customers': { target } } : {}),
           '/api/insurance/platform/salary-account': { target },
           '/api/insurance/platform/link': { target },
           '/api/insurance/rewards/': { target },
@@ -169,6 +176,15 @@ try {
       assert.equal(adminHistory.headers.get('cache-control'), 'no-store')
       assert.deepEqual(await adminHistory.json(), { items: [{ id: 201, action: 'AUTO_RECEIVED' }], hasMore: false, nextBeforeId: null })
       console.log('PASS ' + web + ': admin claim list/detail/history routing, query and session forwarding')
+      if (web === 'admin-web') {
+        for (const path of ['/api/admin/customers?limit=2&name=%EA%B9%80&memberId=3&beforeId=4', '/api/admin/customers/3', '/api/admin/customers/3/contracts?limit=2&beforeId=43']) {
+          const customer = await fetch(origin + path.replace('/api/admin/', '/api/insurance/admin/'), { headers: adminHeaders })
+          assert.equal(customer.status, 200)
+          assert.equal(customer.headers.get('cache-control'), 'no-store')
+          assert.deepEqual(await customer.json(), { customerRoute: path })
+        }
+        console.log('PASS admin-web: customer list/detail/contracts routing, encoded search, cursor and session forwarding')
+      }
       const selectedStation = await fetch(origin + '/api/insurance/admin/claims/101/weather-station', { headers: adminHeaders })
       assert.equal(selectedStation.status, 200)
       assert.deepEqual(await selectedStation.json(), { selected: true, selection: { claimCaseId: 101, stationCode: '477802A001' } })

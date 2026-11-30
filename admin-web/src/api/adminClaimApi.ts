@@ -1,3 +1,5 @@
+import { AdminApiError as AdminClaimError, adminRequest } from "./adminApi";
+export { AdminApiError as AdminClaimError } from "./adminApi";
 export type AdminIdentity = { id: number; name: string; role: "ADMIN" };
 export type ClaimSummary = { id: number; memberId: number; memberName: string; contractId: number; productName: string;
   productVersionNo: number; assignmentId: number; status: string; openedVia: string; openedAt: string; updatedAt: string };
@@ -16,12 +18,6 @@ export type ClaimHistory = { id: number; action: string; fromStatus: string | nu
   actorId: number | null; assessmentId: number | null; createdAt: string };
 export type CursorPage<T> = { items: T[]; hasMore: boolean; nextBeforeId: number | null };
 export type ClaimFilters = { status: string; memberId: string; limit: number };
-export class AdminClaimError extends Error {
-  readonly status: number | null; readonly code: string | null;
-  constructor(message: string, status: number | null = null, code: string | null = null) {
-    super(message); this.name = "AdminClaimError"; this.status = status; this.code = code;
-  }
-}
 type Validator = (value: unknown) => boolean;
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const id = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
@@ -78,44 +74,11 @@ function page<T extends { id: number }>(value: unknown, parse: (value: unknown) 
   return { items, hasMore: value.hasMore, nextBeforeId: value.nextBeforeId as number | null };
 }
 const messages: Record<string, string> = {
+  NOT_FOUND: "접수 건을 찾을 수 없어요. 목록을 다시 확인해 주세요.",
   INVALID_CLAIM_QUERY: "필터나 페이지 입력을 확인해 주세요.", INVALID_CLAIM_ID: "접수 번호를 확인해 주세요.",
   CLAIM_NOT_FOUND: "접수 건을 찾을 수 없어요. 목록을 다시 확인해 주세요.",
   CLAIM_DATA_INVALID: "저장된 상세 근거를 확인해야 해요. 처리 이력은 별도로 조회할 수 있어요.",
 };
-async function request<T>(path: string, parse: (value: unknown) => T, signal?: AbortSignal): Promise<T> {
-  const controller = new AbortController(); const abort = () => controller.abort();
-  if (signal?.aborted) controller.abort(); else signal?.addEventListener("abort", abort, { once: true });
-  const timer = globalThis.setTimeout(abort, 15_000);
-  try {
-    const response = await fetch("/api/insurance/" + path, { method: "GET", credentials: "same-origin", cache: "no-store",
-      redirect: "error", headers: { Accept: "application/json" }, signal: controller.signal });
-    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    if (response.status === 401 || response.status === 403) {
-      // 권한 거부는 헤더만으로 확정한다. 본문 대기·시간 초과가 권한 상태를 덮어쓰지 않게 한다.
-      controller.abort();
-      throw new AdminClaimError(response.status === 401
-        ? "관리자 세션이 필요해요. 기존 관리자 세션을 준비한 뒤 접근 상태를 다시 확인해 주세요."
-        : "관리자 조회 권한이 없어요. 계정 권한을 확인해 주세요.", response.status);
-    }
-    if (response.status !== 200) {
-      let code: string | null = null;
-      if (response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
-        try { const value: unknown = await response.json(); if (object(value) && typeof value.code === "string" && Object.hasOwn(messages, value.code)) code = value.code; }
-        catch { /* 오류 원문 대신 HTTP 상태와 허용한 코드만 사용한다. */ }
-      }
-      if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
-      throw new AdminClaimError(code ? messages[code] :
-        response.status === 404 ? messages.CLAIM_NOT_FOUND : "자료를 불러오지 못했어요. 다시 조회해 주세요.", response.status, code);
-    }
-    if (!response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) throw invalid();
-    const value: unknown = await response.json();
-    if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
-    return parse(value);
-  } catch (error) {
-    if (signal?.aborted || error instanceof AdminClaimError) throw error;
-    throw new AdminClaimError("연결 상태를 확인하고 다시 조회해 주세요.");
-  } finally { globalThis.clearTimeout(timer); signal?.removeEventListener("abort", abort); }
-}
 function requireId(value: number) { if (!id(value)) throw new AdminClaimError(messages.INVALID_CLAIM_ID, 400, "INVALID_CLAIM_ID"); }
 function queryPage(limit: number, beforeId?: number) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 || beforeId !== undefined && !id(beforeId)) throw new AdminClaimError(messages.INVALID_CLAIM_QUERY, 400, "INVALID_CLAIM_QUERY");
@@ -128,20 +91,20 @@ export function validateClaimFilters(filters: ClaimFilters) {
   }
 }
 export function getAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
-  return request("auth/me", value => {
+  return adminRequest("auth/me", value => {
     if (!object(value) || value.role !== "ADMIN") throw new AdminClaimError("관리자 조회 권한이 없어요. 계정 권한을 확인해 주세요.", 403);
     return pick<AdminIdentity>(value, { id, name: text, role: value => value === "ADMIN" });
-  }, signal);
+  }, signal, messages);
 }
 export async function getAdminClaims(filters: ClaimFilters, beforeId?: number, signal?: AbortSignal): Promise<CursorPage<ClaimSummary>> {
   validateClaimFilters(filters); const query = queryPage(filters.limit, beforeId);
   if (filters.status) query.set("status", filters.status); if (filters.memberId) query.set("memberId", filters.memberId);
-  return request("admin/claims?" + query, value => page(value, summary, filters.limit, beforeId), signal);
+  return adminRequest("admin/claims?" + query, value => page(value, summary, filters.limit, beforeId), signal, messages);
 }
 export async function getAdminClaim(claimId: number, signal?: AbortSignal): Promise<ClaimDetail> {
-  requireId(claimId); return request("admin/claims/" + claimId, value => detail(value, claimId), signal);
+  requireId(claimId); return adminRequest("admin/claims/" + claimId, value => detail(value, claimId), signal, messages);
 }
 export async function getAdminClaimHistory(claimId: number, beforeId?: number, signal?: AbortSignal): Promise<CursorPage<ClaimHistory>> {
   requireId(claimId); const query = queryPage(20, beforeId);
-  return request(`admin/claims/${claimId}/history?${query}`, value => page(value, history, 20, beforeId), signal);
+  return adminRequest(`admin/claims/${claimId}/history?${query}`, value => page(value, history, 20, beforeId), signal, messages);
 }

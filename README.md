@@ -563,3 +563,26 @@ python scripts/test_insurance_auth_browser.py
 - **MySQL 포트 충돌** — 루트 `.env`의 `MYSQL_PORT=3307`처럼 비어 있는 포트를 지정하고 `docker compose up -d --wait`를 다시 실행한 뒤 두 API를 재시작한다. 컨테이너 내부 포트는 3306이다.
 - **MySQL 인증 오류(1045)** — `MYSQL_PASSWORD`가 기존 볼륨의 `wonday` 계정 비밀번호와 같은지 확인한다. 이미 초기화한 볼륨에서는 `.env`의 값을 바꿔도 DB 계정 비밀번호가 자동 변경되지 않는다.
 - **웹 포트 충돌** — 두 웹은 지정된 포트가 사용 중이면 오류를 표시한다. 이전에 띄운 같은 앱의 터미널을 종료한 뒤 다시 실행한다.
+
+
+### 관리자 고객 관리 조회
+
+기존 ADMIN 세션으로 보험 근로자 회원(WORKER)을 조회한다. 화면은 `admin-web/#customers`이며 관리자 로그인 화면은 추가하지 않는다.
+
+| API | 조회 내용 |
+| --- | --- |
+| `GET /api/admin/customers?name=김&memberId=3&limit=20&beforeId=10` | 이름 부분 일치·회원 ID 교집합 검색, ID 내림차순 고객 목록 |
+| `GET /api/admin/customers/{memberId}` | 고객 기본 정보·마스킹 연락처·농업 계정 연결·동의 상태 |
+| `GET /api/admin/customers/{memberId}/contracts?limit=20&beforeId=42` | 해당 고객의 현재·과거 가입 계약 |
+| `GET /api/admin/claims?memberId={memberId}&limit=20&beforeId=101` | 기존 관리자 접수 API로 해당 고객 접수 조회 |
+
+- 웹에서는 `/api/insurance/admin/...` 경로를 사용하며 Vite가 보험 서버 경로로 변환한다.
+- 페이지 응답: `{items, hasMore, nextBeforeId}`. `limit` 기본 20, 허용 1~100. `hasMore=true`이면 같은 조건과 `beforeId=nextBeforeId`로 다음 페이지를 조회한다. 표시 건수는 불러온 개수이며 전체 집계가 아니다.
+- 이름은 앞뒤 공백 제거, 최대 100자, 부분 일치다. `%`·`_`도 일반 문자로 취급하며 빈 이름은 전체 조회다. `memberId`·`beforeId`는 양의 64비트 정수다.
+- 고객 항목: `{id, name, nationalityType, phoneMasked}`. 국적·연락처 미확보는 `null`; 연락처 예시는 `***-****-5678`이다. 관리자 계정은 고객 대상에서 제외한다.
+- 상세: `{customer, platformLink:{linked, consentRequired, consentVersion, consentedAt}}`. 현재 철회되지 않은 유효 연결만 표시하고 계정 연결이나 동의를 생성·갱신하지 않는다.
+- 계약 항목: `{id, memberId, productVersionId, productName, productVersionNo, status, acceptedAt, coverageFrom, coverageTo}`. 저장된 ACTIVE 계약의 시작 예정은 PENDING, 종료 시각부터 EXPIRED로 표시하며 DB 상태는 고치지 않는다. 과거·해지 계약도 조회한다.
+- 일시 응답은 GMT+9, DB·서버 내부 UTC 유지. 모든 성공·고정 오류 응답은 `Cache-Control: no-store`다.
+- 실패: 미인증 401, 관리자 권한 없음 403, 잘못된 ID 400 `INVALID_CUSTOMER_ID`, 필터·페이지 형식/범위 오류 400 `INVALID_CUSTOMER_QUERY`, 미존재·관리자 대상 404 `CUSTOMER_NOT_FOUND`. 오류 DTO는 `{code, message}`이며 401·403은 HTTP 상태로 처리한다.
+- 필터 조회와 상세·계약 조회마다 현재 DB의 관리자 역할을 재확인한다. 식별번호·암호문·로그인 정보는 projection에 포함하지 않고 원래 전화번호는 응답하지 않는다. 새 테이블·마이그레이션·외부 농업 API 호출은 없다.
+- 검증: 보험 모듈 `./gradlew test --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 저장소 루트 `node scripts/test_insurance_contract_proxy.mjs`. 서버 테스트는 위 격리 MySQL 설정을 사용한다.
