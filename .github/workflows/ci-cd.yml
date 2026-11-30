@@ -97,10 +97,11 @@ jobs:
           node-version: '26.13.1'
           cache: npm
           cache-dependency-path: ${{ matrix.app }}/package-lock.json
-      - name: Install, lint and build
+      - name: Install, test, lint and build
         working-directory: ${{ matrix.app }}
         run: |
           npm ci
+          npm run test --if-present
           npm run lint
           npm run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
