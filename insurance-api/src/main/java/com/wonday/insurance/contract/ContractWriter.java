@@ -34,7 +34,7 @@ class ContractWriter {
 		if (contracts.hasCurrentContract(memberId, product.productId(), now)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Product is already covered by a current contract");
 		}
-		links.link(memberId, worker.workerId(), now);
+		links.link(memberId, worker.workerId(), request.consentVersion(), now);
 		// 보장 3개월은 GMT+9의 달력 기준으로 계산한다. 계산 후에는 DB 저장 기준인 UTC로 돌린다.
 		LocalDateTime end = now.atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.of("GMT+9"))
 			.plusMonths(3).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();

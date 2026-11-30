@@ -6,7 +6,7 @@ export type InsuranceContract = Readonly<{
   acceptedAt: string; coverageFrom: string; coverageTo: string; status: string; termsText: string;
 }>;
 export type ContractEnrollmentInput = {
-  productVersionId: number; termsAccepted: boolean; platformConsentAccepted: boolean; identity: PlatformLinkInput["identity"];
+  productVersionId: number; termsAccepted: boolean; platformConsentAccepted: boolean; consentVersion: string; identity: PlatformLinkInput["identity"];
 };
 export class InsuranceContractError extends Error {
   readonly status: number | null;
@@ -32,6 +32,7 @@ function parseContract(value: unknown): InsuranceContract {
     acceptedAt: value.acceptedAt, coverageFrom: value.coverageFrom, coverageTo: value.coverageTo, status: value.status, termsText: value.termsText };
 }
 const errorMessages: Record<string, string> = {
+  CONSENT_VERSION_MISMATCH: "농업 정보 동의 버전이 변경됐어요. 최신 내용을 확인하고 다시 동의해 주세요.",
   WORKER_IDENTITY_NOT_MATCHED: "농업 플랫폼에 등록한 본인정보와 일치하지 않아요. 입력 정보를 확인해 주세요.",
   WORKER_IDENTITY_AMBIGUOUS: "농업 근로자 계정을 하나로 확인할 수 없어요. 등록 정보를 확인해 주세요.",
   NATIONALITY_TYPE_MISMATCH: "보험 회원의 내·외국인 구분과 입력 정보가 달라요.",
@@ -84,7 +85,7 @@ export async function enrollInsuranceContract(input: ContractEnrollmentInput, si
   const { identity } = input;
   const name = identity.name.trim(); const phone = identity.phone.replace(/[\s-]/g, ""); const identityNumber = identity.identityNumber.replace(/[\s-]/g, "");
   const controls = Array.from(name).some(character => { const code = character.codePointAt(0)!; return code < 32 || code >= 127 && code <= 159; });
-  if (!positiveId(input.productVersionId) || input.termsAccepted !== true || input.platformConsentAccepted !== true || !name || name.length > 100 || controls ||
+  if (!positiveId(input.productVersionId) || input.termsAccepted !== true || input.platformConsentAccepted !== true || !text(input.consentVersion) || input.consentVersion.length > 64 || !name || name.length > 100 || controls ||
       !/^\d{10,11}$/.test(phone) || !/^\d{13}$/.test(identityNumber) || !["DOMESTIC", "FOREIGN"].includes(identity.nationalityType)) {
     throw new InsuranceContractError("약관 동의와 본인 확인 정보의 입력 형식을 확인해 주세요.", 400);
   }
@@ -99,7 +100,7 @@ export async function enrollInsuranceContract(input: ContractEnrollmentInput, si
     if (contract.productVersionId !== input.productVersionId || !["ACTIVE", "PENDING"].includes(contract.status)) throw new Error("Unexpected created contract");
     return contract;
   }, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({
-    productVersionId: input.productVersionId, termsAccepted: true, platformConsentAccepted: true,
+    productVersionId: input.productVersionId, termsAccepted: true, platformConsentAccepted: true, consentVersion: input.consentVersion,
     identity: { name, phone, identityNumber, nationalityType: identity.nationalityType },
   }) }, signal);
 }

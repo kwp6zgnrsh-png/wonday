@@ -15,7 +15,9 @@ public class PlatformLinkService {
 	private final FarmPlatformProperties properties;
 
 	@Transactional(propagation = Propagation.MANDATORY)
-	public void link(long memberId, long workerId, LocalDateTime now) {
+	public void link(long memberId, long workerId, String consentVersion, LocalDateTime now) {
+		// 원격 본인 확인 중 정책이 바뀌어도 사용자가 확인하지 않은 버전으로 동의를 저장하지 않는다.
+		requireConsentVersion(consentVersion);
 		PlatformLink existing = links.findByMemberIdAndRevokedAtIsNull(memberId).orElse(null);
 		if (existing != null && existing.getWorkerId() != null && existing.getWorkerId() != workerId) {
 			throw conflict();
@@ -25,7 +27,7 @@ public class PlatformLinkService {
 			throw conflict();
 		}
 		if (existing != null && existing.getWorkerId() != null
-			&& properties.consentVersion().equals(existing.getConsentVersion())) {
+			&& consentVersion.equals(existing.getConsentVersion())) {
 			return;
 		}
 		if (existing != null) {
@@ -33,7 +35,14 @@ public class PlatformLinkService {
 			existing.revoke(now);
 			links.flush();
 		}
-		links.saveAndFlush(new PlatformLink(memberId, workerId, properties.consentVersion(), now));
+		links.saveAndFlush(new PlatformLink(memberId, workerId, consentVersion, now));
+	}
+
+	public void requireConsentVersion(String consentVersion) {
+		if (!properties.consentVersion().equals(consentVersion)) {
+			throw new PlatformVerificationException(HttpStatus.CONFLICT, "CONSENT_VERSION_MISMATCH",
+				"Please review the current farm platform consent version");
+		}
 	}
 
 	static PlatformVerificationException conflict() {

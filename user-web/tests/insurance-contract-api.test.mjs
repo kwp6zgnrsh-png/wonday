@@ -24,6 +24,7 @@ test("가입은 CSRF → 계약 POST, 정확한 동의·버전·내외국인 문
 
 test("약관·농업 동의 누락, 잘못된 버전·본인정보는 요청 전 차단", async () => {
   const cases = [{ ...ENROLLMENT, termsAccepted: false }, { ...ENROLLMENT, platformConsentAccepted: false }, { ...ENROLLMENT, productVersionId: 0 },
+    ...[undefined, null, "", " ", "a".repeat(65)].map(consentVersion => ({ ...ENROLLMENT, consentVersion })),
     ...[{ name: " " }, { name: "가상\n근로자" }, { phone: "bad" }, { identityNumber: "123" }, { nationalityType: "OTHER" }]
       .map(change => ({ ...ENROLLMENT, identity: { ...ENROLLMENT.identity, ...change } }))];
   for (const input of cases) await assert.rejects(api.enrollInsuranceContract(input), error => error.status === 400 && !error.outcomeUnknown);
@@ -66,7 +67,7 @@ test("POST 통신 실패·잘못된 성공 상태·서버 오류·HTML은 결과
 
 test("알려진 거부는 HTTP·고정 코드로 안내하고 서버의 개인정보 포함 message는 전달하지 않음", async () => {
   for (const [status, code] of [[400, null], [401, null], [403, null], [404, "WORKER_IDENTITY_NOT_MATCHED"], [409, null],
-    [409, "NATIONALITY_TYPE_MISMATCH"], [503, "FOREIGN_VERIFICATION_NOT_READY"]]) {
+    [409, "CONSENT_VERSION_MISMATCH"], [409, "NATIONALITY_TYPE_MISMATCH"], [503, "FOREIGN_VERIFICATION_NOT_READY"]]) {
     csrf().on("POST", "/api/insurance/contracts", json(status, { code, message: ENROLLMENT.identity.identityNumber }));
     await assert.rejects(api.enrollInsuranceContract(ENROLLMENT), error => {
       assert.equal(error.status, status); assert.equal(error.code, code);

@@ -28,6 +28,7 @@ import EnrollmentProgress from "./EnrollmentProgress";
 import { enrollmentSteps } from "./enrollmentSteps";
 import InsuranceEnrollment from "./InsuranceEnrollment";
 import InsuranceContractList from "./InsuranceContractList";
+import InsuranceContractCount from "./InsuranceContractCount";
 import { contractTime } from "./insuranceContractPresentation";
 import type { InsuranceContract } from "./insuranceContractApi";
 import { dialogDescriptions, farmScreenDescriptions, insuranceScreenDescriptions } from "./screenGuide";
@@ -1585,7 +1586,7 @@ id: "AS-DEMO-5",
                         <div className="home-insurance-counts">
                           <button onClick={() => nav("MY")}>
                             <span>가입한 보험</span>
-                            <strong>{insLogin ? `${policies.length}건` : "계약 조회"}</strong>
+                            {insLogin && insuranceAuth.member ? <InsuranceContractCount key={insuranceAuth.member.id} /> : <strong>계약 조회</strong>}
                           </button>
                           <button onClick={() => openClaimHistory("진행 중")}>
                             <span>진행 중 청구</span>

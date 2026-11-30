@@ -38,6 +38,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -56,12 +57,13 @@ class ContractApiTests {
 	@Autowired Clock clock;
 	@Autowired ContractService contracts;
 	@Autowired IdentityCipher identityCipher;
-	@Autowired FarmPlatformProperties farmProperties;
+	@MockitoSpyBean FarmPlatformProperties farmProperties;
 	@MockitoBean FarmPlatformClient farm;
 	private long versionId;
 
 	@BeforeEach
 	void prepare() {
+		doReturn("farm-platform-v1").when(farmProperties).consentVersion();
 		assertThat(farmProperties.workerVerificationV2Enabled()).isTrue();
 		when(clock.instant()).thenReturn(Instant.parse("2026-02-09T15:00:00Z"));
 		when(farm.verify(any())).thenReturn(new VerifiedWorker(77, "테스트 근로자", "01000000000"));
@@ -268,7 +270,7 @@ class ContractApiTests {
 	void invalidCanonicalIdentityIsRejectedBeforeAnyVerification(String fields) throws Exception {
 		Account account = account(NationalityType.FOREIGN);
 		String body = "{\"productVersionId\":" + versionId + ",\"termsAccepted\":true,\"platformConsentAccepted\":true,"
-			+ "\"identity\":{\"name\":\"TEST WORKER\",\"phone\":\"01000000000\"," + fields + "}}";
+			+ "\"consentVersion\":\"farm-platform-v1\",\"identity\":{\"name\":\"TEST WORKER\",\"phone\":\"01000000000\"," + fields + "}}";
 		String response = mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest())
 			.andReturn().getResponse().getContentAsString();
@@ -466,9 +468,77 @@ class ContractApiTests {
 			.content(payload(true, true))).andExpect(status().isForbidden());
 	}
 
+	@Test
+	void outdatedConsentIsRejectedBeforeRemoteVerification() throws Exception {
+		Account account = account();
+		doReturn("farm-platform-v2").when(farmProperties).consentVersion();
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true)))
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONSENT_VERSION_MISMATCH"));
+		verifyNoInteractions(farm);
+		assertNoEnrollmentState(account);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"null", "\"\"", "\" \"", "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""})
+	void invalidConsentVersionIsRejectedBeforeRemoteVerification(String version) throws Exception {
+		Account account = account();
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true)
+				.replace("\"consentVersion\":\"farm-platform-v1\"", "\"consentVersion\":" + version)))
+			.andExpect(status().isBadRequest());
+		verifyNoInteractions(farm);
+		assertNoEnrollmentState(account);
+	}
+
+	@Test
+	void changedConsentDuringVerificationRollsBackThenRequiresNewConsent() throws Exception {
+		Account account = account();
+		when(farm.verify(any())).thenAnswer(invocation -> {
+			doReturn("farm-platform-v2").when(farmProperties).consentVersion();
+			return new VerifiedWorker(77, "테스트 근로자", "01000000000");
+		});
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true)))
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONSENT_VERSION_MISMATCH"));
+		assertNoEnrollmentState(account);
+		mvc.perform(get("/api/platform/link").session(account.session()))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.requiredConsentVersion").value("farm-platform-v2"));
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true).replace("farm-platform-v1", "farm-platform-v2")))
+			.andExpect(status().isCreated());
+		assertThat(tx(() -> count("InsuranceContract"))).isEqualTo(1);
+		assertThat(tx(() -> entities.createQuery("select l.consentVersion from PlatformLink l", String.class).getSingleResult()))
+			.isEqualTo("farm-platform-v2");
+	}
+
+	@Test
+	void changedConsentPreservesExistingConnectionAndMemberContact() throws Exception {
+		Account account = account();
+		String identity = json.writeValueAsString(json.readTree(v2Payload(NationalityType.DOMESTIC)).get("identity"));
+		String original = mvc.perform(post("/api/platform/link").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content("""
+				{"platformConsentAccepted":true,"consentVersion":"farm-platform-v1","identity":%s}
+				""".formatted(identity))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		when(farm.verify(any())).thenAnswer(invocation -> {
+			doReturn("farm-platform-v2").when(farmProperties).consentVersion();
+			return new VerifiedWorker(77, "테스트 근로자", "01011112222");
+		});
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true)))
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONSENT_VERSION_MISMATCH"));
+		assertThat(tx(() -> count("InsuranceContract"))).isZero();
+		assertThat(tx(() -> count("PlatformLink"))).isEqualTo(1);
+		assertThat(tx(() -> entities.createQuery("select m.phone from Member m where m.id=:id", String.class)
+			.setParameter("id", account.id()).getSingleResult())).isEqualTo("01000000000");
+		doReturn("farm-platform-v1").when(farmProperties).consentVersion();
+		mvc.perform(get("/api/platform/link").session(account.session())).andExpect(content().json(original));
+	}
+
 	private String payload(boolean terms, boolean consent) {
 		return """
 			{"productVersionId":%d,"termsAccepted":%s,"platformConsentAccepted":%s,
+			"consentVersion":"farm-platform-v1",
 			"identity":{"name":"테스트 근로자","phone":"010-0000-0000","residentRegistrationNumber":"000000-0000000"}}
 			""".formatted(versionId, terms, consent);
 	}
@@ -480,6 +550,7 @@ class ContractApiTests {
 	private String v2Payload(NationalityType nationality) {
 		return """
 			{"productVersionId":%d,"termsAccepted":true,"platformConsentAccepted":true,
+			"consentVersion":"farm-platform-v1",
 			"identity":{"name":"테스트 근로자","phone":"010-0000-0000","nationalityType":"%s","identityNumber":"%s"}}
 			""".formatted(versionId, nationality, nationality == NationalityType.DOMESTIC ? "0000000000000" : "9001015000000");
 	}

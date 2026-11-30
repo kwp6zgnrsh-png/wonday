@@ -93,6 +93,8 @@ for (const nationalityType of ["DOMESTIC", "FOREIGN"]) {
     const stored = JSON.stringify({ ...localStorage, ...sessionStorage });
     for (const value of [ENROLLMENT.identity.identityNumber, ENROLLMENT.identity.phone, CSRF.token]) assert.ok(!stored.includes(value));
     assert.equal(localStorage.getItem("onday-policies-v2"), null);
+    await press(".bottom-nav button", "홈");
+    assert.equal($(".home-insurance-counts button strong").textContent, "1건");
     await act(async () => root.unmount()); root = null; container.remove(); await mount();
     assert.ok($(".insurance-contract-list").textContent.includes(CONTRACT.productName));
     assert.equal(posts().length, 1, "새로고침은 가입 재전송이 아님");
@@ -170,12 +172,70 @@ test("늦은 가입 응답은 다른 앱의 입력을 지우거나 MY로 강제 
   assert.ok(!container.textContent.includes("보험 가입이 완료됐어요"));
 });
 
-test("다른 보험 회원 로그인 때 이전 회원의 계약 목록과 가입 완료 안내를 재사용하지 않음", async () => {
-  fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT])); await mount();
+test("다른 보험 회원 로그인 때 이전 회원의 계약 목록과 로컬 모의 계약을 홈에 재사용하지 않음", async () => {
+  localStorage.setItem("onday-policies-v2", JSON.stringify([{ name: "이전 회원 모의 계약", from: "2026-01-01", to: "2099-01-01" }]));
+  fx.always("GET", "/api/insurance/contracts", () => json(200, [CONTRACT])); await mount();
+  assert.match($(".insurance-contract-list").textContent, /계약 1건/);
+  await press(".bottom-nav button", "홈"); assert.equal($(".home-insurance-counts button strong").textContent, "1건");
+  await press(".bottom-nav button", "MY");
   csrf().on("POST", "/api/insurance/auth/logout", empty(204)); await press("button", "보험 앱 로그아웃");
+  fx.always("GET", "/api/insurance/contracts", () => json(200, []));
   csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
   setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
   await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
   assert.match($(".insurance-contract-list").textContent, /서버에 등록된 보험 계약이 없어요/);
   assert.ok(!$(".insurance-contract-list").textContent.includes(CONTRACT.productName));
+  await press(".bottom-nav button", "홈"); assert.equal($(".home-insurance-counts button strong").textContent, "0건");
+});
+
+test("동의 버전 충돌은 최신 상태를 조회하고 체크 해제 후 새 버전에 직접 동의해야 가입 가능", async () => {
+  await mount(); await finalStep();
+  csrf().on("POST", "/api/insurance/contracts", json(409, { code: "CONSENT_VERSION_MISMATCH" }));
+  await submit();
+  assert.equal(JSON.parse(posts()[0].init.body).consentVersion, "farm-platform-v1");
+  assert.equal($(".insurance-enrollment-form"), null); assert.equal(posts().length, 1);
+  assert.match($(".insurance-enrollment [role=alert]").textContent, /동의 버전이 변경/);
+  const reload = deferred(); fx.on("GET", "/api/insurance/platform/link", reload.promise);
+  await press("button", "동의 정보 다시 확인");
+  assert.equal($(".insurance-enrollment-form"), null); assert.equal(posts().length, 1);
+  reload.resolve(json(200, { ...LINKED, requiredConsentVersion: "farm-platform-v2", consentRequired: true })); await settle();
+  assert.match($(".insurance-enrollment").textContent, /farm-platform-v2/);
+  for (const field of ["termsAccepted", "platformConsentAccepted"]) assert.equal($(`[name=${field}]`).checked, false);
+  assert.equal($('[name=identityNumber]').value, "");
+  const form = fill(true, false);
+  await act(async () => form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }))); await settle();
+  assert.equal(posts().length, 1, "체크하지 않으면 재전송 금지");
+  csrf().on("POST", "/api/insurance/contracts", json(201, CONTRACT)); await submit();
+  assert.equal(posts().length, 2); assert.equal(JSON.parse(posts()[1].init.body).consentVersion, "farm-platform-v2");
+  assert.ok(container.textContent.includes("보험 가입이 완료됐어요"));
+});
+
+test("새 브라우저의 홈은 서버 계약 건수를 표시하고 로컬 모의 가입 수를 무시", async () => {
+  localStorage.setItem("onday-policies-v2", JSON.stringify(Array.from({ length: 3 }, () => ({ name: "옛 모의 계약" }))));
+  fx.always("GET", "/api/insurance/contracts", () => json(200, [CONTRACT])); await mount();
+  await press(".bottom-nav button", "홈"); assert.equal($(".home-insurance-counts button strong").textContent, "1건");
+  await press(".home-insurance-counts button", "가입한 보험");
+  assert.match($(".insurance-contract-list").textContent, /계약 1건/);
+});
+
+test("홈은 계약 조회 중·실패를 0건과 구분하고 화면 재진입 시 다시 조회", async () => {
+  await mount(); const reply = deferred(); fx.on("GET", "/api/insurance/contracts", reply.promise);
+  await press(".bottom-nav button", "홈");
+  assert.match($(".home-insurance-counts button strong").textContent, /조회 중/);
+  reply.resolve(empty(500)); await settle();
+  assert.match($(".home-insurance-counts button [role=alert]").textContent, /조회 실패/);
+  await press(".bottom-nav button", "MY"); await press(".bottom-nav button", "홈");
+  assert.equal($(".home-insurance-counts button strong").textContent, "0건");
+});
+
+test("이전 회원의 늦은 홈 조회 결과는 로그아웃·다른 회원 로그인 후 건수를 덮어쓰지 않음", async () => {
+  await mount(); const reply = deferred(); reply.promise.ignoreAbort = true;
+  fx.on("GET", "/api/insurance/contracts", reply.promise); await press(".bottom-nav button", "홈");
+  await press(".bottom-nav button", "MY");
+  csrf().on("POST", "/api/insurance/auth/logout", empty(204)); await press("button", "보험 앱 로그아웃");
+  csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
+  setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
+  await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
+  await press(".bottom-nav button", "홈"); reply.resolve(json(200, [CONTRACT])); await settle();
+  assert.equal($(".home-insurance-counts button strong").textContent, "0건");
 });

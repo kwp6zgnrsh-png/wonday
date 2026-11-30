@@ -23,5 +23,10 @@ export function useInsuranceContractEnrollment() {
       return null;
     } finally { if (pending.current === controller) pending.current = null; }
   }
-  return { ...state, submit };
+  function reviewConsent() {
+    // 서버가 저장을 거절했다고 확정한 동의 버전 오류만 새 동의를 받아 재시도할 수 있다.
+    if (pending.current || state.error?.code !== "CONSENT_VERSION_MISMATCH" || state.error.outcomeUnknown || state.error.status !== 409) return;
+    blocked.current = false; setState({ busy: false, error: null });
+  }
+  return { ...state, submit, reviewConsent };
 }

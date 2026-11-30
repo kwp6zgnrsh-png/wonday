@@ -23,14 +23,15 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
   const active = useRef(false);
   const [nationality, setNationality] = useState(member.nationalityType ?? "DOMESTIC");
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  const reviewRequired = enrollment.error?.outcomeUnknown || enrollment.error?.status === 409;
+  const consentMismatch = enrollment.error?.status === 409 && enrollment.error.code === "CONSENT_VERSION_MISMATCH" && !enrollment.error.outcomeUnknown;
+  const reviewRequired = enrollment.error?.outcomeUnknown || enrollment.error?.status === 409 && !consentMismatch;
   const sessionError = enrollment.error?.status === 401 || enrollment.error?.status === 403;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (enrollment.busy || reviewRequired || sessionError || query.status !== "ready" || !query.data.link.linked || query.data.link.consentRequired) return;
+    if (enrollment.busy || reviewRequired || consentMismatch || sessionError || query.status !== "ready" || !query.data.link.linked) return;
     const form = event.currentTarget; const values = new FormData(form);
-    const input = { productVersionId: query.data.product.product.productVersionId,
+    const input = { productVersionId: query.data.product.product.productVersionId, consentVersion: query.data.link.requiredConsentVersion,
       termsAccepted: values.get("termsAccepted") === "on", platformConsentAccepted: values.get("platformConsentAccepted") === "on",
       identity: { name: String(values.get("identityName") ?? ""), phone: String(values.get("identityPhone") ?? ""),
         identityNumber: String(values.get("identityNumber") ?? ""), nationalityType: member.nationalityType ?? nationality } };
@@ -49,7 +50,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     <button className="text-button" onClick={onSessionCheck}>보험 로그인 다시 확인</button>
     <button className="text-button" onClick={onBrowseProducts}>상품 목록으로</button></section>;
   const { product: detail, link } = query.data; const product = detail.product;
-  if (!link.linked || link.consentRequired) return <section className="insurance-enrollment"><p role="alert">가입 전에 농업 계정 연동과 현재 동의를 확인해 주세요.</p>
+  if (!link.linked) return <section className="insurance-enrollment"><p role="alert">가입 전에 농업 계정 연동과 현재 동의를 확인해 주세요.</p>
     <button className="primary" onClick={onLink}>농업 계정 연동 다시 확인</button></section>;
   if (!detail.termsText.trim()) return <section className="insurance-enrollment"><p role="alert">가입 약관이 등록되지 않아 진행할 수 없어요.</p>
     <button className="secondary" onClick={onBrowseProducts}>상품 목록으로</button></section>;
@@ -62,7 +63,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     <p>아래 가입 버튼을 누르면 실제 보험 계약이 생성됩니다. 이 화면에서는 보험료 결제가 진행되지 않아요.</p>
     {enrollment.error && <p className="farm-auth-error" role="alert">{enrollment.error.message}</p>}
     {sessionError && <button className="secondary" onClick={onSessionCheck}>보험 로그인 다시 확인</button>}
-    {reviewRequired ? <>
+    {consentMismatch ? <button className="secondary" onClick={() => { enrollment.reviewConsent(); query.refresh(); }}>동의 정보 다시 확인</button> : reviewRequired ? <>
       <p role="status">중복 가입을 막기 위해 먼저 내 계약을 확인해 주세요. 가입 요청은 자동으로 다시 보내지 않아요.</p>
       <InsuranceContractList onSessionCheck={onSessionCheck}/>
       <button className="secondary" onClick={onBrowseProducts}>상품 목록에서 다시 확인</button>
