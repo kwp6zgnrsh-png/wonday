@@ -4,7 +4,8 @@ import { useState } from "react";
 import { hashFarmPassword, identityNumberError } from "./farmRegistration";
 import type { FarmMember, FarmNationality } from "./farmRegistration";
 
-export default function FarmSignup({ initialRole, members, onRegister, onCancel }: {
+export default function FarmSignup({ initialRole, members, onRegister, onCancel, submissionDisabledMessage }: {
+  submissionDisabledMessage?: string;
   initialRole: string;
   members: readonly FarmMember[];
   onRegister: (member: FarmMember) => void;
@@ -18,9 +19,10 @@ export default function FarmSignup({ initialRole, members, onRegister, onCancel 
   return <section className="farm-signup" aria-labelledby="farm-signup-title">
     <h2 id="farm-signup-title">회원가입</h2>
     <p>회원 구분과 가입 정보를 입력해 주세요.</p>
+    {submissionDisabledMessage && <p className="farm-auth-error" role="status">{submissionDisabledMessage}</p>}
     <form onSubmit={async (event) => {
       event.preventDefault();
-      if (submitting) return;
+      if (submitting || submissionDisabledMessage) return;
       const form = event.currentTarget;
       const data = new FormData(form);
       const id = String(data.get("memberId") ?? "").trim();
@@ -75,7 +77,7 @@ export default function FarmSignup({ initialRole, members, onRegister, onCancel 
       <SalaryAccountFields employer={memberRole === "고용주"} />
       <p className="farm-signup-help">체험용 가입이에요. 실제 등록번호를 입력하지 마세요. 입력한 등록번호는 저장하지 않아요.</p>
       {error && <p className="farm-signup-error" role="alert">{error}</p>}
-      <button type="submit" className="primary" disabled={submitting}>{submitting ? "가입 처리 중…" : "회원가입 완료"}</button>
+      <button type="submit" className="primary" disabled={submitting || !!submissionDisabledMessage}>{submitting ? "가입 처리 중…" : "회원가입 완료"}</button>
       <button type="button" className="text-button" disabled={submitting} onClick={onCancel}>로그인으로 돌아가기</button>
     </form>
   </section>;

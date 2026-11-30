@@ -208,7 +208,7 @@ export function FarmJobList({ employer, regionContent, jobs, mode, onModeChange,
   );
 }
 
-export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount, registerSalaryAccount = false }: {
+export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount, registerSalaryAccount = false, logoutPending = false }: {
   registerSalaryAccount?: boolean;
   employer: boolean;
   displayName?: string;
@@ -221,6 +221,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
   onResumeManagement: () => void;
   onInsurance: () => void;
   onLogout: () => void;
+  logoutPending?: boolean;
   salaryAccount?: FarmSalaryAccount;
   onSaveSalaryAccount?: (value: FarmSalaryAccount | undefined) => void;
 }) {
@@ -265,7 +266,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
         <div className="farm-profile-links">
           <button className="farm-profile-insurance-link" onClick={onInsurance}><FarmIcon name="shield" />WONDAY 보험<FarmIcon name="arrow" /></button>
           </div>
-        <button type="button" className="farm-profile-logout" onClick={onLogout}>로그아웃</button>
+        <button type="button" className="farm-profile-logout" disabled={logoutPending} onClick={onLogout}>{logoutPending ? "로그아웃 중…" : "로그아웃"}</button>
       </section>
     </div>
   );
