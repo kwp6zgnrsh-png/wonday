@@ -205,6 +205,14 @@ $env:INSURANCE_IDENTITY_MIGRATION_JDBC_URL = "jdbc:mysql://127.0.0.1:3306/insura
 기본값 false에서는 기존 내국인 API를 유지하고 외국인 농업 연동·상품 가입은 503 `FOREIGN_VERIFICATION_NOT_READY`로 처리한다.
 리워드·은행 앱·송금 기능과 별도로 적용하는 설정이며, 실제 농업 V2 배포·통신 검증 후 활성화한다.
 
+#### 농업 서버용 보험 가입 상태 조회
+
+농업 서버가 지원 완료 시 가입 안내 생략 여부를 확인하는 내부 API는
+`GET /api/internal/farm/workers/{workerId}/insurance-status`다.
+`FARM_TO_INSURANCE_SERVICE_TOKEN`으로 인증하며 `INSURED`·`NOT_INSURED`·`LINK_REQUIRED`만 반환한다.
+기존 연결·계약을 읽기만 하고 동의 버전 비교는 하지 않는다.
+[농업 담당자 전달용 요청·응답·오류 규격](insurance-api/docs/farm-insurance-status-api.md)을 참고한다.
+
 #### 보험 가입 전 농업 계정 연동
 
 | 보험 API | 동작 |
