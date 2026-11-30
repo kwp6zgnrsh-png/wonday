@@ -1774,3 +1774,13 @@ dd {
 .demo-sms button { padding: 10px 14px; border-radius: 9px; background: #e7f3ff; color: #0067aa; margin: 6px 0; }
 .demo-sms p { font-size: 12px; line-height: 1.6; }
 .demo-sms-validation { position: absolute; width: 1px !important; height: 1px; opacity: 0; padding: 0 !important; }
+@supports (appearance: base-select) {
+  .today-weather select::picker(select) {
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block;
+    min-width: 100px;
+    max-width: 160px;
+    margin-inline: 0;
+    max-height: 260px;
+  }
+}

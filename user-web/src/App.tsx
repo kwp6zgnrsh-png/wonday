@@ -575,6 +575,7 @@ id: "AS-DEMO-5",
 
   function open(a: string) {
     farmScreenHistory.current = [];
+    setModal("");
     setApp(a);
     nav("홈", false);
   }
