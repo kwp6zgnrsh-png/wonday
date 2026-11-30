@@ -33,6 +33,10 @@ import { enrollmentSteps } from "./enrollmentSteps";
 import InsuranceEnrollment from "./InsuranceEnrollment";
 import InsuranceContractList from "./InsuranceContractList";
 import InsuranceContractCount from "./InsuranceContractCount";
+import InsuranceClaimCount from "./InsuranceClaimCount";
+import InsuranceClaimList from "./InsuranceClaimList";
+import InsuranceSalaryReward from "./InsuranceSalaryReward";
+import { useInsuranceClaims } from "./useInsuranceClaims";
 import { contractTime } from "./insuranceContractPresentation";
 import type { InsuranceContract } from "./insuranceContractApi";
 import { dialogDescriptions, farmScreenDescriptions, insuranceScreenDescriptions } from "./screenGuide";
@@ -44,7 +48,7 @@ import InsuranceIcon from "./InsuranceIcon";
 import InsuranceProducts from "./InsuranceProducts";
 import InsuranceProductDetail from "./InsuranceProductDetail";
 import TodayWeather, { WorkplaceWeather } from "./TodayWeather";
-import { defaultWeatherRegion, gyeonggiRegions, isGyeonggiRegion, isGyeonggiWorkplace } from "./gyeonggiRegions";
+import { defaultWeatherRegion, gyeonggiRegions, isGyeonggiRegion } from "./gyeonggiRegions";
 import type { GyeonggiRegion } from "./gyeonggiRegions";
 import FarmIcon from "./FarmIcon";
 import { FarmHome, FarmJobCard, FarmJobList, FarmJobOverview, FarmProfile } from "./FarmDiscovery";
@@ -81,15 +85,6 @@ type FarmScreenState = {
   searchFilters: FarmSearchFilters;
   profilePage: FarmProfilePage;
   statusFilter: string;
-};
-type Claim = {
-  id: string;
-  work: Work;
-  status: string;
-  risk?: number;
-  amount?: number;
-  decision?: string;
-  supplement?: string;
 };
 const seed: Job[] = [
   {
@@ -309,91 +304,14 @@ function App() {
   const [weatherRegion, setWeatherRegion] = useSaved<GyeonggiRegion>("wonday-weather-region", defaultWeatherRegion);
   const insuranceName = insuranceAuth.member?.name ?? "";
   const [platformLink, setPlatformLink] = useState<{ memberId: number; status: PlatformLinkStatus } | null>(null);
+  const [platformLinkRevision, setPlatformLinkRevision] = useState(0);
   // 연동은 보험 서버 응답과 현재 세션 회원이 일치하고 최신 동의까지 확인된 경우만 인정한다.
   const linked = insLogin && platformLink?.memberId === insuranceAuth.member?.id &&
     platformLink?.status.linked === true && !platformLink.status.consentRequired;
   const [jobs, setJobs] = useFarmJobs();
   const farmPostingQuery = useFarmPostingList(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
   const [works, setWorks] = useSaved("onday-works-v2", initialWork, (saved) => saved.map(updateDemoWorkPlace));
-  const [claims, setClaims] = useSaved<Claim[]>("onday-claims-v3", [
-    {
-      id: "CL-DEMO-04",
-      work: {
-...initialWork[0],
-id: "AS-DEMO-1",
-        date: "2026-11-23",
-        status: "근무 취소",
-        category: "기상",
-        reason: "강풍으로 작업 취소",
-        at: "2026-11-23T07:15",
-      },
-      status: "지급 대상",
-      risk: 82,
-      amount: 72000,
-      decision: "약정 기준 초과 · 지급 준비 중",
-    },
-    {
-      id: "CL-DEMO-05",
-      work: {
-...initialWork[0],
-id: "AS-DEMO-2",
-        date: "2026-11-23",
-        status: "근무 취소",
-        category: "기상",
-        reason: "기상 악화로 작업 취소",
-        at: "2026-11-23T07:20",
-      },
-      status: "심사 중",
-      decision: "관측 자료 및 약정 조건 확인 중",
-    },
-    {
-      id: "CL-DEMO-01",
-      work: {
-...initialWork[0],
-id: "AS-DEMO-3",
-        date: "2026-11-20",
-        status: "근무 취소",
-        category: "기상",
-        reason: "강수로 인한 수확 취소",
-        at: "2026-11-20T07:15",
-      },
-      status: "지급 완료",
-      risk: 82,
-      amount: 72000,
-      decision: "약정 기상지수 기준 초과 · 모의 지급 완료",
-    },
-    {
-      id: "CL-DEMO-02",
-      work: {
-...initialWork[0],
-id: "AS-DEMO-4",
-        date: "2026-11-21",
-        status: "근무 취소",
-        category: "기상",
-        reason: "비 예보로 작업 취소",
-        at: "2026-11-21T07:10",
-      },
-      status: "미지급",
-      risk: 43,
-      amount: 0,
-      decision: "관측 기상지수가 약정 기준값 이하",
-    },
-    {
-      id: "CL-DEMO-03",
-      work: {
-...initialWork[0],
-id: "AS-DEMO-5",
-        date: "2026-11-22",
-        status: "근무 취소",
-        category: "기상",
-        reason: "기상 악화로 작업 취소",
-        at: "2026-11-22T07:20",
-      },
-      status: "보완 요청",
-      decision: "작업지 확인 자료를 추가해 주세요.",
-    },
-  ], (saved) => saved.map((claim) => ({ ...claim, work: updateDemoWorkPlace(claim.work) })));
-  // 납입·청구 시연용 자료다. 실제 계약 생성과 MY 계약 목록은 보험 API만 사용한다.
+  // 납입 시연용 자료다. 실제 계약·보상 목록과 홈 건수는 보험 API만 사용한다.
   const [policies, setPolicies] = useSaved<Policy[]>("onday-policies-v2", []);
   const [sampleContracts, setSampleContracts] = useSaved("wonday-premium-samples", samplePolicies);
   const usingSamples = policies.length === 0;
@@ -404,7 +322,6 @@ id: "AS-DEMO-5",
   const [cancellationTarget, setCancellationTarget] = useState<Work | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [closed, setClosed] = useSaved<string[]>("onday-closed-v2", []);
-  const [claimId, setClaimId] = useState<string | null>(null);
   const [claimView, setClaimView] = useState<"guide" | "history" | "login">("guide");
   const [claimCategory, setClaimCategory] = useState<ClaimCategory>("기후");
   const [premiumIndex, setPremiumIndex] = useState(0);
@@ -441,6 +358,9 @@ id: "AS-DEMO-5",
   useEffect(() => { insuranceScreenVersion.current += 1; }, [app, tab, step, claimView, modal]);
   const isEnrolling = app === "insurance" && step >= 0;
   const isClaimGuide = app === "insurance" && tab === "보험금 청구" && claimView === "guide";
+  const claimLocation = app === "insurance" && insLogin && !isEnrolling
+    ? tab === "홈" ? "home" : tab === "보험금 청구" && claimView === "history" ? "history" : null : null;
+  const claimQuery = useInsuranceClaims(insuranceAuth.member?.id ?? null, claimLocation);
   const [insuranceLaunching, setInsuranceLaunching] = useState(false);
   const [platformLaunching, setPlatformLaunching] = useState(false);
   const platformLaunchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -567,7 +487,6 @@ id: "AS-DEMO-5",
   const myWorkRange = workDateRange(myWorkPeriod, myWorkCustomRange, today(), myWorkPeriodDirection);
   const myWorkRangeError = workDateRangeError(myWorkRange);
   const periodWorks = filterWorkDates(mine, myWorkRange, filter).sort((a, b) => a.date.localeCompare(b.date));
-  const cancelledWorks = mine.filter((w) => w.status === "근무 취소");
   const isEmployer = role === "고용주";
   const guideTitle = modal || (app === "farm"
     ? !farmLogin ? tab === "회원가입" ? "회원가입" : "플랫폼 로그인"
@@ -725,44 +644,6 @@ id: "AS-DEMO-5",
     setSelected([]);
     setModal("지원 완료");
   }
-  function exclusion(w: Work) {
-    if (w.cancelledBy === "근로자" || w.category === "근로자 취소")
-      return "근로자 본인이 취소한 근무는 당일 기상 취소 보상 대상에서 제외됩니다.";
-    if (!isGyeonggiWorkplace(w.job.place))
-      return "경기도 내 작업지의 근무만 접수할 수 있어요.";
-    if (w.category === "농장 사정")
-      return "농장 사정으로 취소된 근무는 접수 대상에서 제외됩니다.";
-    if (w.category === "기타")
-      return "기타 사유의 처리 방식은 팀 협의 중입니다.";
-    if (
-      w.status !== "근무 취소" ||
-      w.at?.slice(0, 10) !== w.date ||
-      w.at.slice(11, 16) >= w.job.start
-    )
-      return "당일 작업 시작 전 취소된 근무만 접수할 수 있어요.";
-    if (w.demo) return "";
-    if (!linked) return "농업 계정을 먼저 연결해 주세요.";
-    if (!policies.some((p) => w.date >= p.from && w.date <= p.to))
-      return "해당 근무일에 보장되는 계약이 없어요.";
-    return "";
-  }
-  function receive(w: Work) {
-    const existing = claims.find((c) => c.work.id === w.id);
-    if (existing) {
-      setClaimId(existing.id);
-      setModal("");
-      openClaimHistory();
-      return notify("이미 접수된 건의 진행 상태를 표시합니다.");
-    }
-    const reason = exclusion(w);
-    if (reason) return notify(reason);
-    const claim: Claim = { id: "CL-" + crypto.randomUUID(), work: w, status: "자료 대기" };
-    setClaims([claim, ...claims]);
-    setClaimId(claim.id);
-    setModal("");
-    openClaimHistory();
-    notify("접수했어요. 관측 자료가 확보되면 심사를 진행해요.");
-  }
   const tabs =
     app === "farm"
       ? role === "고용주"
@@ -774,10 +655,6 @@ id: "AS-DEMO-5",
     : ["products", "grid", "home", "calendar", "profile"] as const;
   const isTabActive = (label: string) => app === "farm" && label === "일자리" ? tab === "일자리"
     : app === "farm" && label === "MY" ? tab === "마이페이지" : tab === label;
-  const inProgressClaims = claims.filter((claim) => !["지급 완료", "미지급"].includes(claim.status));
-  const visibleClaims = filter === "전체" ? claims
-    : filter === "진행 중" ? inProgressClaims
-    : claims.filter((claim) => claim.status === filter);
   function handleFarmLoginSuccess() {
     const context = farmLoginContext.current;
     // 늦게 끝난 농업 로그인으로 사용자가 이동한 다른 앱 화면을 바꾸지 않는다.
@@ -838,6 +715,10 @@ id: "AS-DEMO-5",
   function handlePlatformSessionCheck() {
     setPlatformLink(null);
     void insuranceAuth.refresh();
+  }
+  function handleRewardLinkRefresh() {
+    setPlatformLink(null);
+    setPlatformLinkRevision(value => value + 1);
   }
   function handlePlatformLinkComplete() {
     setStep(1);
@@ -1006,7 +887,7 @@ id: "AS-DEMO-5",
               className={isEnrolling ? "screen enrollment-screen" : app === "farm" ? "screen farm-screen" : "screen"}
               key={app === "insurance" ? tab + step + claimView : [tab, detail?.id, work?.id].join(":")}
             >
-              {app === "insurance" && <p className="fine insurance-demo-notice">청구·납입 내역은 시연용 예시입니다. 농업 계정 연동과 보험 가입은 실제로 저장됩니다.</p>}
+              {app === "insurance" && <p className="fine insurance-demo-notice">보험 가입·계약·보상 내역은 보험 서버를 이용합니다. 보험료 납입은 시연용입니다.</p>}
               {app === "farm" ? (
                 !farmLogin ? (
                   tab === "회원가입" ? <FarmSignup initialRole={role}
@@ -1091,17 +972,9 @@ id: "AS-DEMO-5",
                           <button
                             className="primary farm-compensation-button"
                             onClick={() => {
-                              const claim = claims.find((c) => c.work.id === work.id);
                               open("insurance");
-                              if (claim) {
-                                openClaimHistory();
-                                setClaimId(claim.id);
-                              } else if (work.status === "근무 취소") {
-                                nav("보험금 청구");
-                                showClaimForm();
-                              } else {
-                                nav("MY");
-                              }
+                              if (work.status === "근무 취소") openClaimHistory();
+                              else nav("MY");
                             }}
                           >
                             WONDAY 보험에서 보상 확인하기 ↗
@@ -1615,14 +1488,14 @@ id: "AS-DEMO-5",
                           </button>
                           <button onClick={() => openClaimHistory("진행 중")}>
                             <span>진행 중 청구</span>
-                            <strong>{insLogin ? `${inProgressClaims.length}건` : "청구 조회"}</strong>
+                            {insLogin ? <InsuranceClaimCount query={claimQuery} /> : <strong>청구 조회</strong>}
                           </button>
                         </div>
                       </section>
                       <Card tone="home-claim-guide">
                         <h3>작업 전 취소, 어떻게 보상받나요?</h3>
                         <p>
-                          당일 기상 사유로 취소된 확정 근무를 확인하고 약정한
+                          근무 전날·당일 시작 전 기상 사유로 취소된 확정 근무를 확인하고 약정한
                           기상 기준으로 심사해요.
                         </p>
                         <button
@@ -1662,8 +1535,11 @@ id: "AS-DEMO-5",
                           <b>보험료 납입</b>
                           <span aria-hidden="true">›</span>
                         </button>
-                        {insuranceAuth.member && <InsurancePlatformLink key={insuranceAuth.member.id} member={insuranceAuth.member}
+                        {insuranceAuth.member && <InsurancePlatformLink key={`${insuranceAuth.member.id}:${platformLinkRevision}`} member={insuranceAuth.member}
                           onStatus={handlePlatformLinkStatus} onSessionCheck={handlePlatformSessionCheck} />}
+                        {insuranceAuth.member && <InsuranceSalaryReward key={insuranceAuth.member.id}
+                          link={platformLink?.memberId === insuranceAuth.member.id ? platformLink.status : null}
+                          onSessionCheck={handlePlatformSessionCheck} onRefreshLink={handleRewardLinkRefresh} />}
                       </div>
                       <button
                         className="secondary"
@@ -1695,93 +1571,10 @@ id: "AS-DEMO-5",
                   {isClaimGuide && <ClaimGuide category={claimCategory} onChange={setClaimCategory} />}
                   {tab === "보험금 청구" && claimView === "history" && (
                     <>
-                      <div className="insurance-page-intro claim-intro">
-                        <h2>청구현황</h2>
-                        <button className="outline-action" onClick={() => setModal("수동 접수")}>＋ 직접 접수</button>
-                      </div>
+                      <div className="insurance-page-intro claim-intro"><h2>청구현황</h2></div>
                       <button className="back claim-guide-back" onClick={() => nav("보험금 청구")}>← 사고 유형 안내</button>
-                      <p>근무별 청구 내역 {claims.length}건</p>
-                      <div className="chips claim-filters" aria-label="청구 상태 필터">
-                        {["전체", "진행 중", "지급 완료", "미지급"].map((status) => (
-                          <button key={status} aria-pressed={filter === status}
-                            className={filter === status ? "active" : ""}
-                            onClick={() => setFilter(status)}>
-                            {status}
-                          </button>
-                        ))}
-                      </div>
-                      {claims.length ? (
-                        visibleClaims.length ? visibleClaims.map((c) => (
-                          <details className="claim-record" key={c.id} open={claimId === c.id || undefined}>
-                            <summary>
-                              <span className="claim-record-copy">
-                                <span className="claim-record-status">{c.status}</span>
-                                <strong>{c.work.job.title}</strong>
-                                <small>{day(c.work.date)} · {c.work.demo || c.id.startsWith("CL-DEMO-") ? "체험 내역" : c.id}</small>
-                              </span>
-                              <span className="claim-record-amount">
-                                {c.amount !== undefined && money(c.amount)}
-                                <span aria-hidden="true">›</span>
-                              </span>
-                            </summary>
-                            <div className="claim-record-detail">
-                              <dl>
-                                <dt>고용주 취소 사유</dt>
-                                <dd>
-                                  {c.work.category} · {c.work.reason}
-                                </dd>
-                                <dt>취소 시각</dt>
-                                <dd>{c.work.at?.replace("T", " ")}</dd>
-                                <dt>보험사 판정 사유</dt>
-                                <dd>
-                                  {c.decision ?? "관측 자료 확보 후 심사 예정"}
-                                </dd>
-                                <dt>위험지수 · 기준값</dt>
-                                <dd>
-                                  {c.risk === undefined
-                                    ? "미확정"
-                                    : c.risk + " / 기준값 60 (예시)"}
-                                </dd>
-                                <dt>예정액 · 완료금</dt>
-                                <dd>
-                                  {c.amount === undefined
-                                    ? "미확정"
-                                    : money(c.amount)}{" "}
-                                  ·{" "}
-                                  {c.status === "지급 완료"
-                                    ? money(c.amount ?? 0)
-                                    : "0원"}
-                                </dd>
-                              </dl>
-                              <button
-                                className="secondary"
-                                onClick={() => {
-                                  setClaimId(c.id);
-                                  setModal("보완 자료");
-                                }}
-                              >
-                                보완 요청 및 자료 확인
-                              </button>
-                            </div>
-                          </details>
-                        )) : <Card tone="empty"><h3>이 상태의 청구 내역이 없어요</h3></Card>
-                      ) : (
-                        <Card tone="empty">
-                          <span>◷</span>
-                          <h3>접수된 보상 건이 없어요</h3>
-                          <p>
-                            당일 기상 취소 근무가 누락되었다면
-                            <br />
-                            직접 접수할 수 있어요.
-                          </p>
-                          <button
-                            className="primary"
-                            onClick={() => setModal("수동 접수")}
-                          >
-                            누락된 근무 확인 ↗
-                          </button>
-                        </Card>
-                      )}
+                      <InsuranceClaimList key={insuranceAuth.member?.id} query={claimQuery} filter={filter}
+                        onFilter={setFilter} onSessionCheck={handlePlatformSessionCheck} />
                     </>
                   )}
                 </>
@@ -1966,20 +1759,6 @@ id: "AS-DEMO-5",
                     };
                     setWorks(works.map((w) => (w.id === next.id ? next : w)));
                     setWork(next);
-                    if (
-                      modal === "근무 취소" &&
-                      next.worker === "김하루" &&
-                      !exclusion(next) &&
-                      !claims.some((c) => c.work.id === next.id)
-                    )
-                      setClaims([
-                        ...claims,
-                        {
-                          id: "CL-" + crypto.randomUUID(),
-                          work: next,
-                          status: "자료 대기",
-                        },
-                      ]);
                     setModal("");
                     notify("선택한 근로자의 변경 내용을 기록했어요.");
                   }}
@@ -2089,156 +1868,17 @@ id: "AS-DEMO-5",
                 />
               ) : modal === "수동 접수" ? (
                 <>
-                  <p>취소된 확정 근무를 선택해 보험금을 청구할 수 있어요.</p>
-                  <form onSubmit={(event) => {
-                    event.preventDefault();
-                    const fields = new FormData(event.currentTarget);
-                    const sourceId = String(fields.get("platformWork") || "");
-                    if (sourceId) {
-                      const source = cancelledWorks.find((work) => work.id === sourceId && (linked || work.demo));
-                      if (!source) return notify("근무 정보를 다시 불러와 주세요.");
-                      receive(source);
-                      return;
-                    }
-                    const date = String(fields.get("workDate"));
-                    const start = String(fields.get("workStart"));
-                    const cancelledAt = String(fields.get("cancelledAt"));
-                    if (date > today()) return notify("근무일은 오늘 또는 이전 날짜로 입력해 주세요.");
-                    const manualWork: Work = {
-                      id: "MANUAL-" + crypto.randomUUID(),
-                      job: { ...seed[0], title: String(fields.get("workTitle")).trim(),
-                        place: String(fields.get("workPlace")).trim(), start,
-                        wage: Number(fields.get("workWage")), dates: [date] },
-                      date, worker: insuranceName, status: "근무 취소", category: "기상",
-                      at: cancelledAt, reason: String(fields.get("cancelReason")).trim(), demo: true,
-                    };
-                    if (!manualWork.job.title || !manualWork.job.place || !manualWork.reason) return notify("근무 정보와 취소 사유를 입력해 주세요.");
-                    receive(manualWork);
-                  }}>
-                    <h3>직접 신청하기</h3>
-                    <label>도농인력중개플랫폼에서 근무 불러오기
-                      <select name="platformWork" defaultValue="" onChange={(event) => {
-                        const form = event.currentTarget.form;
-                        if (!form) return;
-                        const source = cancelledWorks.find((work) => work.id === event.target.value && (linked || work.demo));
-                        const values: Record<string, string> = {
-                          workTitle: source?.job.title ?? "", workPlace: source?.job.place ?? "",
-                          workDate: source?.date ?? "", workStart: source?.job.start ?? "",
-                          workWage: source ? String(source.job.wage) : "",
-                          cancelledAt: source?.at?.slice(0, 16) ?? "", cancelReason: source?.reason ?? "",
-                        };
-                        Object.entries(values).forEach(([name, value]) => {
-                          const field = form.elements.namedItem(name);
-                          if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
-                            field.value = value;
-                            field.readOnly = !!source;
-                          }
-                        });
-                        const consent = form.querySelector<HTMLInputElement>('input[type="checkbox"]');
-                        if (consent) consent.checked = false;
-                      }}>
-                        <option value="">직접 입력</option>
-                        {cancelledWorks.filter((work) => linked || work.demo).map((work) =>
-                          <option key={work.id} value={work.id}>{day(work.date)} · {work.job.title}</option>)}
-                      </select>
-                    </label>
-                    <p className="fine">근무를 선택하면 작업지·일급·취소 기록이 자동으로 입력돼요. 내 근무는 농업 계정 연결 후 조회할 수 있어요.</p>
-                    <p className="fine">입력한 정보로 모의 접수해요. 접수 후 근무 기록과 보장 조건을 확인해요.</p>
-                    <label>근무명<input name="workTitle" required maxLength={100} placeholder="예) 사과 수확 작업" /></label>
-                    <label>작업지<input name="workPlace" required maxLength={150} placeholder="예) 경기 이천시 장호원읍" /></label>
-                    <label>근무일<input type="date" name="workDate" max={today()} required /></label>
-                    <label>근무 시작 시각<input type="time" name="workStart" required /></label>
-                    <label>약정 일급 (원)<input type="number" name="workWage" min={1} max={10000000} step={1} required inputMode="numeric" /></label>
-                    <label>취소 일시<input type="datetime-local" name="cancelledAt" required /></label>
-                    <label>기상 취소 사유<textarea name="cancelReason" required maxLength={1000} placeholder="취소 사유와 당시 상황을 입력해 주세요" /></label>
-                    <label className="check-row"><input type="checkbox" required />입력한 내용을 확인하고 모의 접수를 신청합니다.</label>
-                    <button className="primary" type="submit">보험금 청구 신청</button>
-                  </form>
-                  {!linked && (
-                    <button className="secondary" onClick={() => { setModal(""); nav("상품"); }}>
-                      내 근무를 조회하려면 농업 계정 연결 ↗
-                    </button>
-                  )}
-                  <div className="claim-candidates">
-                    {cancelledWorks.filter((work) => linked || work.demo).map((work) => {
-                      const existing = claims.some((claim) => claim.work.id === work.id);
-                      const reason = existing ? "" : exclusion(work);
-                      return (
-                        <Card key={work.id} tone="claim-candidate">
-                          <Badge>{work.demo ? "체험 근무" : "확정 후 취소"}</Badge>
-                          <h3>{day(work.date)} · {work.job.title}</h3>
-                          <p>{work.category} · {work.reason}</p>
-                          {reason ? (
-                            <div className="claim-unavailable">
-                              <strong>접수 대상 제외</strong>
-                              <p>{reason}</p>
-                            </div>
-                          ) : (
-                            <button className="primary" onClick={() => receive(work)}>
-                              {existing ? "기존 접수 건 확인" : "보험금 청구 접수"}
-                            </button>
-                          )}
-                        </Card>
-                      );
-                    })}
-                  </div>
+                  <p>기상 사유로 근무 전날 00:00부터 근무 시작 직전까지 취소된 근무는 서버에서 자동 접수 조건을 확인해요. 시간 기준은 GMT+9예요.</p>
+                  <p>취소 내역은 매일 18시에 확인해요. 직접 접수 기능은 준비 중이며, 이 화면에서는 접수를 새로 생성하지 않아요.</p>
+                  <button className="primary" onClick={() => { setModal(""); openClaimHistory(); }}>접수된 보상 내역 확인</button>
                 </>
               ) : modal === "보험 회원가입" ? (
                 <InsuranceSignup auth={insuranceAuth} onSuccess={handleInsuranceSignupSuccess}/>
-              ) : modal === "보완 자료" ? (
-                claims.find((c) => c.id === claimId)?.status === "보완 요청" ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const f = new FormData(e.currentTarget);
-                      const file = f.get("file") as File;
-                      setClaims(
-                        claims.map((c) =>
-                          c.id === claimId
-                            ? {
-                                ...c,
-                                status: "심사 중",
-                                supplement: file.name,
-                                decision:
-                                  String(f.get("message")) +
-                                  " · 보완 자료 제출 완료",
-                              }
-                            : c,
-                        ),
-                      );
-                      setModal("");
-                      notify("보완 자료를 체험 내역에 반영했어요.");
-                    }}
-                  >
-                    <p>{claims.find((c) => c.id === claimId)?.decision}</p>
-                    <label>
-                      첨부 자료
-                      <input
-                        type="file"
-                        name="file"
-                        accept="image/*,.pdf"
-                        required
-                      />
-                    </label>
-                    <label>
-                      보완 설명
-                      <textarea name="message" required />
-                    </label>
-                    <p className="fine">
-                      체험 내역에는 파일명과 설명이 저장됩니다.
-                    </p>
-                    <button className="primary">자료 제출 체험</button>
-                  </form>
-                ) : (
-                  <p>현재 보완 요청이 없습니다.</p>
-                )
               ) : (
                 <p>
-                  {modal === "보완 자료"
-                    ? "현재 보완 요청이 없습니다. 요청을 받으면 해당 건에 자료를 추가할 수 있습니다."
-                    : modal === "알림"
+                  {modal === "알림"
                       ? "새 알림이 없어요. 지원 및 근무 변경은 내 근무에서 확인하세요."
-                      : `${agriworkName}에서 날짜별 일을 찾고, WONDAY 보험에서 보장을 확인하세요. 계정 연동·보험 가입·계약 조회는 보험 서버를 이용합니다. 취소 보상 기준은 가입 약관을 확인해 주세요. 청구·납입 내역은 시연용입니다.`}
+                      : `${agriworkName}에서 날짜별 일을 찾고, WONDAY 보험에서 보장을 확인하세요. 계정 연동·보험 가입·계약·보상 조회는 보험 서버를 이용합니다. 취소 보상 기준은 가입 약관을 확인해 주세요. 보험료 납입은 시연용입니다.`}
                 </p>
               )}
             </section>

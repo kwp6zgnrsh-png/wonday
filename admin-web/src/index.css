@@ -1,12 +1,20 @@
+@font-face {
+  font-family: "Inter";
+  src: url("./assets/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pretendard";
+  src: url("./assets/PretendardVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
-  font-family:
-    "Pretendard",
-    "Noto Sans KR",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    "Malgun Gothic",
-    sans-serif;
+  --font-sans: "Inter", "Pretendard", "Segoe UI", "Malgun Gothic", sans-serif;
+  font-family: var(--font-sans);
   color: #253343;
   background: #f5f7fa;
   font-synthesis: none;

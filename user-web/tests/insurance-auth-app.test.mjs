@@ -60,6 +60,7 @@ beforeEach(() => {
     .always("GET", `/api/insurance/products/${PRODUCT.id}`, () => json(200, DETAIL));
   fx.always("GET", "/api/insurance/platform/link", () => json(200, UNLINKED));
   fx.always("GET", "/api/insurance/contracts", () => json(200, []));
+  fx.always("GET", "/api/insurance/claims", () => json(200, []));
 });
 afterEach(async () => { if (root) await unmount(); timers.restore(); });
 

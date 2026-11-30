@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Icon from "../components/Icon";
 import {
   Badge,
@@ -21,21 +21,30 @@ function JobDetail({
   close: () => void;
   retry: () => void;
 }) {
+  const summary = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      summary.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [job.id]);
   return (
     <aside
       className="panel detail-panel"
       aria-label={`수집 작업 ${job.id} 상세`}
     >
-      <DetailHeader
-        eyebrow={`COLLECTION #${job.id}`}
-        title={stationName(job.stationCode)}
-        onClose={close}
-      />
-      <div className="detail-badges">
-        <Badge tone={jobLabels[job.state].tone}>
-          {jobLabels[job.state].label}
-        </Badge>
-        <span className="muted mono">{job.stationCode}</span>
+      <div ref={summary} className="weather-detail-summary">
+        <DetailHeader
+          eyebrow={`COLLECTION #${job.id}`}
+          title={stationName(job.stationCode)}
+          onClose={close}
+        />
+        <div className="detail-badges">
+          <Badge tone={jobLabels[job.state].tone}>
+            {jobLabels[job.state].label}
+          </Badge>
+          <span className="muted mono">{job.stationCode}</span>
+        </div>
       </div>
       <div className="detail-content">
         <h3>수집 작업 정보</h3>
@@ -164,7 +173,31 @@ export default function Weather({
         날짜를 지정해 수집하는 작업의 시안입니다. 기상 자동 배치 시각과 분석
         구간은 아직 확정하지 않았습니다.
       </Notice>
-      <div className={`split-layout ${selected ? "with-detail" : ""}`}>
+      <div className={`split-layout weather-layout ${selected ? "with-detail" : ""}`}>
+        {selected &&
+          (current ? (
+            <JobDetail
+              key={current.id}
+              job={current}
+              close={() => navigate("weather")}
+              retry={() => retry(current)}
+            />
+          ) : (
+            <section className="panel">
+              <Empty
+                title="수집 작업을 찾을 수 없어요"
+                description="시안에 없는 작업 ID입니다."
+                action={
+                  <button
+                    className="secondary"
+                    onClick={() => navigate("weather")}
+                  >
+                    목록으로
+                  </button>
+                }
+              />
+            </section>
+          ))}
         <section className="panel list-panel">
           <SectionHead
             title="원본 수집 작업"
@@ -265,30 +298,7 @@ export default function Weather({
             <span>원본 XML 수집</span>
           </div>
         </section>
-        {selected &&
-          (current ? (
-            <JobDetail
-              key={current.id}
-              job={current}
-              close={() => navigate("weather")}
-              retry={() => retry(current)}
-            />
-          ) : (
-            <section className="panel">
-              <Empty
-                title="수집 작업을 찾을 수 없어요"
-                description="시안에 없는 작업 ID입니다."
-                action={
-                  <button
-                    className="secondary"
-                    onClick={() => navigate("weather")}
-                  >
-                    목록으로
-                  </button>
-                }
-              />
-            </section>
-          ))}
+
       </div>
     </>
   );
