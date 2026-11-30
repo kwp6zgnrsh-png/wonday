@@ -141,6 +141,7 @@ function RetryDialog({
 
 export default function App() {
   const [route, setRoute] = useState<Route>(readRoute);
+  const [dashboardVisit, setDashboardVisit] = useState(0);
   const [jobs, setJobs] = useState(demoJobs);
   const [cases, setCases] = useState(initialCases);
   const [decision, setDecision] = useState<{
@@ -176,6 +177,7 @@ export default function App() {
     };
   }, []);
   function navigate(page: Page, id?: number) {
+    if (page === "dashboard") setDashboardVisit((visit) => visit + 1);
     window.location.hash = `${page}${id ? `/${id}` : ""}`;
     setPreviewMode("normal");
     setMobileMenu(false);
@@ -484,7 +486,7 @@ export default function App() {
           ) : (
             <>
               {route.page === "dashboard" && (
-                <OperationsDashboard cases={cases} jobs={jobs} navigate={navigate} act={act} />
+                <OperationsDashboard key={dashboardVisit} cases={cases} jobs={jobs} navigate={navigate} act={act} />
               )}
               {route.page === "customers" && (
                 <Customers
