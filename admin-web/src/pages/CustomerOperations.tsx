@@ -9,6 +9,7 @@ import {
   SectionHead,
 } from "../components/ui";
 import Icon from "../components/Icon";
+import ReviewProgress from "../components/ReviewProgress";
 import { preparationLabels, reasonLabels } from "../demo/fixtures";
 import { canApprove, stageLabels } from "../demo/workflow";
 import type { CaseAction, ReviewCase } from "../demo/workflow";
@@ -199,6 +200,7 @@ export function Customers({ cases, selected, navigate }: Props) {
               <thead>
                 <tr>
                   <th>고객</th>
+                  <th>진행 상태</th>
                   <th>계약</th>
                   <th>보상 접수</th>
                   <th>모의 지급 누계</th>
@@ -218,13 +220,14 @@ export function Customers({ cases, selected, navigate }: Props) {
                     >
                       <td>
                         <button
-                          className="table-link"
+                          className="table-link customer-identity-link"
                           onClick={() => navigate("customers", person.memberId)}
                         >
-                          <strong>{person.memberName}</strong>
-                          <small>회원 #{person.memberId}</small>
+                          <span className="customer-initial">{person.memberName[0]}</span>
+                          <span><strong>{person.memberName}</strong><small>회원 #{person.memberId}</small></span>
                         </button>
                       </td>
+                      <td><CaseBadge item={records.find(item => item.stage === "APPROVED") ?? records[0]} /></td>
                       <td>
                         {
                           new Set(records.map((item) => item.claim.contractId))
@@ -255,13 +258,14 @@ export function Customers({ cases, selected, navigate }: Props) {
       )}
       {selected &&
         (customer ? (
-          <aside className="panel detail-panel">
+          <aside className="panel detail-panel customer-detail-panel">
             <DetailHeader
               title={`${customer.memberName} 고객`}
               eyebrow={`고객 #${customer.memberId}`}
               onClose={() => navigate("customers")}
             />
-            <div className="detail-content">
+            <div className="detail-content customer-detail-columns">
+              <section className="customer-detail-column">
               <h3>고객별 업무 현황</h3>
               <Facts
                 items={[
@@ -276,7 +280,8 @@ export function Customers({ cases, selected, navigate }: Props) {
                   ],
                 ]}
               />
-              <div className="divider" />
+              </section>
+              <section className="customer-detail-column">
               <h3>가입 계약</h3>
               {related.map((item) => (
                 <button
@@ -288,7 +293,8 @@ export function Customers({ cases, selected, navigate }: Props) {
                   <small>계약 #{item.claim.contractId} · 계약 보기</small>
                 </button>
               ))}
-              <div className="divider" />
+              </section>
+              <section className="customer-detail-column">
               <h3>보상 접수·지급 이력</h3>
               {related.map((item) => (
                 <div className="customer-record" key={item.claim.id}>
@@ -312,6 +318,7 @@ export function Customers({ cases, selected, navigate }: Props) {
                   )}
                 </div>
               ))}
+              </section>
             </div>
           </aside>
         ) : (
@@ -393,7 +400,8 @@ export function Contracts({ cases, selected, navigate }: Props) {
                 eyebrow="계약 상세"
                 onClose={() => navigate("contracts")}
               />
-              <div className="detail-content">
+              <div className="detail-content contract-detail-columns">
+                <section className="contract-detail-information" aria-label="계약 정보">
                 <Facts
                   items={[
                     ["고객", current.claim.memberName],
@@ -405,7 +413,8 @@ export function Contracts({ cases, selected, navigate }: Props) {
                     ["약정 버전", "v1 · 시연용"],
                   ]}
                 />
-                <div className="divider" />
+                </section>
+                <section className="contract-detail-related" aria-label="연결된 고객 및 보상 접수">
                 <button
                   className="secondary full-width"
                   onClick={() => navigate("customers", current.claim.memberId)}
@@ -424,6 +433,7 @@ export function Contracts({ cases, selected, navigate }: Props) {
                       <CaseBadge item={item} />
                     </button>
                   ))}
+                </section>
               </div>
             </aside>
           ) : (
@@ -478,7 +488,6 @@ function ReviewDetail({
   navigate: Navigate;
   act: (item: ReviewCase, action: CaseAction) => void;
 }) {
-  const [tab, setTab] = useState("review");
   const claim = item.claim;
   const station = stationFor(claim.stationCode);
   return (
@@ -494,27 +503,10 @@ function ReviewDetail({
           근무일 {claim.workDate} · {reasonLabels[claim.reason]}
         </span>
       </div>
-      <nav className="detail-tabs" aria-label="심사 상세 항목">
-        <button
-          className={tab === "review" ? "active" : ""}
-          aria-current={tab === "review" ? "page" : undefined}
-          onClick={() => setTab("review")}
-        >
-          심사 검토
-        </button>
-        <button
-          className={tab === "history" ? "active" : ""}
-          aria-current={tab === "history" ? "page" : undefined}
-          onClick={() => setTab("history")}
-        >
-          처리 이력
-        </button>
-      </nav>
-      {tab === "history" ? (
-        <div className="detail-content">
-          <CaseHistoryView item={item} />
-        </div>
-      ) : (
+      <section className="review-history-strip" aria-label="처리 이력">
+        <h3>처리 이력</h3>
+        <CaseHistoryView item={item} />
+      </section>
         <div className="review-workspace">
           <div className="review-evidence">
             <section className="review-section">
@@ -674,7 +666,6 @@ function ReviewDetail({
             </div>
           </aside>
         </div>
-      )}
     </section>
   );
 }
@@ -701,7 +692,7 @@ export function Reviews({
         {!selected && (
           <section className="panel">
             <SectionHead
-              title="보상 심사 목록"
+              title="보상 심사 진행 현황"
               description="고객과 취소 근거를 확인하고 예시 분석 결과를 검토하세요."
             />
             <div className="table-toolbar">
@@ -727,58 +718,8 @@ export function Reviews({
                 </select>
               </label>
             </div>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>접수 / 고객</th>
-                    <th>사유</th>
-                    <th>자료·분석</th>
-                    <th>예시 산정액</th>
-                    <th>처리 상태</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((item) => (
-                    <tr
-                      key={item.claim.id}
-                      className={
-                        selected === item.claim.id ? "selected-row" : ""
-                      }
-                    >
-                      <td>
-                        <button
-                          className="table-link"
-                          onClick={() => navigate("claims", item.claim.id)}
-                        >
-                          <strong>
-                            #{item.claim.id} {item.claim.memberName}
-                          </strong>
-                          <small>{item.claim.workDate}</small>
-                        </button>
-                      </td>
-                      <td>{reasonLabels[item.claim.reason]}</td>
-                      <td>
-                        {item.assessment ? (
-                          <Badge tone="green">예시 결과 준비</Badge>
-                        ) : (
-                          <Badge tone="amber">
-                            {preparationLabels[item.claim.preparation].label}
-                          </Badge>
-                        )}
-                      </td>
-                      <td>
-                        {item.assessment
-                          ? money(item.assessment.amount)
-                          : "미산정"}
-                      </td>
-                      <td>
-                        <CaseBadge item={item} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="review-tracking-list">
+              {shown.map((item) => <ReviewProgress key={item.claim.id} item={item} open={() => navigate("claims", item.claim.id)} />)}
             </div>
             {!shown.length && <Empty />}
           </section>

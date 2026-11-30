@@ -1,3 +1,4 @@
+import CustomerInsights from "./components/CustomerInsights";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./components/Icon";
 import wooriSymbol from "./assets/woori-financial-symbol.ico";
@@ -19,9 +20,11 @@ import type { CaseAction, ReviewCase } from "./demo/workflow";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import OperationsDashboard from "./pages/OperationsDashboard";
+import ManagementSummary from "./components/ManagementSummary";
 import "./App.css";
 import "./workflow.css";
 import "./dashboard.css";
+import "./management.css";
 
 const navigation: {
   id: Page;
@@ -271,7 +274,7 @@ export default function App() {
       </main>
     );
   return (
-    <div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : ""}`}>
+    <div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : "management-shell"}`}>
       <a
         className="skip-link"
         href="#main-content"
@@ -367,7 +370,7 @@ export default function App() {
             </span>
           </div>
         </header>}
-        <main id="main-content" className="main-content" tabIndex={-1}>
+        <main id="main-content" className={`main-content ${route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
           <div className="page-heading">
             <div>
               {route.page === "dashboard" && (
@@ -389,6 +392,8 @@ export default function App() {
               <Icon name="clock" size={15} /> 시연 기준 2026.11.29
             </span>}
           </div>
+          {route.page !== "dashboard" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
+          {route.page === "customers" && route.id === null && <CustomerInsights cases={cases} navigate={navigate} />}
           {route.page !== "dashboard" && <div className="preview-banner">
             <span>
               <Badge tone="blue">시연 모드</Badge>

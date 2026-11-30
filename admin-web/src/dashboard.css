@@ -155,7 +155,7 @@
 .detail-history-preview strong { color: #6c88b2; font-size: 14px; font-weight: 400; }
 .detail-history-preview p span { display: block; font-size: 14px; color: #8b9dbc; margin-top: 3px; }
 .detail-history-preview button { display: flex; align-items: center; gap: 8px; color: #6b87b1; font-size: 14px; }
-.detail-payment { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 18px; background: #eaf0fc; border-radius: 24px; margin-top: auto; }
+.detail-payment { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 18px; background: #dae4f4; border-radius: 24px; margin-top: auto; }
 .detail-payment small { display: block; color: #8398bb; font-size: 14px; margin-bottom: 7px; }
 .detail-payment strong { font-size: 25px; font-weight: 700; color: #456ba3; white-space: nowrap; }
 .payment-action-button { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 18px; background: linear-gradient(135deg, #316be4, #6591f2); border-radius: 25px; color: white; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px #3268dd20; }
