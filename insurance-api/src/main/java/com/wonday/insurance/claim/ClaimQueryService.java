@@ -17,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 class ClaimQueryService {
 	private final ClaimRepository claims;
 	private final ObjectMapper json;
+	private final ClaimWeatherStationService stations;
 
 	List<ClaimSummary> list(long memberId) {
 		return claims.findOwned(memberId, null).stream().map(this::summary).toList();
@@ -29,7 +30,7 @@ class ClaimQueryService {
 		// 현재 농업 서버를 다시 조회하지 않고 최초 접수에 연결된 이벤트와 약정 스냅샷을 반환한다.
 		return new ClaimDetail(summary(row), new IntakeSource(row.getSourceChangeId(), row.getSourceVersion(),
 			row.getEventType(), row.getReasonCode(), row.getReasonDetail(), ApiTime.fromUtc(row.getOccurredAt())),
-			ClaimWorkResponseTime.gmt9(json.readTree(row.getWorkSnapshot())));
+			ClaimWorkResponseTime.gmt9(json.readTree(row.getWorkSnapshot())), stations.saved(row.getId()));
 	}
 
 	private ClaimSummary summary(ClaimRepository.ClaimRow row) {
@@ -43,5 +44,5 @@ class ClaimQueryService {
 	record IntakeSource(long changeId, String sourceVersion, String changeType, String reasonCode,
 		String reasonDetail, OffsetDateTime occurredAt) {}
 
-	record ClaimDetail(ClaimSummary claim, IntakeSource intakeSource, JsonNode work) {}
+	record ClaimDetail(ClaimSummary claim, IntakeSource intakeSource, JsonNode work, ClaimWeatherStationView weatherStation) {}
 }

@@ -75,6 +75,27 @@ class ClaimWeatherStationTests {
 		assertThat(jdbc.queryForMap("select * from claim_case where id=?",c.id())).isEqualTo(before);
 		assertThat(history.count()).isEqualTo(1); assertThat(selections.count()).isEqualTo(1);
 	}
+	@Test void workerDetailIncludesOnlyTheirSavedStationWithoutSelectingOnRead() throws Exception {
+		var c=claim(one,"REVIEWING"); atStation(c);
+		mvc.perform(get("/api/claims/"+c.id()).session(one.session())).andExpect(status().isOk())
+			.andExpect(header().string("Cache-Control","no-store"))
+			.andExpect(jsonPath("$.weatherStation").value(org.hamcrest.Matchers.nullValue()));
+		assertThat(selections.count()).isZero();
+		selecting.select(admin.id(),""+c.id());
+		mvc.perform(get("/api/claims/"+c.id()).session(one.session())).andExpect(status().isOk())
+			.andExpect(jsonPath("$.weatherStation.claimCaseId").value(c.id()))
+			.andExpect(jsonPath("$.weatherStation.stationCode").value(CODE))
+			.andExpect(jsonPath("$.weatherStation.selectedAt").value("2026-11-28T12:00:00.123456+09:00"));
+		mvc.perform(get("/api/claims").session(one.session())).andExpect(status().isOk())
+			.andExpect(header().string("Cache-Control","no-store"));
+		clearInvocations(selections);
+		mvc.perform(get("/api/claims/"+c.id()).session(two.session())).andExpect(status().isNotFound());
+		mvc.perform(get("/api/claims/"+c.id())).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/claims/"+c.id()).session(admin.session())).andExpect(status().isForbidden());
+		verify(selections,never()).selection(anyLong());
+		assertThat(selections.count()).isEqualTo(1);
+	}
+
 	@Test void repeatedRequestsKeepTheFirstSelectionAndTimestampEvenAfterReviewEnds() throws Exception {
 		var c=claim(one,"REVIEWING"); atStation(c);
 		var original=selecting.select(admin.id(),""+c.id());
