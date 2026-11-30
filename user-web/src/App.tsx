@@ -11,8 +11,9 @@ import FarmWorkdayPicker from "./FarmWorkdayPicker";
 import { employerJobs, pendingEmployerApplications } from "./farmEmployerJobs";
 import type { FarmSalaryAccount } from "./farmSalaryAccount";
 import FarmSignup from "./FarmSignup";
-import { hashFarmPassword } from "./farmRegistration";
-import type { FarmMember } from "./farmRegistration";
+import FarmLogin from "./FarmLogin";
+import { useFarmAuth } from "./useFarmAuth";
+import type { FarmSessionMember } from "./farmAuthApi";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./App.css";
@@ -281,12 +282,13 @@ function Badge({ children }: { children: ReactNode }) {
 function App() {
   const [app, setApp] = useState("home");
   const [tab, setTab] = useState("홈");
-  const [role, setRole] = useSaved("onday-role", "근로자");
-  const [farmMembers, setFarmMembers] = useSaved<FarmMember[]>("wonday-farm-members-v1", []);
-  const [farmMemberId, setFarmMemberId] = useSaved("wonday-farm-member-id", "");
+  const farmAuth = useFarmAuth();
+  const [farmRoleChoice, setRole] = useState("근로자");
+  const farmMember = farmAuth.member;
+  const farmMemberId = farmMember ? String(farmMember.id) : "";
+  const role = farmMember ? (farmMember.role === "EMPLOYER" ? "고용주" : "근로자") : farmRoleChoice;
+  const farmLogin = farmAuth.status === "authenticated" && farmMember !== null;
   const [demoSalaryAccounts, setDemoSalaryAccounts] = useSaved<Record<string, FarmSalaryAccount | undefined>>("wonday-demo-salary-accounts", {});
-  const farmMember = farmMembers.find((member) => member.id === farmMemberId);
-  const [farmLogin, setFarmLogin] = useSaved("onday-farm-login", false);
   const [insLogin, setInsLogin] = useSaved("onday-ins-login", false);
   const [largeText, setLargeText] = useSaved("wonday-large-text-v2", false);
   const [weatherRegion, setWeatherRegion] = useSaved<GyeonggiRegion>("wonday-weather-region", defaultWeatherRegion);
@@ -416,6 +418,8 @@ id: "AS-DEMO-5",
   const [product, setProduct] = useState("든든한 하루");
   const [showConnection, setShowConnection] = useState(false);
   const [platformVisit, setPlatformVisit] = useState(false);
+  const farmLoginContext = useRef({ app, platformVisit });
+  useEffect(() => { farmLoginContext.current = { app, platformVisit }; }, [app, platformVisit]);
   const [pendingJoin, setPendingJoin] = useState(false);
   const isEnrolling = app === "insurance" && step >= 0;
   const isClaimGuide = app === "insurance" && tab === "보험금 청구" && claimView === "guide";
@@ -614,7 +618,7 @@ id: "AS-DEMO-5",
         : guideTitle === "보험 가입 완료" ? "가입을 마쳤어요. MY에서 계약 내용을 확인할 수 있어요."
         : guideTitle === "보험 로그인" ? "로그인하면 계약 조회, 보험료 납입, 청구를 이용할 수 있어요."
         : insuranceScreenDescriptions[tab === "홈" ? tab : guideTitle] ?? "현재 화면에서 보험 서비스 정보를 확인하세요.";
-  const employerId = farmMember?.id ?? "farmer.demo";
+  const employerId = farmMemberId;
   const ownedJobs = employerJobs(jobs, employerId);
   const pendingApplications = pendingEmployerApplications(jobs, works, employerId);
   const listedJobs = isEmployer ? ownedJobs : jobs.filter((job) => isGyeonggiWorkplace(job.place));
@@ -803,7 +807,35 @@ id: "AS-DEMO-5",
   const visibleClaims = filter === "전체" ? claims
     : filter === "진행 중" ? inProgressClaims
     : claims.filter((claim) => claim.status === filter);
+  function handleFarmLoginSuccess(member: FarmSessionMember) {
+    const context = farmLoginContext.current;
+    // 늦게 끝난 농업 로그인으로 사용자가 이동한 다른 앱 화면을 바꾸지 않는다.
+    if (context.app !== "farm") return;
+    if (context.platformVisit) {
+      if (member.role !== "WORKER") return notify("근로자 계정으로 로그인해 주세요.");
+      saveConnections({ ...connections, [account]: "found" });
+      setPlatformVisit(false);
+      setShowConnection(true);
+      setApp("insurance");
+      startEnrollment();
+    } else {
+      nav("홈");
+    }
+    notify("로그인했어요.");
+  }
+
+  async function handleFarmLogout() {
+    if (await farmAuth.logout()) {
+      if (farmLoginContext.current.app === "farm") {
+        nav("홈");
+        notify("로그아웃했어요.");
+      }
+    }
+  }
+
   function loginForm(insurance = false) {
+    if (!insurance) return <FarmLogin auth={farmAuth} role={role} onRoleChange={setRole}
+      workerOnly={platformVisit} onSuccess={handleFarmLoginSuccess} onSignup={() => nav("회원가입")} />;
     return (
       <div className="login-page">
         {insurance ? <Mark purple /> : <img className="farm-login-symbol" src={agriworkSymbol} width={44} height={44} alt="" />}
@@ -843,41 +875,10 @@ id: "AS-DEMO-5",
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (platformVisit && !insurance) {
-              const login = new FormData(e.currentTarget);
-              if (login.get("account") !== "worker.demo" || login.get("password") !== "onday2026")
-                return notify("등록된 근로자 체험 계정을 확인해 주세요.");
-              setRole("근로자");
-              setFarmLogin(true);
-              saveConnections({ ...connections, [account]: "found" });
-              setPlatformVisit(false);
-              setShowConnection(true);
-              setApp("insurance");
-              startEnrollment();
-              return;
-            }
             if (insurance) {
               setAccount(String(new FormData(e.currentTarget).get("account")).trim());
               setInsLogin(true);
               resumeInsuranceAction();
-            } else {
-              const fields = new FormData(e.currentTarget);
-              const loginId = String(fields.get("account") ?? "").trim();
-              const password = String(fields.get("password") ?? "");
-              const member = farmMembers.find((entry) => entry.id.toLowerCase() === loginId.toLowerCase());
-              if (member) {
-                try {
-                  if (await hashFarmPassword(password, member.salt) !== member.passwordHash) return notify("아이디와 비밀번호를 확인해 주세요.");
-                } catch { return notify("로그인 정보를 확인하지 못했어요. 다시 시도해 주세요."); }
-                setFarmMemberId(member.id);
-                setRole(member.role);
-              } else {
-                const expectedId = role === "고용주" ? "farmer.demo" : "worker.demo";
-                if (loginId !== expectedId || password !== "onday2026") return notify("아이디와 비밀번호를 확인해 주세요.");
-                setFarmMemberId("");
-              }
-              setFarmLogin(true);
-              nav("홈");
             }
             notify("로그인했어요.");
           }}
@@ -894,7 +895,7 @@ id: "AS-DEMO-5",
                     ? "farmer.demo"
                     : "worker.demo"
               }
-              key={role}
+              key="insurance-login"
             />
           </label>
           <label>
@@ -1098,17 +1099,14 @@ id: "AS-DEMO-5",
                 />
               ) : app === "farm" ? (
                 !farmLogin || platformVisit ? (
-                  !platformVisit && tab === "회원가입" ? <FarmSignup initialRole={role} members={farmMembers}
-                    onCancel={() => nav("홈")} onRegister={(member) => {
-                      setFarmMembers([...farmMembers, member]);
-                      setFarmMemberId(member.id);
-                      setRole(member.role);
-                      setFarmLogin(true);
+                  !platformVisit && tab === "회원가입" ? <FarmSignup initialRole={role} members={[]}
+                    submissionDisabledMessage="회원가입 화면 연결은 준비 중이에요. 현재는 서버에 등록된 계정으로 로그인해 주세요."
+                    onCancel={() => nav("홈")} onRegister={() => {
                       nav("홈");
-                      notify("회원가입을 완료했어요.");
                     }} /> : loginForm()
                 ) : (
                   <>
+                    {farmAuth.error && <p className="farm-auth-error" role="alert">{farmAuth.error}</p>}
                     {isEmployer && work && ["근무 확정", "근무 완료"].includes(work.status) ? (
                       <article className="farm-confirmed-detail">
                         <h2>{work.worker}</h2><p>{work.job.title}</p>
@@ -1589,10 +1587,9 @@ id: "AS-DEMO-5",
                         {tab === "마이페이지" && (
                           <FarmProfile displayName={farmMember?.name} employer={isEmployer}
                             registerSalaryAccount={registerSalaryAccount}
-                            salaryAccount={farmMember ? farmMember.salaryAccount : demoSalaryAccounts[role]}
+                            salaryAccount={demoSalaryAccounts[farmMemberId]}
                             onSaveSalaryAccount={(value) => {
-                              if (farmMember) setFarmMembers(farmMembers.map((member) => member.id === farmMember.id ? { ...member, salaryAccount: value } : member));
-                              else setDemoSalaryAccounts({ ...demoSalaryAccounts, [role]: value });
+                              setDemoSalaryAccounts({ ...demoSalaryAccounts, [farmMemberId]: value });
                               notify(value ? "급여 수령 계좌를 저장했어요." : "급여 수령 계좌를 삭제했어요.");
                             }}
                             metrics={isEmployer ? [
@@ -1613,7 +1610,8 @@ id: "AS-DEMO-5",
                             onManage={() => nav("내 공고")} onCreate={() => nav("공고 등록")}
                             onResumeManagement={() => nav("이력서 알림")}
                             onInsurance={() => setModal("보험 앱으로 이동할까요?")}
-                            onLogout={() => { setFarmLogin(false); nav("홈"); }}>
+                            logoutPending={farmAuth.operation === "logout"}
+                            onLogout={() => { void handleFarmLogout(); }}>
                             {!isEmployer && <FarmProfileJobs page={farmProfilePage} onPageChange={setFarmProfilePage}
                               applied={myApplications.length ? myApplications.map(farmWorkCard) : null}
                               saved={favoriteFarmJobs.length ? favoriteFarmJobs.map(farmJobCard) : null}

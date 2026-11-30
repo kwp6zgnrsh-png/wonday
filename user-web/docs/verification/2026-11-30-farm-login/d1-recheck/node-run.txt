@@ -1,0 +1,46 @@
+▶ 요청 공통 옵션
+  ✔ 모든 요청은 /api/farm/auth 아래, same-origin·no-store·redirect error·Accept JSON·중단 신호 (15.143ms)
+✔ 요청 공통 옵션 (17.1096ms)
+▶ 로그인
+  ✔ 순서 CSRF → POST login → GET me, form-urlencoded 본문, CSRF 응답의 헤더 이름으로 토큰 전달, 서버 회원 반환 (3.1635ms)
+  ✔ loginId 앞뒤 공백만 제거, 비밀번호는 공백·특수문자 그대로이고 &·+·=·%·공백·한글이 올바르게 인코딩 (4.0402ms)
+  ✔ login 204만으로 성공하지 않음: 이후 /me 401·잘못된 회원·500이면 실패 (4.2919ms)
+  ✔ login 실패 응답(401·403·404·500·200)이면 /me를 조회하지 않고 상태별 안내 (4.7461ms)
+  ✔ CSRF 조회 실패·잘못된 응답이면 로그인 POST를 보내지 않음 (2.7511ms)
+  ✔ 잘못된 CSRF 헤더 이름(공백·숫자 시작·밑줄·콜론·빈 값·비문자열)과 덮어쓰면 안 되는 헤더(Cookie·Authorization·Host·Content-Type·Accept) 거절 (5.5179ms)
+  ✔ 브라우저 금지 요청 헤더(Fetch 표준의 Origin·Referer·Content-Length·Connection·Set-Cookie·Proxy-*·Sec-*)도 CSRF 헤더로 받지 않음 (3.2789ms)
+✔ 로그인 (29.4227ms)
+▶ 로그아웃
+  ✔ 매번 CSRF를 새로 조회해 그 토큰으로 logout POST, 204면 성공 (1.4702ms)
+  ✔ logout 204가 아니면 실패(200·401·403·500·통신 오류), CSRF 실패면 POST 없음 (3.385ms)
+✔ 로그아웃 (5.3229ms)
+▶ /me 응답
+  ✔ 200: WORKER·EMPLOYER, DOMESTIC·FOREIGN·null·생략(null), 네 필드만 반환 (3.6708ms)
+  ✔ 401은 오류가 아니라 미로그인(null) (0.6474ms)
+  ✔ 잘못된 ID·이름·역할·국적, 배열·null·문자열 응답 거절 (4.7416ms)
+  ✔ HTML 응답·Content-Type 없음·깨진 JSON·예상하지 않은 상태코드는 성공 아님 (2.4436ms)
+✔ /me 응답 (11.9368ms)
+▶ 시간 제한·중단 신호·정리
+  ✔ 응답 헤더 대기 중 15초가 지나면 중단·연결 오류, 그 전에는 끝나지 않음 (31.6404ms)
+  ✔ 15초 제한은 응답 본문을 읽는 동안에도 적용 (16.9092ms)
+  ✔ 외부 신호 중단: 요청 중이면 AbortError로 중단, 이미 중단된 신호면 즉시 실패하고 로그인 POST 없음 (10.1263ms)
+(node:15868) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✔ 외부 신호 중단은 본문 읽기 중에도 적용 (1.5739ms)
+  ✔ 요청 종료 후 타이머와 외부 신호 리스너 정리(성공·HTTP 실패·통신 실패·중단) (2.0975ms)
+  ✔ API 모듈은 웹 저장소·console·document.cookie를 사용하지 않음(호출 감시) (3.7506ms)
+✔ 시간 제한·중단 신호·정리 (66.9939ms)
+▶ 개발 프록시 vite.config.ts (설정값·rewrite 함수만)
+  ✔ /api/farm/auth/* → 농업 서버 /api/auth/*, 기본 대상 127.0.0.1:8081 (68.8477ms)
+  ✔ FARM_API_TARGET 설정 시 지정 주소, 빈 값이면 기본 주소 (81.9907ms)
+  ✔ 기존 보험 프록시 10개 경로·대상·rewrite 결과 유지, 농업 경로와 겹치지 않음 (40.8119ms)
+✔ 개발 프록시 vite.config.ts (설정값·rewrite 함수만) (192.3922ms)
+ℹ tests 23
+ℹ suites 6
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9744.4719
+exit=0
