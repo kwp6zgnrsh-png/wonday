@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
-import { byText, click, deferred, empty, flush, installDom, installFetch, installTimers, json, setInput, viteServer } from "./support.mjs";
+import { byText, click, deferred, empty, flush, installDom, installFetch, installTimers, json, setInput, stalledJson, viteServer } from "./support.mjs";
 import { ADMIN, CLAIM, DETAIL, HISTORY, page } from "./fixtures.mjs";
 
 installDom(); const React = await import("react"); const { createRoot } = await import("react-dom/client");
@@ -177,3 +177,34 @@ test("다른 메뉴의 예시 접수 링크는 실제 서버의 같은 번호를
   await press("button", "접수 #108 심사 상세"); assert.equal(location.hash, "#claims");
   assert.ok($(".admin-claim-results")); assert.ok(dataCalls().every(call => call.url === "/api/insurance/admin/claims?limit=20"));
 });
+
+for (const status of [401, 403]) {
+  test(`${status} 오류 본문 대기 중에도 목록 더보기의 기존 고객 행을 제거`, async () => {
+    fx.on("GET", "/api/insurance/admin/claims?limit=20", json(200, page([CLAIM], true))); await mount();
+    assert.match($(".admin-claim-results").textContent, /테스트 근로자/);
+    fx.on("GET", "/api/insurance/admin/claims?limit=20&beforeId=101", call => stalledJson(status, call.signal));
+    await press("button", "접수 더 불러오기"); await act(async () => timers.fire()); await settle();
+    assert.ok($(".admin-access-error")); assert.equal($(".admin-claim-results"), null);
+    assert.ok(!$("#main-content").textContent.includes("테스트 근로자"));
+    assert.ok(byText(container, "button", "접근 상태 다시 확인"));
+  });
+
+  test(`${status} 이력 오류 본문이 끝나지 않아도 병렬로 성공한 상세 자료를 제거`, async () => {
+    const reply = deferred(); let responseSignal;
+    fx.on("GET", "/api/insurance/admin/claims/101/history?limit=20", call => { responseSignal = call.signal; return reply.promise; });
+    await mount("#claims/101"); assert.match($(".admin-claim-evidence").textContent, /테스트 근로자/);
+    reply.resolve(stalledJson(status, responseSignal)); await settle(); await act(async () => timers.fire()); await settle();
+    assert.ok($(".admin-access-error")); assert.equal($(".admin-claim-evidence"), null); assert.equal($(".admin-claim-history"), null);
+    assert.ok(!$("#main-content").textContent.includes("테스트 근로자"));
+    assert.ok(byText(container, "button", "접근 상태 다시 확인"));
+  });
+
+  test(`${status} 이력 더보기의 오류 본문 대기 중에도 상세와 기존 이력을 제거`, async () => {
+    fx.on("GET", "/api/insurance/admin/claims/101/history?limit=20", json(200, page([HISTORY], true))); await mount("#claims/101");
+    assert.match($(".admin-claim-history").textContent, /이력 #201/);
+    fx.on("GET", "/api/insurance/admin/claims/101/history?limit=20&beforeId=201", call => stalledJson(status, call.signal));
+    await press("button", "이력 더 불러오기"); await act(async () => timers.fire()); await settle();
+    assert.ok($(".admin-access-error")); assert.equal($(".admin-claim-evidence"), null); assert.equal($(".admin-claim-history"), null);
+    assert.ok(byText(container, "button", "접근 상태 다시 확인"));
+  });
+}

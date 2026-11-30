@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
-import { deferred, empty, flush, installFetch, installTimers, json, viteServer } from "./support.mjs";
+import { deferred, empty, flush, installFetch, installTimers, json, stalledJson, viteServer } from "./support.mjs";
 import { ADMIN, CLAIM, DETAIL, HISTORY, page } from "./fixtures.mjs";
 
 const vite = await viteServer(); after(() => vite.close());
@@ -100,4 +100,24 @@ test("이동으로 취소한 요청의 늦은 성공도 반환하지 않음", as
   const reply = deferred(); reply.promise.ignoreAbort = true; const controller = new AbortController();
   fx.on("GET", "/api/insurance/admin/claims/101", reply.promise); const rejected = assert.rejects(api.getAdminClaim(101, controller.signal));
   controller.abort(); reply.resolve(json(200, DETAIL)); await rejected; assert.equal(fx.calls[0].signal.aborted, true);
+});
+
+test("401·403은 끝나지 않는 오류 JSON을 읽지 않고 HTTP 상태를 즉시 유지", async () => {
+  for (const status of [401, 403]) {
+    let bodyReads = 0;
+    fx.on("GET", "/api/insurance/admin/claims/101", call => stalledJson(status, call.signal, () => { bodyReads++; }));
+    const rejected = assert.rejects(api.getAdminClaim(101), error => error.status === status);
+    await flush(); timers.fire(); await rejected;
+    assert.equal(bodyReads, 0); assert.equal(timers.pending.size, 0);
+  }
+});
+
+test("화면 이동으로 취소한 뒤 늦게 도착한 401·403도 접근 오류로 되살리지 않음", async () => {
+  for (const status of [401, 403]) {
+    const reply = deferred(); reply.promise.ignoreAbort = true; const controller = new AbortController();
+    fx.on("GET", "/api/insurance/admin/claims/101", reply.promise);
+    const rejected = assert.rejects(api.getAdminClaim(101, controller.signal), error => error.name === "AbortError");
+    await flush(); controller.abort(); reply.resolve(json(status, {})); await rejected;
+    assert.equal(timers.pending.size, 0);
+  }
 });

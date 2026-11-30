@@ -3,6 +3,15 @@ import { createServer } from "vite";
 export const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 export const empty = status => new Response(null, { status });
 export const deferred = () => { let resolve; const promise = new Promise(ok => { resolve = ok; }); return { promise, resolve }; };
+// 헤더는 도착했지만 JSON 본문은 요청 취소 전까지 끝나지 않는 응답이다.
+export const stalledJson = (status, signal, onRead = () => {}) => ({ status,
+  headers: new Headers({ "Content-Type": "application/json" }), json: () => {
+    onRead(); return new Promise((_, reject) => {
+      const abort = () => reject(new DOMException("Aborted", "AbortError"));
+      if (signal.aborted) abort(); else signal.addEventListener("abort", abort, { once: true });
+    });
+  },
+});
 export const flush = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve)); };
 export function installFetch() {
   const calls = [], queue = [], fallback = new Map();
