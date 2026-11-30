@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
 import { EMPLOYER, WORKER, byText, click, flush, installDom, installFetch, installTimers, json, viteServer } from "./farm-login-support.mjs";
 import { DETAIL_URL, LIST_URL, ME_URL, detail, jobCalls, page, posting, range } from "./farm-job-support.mjs";
+import { CSRF } from "./farm-login-support.mjs";
+import { APPLY_URL, CSRF_URL, bodyOf, headerOf, postCalls, receiptFor } from "./farm-apply-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -95,8 +97,14 @@ describe("근로자 홈·일자리에 실제 공고 전달", () => {
 });
 
 describe("상세 연결", () => {
-  test("카드 클릭 → 상세 API를 새로 요청, 날짜별 일정 표시, 날짜 선택이 모의 근무 내역 저장·지원 완료가 되지 않음", async () => {
-    fx.on("GET", LIST_URL(), json(200, page([posting(1)]))).on("GET", DETAIL_URL(1), json(200, detail(1, { title: "[가상] 상세 제목" })));
+  // 2026-11-30 APP-02: 조회 전용 시절의 "온라인 지원은 준비 중" 기대를 실제 접수 계약으로 갱신(user-web/docs/farm-apply-api.md).
+  // 날짜 선택만으로 접수되지 않음·모의 근무 내역 미저장 단언은 유지하고, 지원 버튼을 눌렀을 때의 POST·결과·목록 재조회를 추가 확인한다.
+  test("카드 클릭 → 상세 API 새로 요청, 날짜 선택만으로는 POST·접수 완료 없음, 지원 버튼 → POST 201·접수 결과·목록 재조회·완료 안내, 모의 근무 내역 미저장", async () => {
+    fx.on("GET", LIST_URL(), json(200, page([posting(1)]))).on("GET", DETAIL_URL(1), json(200, detail(1, { title: "[가상] 상세 제목" })))
+      .always("GET", DETAIL_URL(1), () => json(200, detail(1, { title: "[가상] 상세 제목" })))
+      .on("GET", LIST_URL(), json(200, page([posting(1)])))
+      .always("GET", CSRF_URL, () => json(200, CSRF))
+      .on("POST", APPLY_URL(1), receiptFor(1));
     await mount(); await openFarm();
     const worksBefore = localStorage.getItem("onday-works-v2");
     await press(container.querySelector(".farm-home-job-row"));
@@ -106,10 +114,34 @@ describe("상세 연결", () => {
     assert.equal(rows.length, 2);
     await press(rows[0]);
     assert.match(text(), /1개 날짜 선택/);
-    assert.match(text(), /온라인 지원은 준비 중이에요/);
     assert.ok(!/지원 완료|지원했어요|접수 완료/.test(text()));
+    assert.deepEqual(nonAuthWrites(), [], "날짜 선택만으로 POST 없음");
+    await press(container.querySelector(".farm-server-apply button"));
+    assert.deepEqual(nonAuthWrites(), ["POST " + APPLY_URL(1)]);
+    assert.deepEqual(bodyOf(postCalls(fx)[0]), { schedules: [{ workScheduleId: 11, termsVersion: 1 }] });
+    assert.match(container.querySelector(".farm-application-receipt").textContent, /지원 접수 완료.*지원 번호 9001 · 1회차/s);
+    assert.match(container.querySelector(".toast").textContent, /지원 접수를 완료했어요/);
+    assert.equal(jobCalls(fx).filter(c => c.url === LIST_URL()).length, 2, "접수 후 목록 재조회");
+    assert.equal(jobCalls(fx).filter(c => c.url === DETAIL_URL(1)).length, 2, "접수 후 상세 재조회");
     assert.equal(localStorage.getItem("onday-works-v2"), worksBefore, "모의 applyToJob 저장 없음");
-    assert.deepEqual(nonAuthWrites(), []);
+  });
+
+  test("접수 후 목록·상세 재조회가 실패해도 접수 성공 결과 유지, 재확인 200 → '최초 접수 결과를 확인했어요'", async () => {
+    fx.on("GET", LIST_URL(), json(200, page([posting(1)]))).on("GET", DETAIL_URL(1), json(200, detail(1)))
+      .on("GET", LIST_URL(), json(500, {})).on("GET", DETAIL_URL(1), json(500, {}))
+      .always("GET", CSRF_URL, () => json(200, CSRF))
+      .on("POST", APPLY_URL(1), receiptFor(1)).on("POST", APPLY_URL(1), receiptFor(1, 200));
+    await mount(); await openFarm();
+    await press(container.querySelector(".farm-home-job-row"));
+    await press(container.querySelector(".farm-server-date"));
+    await press(container.querySelector(".farm-server-apply button"));
+    assert.match(container.querySelector(".farm-application-receipt").textContent, /지원 접수 완료/);
+    assert.ok(container.querySelector(".farm-auth-error"), "상세 재조회 실패 안내");
+    fx.always("GET", DETAIL_URL(1), () => json(200, detail(1)));
+    await press(byText(container, ".farm-application-receipt button", "접수 결과 다시 확인"));
+    assert.match(container.querySelector(".farm-application-receipt").textContent, /기존 접수 결과 확인/);
+    assert.match(container.querySelector(".toast").textContent, /최초 접수 결과를 확인했어요/);
+    assert.equal(headerOf(postCalls(fx)[1], "Idempotency-Key"), headerOf(postCalls(fx)[0], "Idempotency-Key"));
   });
 });
 
