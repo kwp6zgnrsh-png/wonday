@@ -346,3 +346,16 @@ UUID v4 Idempotency-Key는 고용주별 성공 결과만 자동 만료 없이 �
 
 
 farm-demo의 `/demo/work-cancel-all`에서 가상 시연 세트 준비 후 날짜 전체 취소·동일 요청 200·대기자/확정자 변경 409를 확인할 수 있다. CSRF·UUID 요청 키·명단 확인값은 자동 처리한다. 준비는 매번 새 세트를 추가하며 기존 기록을 초기화하지 않는다. 단계별 버튼 순서는 [CHANGE-05 문서](docs/change-05-work-cancel-all-api.md)의 farm-demo 절을 참고한다.
+
+
+## WORK-05 일반 모집 마감
+
+GET /api/job-postings/{jobPostingId}/schedules/{workScheduleId}/recruitment-close/preview로 명단을 확인하고,
+POST /api/job-postings/{jobPostingId}/schedules/{workScheduleId}/recruitment-close로 마감한다.
+OPEN·PAUSED에서 시작 전후 모두 허용하며 기존 확정 근무는 유지한다. 현재 대기 지원만 RECRUITMENT_CLOSED 사유로 미선정 처리한다.
+고용주별 UUID v4 성공 키·최초 응답과 실제 마감 이력을 보존하며, 명단 변경은 전체 409로 거절한다.
+V15는 기존 데이터를 보존하고 마감 이력·성공 기록과 지원/일정 연결을 추가한다.
+[요청·응답·확인 데이터·검증 범위](docs/work-05-recruitment-close-api.md)를 참고한다.
+
+
+farm-demo의 `/demo/recruitment-close`에서 시연 세트 준비 후 일반 마감·동일 재요청 200·명단 변경 409·저장된 마감 이력과 미선정 지원 연결을 확인할 수 있다. CSRF·요청 키·명단 확인값은 자동 처리한다. 자세한 버튼 순서는 [WORK-05 문서](docs/work-05-recruitment-close-api.md)의 8절을 참고한다.
