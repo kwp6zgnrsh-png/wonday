@@ -1,5 +1,7 @@
 # IF·ECOD 최신 지급표 동일조건 비교
 
+이 문서와 `build_if_payout.py`는 아래 과거30/60/90%·작업군별 경계 비교를 재현한다. 현재 공통 경계·온열88점·20/40/70%의 시작월별3개월 계산은 `worker/code/step06/build_payout_rules.py --shared-reference` 및 `worker/code/step07/evaluate_final_design.py`를 사용한다. 과거 스크립트의 하드코딩된 `CUTS`를 새 정책으로 오인하지 않는다. 현재 설명과 재현 명령은 `worker/docs/step07/FINAL_REPORT.md`에 있다.
+
 기존 초기 비교(AI 15%, 일급 12만원, 공통 60/75/90점)는 이 버전으로 대체합니다.
 
 ## 고정 조건

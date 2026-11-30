@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "daily_rows": 96660,
+  "model_metric_rows": 252,
+  "stage_metric_rows": 378,
+  "expected_payout_contracts": 72,
+  "notebook_executed_code_cells": 4,
+  "final_policy_reproduced": true,
+  "macro_and_binary_f1_checked_separately": true,
+  "evaluation_code_sha256": "e2b3fb62d250ebd248a05c2687fed9c68c5225a785f1c268e9cc0375d75c6c5c"
+}

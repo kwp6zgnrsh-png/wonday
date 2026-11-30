@@ -557,6 +557,8 @@ python scripts/test_insurance_auth_browser.py
 
 `worker/`에는 Python 기상 분석 코드와 로컬 데이터가 있다. STEP03 실행 코드는 `worker/code/step03/`에 있으며, [기상 분석 안내](worker/docs/weather_analysis.md)와 [STEP03 사용법](worker/docs/step03/README.md)을 참고한다.
 
+STEP07의 현재6개 작업군 지급 기준·시작월별3개월 예상 보험금/보험료·성능과 Recall 해석은 [최종 보고서](worker/docs/step07/FINAL_REPORT.md)에 정리했다. [실행 안내](worker/code/step07/README.md)의 고정 입력으로 같은 결과를 재현할 수 있다. 실제 취소·손실 검증이나 판매 요율의 운영 반영을 뜻하지 않는다.
+
 ## **종료와 문제 해결**
 
 - **개발 종료** — 웹·API 터미널에서는 `Ctrl+C`, 저장소 루트에서는 `docker compose stop`을 사용한다. 다음 실행은 `docker compose up -d --wait`로 시작하며 로컬 데이터는 볼륨에 유지된다.

@@ -1,0 +1,73 @@
+﻿start_month,covered_months,work_group,label,insured_workdays,expected_total_payout_krw,illustrative_total_premium_krw,expected_trigger_days,expected_payout_unrounded,assumption
+1,1/2/3,OPEN_FIELD_HARVEST,노지 수확,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+1,1/2/3,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+1,1/2/3,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+1,1/2/3,FACILITY_HARVEST,시설 수확,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+1,1/2/3,FACILITY_TRANSPLANTING,시설 정식,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+1,1/2/3,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+2,2/3/4,OPEN_FIELD_HARVEST,노지 수확,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+2,2/3/4,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+2,2/3/4,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+2,2/3/4,FACILITY_HARVEST,시설 수확,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+2,2/3/4,FACILITY_TRANSPLANTING,시설 정식,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+2,2/3/4,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+3,3/4/5,OPEN_FIELD_HARVEST,노지 수확,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+3,3/4/5,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+3,3/4/5,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+3,3/4/5,FACILITY_HARVEST,시설 수확,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+3,3/4/5,FACILITY_TRANSPLANTING,시설 정식,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+3,3/4/5,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+4,4/5/6,OPEN_FIELD_HARVEST,노지 수확,60,4621,5776,0.1033210332103321,4620.811808118081180811808118,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+4,4/5/6,OPEN_FIELD_TRANSPLANTING,노지 정식,60,1680,2100,0.05904059040590406,1680.295202952029520295202952,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+4,4/5/6,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+4,4/5/6,FACILITY_HARVEST,시설 수확,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+4,4/5/6,FACILITY_TRANSPLANTING,시설 정식,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+4,4/5/6,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,853,1067,0.014992503748125937,853.3733133433283358320839580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+5,5/6/7,OPEN_FIELD_HARVEST,노지 수확,60,105208,131511,2.5460691248133855,105208.4453959043407227965409,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+5,5/6/7,OPEN_FIELD_TRANSPLANTING,노지 정식,60,77284,96605,2.1811779949860566,77283.95932508943410044787471,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+5,5/6/7,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,66045,82556,1.8778625954198473,66044.58015267175572519083970,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+5,5/6/7,FACILITY_HARVEST,시설 수확,60,66045,82556,1.8778625954198473,66044.58015267175572519083970,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+5,5/6/7,FACILITY_TRANSPLANTING,시설 정식,60,66045,82556,1.8778625954198473,66044.58015267175572519083970,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+5,5/6/7,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,66045,82556,1.8778625954198473,66044.58015267175572519083970,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+6,6/7/8,OPEN_FIELD_HARVEST,노지 수확,60,163651,204564,4.324810990323147,163651.2508912044130293764397,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+6,6/7/8,OPEN_FIELD_TRANSPLANTING,노지 정식,60,128730,160913,3.8876132805970474,128730.0909230648498632822926,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+6,6/7/8,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,113787,142233,3.483068669172559,113786.5902755929415531011795,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+6,6/7/8,FACILITY_HARVEST,시설 수확,60,113787,142233,3.483068669172559,113786.5902755929415531011795,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+6,6/7/8,FACILITY_TRANSPLANTING,시설 정식,60,113787,142233,3.483068669172559,113786.5902755929415531011795,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+6,6/7/8,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,113787,142233,3.483068669172559,113786.5902755929415531011795,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+7,7/8/9,OPEN_FIELD_HARVEST,노지 수확,60,170771,213464,4.557624410894327,170771.0044001222371197640204,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+7,7/8/9,OPEN_FIELD_TRANSPLANTING,노지 정식,60,129659,162074,3.920245723040647,129658.8102350096881810313983,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+7,7/8/9,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,115091,143864,3.5289051855973104,115091.0975330413754721233338,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+7,7/8/9,FACILITY_HARVEST,시설 수확,60,115091,143864,3.5289051855973104,115091.0975330413754721233338,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+7,7/8/9,FACILITY_TRANSPLANTING,시설 정식,60,115091,143864,3.5289051855973104,115091.0975330413754721233338,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+7,7/8/9,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,115091,143864,3.5289051855973104,115091.0975330413754721233338,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+8,8/9/10,OPEN_FIELD_HARVEST,노지 수확,60,71656,89570,2.129658285292752,71655.80244574322074112001195,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+8,8/9/10,OPEN_FIELD_TRANSPLANTING,노지 정식,60,54476,68095,1.8128902844619723,54475.84086527435307611893352,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+8,8/9/10,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,49047,61308,1.6510425901774632,49046.51738036961974693249416,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+8,8/9/10,FACILITY_HARVEST,시설 수확,60,49047,61308,1.6510425901774632,49046.51738036961974693249416,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+8,8/9/10,FACILITY_TRANSPLANTING,시설 정식,60,49047,61308,1.6510425901774632,49046.51738036961974693249416,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+8,8/9/10,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,49047,61308,1.6510425901774632,49046.51738036961974693249416,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+9,9/10/11,OPEN_FIELD_HARVEST,노지 수확,60,13213,16516,0.3509164197829908,13212.99695044314843454011317,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+9,9/10/11,OPEN_FIELD_TRANSPLANTING,노지 정식,60,3030,3787,0.10645499885098163,3029.709267298937313284515580,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+9,9/10/11,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,1305,1631,0.04583651642475172,1304.507257448433919022154316,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+9,9/10/11,FACILITY_HARVEST,시설 수확,60,1305,1631,0.04583651642475172,1304.507257448433919022154316,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+9,9/10/11,FACILITY_TRANSPLANTING,시설 정식,60,1305,1631,0.04583651642475172,1304.507257448433919022154316,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+9,9/10/11,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,1305,1631,0.04583651642475172,1304.507257448433919022154316,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+10,10/11/12,OPEN_FIELD_HARVEST,노지 수확,60,1472,1841,0.014781966001478197,1472.431633407243163340724316,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+10,10/11/12,OPEN_FIELD_TRANSPLANTING,노지 정식,60,421,526,0.014781966001478197,420.6947524020694752402069476,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+10,10/11/12,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+10,10/11/12,FACILITY_HARVEST,시설 수확,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+10,10/11/12,FACILITY_TRANSPLANTING,시설 정식,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+10,10/11/12,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+11,11/12/1,OPEN_FIELD_HARVEST,노지 수확,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+11,11/12/1,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+11,11/12/1,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+11,11/12/1,FACILITY_HARVEST,시설 수확,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+11,11/12/1,FACILITY_TRANSPLANTING,시설 정식,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+11,11/12/1,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+12,12/1/2,OPEN_FIELD_HARVEST,노지 수확,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+12,12/1/2,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0.0,0,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+12,12/1/2,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+12,12/1/2,FACILITY_HARVEST,시설 수확,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+12,12/1/2,FACILITY_TRANSPLANTING,시설 정식,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels
+12,12/1/2,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,844,1055,0.014825796886582653,843.8843587842846553002223870,All weather triggers paid; 20 workdays/month; no observed cancellation labels

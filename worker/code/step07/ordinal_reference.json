@@ -1,0 +1,52 @@
+{
+  "version": "ordinal-weather-proxy-v1",
+  "status": "research_proxy_not_validated_work_loss_or_contractual_entitlement",
+  "defined_before_this_run": true,
+  "definition_date": "2026-11-30",
+  "work_window": "08:00 exclusive to 17:00 inclusive, 54 ten-minute ending intervals",
+  "grade_aggregation": "maximum grade across rain, wind and heat; no additive hazards",
+  "grade_to_nominal_rate": [0.0, 0.3, 0.6, 0.9],
+  "mapping_note": "Ordinal comparison convention only; not estimated loss fractions or approved benefits",
+  "rain": {
+    "grade1": {"max_3h_mm": 30, "or_work_rain_mm": 10, "and_wet_minutes": 120},
+    "grade2": {"max_3h_mm": 60},
+    "grade3": {"max_3h_mm": 90},
+    "note": "Grade1: max3h>=30 OR (total work rain>=10 AND wet minutes>=120). Grades2/3 use accumulation in complete three-hour work-window sequences. Grade1 and the long-rain option are research assumptions."
+  },
+  "wind": {
+    "nonmountain_advisory_mps": 14,
+    "mountain_advisory_mps": 17,
+    "nonmountain_warning_mps": 21,
+    "mountain_warning_mps": 24,
+    "grade1_advisory_minutes": 10,
+    "grade2_advisory_minutes": 60,
+    "grade3_warning_minutes": 10,
+    "note": "Cumulative work exposure, not necessarily contiguous; gusts unavailable and omitted. All exposure-minute criteria are research assumptions."
+  },
+  "heat": {
+    "grade1_apparent_c": 33,
+    "grade1_minutes": 60,
+    "grade2_apparent_c": 35,
+    "grade2_minutes": 60,
+    "grade3_apparent_c": 38,
+    "grade3_minutes": 10,
+    "note": "Cumulative minutes at the SAME temperature threshold, unlike the model's minutes>=31. Exposure-minute criteria are research assumptions, not legal rest or work-stop rules."
+  },
+  "duration_scenarios": {"primary": 1.0, "shorter_exposure": 0.5, "longer_exposure": 2.0},
+  "duration_scaling": "Scale long-rain wet minutes, all wind minutes, all heat minutes; minimum one 10-minute interval; no intensity tuning",
+  "sources": [
+    {"url": "https://www.weather.go.kr/w/forecast/guide/standard.do", "accessed": "2026-11-30", "supports": "3h rain60/90mm, wind14/21mps and mountain17/24mps, heat33/35/38C intensity anchors; official forecasts/persistence are not reconstructed"},
+    {"url": "https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19380", "accessed": "2026-11-30", "supports": "Occupational heat response differs with intensity; does not validate our exposure durations or benefit rates"},
+    {"url": "https://www.moel.go.kr/news/notice/noticeView.do?bbs_seq=20250701518", "accessed": "2026-11-30", "supports": "Stronger outdoor-work restrictions at apparent35C and38C; not a crop-specific cancellation label"}
+  ],
+  "independence": "No model scores, model weights, payout thresholds, model predictions or frequency targets enter reference labels. Same weather observations and apparent-temperature measurement formula are reused; not statistically independent external validation.",
+  "historical_use": "Retrospective common 2026 reference applied uniformly to 2016-2025; not historical legal compliance or actual warning reconstruction",
+  "known_limitations": [
+    "No empirical evidence maps these grades to actual 30/60/90 percent wage loss",
+    "Grade0 means below this proxy, not proven safe or loss-free",
+    "Common reference across three outdoor work groups; not calibrated to crop/work-specific vulnerability",
+    "Intensity anchors may overlap model physical anchors, so construct alignment can inflate agreement",
+    "2024-2025 already inspected; this is exploratory reevaluation, not untouched final validation",
+    "Grade3 and wind support may be sparse; zero-denominator metrics must stay undefined"
+  ]
+}
