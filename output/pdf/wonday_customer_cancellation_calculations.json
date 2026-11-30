@@ -1,0 +1,56 @@
+{
+  "report_date": "2026-11-30",
+  "market_potential_customers": 40000,
+  "adoption_base": ".10",
+  "base_subscribers": 4000,
+  "eligible_cancellation_given_weather_trigger": ".50",
+  "workdays_by_quarter": [
+    23,
+    75,
+    45,
+    37
+  ],
+  "wage": "142300",
+  "risk_loading_assumption": "0.2",
+  "expense_ratio_assumption": "0.15",
+  "fixed_expense_included": 0,
+  "quarter_results": [
+    {
+      "quarter": 1,
+      "days": 23,
+      "weather_potential": "944.026837220968146476047153",
+      "weather_hits": "0.00769166457654042304155170972"
+    },
+    {
+      "quarter": 2,
+      "days": 75,
+      "weather_potential": "17133.54779411764705882352942",
+      "weather_hits": "0.2267156862745098039215686273"
+    },
+    {
+      "quarter": 3,
+      "days": 45,
+      "weather_potential": "126165.9107946026986506746626",
+      "weather_hits": "2.087706146926536731634182908"
+    },
+    {
+      "quarter": 4,
+      "days": 37,
+      "weather_potential": "1302.597723899059871350816428",
+      "weather_hits": "0.0198334158007587003133762164"
+    }
+  ],
+  "annual_weather_potential_per_person": "145546.0831498403737273250556",
+  "annual_weather_trigger_days": "2.341946913578345658910679461",
+  "base_expected_payout_per_person": "72773.04157492018686366252780",
+  "base_annual_premium_per_person": "103000",
+  "base_annual_total_payout": "291092166.2996807474546501112",
+  "base_total_premium": "412000000",
+  "base_variable_expense": "61800000.00",
+  "base_residual_before_other_costs": "59107833.7003192525453498888",
+  "input_sha256": {
+    "adopted_quarterly_frequency.csv": "6a1fe7fa0e3fd138109fa4a18c07baf18315b76d6f3f7fa9ae8775c1ef419e88",
+    "adopted_quarterly_mixed_payouts.csv": "54dcf69a7360a6fb868393a059e2fc3e0d48ce72da5875895778dd791440cfd7"
+  },
+  "pdf_sha256": "a314125b30f295e0d1035859ef658d4f0afa8a2203721e724f8566c6ec894189"
+}

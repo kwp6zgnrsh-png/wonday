@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "status": "experimental",
+  "profiles": {
+    "plan1": {
+      "OPEN_FIELD_HARVEST": {
+        "R1": {
+          "S_R": 0.6,
+          "S_W": 0.25,
+          "S_AI1": 0.15
+        },
+        "R2": {
+          "S_H": 0.85,
+          "S_AI2": 0.15
+        }
+      },
+      "OPEN_FIELD_TRANSPLANTING": {
+        "R1": {
+          "S_R": 0.5,
+          "S_W": 0.35,
+          "S_AI1": 0.15
+        },
+        "R2": {
+          "S_H": 0.85,
+          "S_AI2": 0.15
+        }
+      },
+      "OPEN_FIELD_PESTICIDE_SPRAYING": {
+        "R1": {
+          "S_R": 0.3,
+          "S_W": 0.55,
+          "S_AI1": 0.15
+        },
+        "R2": {
+          "S_H": 0.85,
+          "S_AI2": 0.15
+        }
+      },
+      "FACILITY_HARVEST": {
+        "R1": {
+          "S_R": 0.25,
+          "S_W": 0.6,
+          "S_AI1": 0.15
+        },
+        "R2": {
+          "S_H": 0.85,
+          "S_AI2": 0.15
+        }
+      },
+      "FACILITY_TRANSPLANTING": {
+        "R1": {
+          "S_R": 0.25,
+          "S_W": 0.6,
+          "S_AI1": 0.15
+        },
+        "R2": {
+          "S_H": 0.85,
+          "S_AI2": 0.15
+        }
+      },
+      "FACILITY_PESTICIDE_SPRAYING": {
+        "R1": {
+          "S_R": 0.25,
+          "S_W": 0.6,
+          "S_AI1": 0.15
+        },
+        "R2": {
+          "S_H": 0.85,
+          "S_AI2": 0.15
+        }
+      }
+    },
+    "plan2": {
+      "OPEN_FIELD_HARVEST": {
+        "R1": {
+          "S_R": 0.635,
+          "S_W": 0.265,
+          "S_AI1": 0.1
+        },
+        "R2": {
+          "S_H": 0.9,
+          "S_AI2": 0.1
+        }
+      },
+      "OPEN_FIELD_TRANSPLANTING": {
+        "R1": {
+          "S_R": 0.529,
+          "S_W": 0.371,
+          "S_AI1": 0.1
+        },
+        "R2": {
+          "S_H": 0.9,
+          "S_AI2": 0.1
+        }
+      },
+      "OPEN_FIELD_PESTICIDE_SPRAYING": {
+        "R1": {
+          "S_R": 0.318,
+          "S_W": 0.582,
+          "S_AI1": 0.1
+        },
+        "R2": {
+          "S_H": 0.9,
+          "S_AI2": 0.1
+        }
+      },
+      "FACILITY_HARVEST": {
+        "R1": {
+          "S_R": 0.265,
+          "S_W": 0.635,
+          "S_AI1": 0.1
+        },
+        "R2": {
+          "S_H": 0.9,
+          "S_AI2": 0.1
+        }
+      },
+      "FACILITY_TRANSPLANTING": {
+        "R1": {
+          "S_R": 0.265,
+          "S_W": 0.635,
+          "S_AI1": 0.1
+        },
+        "R2": {
+          "S_H": 0.9,
+          "S_AI2": 0.1
+        }
+      },
+      "FACILITY_PESTICIDE_SPRAYING": {
+        "R1": {
+          "S_R": 0.265,
+          "S_W": 0.635,
+          "S_AI1": 0.1
+        },
+        "R2": {
+          "S_H": 0.9,
+          "S_AI2": 0.1
+        }
+      }
+    },
+    "plan3": {
+      "OPEN_FIELD_HARVEST": {
+        "R1": {
+          "S_R": 0.565,
+          "S_W": 0.235,
+          "S_AI1": 0.2
+        },
+        "R2": {
+          "S_H": 0.8,
+          "S_AI2": 0.2
+        }
+      },
+      "OPEN_FIELD_TRANSPLANTING": {
+        "R1": {
+          "S_R": 0.471,
+          "S_W": 0.329,
+          "S_AI1": 0.2
+        },
+        "R2": {
+          "S_H": 0.8,
+          "S_AI2": 0.2
+        }
+      },
+      "OPEN_FIELD_PESTICIDE_SPRAYING": {
+        "R1": {
+          "S_R": 0.282,
+          "S_W": 0.518,
+          "S_AI1": 0.2
+        },
+        "R2": {
+          "S_H": 0.8,
+          "S_AI2": 0.2
+        }
+      },
+      "FACILITY_HARVEST": {
+        "R1": {
+          "S_R": 0.235,
+          "S_W": 0.565,
+          "S_AI1": 0.2
+        },
+        "R2": {
+          "S_H": 0.8,
+          "S_AI2": 0.2
+        }
+      },
+      "FACILITY_TRANSPLANTING": {
+        "R1": {
+          "S_R": 0.235,
+          "S_W": 0.565,
+          "S_AI1": 0.2
+        },
+        "R2": {
+          "S_H": 0.8,
+          "S_AI2": 0.2
+        }
+      },
+      "FACILITY_PESTICIDE_SPRAYING": {
+        "R1": {
+          "S_R": 0.235,
+          "S_W": 0.565,
+          "S_AI1": 0.2
+        },
+        "R2": {
+          "S_H": 0.8,
+          "S_AI2": 0.2
+        }
+      }
+    }
+  }
+}
