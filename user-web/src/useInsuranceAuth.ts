@@ -15,12 +15,15 @@ const signedIn = (member: InsuranceSessionMember): InsuranceAuthState =>
   ({ status: "authenticated", member, operation: null, error: null });
 const message = (error: unknown) => error instanceof Error ? error.message : "로그인 상태를 확인하지 못했어요.";
 
-export function useInsuranceAuth() {
+export function useInsuranceAuth(onAuthenticated?: (member: InsuranceSessionMember) => void) {
   const [state, setState] = useState<InsuranceAuthState>(initialState);
   const sequence = useRef(0);
   const pending = useRef<AbortController | null>(null);
   const operation = useRef<InsuranceAuthOperation>("restore");
   const mounted = useRef(false);
+  // 최초 복원·재확인·로그인이 같은 완료 경로를 쓰고, 화면 콜백은 최신 문맥을 읽는다.
+  const authenticated = useRef(onAuthenticated);
+  useEffect(() => { authenticated.current = onAuthenticated; }, [onAuthenticated]);
 
   useEffect(() => {
     mounted.current = true;
@@ -29,7 +32,10 @@ export function useInsuranceAuth() {
     pending.current = controller;
     operation.current = "restore";
     void getInsuranceMe(controller.signal).then(member => {
-      if (mounted.current && sequence.current === version) setState(member ? signedIn(member) : anonymous);
+      if (mounted.current && sequence.current === version) {
+        setState(member ? signedIn(member) : anonymous);
+        if (member) authenticated.current?.(member);
+      }
     }).catch(error => {
       if (mounted.current && sequence.current === version && !controller.signal.aborted) {
         setState({ status: "error", member: null, operation: null, error: message(error) });
@@ -65,7 +71,10 @@ export function useInsuranceAuth() {
     setState(initialState);
     try {
       const member = await getInsuranceMe(task.controller.signal);
-      if (current(task.version)) setState(member ? signedIn(member) : anonymous);
+      if (current(task.version)) {
+        setState(member ? signedIn(member) : anonymous);
+        if (member) authenticated.current?.(member);
+      }
     } catch (error) {
       if (current(task.version)) setState({ status: "error", member: null, operation: null, error: message(error) });
     } finally { finish(task.version); }
@@ -79,6 +88,7 @@ export function useInsuranceAuth() {
       const member = await loginInsurance(loginId, password, task.controller.signal);
       if (!current(task.version)) return null;
       setState(signedIn(member));
+      authenticated.current?.(member);
       return member;
     } catch (error) {
       if (current(task.version)) setState({ status: "anonymous", member: null, operation: null, error: message(error) });

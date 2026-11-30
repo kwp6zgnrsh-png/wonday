@@ -9,9 +9,34 @@ const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
 const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
 let fx, timers, root, container;
 const settle = async () => { await act(async () => { await flush(10); }); };
 const $ = selector => container.querySelector(selector);
+async function navigate(tab) {
+  await act(async () => click(byText(container, ".bottom-nav button", tab))); await settle();
+}
+async function requestClaim() {
+  await navigate("보험금 청구");
+  await act(async () => click(byText(container, "button.primary", "보험금 청구"))); await settle();
+  assert.ok($(".insurance-server-login"));
+}
+async function requestEnrollment() {
+  await navigate("상품");
+  await act(async () => click(byText(container, "button", "상품 자세히 보기"))); await settle();
+  await act(async () => click(byText(container, "button", "상품 가입하기"))); await settle();
+  assert.ok($(".insurance-server-login"));
+}
+async function refreshSession() {
+  fx.on("GET", "/api/insurance/auth/me", json(200, WORKER));
+  await act(async () => click(byText(container, "button", "로그인 상태 다시 확인"))); await settle();
+}
+async function beginLogout() {
+  const reply = deferred();
+  fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF)).on("POST", "/api/insurance/auth/logout", reply.promise);
+  await act(async () => click(byText(container, "button", "보험 앱 로그아웃"))); await settle();
+  return reply;
+}
 async function mount() {
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   await act(async () => root.render(h(App))); await settle();
@@ -137,4 +162,116 @@ test("중복 아이디 가입은 완료하지 않고 안내·입력값 유지·�
   assert.equal(form.querySelector('[name=loginId]').value, "duplicate-worker");
   assert.equal(form.querySelector('[name=password]').value, "");
   assert.match(form.querySelector('[role=alert]').textContent, /이미 사용/);
+});
+
+test("/me 실패 후 청구 로그인에서 재확인 성공하면 수동 접수를 한 번 재개", async () => {
+  fx.on("GET", "/api/insurance/auth/me", empty(500)); await mount(); await requestClaim();
+  await refreshSession();
+  assert.ok($('[role=dialog][aria-label="수동 접수"]'));
+  await act(async () => click($(".sheet-close"))); await settle();
+  assert.equal($("[role=dialog]"), null, "닫은 접수를 다시 열지 않음");
+  assert.ok(byText(container, "button.primary", "보험금 청구"), "청구 안내가 복구됨");
+});
+
+test("지연된 최초 세션 복원이 청구 로그인에서 성공해도 수동 접수를 재개", async () => {
+  const reply = deferred(); fx.on("GET", "/api/insurance/auth/me", reply.promise);
+  await mount(); await requestClaim();
+  reply.resolve(json(200, WORKER)); await settle();
+  assert.ok($('[role=dialog][aria-label="수동 접수"]'));
+});
+
+test("청구 로그인에서 연 가입창의 세션 재확인도 가입창을 닫고 청구를 재개", async () => {
+  fx.on("GET", "/api/insurance/auth/me", empty(500)); await mount(); await requestClaim();
+  await act(async () => click(byText(container, ".insurance-server-login button", "회원가입"))); await settle();
+  assert.ok($(".insurance-server-signup"));
+  fx.on("GET", "/api/insurance/auth/me", json(200, WORKER));
+  await act(async () => click(byText($("[role=dialog]"), "button", "로그인 상태 다시 확인"))); await settle();
+  assert.equal($(".insurance-server-signup"), null);
+  assert.ok($('[role=dialog][aria-label="수동 접수"]'));
+});
+
+for (const mode of ["재확인", "최초 복원"]) {
+  test(`${mode} 성공 시 대기 중인 상품 가입을 MY 대신 개인정보 동의부터 재개`, async () => {
+    const reply = deferred();
+    fx.on("GET", "/api/insurance/auth/me", mode === "재확인" ? empty(500) : reply.promise);
+    await mount(); await requestEnrollment();
+    if (mode === "재확인") await refreshSession();
+    else { reply.resolve(json(200, WORKER)); await settle(); }
+    assert.equal($(".insurance-server-login"), null);
+    assert.ok(container.textContent.includes("개인정보 동의"));
+    assert.equal(byText(container, "button", "보험 앱 로그아웃"), undefined);
+  });
+}
+
+test("명시적 로그인 성공도 청구를 한 번 재개하고 닫으면 안내를 유지", async () => {
+  await mount(); await requestClaim(); loginReplies(WORKER); await submitLogin();
+  assert.ok($('[role=dialog][aria-label="수동 접수"]'));
+  await act(async () => click($(".sheet-close"))); await settle();
+  assert.equal($("[role=dialog]"), null);
+  assert.ok(byText(container, "button.primary", "보험금 청구"));
+});
+
+test("명시적 로그인 성공도 대기 중 상품 가입을 개인정보 동의부터 재개", async () => {
+  await mount(); await requestEnrollment(); loginReplies(WORKER); await submitLogin();
+  assert.equal($(".insurance-server-login"), null);
+  assert.ok(container.textContent.includes("개인정보 동의"));
+  assert.equal(byText(container, "button", "보험 앱 로그아웃"), undefined);
+});
+
+for (const action of [requestClaim, requestEnrollment]) {
+  test(`대기 동작 ${action.name}에서 다른 메뉴로 이동하면 늦은 복원으로 재개하지 않음`, async () => {
+    const reply = deferred(); fx.on("GET", "/api/insurance/auth/me", reply.promise);
+    await mount(); await action(); await navigate("홈");
+    reply.resolve(json(200, WORKER)); await settle();
+    assert.equal($("[role=dialog]"), null);
+    assert.equal($(".bottom-nav button.active")?.textContent.trim(), "홈");
+  });
+}
+
+test("청구 대기 중 다른 앱으로 이동하면 최초 복원 성공도 화면을 바꾸지 않음", async () => {
+  const reply = deferred(); fx.on("GET", "/api/insurance/auth/me", reply.promise);
+  await mount(); await requestClaim();
+  await act(async () => click(byText(container, ".studio-links button", agriworkName))); await settle();
+  reply.resolve(json(200, WORKER)); await settle();
+  assert.ok($(".farm-ui")); assert.equal($("[role=dialog]"), null);
+  await act(async () => click(byText(container, ".studio-links button", "WON데이 보험"))); await settle();
+  assert.equal($("[role=dialog]"), null, "다시 들어와도 취소된 청구를 열지 않음");
+});
+
+test("늦은 보험 로그아웃은 농업 취소 모달과 미제출 사유를 유지하고 보험 세션만 종료", async () => {
+  const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date(Date.now() + 86400000));
+  const job = { id: 1, title: "테스트 수확", place: "경기 이천시 장호원읍", start: "08:00", end: "17:00", rest: "12:00–13:00", wage: 120000 };
+  localStorage.setItem("onday-works-v2", JSON.stringify([{ id: "cancel-test", job, date, worker: "김하루", status: "근무 확정" }]));
+  fx.on("GET", "/api/farm/auth/me", json(200, WORKER)).on("GET", "/api/insurance/auth/me", json(200, WORKER));
+  await mount(); const reply = await beginLogout();
+  await act(async () => click(byText(container, ".studio-links button", agriworkName))); await settle();
+  await navigate("내 근무");
+  await act(async () => click(byText(container, "button", "예정 근무"))); await settle();
+  await act(async () => click($(".farm-cancel-action"))); await settle();
+  const dialog = $('[role=dialog][aria-label="취소 확인"]'); assert.ok(dialog);
+  setInput(dialog.querySelector("textarea[name=reason]"), "작성 중인 취소 사유");
+  reply.resolve(empty(204)); await settle();
+  assert.equal($("[role=dialog]"), dialog);
+  assert.equal(dialog.querySelector("textarea[name=reason]").value, "작성 중인 취소 사유");
+  assert.ok(!container.textContent.includes("로그아웃했어요."));
+  await act(async () => click(byText(container, ".studio-links button", "WON데이 보험"))); await navigate("MY");
+  assert.ok($(".insurance-server-login"), "보험 인증 상태는 종료됨");
+});
+
+test("로그아웃 요청 뒤 보험의 다른 화면에 연 모달도 늦은 응답으로 닫지 않음", async () => {
+  fx.on("GET", "/api/insurance/auth/me", json(200, WORKER)); await mount(); const reply = await beginLogout();
+  await navigate("상품");
+  await act(async () => click(byText(container, "button", "상품 자세히 보기"))); await settle();
+  const dialog = $('[role=dialog][aria-label="상품 상세"]'); assert.ok(dialog);
+  reply.resolve(empty(204)); await settle();
+  assert.equal($("[role=dialog]"), dialog);
+  assert.ok(!container.textContent.includes("로그아웃했어요."));
+});
+
+test("보험 MY를 떠났다가 돌아와도 이전 로그아웃 완료 알림을 표시하지 않음", async () => {
+  fx.on("GET", "/api/insurance/auth/me", json(200, WORKER)); await mount(); const reply = await beginLogout();
+  await navigate("홈"); await navigate("MY");
+  reply.resolve(empty(204)); await settle();
+  assert.ok($(".insurance-server-login"));
+  assert.ok(!container.textContent.includes("로그아웃했어요."));
 });

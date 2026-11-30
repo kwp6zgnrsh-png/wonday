@@ -1,4 +1,5 @@
 import { useInsuranceAuth } from "./useInsuranceAuth";
+import type { InsuranceSessionMember } from "./insuranceAuthApi";
 import { InsuranceLogin, InsuranceSignup, InsuranceAuthMessage } from "./InsuranceAuth";
 import IphoneDock from "./IphoneDock";
 import IphoneHomeWidgets from "./IphoneHomeWidgets";
@@ -290,7 +291,7 @@ function App() {
   const role = farmMember ? (farmMember.role === "EMPLOYER" ? "고용주" : "근로자") : farmRoleChoice;
   const farmLogin = farmAuth.status === "authenticated" && farmMember !== null;
   const [demoSalaryAccounts, setDemoSalaryAccounts] = useSaved<Record<string, FarmSalaryAccount | undefined>>("wonday-demo-salary-accounts", {});
-  const insuranceAuth = useInsuranceAuth();
+  const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
   const insuranceContext = useRef(app);
   useEffect(() => { insuranceContext.current = app; }, [app]);
@@ -425,6 +426,9 @@ id: "AS-DEMO-5",
   const farmLoginContext = useRef({ app, platformVisit });
   useEffect(() => { farmLoginContext.current = { app, platformVisit }; }, [app, platformVisit]);
   const [pendingJoin, setPendingJoin] = useState(false);
+  const insuranceScreenVersion = useRef(0);
+  // 같은 MY로 돌아온 경우도 이전 화면과 구분해 늦은 요청이 새 입력창을 건드리지 않게 한다.
+  useEffect(() => { insuranceScreenVersion.current += 1; }, [app, tab, step, claimView, showConnection, modal]);
   const isEnrolling = app === "insurance" && step >= 0;
   const isClaimGuide = app === "insurance" && tab === "보험금 청구" && claimView === "guide";
   const [insuranceLaunching, setInsuranceLaunching] = useState(false);
@@ -837,10 +841,26 @@ id: "AS-DEMO-5",
     }
   }
 
+  function handleInsuranceAuthenticated(member: InsuranceSessionMember) {
+    // nav/open이 취소한 동작이나 다른 앱·입력창은 늦은 인증 응답으로 재개하지 않는다.
+    if (member.role !== "WORKER" || insuranceContext.current !== "insurance" ||
+      modal && modal !== "보험 회원가입") return;
+    if (modal === "보험 회원가입") setModal("");
+    resumeInsuranceAction();
+  }
   function handleInsuranceLoginSuccess() {
     if (insuranceContext.current !== "insurance") return;
-    resumeInsuranceAction();
     notify("로그인했어요.");
+  }
+  async function handleInsuranceLogout() {
+    const version = insuranceScreenVersion.current;
+    if (!await insuranceAuth.logout()) return;
+    // 인증 훅은 서버 결과를 반영하되, 후처리는 요청을 시작한 화면에 머문 경우에만 한다.
+    if (insuranceContext.current !== "insurance" || insuranceScreenVersion.current !== version) return;
+    setModal("");
+    setStep(-1);
+    setPendingJoin(false);
+    notify("로그아웃했어요.");
   }
   function handleInsuranceSignupSuccess() {
     if (insuranceContext.current !== "insurance") return;
@@ -1741,14 +1761,7 @@ id: "AS-DEMO-5",
                       <button
                         className="secondary"
                         disabled={insuranceAuth.operation !== null}
-                        onClick={async () => {
-                          if (await insuranceAuth.logout()) {
-                            setModal("");
-                            setStep(-1);
-                            setPendingJoin(false);
-                            notify("로그아웃했어요.");
-                          }
-                        }}
+                        onClick={handleInsuranceLogout}
                       >
                         {insuranceAuth.operation === "logout" ? "로그아웃 중…" : "보험 앱 로그아웃"}
                       </button>
