@@ -97,7 +97,7 @@ export default function OperationsDashboard({ cases, jobs, navigate, act }: {
       <section className="customer-workspace" aria-label="고객 접수 관리">
         <header className="customer-workspace-header">
           <div className="customer-list-heading">
-            <div><h2>고객 리스트</h2><span>접수부터 지급까지, 고객별 진행 현황</span></div>
+            <div><h2>고객 리스트</h2></div>
             <button className="workspace-link" onClick={() => navigate("customers")}>전체 고객 <Icon name="arrow" size={16} /></button>
           </div>
           <div className="customer-filters" aria-label="접수 상태 필터">{([

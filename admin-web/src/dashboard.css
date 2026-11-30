@@ -267,3 +267,54 @@
 .customer-row-status,
 .detail-stage { color: var(--status-text); background: var(--status-bg); font-weight: 600; }
 .detail-payment > .payment-action-button { margin-left: auto; }
+/* 데스크톱에서는 화면 높이 안에 대시보드 전체를 배치한다. */
+.dashboard-shell .page-heading h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dashboard-shell .page-heading { margin: 0; }
+@media (min-width: 1101px) and (min-height: 700px) {
+  .dashboard-shell .main-content { height: 100dvh; display: flex; flex-direction: column; padding: 16px 24px 8px; }
+  .dashboard-shell .overview { flex: 1; min-height: 0; display: grid; grid-template-rows: clamp(225px, 29dvh, 280px) minmax(0, 1fr); gap: 16px; }
+  .dashboard-shell .content-footer { flex-shrink: 0; margin: 0; padding: 7px 0 0; border: 0; font-size: 12px; }
+  .overview-cards { min-height: 0; }
+  .overview-card { min-height: 0; padding: 12px 20px; display: flex; flex-direction: column; }
+  .overview-card-heading { min-height: 28px; }
+  .overview-card-heading h2 { font-size: 18px; }
+  .overview-number { font-size: 48px; margin: 5px 0; }
+  .overview-number > span { font-size: 30px; }
+  .overview-number > small { font-size: 14px; }
+  .review-progress { margin-bottom: 8px; }
+  .summary-actions { min-height: 0; padding: 8px 4px; }
+  .summary-actions button { gap: 4px; padding: 2px; }
+  .summary-icon { width: 38px; height: 38px; }
+  .summary-icon svg { width: 20px; height: 20px; }
+  .summary-actions strong { font-size: 30px; }
+  .summary-actions small { font-size: 14px; }
+  .occurrence-chart { min-height: 0; padding-top: 4px; }
+  .occurrence-column small { padding-top: 6px; }
+  .collection-line-chart { flex: 1; min-height: 0; height: 0; }
+  .customer-workspace { min-height: 0; margin: 0; padding: 0 18px 16px; display: flex; flex-direction: column; }
+  .customer-workspace-header { flex-shrink: 0; min-height: 64px; padding: 10px 0; }
+  .customer-workspace-header h2 { font-size: 19px; }
+  .customer-workspace-body { flex: 1; min-height: 0; align-items: stretch; }
+  .dashboard-customers { height: 100%; }
+  .dashboard-search { padding: 10px 14px; margin-bottom: 6px; }
+  .customer-list-footer { padding-top: 6px; }
+  .dashboard-detail { height: 100%; min-height: 0; padding: 14px 18px; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 10px; }
+  .dashboard-detail-heading { margin: 0; gap: 10px; }
+  .dashboard-detail h3 { font-size: 28px; margin-top: 3px; }
+  .detail-facts-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 0; }
+  .detail-facts-grid > * { min-height: 0; padding: 12px; align-content: center; }
+  .detail-facts-grid strong { font-size: 14px; }
+  .detail-history-preview { margin: 0; }
+  .detail-payment { padding: 10px 14px; gap: 12px; }
+  .detail-payment small { margin-bottom: 4px; }
+  .detail-payment strong { font-size: 23px; }
+  .payment-action-button { padding: 11px 15px; }
+}
+@media (min-width: 1101px) and (max-width: 1350px) and (min-height: 700px) {
+  .detail-facts-grid > * { grid-template-columns: minmax(0, 1fr); padding: 10px; row-gap: 4px; }
+  .detail-facts-grid > * > svg { display: none; }
+  .detail-facts-grid small, .detail-facts-grid strong, .detail-facts-grid span { grid-column: 1; }
+}
+@media (max-width: 760px) {
+  .dashboard-shell .page-heading { margin-bottom: 10px; }
+}
