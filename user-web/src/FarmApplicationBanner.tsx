@@ -20,7 +20,7 @@ export default function FarmApplicationBanner({ onInsurance, onDismiss, handoff 
         </div>
         <h3 id="farm-wonday-banner-title">WONDAY<br />{english ? "Parametric Insurance" : "파라메트릭 보험"}</h3>
         <p className="farm-wonday-tagline">{english ? "Peace of mind for rural working days affected by weather." : "날씨에 흔들리는 농촌의 하루에, 든든한 안심을"}</p>
-        <p className="farm-wonday-description">{english ? "Get wage compensation if severe weather cancels your work on the day!" : "기상 악화로 인해 당일 근무가 취소되면 급여를 보상받을 수 있어요!"}</p>
+        <p className="farm-wonday-description">{english ? "Get wage compensation if severe weather cancels your work on the day!" : <>기상 악화로 인해 당일 근무가 취소되면<br />급여를 보상받을 수 있어요!</>}</p>
         <button type="button" className="farm-wonday-action" onClick={onInsurance}>
           {english ? "Explore WONday Insurance" : "WONDAY 보험 알아보기"} <FarmIcon name="arrow" />
         </button>

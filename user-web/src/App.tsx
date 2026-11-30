@@ -391,6 +391,7 @@ id: "AS-DEMO-5",
   const [claimView, setClaimView] = useState<"guide" | "history" | "login">("guide");
   const [claimCategory, setClaimCategory] = useState<ClaimCategory>("기후");
   const [premiumIndex, setPremiumIndex] = useState(0);
+  const [availableHoneyMoney, setAvailableHoneyMoney] = useState(12000);
   const [enrollmentPayment, setEnrollmentPayment] = useState<PaymentMethod>(paymentMethods[0]);
   const [modal, setModal] = useState("");
   const [toast, setToast] = useState("");
@@ -518,11 +519,12 @@ id: "AS-DEMO-5",
     setAgreed(false);
   }
 
-  function payPremium(index: number, paymentMethod: PaymentMethod) {
+  function payPremium(index: number, paymentMethod: PaymentMethod, honeyMoney = 0) {
     const policy = displayedPolicies[index];
     if (!policy) return;
     const installments = policy.installments ?? initialInstallment;
     if (installments.paidInstallments >= installments.totalInstallments) return;
+    if (paymentMethod === "꿀머니" && (!Number.isInteger(honeyMoney) || honeyMoney <= 0 || honeyMoney > Math.min(availableHoneyMoney, installments.monthlyPremium))) return;
 
     const updated = displayedPolicies.map((item, itemIndex) =>
       itemIndex === index
@@ -531,6 +533,7 @@ id: "AS-DEMO-5",
     );
     if (usingSamples) setSampleContracts(updated);
     else setPolicies(updated);
+    if (paymentMethod === "꿀머니") setAvailableHoneyMoney((balance) => balance - honeyMoney);
     setModal("");
     notify(paymentMethod + " 모의 납입을 완료했어요.");
   }
@@ -2211,7 +2214,8 @@ id: "AS-DEMO-5",
               ) : modal === "모의 납입" && displayedPolicies[premiumIndex] ? (
                 <PremiumPaymentForm
                   policy={displayedPolicies[premiumIndex]}
-                  onConfirm={(method) => payPremium(premiumIndex, method)}
+                  availableHoneyMoney={availableHoneyMoney}
+                  onConfirm={(method, honeyMoney) => payPremium(premiumIndex, method, honeyMoney)}
                 />
               ) : modal === "수동 접수" ? (
                 <>

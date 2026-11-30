@@ -20,8 +20,7 @@ export default function EnrollmentProgress({ step, compact = false }: { step: nu
               <span className="stage-marker" aria-hidden="true">
                 {complete && <span className="stage-check" />}
               </span>
-              <span className="stage-title">{title}</span>
-              {current && <span className="stage-status">진행 중</span>}
+              <span className="stage-title">{title.includes("·") ? <>{title.split("·")[0]}<br />{title.split("·")[1]}</> : title}</span>
               {!current && (
                 <span className="stage-status-text">{complete ? "완료" : "예정"}</span>
               )}
