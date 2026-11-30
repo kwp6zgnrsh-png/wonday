@@ -399,7 +399,7 @@ class DemoWorkCancellationAllFixtureServiceTest {
 		@Test
 		@DisplayName("새 선정: 기존 WorkSelectionService.select 계약(고용주·공고·일정·지원·현재 조건 버전) 사용, 재요청 결과면 changed=false")
 		void select() {
-			var body = new WorkSelectionResponse(1001, target.getId(), fourth.getId(), "SELECTED", 7101, target.getTermsVersion(), null, "CONFIRMED", null);
+			var body = new WorkSelectionResponse(1001, target.getId(), fourth.getId(), "SELECTED", 7101, target.getTermsVersion(), null, "CONFIRMED", null, null);
 			given(selection.select(anyLong(), anyLong(), anyLong(), anyLong(), any())).willReturn(new WorkSelectionService.Result(false, body));
 			var result = change(true);
 			assertThat(result.changed()).isTrue();

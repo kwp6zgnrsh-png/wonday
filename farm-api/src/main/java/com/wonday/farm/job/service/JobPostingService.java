@@ -54,6 +54,7 @@ public class JobPostingService {
 	}
 
 	private static void validate(CreateJobPostingRequest request) {
+		com.wonday.farm.job.validation.WorkGroupValidator.require(request.workGroupId());
 		// 팀에서 합의한 고정 표기만 받고, 저장할 때도 입력한 GMT+9를 유지한다.
 		if (!"GMT+9".equals(request.timeZone())) {
 			throw new JobPostingException("INVALID_TIME_ZONE", "작업지 시간대는 GMT+9로 입력해 주세요.", "timeZone");

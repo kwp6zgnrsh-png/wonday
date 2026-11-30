@@ -35,7 +35,7 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 		 posting.id as jobPostingId, posting.title as title, posting.description as description,
 		 posting.time_zone as timeZone, posting.work_location as workLocation,
 		 posting.latitude as latitude, posting.longitude as longitude,
-		 posting.crop_code as cropCode, posting.work_type_code as workTypeCode,
+		 posting.work_group_id as workGroupId, posting.crop_code as cropCode, posting.work_type_code as workTypeCode,
 		 posting.default_headcount as headcount, posting.default_daily_wage as dailyWage,
 		 schedule.work_date as workDate, schedule.planned_start_at as plannedStartAt,
 		 schedule.planned_end_at as plannedEndAt, schedule.break_start_at as breakStartAt,
@@ -43,7 +43,7 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 		 schedule.status as scheduleStatus,
 		 revision.id as revisionId, revision.work_date as revisionWorkDate,
 		 revision.time_zone as revisionTimeZone, revision.work_location as revisionWorkLocation,
-		 revision.crop_code as revisionCropCode, revision.work_type_code as revisionWorkTypeCode,
+		 revision.work_group_id as revisionWorkGroupId, revision.crop_code as revisionCropCode, revision.work_type_code as revisionWorkTypeCode,
 		 revision.headcount as revisionHeadcount, revision.daily_wage as revisionDailyWage,
 		 revision.planned_start_at as revisionStartAt, revision.planned_end_at as revisionEndAt,
 		 revision.break_start_at as revisionBreakStartAt, revision.break_end_at as revisionBreakEndAt,
@@ -51,7 +51,7 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 		 assignment.completed_at_utc as completedAtUtc, assignment.agreed_work_date as agreedWorkDate,
 		 assignment.agreed_time_zone as agreedTimeZone, assignment.agreed_work_location as agreedWorkLocation,
 		 assignment.agreed_latitude as agreedLatitude, assignment.agreed_longitude as agreedLongitude,
-		 assignment.agreed_crop_code as agreedCropCode, assignment.agreed_work_type_code as agreedWorkTypeCode,
+		 assignment.agreed_work_group_id as agreedWorkGroupId, assignment.agreed_crop_code as agreedCropCode, assignment.agreed_work_type_code as agreedWorkTypeCode,
 		 assignment.agreed_daily_wage as agreedDailyWage, assignment.agreed_start_at as agreedStartAt,
 		 assignment.agreed_end_at as agreedEndAt, assignment.agreed_break_start_at as agreedBreakStartAt,
 		 assignment.agreed_break_end_at as agreedBreakEndAt,
@@ -111,6 +111,7 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 		String getApplicationStatus(); LocalDateTime getLegacyAppliedAt(); LocalDateTime getAppliedAtUtc();
 		LocalDateTime getSortAppliedAt(); Long getAcknowledgementId(); Integer getAcknowledgedTermsVersion(); LocalDateTime getAcknowledgedAtUtc();
         Integer getAppliedTermsVersion(); long getJobPostingId();
+		String getWorkGroupId(); String getRevisionWorkGroupId(); String getAgreedWorkGroupId();
 		String getTitle(); String getDescription(); String getTimeZone(); String getWorkLocation();
 		BigDecimal getLatitude(); BigDecimal getLongitude(); String getCropCode(); String getWorkTypeCode();
 		int getHeadcount(); long getDailyWage(); LocalDate getWorkDate(); LocalDateTime getPlannedStartAt();

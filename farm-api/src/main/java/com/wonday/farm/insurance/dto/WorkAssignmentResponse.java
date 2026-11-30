@@ -11,5 +11,6 @@ public record WorkAssignmentResponse(
 	OffsetDateTime agreedStartAt, OffsetDateTime agreedEndAt,
 	OffsetDateTime agreedBreakStartAt, OffsetDateTime agreedBreakEndAt,
 	long agreedDailyWage, BigDecimal agreedLatitude, BigDecimal agreedLongitude,
-	OffsetDateTime completedAt
+	OffsetDateTime completedAt,
+	String agreedWorkGroupId
 ) {}

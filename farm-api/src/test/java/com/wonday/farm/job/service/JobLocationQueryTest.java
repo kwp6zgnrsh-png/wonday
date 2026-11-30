@@ -118,7 +118,7 @@ class JobLocationQueryTest {
 			assertThat(postingsJson.get(0).get("schedules").get(0).get("workDate").asString()).isEqualTo("2026-11-30");
 			assertThat(Arrays.stream(MyJobPostingsResponse.Posting.class.getRecordComponents()).map(c -> c.getName()))
 				.containsExactly("jobPostingId", "title", "description", "cropCode", "workTypeCode", "workLocation",
-					"timeZone", "headcount", "dailyWage", "schedules", "latitude", "longitude");
+					"timeZone", "headcount", "dailyWage", "schedules", "latitude", "longitude", "workGroupId");
 		}
 
 		@Test
@@ -234,7 +234,7 @@ class JobLocationQueryTest {
 
 	private JobPosting posting(long id, String latitude, String longitude) {
 		var request = new CreateJobPostingRequest("공고 " + id, "내용", "VC02100100100102", "0058", "충청북도 충주시 예시농장",
-			new BigDecimal(latitude), new BigDecimal(longitude), "GMT+9", 2, 120000L, List.of(JobPostingFixtures.defaultSchedule()));
+			new BigDecimal(latitude), new BigDecimal(longitude), "GMT+9", 2, 120000L, List.of(JobPostingFixtures.defaultSchedule()), "OPEN_FIELD_HARVEST");
 		var posting = new JobPosting(employer, request);
 		ReflectionTestUtils.setField(posting, "id", id);
 		return posting;

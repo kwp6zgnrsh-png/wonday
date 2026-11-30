@@ -9,4 +9,4 @@ public record WorkSelectionResponse(long applicationId, long workScheduleId, lon
         OffsetDateTime confirmedAt,
         String workStatus,
         @JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE)
-        OffsetDateTime completedAt) {}
+        OffsetDateTime completedAt, String agreedWorkGroupId) {}

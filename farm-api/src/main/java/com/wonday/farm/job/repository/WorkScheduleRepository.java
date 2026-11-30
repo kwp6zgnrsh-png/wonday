@@ -13,6 +13,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface WorkScheduleRepository extends JpaRepository<WorkSchedule, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select schedule from WorkSchedule schedule where schedule.jobPosting.id = :postingId order by schedule.id")
+    java.util.List<WorkSchedule> findAllForWorkGroupUpdate(@org.springframework.data.repository.query.Param("postingId") long postingId);
+
 	// 근로자 조회용이다. 잠금을 걸거나 다른 고용주의 비공개 회원 정보를 읽지 않는다.
 	@Query("""
 		select schedule from WorkSchedule schedule

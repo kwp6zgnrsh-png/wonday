@@ -154,7 +154,7 @@ class CreateJobPostingRequestValidationTest {
 		CreateJobPostingRequest build() {
 			return new CreateJobPostingRequest(title, description, cropCode, workTypeCode, workLocation,
 				new BigDecimal("37.123456"), new BigDecimal("127.123456"), timeZone,
-				headcount, dailyWage, schedules);
+				headcount, dailyWage, schedules, "OPEN_FIELD_HARVEST");
 		}
 	}
 }

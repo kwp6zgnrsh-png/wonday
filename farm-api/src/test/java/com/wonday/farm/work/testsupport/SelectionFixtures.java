@@ -49,7 +49,7 @@ public final class SelectionFixtures {
 
 	public static JobPosting posting(int headcount) {
 		var request = new CreateJobPostingRequest("[가상] 콩 경운", "가상 작업 내용", "FC03030100030103", "0003", "가상 작업지 1",
-			new BigDecimal("37.123456"), new BigDecimal("127.654321"), "GMT+9", headcount, 120000L, List.of());
+			new BigDecimal("37.123456"), new BigDecimal("127.654321"), "GMT+9", headcount, 120000L, List.of(), "OPEN_FIELD_HARVEST");
 		var posting = new JobPosting(member(EMPLOYER, MemberRole.EMPLOYER), request);
 		ReflectionTestUtils.setField(posting, "id", POSTING);
 		return posting;

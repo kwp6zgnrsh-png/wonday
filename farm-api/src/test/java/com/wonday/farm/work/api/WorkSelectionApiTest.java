@@ -68,7 +68,7 @@ class WorkSelectionApiTest {
 		return call(post(path).contentType("application/json").content(body));
 	}
 	private static WorkSelectionResponse body(String workStatus, OffsetDateTime completedAt, Integer version, OffsetDateTime confirmedAt) {
-		return new WorkSelectionResponse(501, 201, 123, "SELECTED", 7001, version, confirmedAt, workStatus, completedAt);
+		return new WorkSelectionResponse(501, 201, 123, "SELECTED", 7001, version, confirmedAt, workStatus, completedAt, null);
 	}
 	private static void error(MockHttpServletResponse response, int status, String code) throws Exception {
 		assertThat(response.getStatus()).isEqualTo(status);
@@ -97,8 +97,10 @@ class WorkSelectionApiTest {
 		assertThat(json.get("workStatus").asString()).isEqualTo("CONFIRMED");
 		assertThat(json.get("agreedTermsVersion").asInt()).isEqualTo(3);
 		assertThat(json.get("assignmentId").asLong()).isEqualTo(7001);
+		// 2026-11-30 작업군 기능: 선정 응답에 저장된 약정 작업군(agreedWorkGroupId)이 추가된 신규 계약(docs/job-work-group-api.md).
 		assertThat(json.propertyNames()).containsExactlyInAnyOrder("applicationId", "workScheduleId", "workerId", "status",
-			"assignmentId", "agreedTermsVersion", "confirmedAt", "workStatus", "completedAt");
+			"assignmentId", "agreedTermsVersion", "confirmedAt", "workStatus", "completedAt", "agreedWorkGroupId");
+		assertThat(json.get("agreedWorkGroupId").isNull()).isTrue();
 
 		given(service.select(10L, 101L, 201L, 501L, new TermsVersionRequest(3))).willReturn(new WorkSelectionService.Result(true,
 			body("COMPLETED", OffsetDateTime.parse("2026-11-29T18:00:00+09:00"), null, null)));

@@ -43,6 +43,9 @@ public class JobPosting {
 	@Column(name = "work_type_code", nullable = false, length = 40)
 	private String workTypeCode;
 
+	@Column(name = "work_group_id", length = 40)
+	private String workGroupId;
+
 	@Column(name = "work_location", nullable = false, length = 500)
 	private String workLocation;
 
@@ -63,12 +66,18 @@ public class JobPosting {
 	@Column(name = "default_daily_wage", nullable = false)
 	private long dailyWage;
 
+	public void updateWorkGroup(String value) {
+		com.wonday.farm.job.validation.WorkGroupValidator.require(value);
+		workGroupId = value;
+	}
+
 	public JobPosting(Member employer, CreateJobPostingRequest request) {
 		this.employer = employer;
 		title = request.title();
 		description = request.description();
 		cropCode = request.cropCode();
 		workTypeCode = request.workTypeCode();
+		workGroupId = request.workGroupId();
 		workLocation = request.workLocation();
 		latitude = WorkLocationValidator.normalizeLatitude(request.latitude());
 		longitude = WorkLocationValidator.normalizeLongitude(request.longitude());

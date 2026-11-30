@@ -26,7 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("APP-04 조건 비교·응답 변환")
 class ApplicationConditionMapperTest {
 	private static final List<String> ALL_FIELDS = List.of("workDate", "timeZone", "workLocation", "latitude", "longitude",
-		"cropCode", "workTypeCode", "description", "headcount", "dailyWage", "plannedStartAt", "plannedEndAt",
+		"workGroupId", "cropCode", "workTypeCode", "description", "headcount", "dailyWage", "plannedStartAt", "plannedEndAt",
 		"breakStartAt", "breakEndAt");
 	private final ApplicationConditionMapper mapper = new ApplicationConditionMapper(new AgriculturalCodeCatalog());
 

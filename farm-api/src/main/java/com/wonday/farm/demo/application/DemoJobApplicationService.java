@@ -79,7 +79,7 @@ public class DemoJobApplicationService {
 		var request = new CreateJobPostingRequest(marker,
 			"실제 모집이 아닌 지원 API 시연용 공고입니다. 첫째·둘째 날짜는 신규 지원, 셋째 날짜는 미선정 후 재지원용입니다.",
 			"FC03030100030103", "0003", "APP-02 가상 작업지 (실제 근무 아님)",
-			new BigDecimal("37.000000"), new BigDecimal("127.000000"), "GMT+9", 3, 120000L, dates);
+			new BigDecimal("37.000000"), new BigDecimal("127.000000"), "GMT+9", 3, 120000L, dates, "OPEN_FIELD_HARVEST");
 		var posting = postings.saveAndFlush(new JobPosting(employer, request));
 		var created = schedules.saveAllAndFlush(dates.stream().map(date -> new WorkSchedule(posting, date)).toList());
 		// 새로 생성한 셋째 일정에만 가상 미선정 1회차를 준비한다. 기존 공고·지원은 변경하지 않는다.

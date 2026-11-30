@@ -71,7 +71,7 @@ public class DemoWorkApplicantFixtureService {
 		var dates=List.of(day(today.plusDays(7)),day(today.plusDays(8)),day(today.minusDays(1)),day(today.plusDays(9)));
 		var request=new CreateJobPostingRequest(marker,"실제 모집이 아닌 고용주 지원자 조회용 가상 공고입니다.",
 			"FC03030100030103","0003","WORK-01 가상 작업지",new BigDecimal("37.000000"),new BigDecimal("127.000000"),
-			"GMT+9",3,120000L,dates);
+			"GMT+9",3,120000L,dates, "OPEN_FIELD_HARVEST");
 		var posting=postings.saveAndFlush(new JobPosting(employer,request));
 		var created=schedules.saveAllAndFlush(dates.stream().map(date -> new WorkSchedule(posting,date)).toList());
 		long postingId=posting.getId();

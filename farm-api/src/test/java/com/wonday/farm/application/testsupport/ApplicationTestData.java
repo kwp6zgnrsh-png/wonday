@@ -37,7 +37,7 @@ public final class ApplicationTestData {
 
 	public static JobPosting posting(long id, int headcount) {
 		var request = new CreateJobPostingRequest("[가상] 사과 수확", "가상 공고", "CROP", "WORK", "가상 작업지",
-			new BigDecimal("37.000000"), new BigDecimal("127.000000"), "GMT+9", headcount, 120000L, List.of());
+			new BigDecimal("37.000000"), new BigDecimal("127.000000"), "GMT+9", headcount, 120000L, List.of(), "OPEN_FIELD_HARVEST");
 		var posting = new JobPosting(member(10L, MemberRole.EMPLOYER), request);
 		ReflectionTestUtils.setField(posting, "id", id);
 		return posting;

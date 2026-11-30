@@ -85,7 +85,7 @@ public class DemoWorkCancellationAllFixtureService {
         var conditions = TYPES.stream().map(type -> day(dates.get(type))).toList();
         var request = new CreateJobPostingRequest(marker, "실제 모집이 아닌 날짜 전체 취소 시연용 가상 공고입니다.",
             "FC03030100030103", "0003", "CHANGE-05 가상 작업지", new BigDecimal("37.000000"),
-            new BigDecimal("127.000000"), "GMT+9", 4, 120000L, conditions);
+            new BigDecimal("127.000000"), "GMT+9", 4, 120000L, conditions, "OPEN_FIELD_HARVEST");
         var posting = postings.saveAndFlush(new JobPosting(employer, request));
         var saved = schedules.saveAllAndFlush(conditions.stream().map(value -> new WorkSchedule(posting, value)).toList());
         for (int index = 0; index < TYPES.size(); index++) {

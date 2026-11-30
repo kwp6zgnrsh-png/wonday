@@ -105,7 +105,7 @@ public class DemoWorkSelectionFixtureService {
         }
         var request=new CreateJobPostingRequest(marker,"실제 모집이 아닌 선정·재확인 기능 시연용 가상 공고입니다.",
             "FC03030100030103","0003","WORK-02 가상 작업지",new BigDecimal("37.000000"),
-            new BigDecimal("127.000000"),"GMT+9",1,120000L,dates);
+            new BigDecimal("127.000000"),"GMT+9",1,120000L,dates, "OPEN_FIELD_HARVEST");
         var posting=postings.saveAndFlush(new JobPosting(employer,request));
         var saved=schedules.saveAllAndFlush(dates.stream().map(date->new WorkSchedule(posting,date)).toList());
         for(int i=0;i<TYPES.size();i++){

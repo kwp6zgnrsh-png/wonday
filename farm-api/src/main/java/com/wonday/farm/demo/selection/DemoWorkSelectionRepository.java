@@ -28,7 +28,7 @@ public interface DemoWorkSelectionRepository extends Repository<JobApplication, 
         join member employer on employer.id = posting.employer_id
         left join work_assignment assignment on assignment.application_id = app.id
         left join work_change change_record on change_record.assignment_id = assignment.id
-        where (posting.employer_id = :actorId or app.worker_id = :actorId) and app.is_current = 1
+        where posting.work_group_id is not null and (posting.employer_id = :actorId or app.worker_id = :actorId) and app.is_current = 1
          and posting.title = concat('[WORK-02 시연·고용주 ', posting.employer_id,
              '·근로자 ', app.worker_id, '·', cast(:today as char), ']')
         order by posting.id desc, schedule.id
