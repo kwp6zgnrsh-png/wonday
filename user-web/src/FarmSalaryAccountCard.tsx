@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { readSalaryAccount } from "./farmSalaryAccount";
 import type { FarmSalaryAccount } from "./farmSalaryAccount";
 
@@ -74,9 +74,17 @@ export default function FarmSalaryAccountCard({ value, onSave, employer = false,
   onSave: (value: FarmSalaryAccount | undefined) => void;
 }) {
   const [editing, setEditing] = useState(initiallyEditing);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!initiallyEditing) return;
+    const frame = window.requestAnimationFrame(() => {
+      section.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [initiallyEditing]);
   const [error, setError] = useState("");
   const titleId = useId();
-  return <section className="farm-profile-section farm-salary-section" aria-labelledby={titleId}>
+  return <section ref={section} className="farm-profile-section farm-salary-section" aria-labelledby={titleId}>
     <h3 id={titleId}>급여 {employer ? "지급" : "수령"} 계좌</h3>
     <div className="farm-salary-card">
       {editing ? <form aria-label={`급여 ${employer ? "지급" : "수령"} 계좌 수정`} onSubmit={(event) => {

@@ -26,7 +26,7 @@ export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConf
       <fieldset className="payment-options">
         <legend>납입 방법</legend>
         {["꿀머니" as const, ...paymentMethods].map((option) => (
-          <div key={option}>
+          <div key={option} className={option === "꿀머니" ? "premium-honey-option" : undefined}>
           <label className="check-row">
             <input type="radio" name="premium-method" value={option} checked={method === option}
               onChange={() => setMethod(option)} required />

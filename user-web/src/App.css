@@ -945,8 +945,11 @@ dd {
   cursor: pointer;
 }
 .payment-options .check-row:has(:checked) { border-color: var(--brand); background: var(--brand-light); }
-.premium-honey { margin-top: 14px; padding: 14px; border: 2px solid #c58b00; border-radius: 12px; }
+.premium-honey { margin-top: 14px; padding: 14px; border: 2px solid #0067aa; border-radius: 12px; }
 .premium-honey-note a { color: #0067aa; text-decoration: underline; text-underline-offset: 3px; }
+.premium-honey-option { margin: 6px 0; padding: 10px 12px; border: 2px solid #0067aa; border-radius: 10px; }
+.payment-options .premium-honey-option .check-row { margin: 0; padding: 0; border: 0; background: transparent; }
+.premium-honey-option .premium-honey-note { margin: 8px 0 0; }
 .premium-honey > p:first-child { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .premium-honey label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; }
 .premium-honey input { width: 100%; }
