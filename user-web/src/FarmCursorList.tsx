@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 type Props<T extends { id: string | number }> = {
@@ -20,19 +20,19 @@ function CursorSession<T extends { id: string | number }>({ items, pageSize = 8,
   const visible = items.slice(0, cursorIndex + 1 + pageSize);
   const hasMore = visible.length < items.length;
   const nextCursor = visible.at(-1)?.id ?? null;
-  const loadMore = useCallback(() => {
+  function loadMore() {
     if (hasMore) setCursor(nextCursor);
-  }, [hasMore, nextCursor]);
+  }
 
   useEffect(() => {
     const target = marker.current;
     if (!target || !hasMore || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) loadMore();
+      if (entries.some(entry => entry.isIntersecting)) setCursor(nextCursor);
     }, { root: target.closest(".farm-screen"), rootMargin: "0px 0px 160px 0px" });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, loadMore]);
+  }, [hasMore, nextCursor]);
 
   return <>
     {visible.map(renderItem)}

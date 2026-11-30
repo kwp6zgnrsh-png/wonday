@@ -442,6 +442,7 @@ id: "AS-DEMO-5",
     }, 1000);
   }
   function startEnrollment() {
+    setAutoEnrollment(false);
     setEnrollmentComplete(false);
     setPendingJoin(false);
     setTab("상품");
@@ -455,6 +456,7 @@ id: "AS-DEMO-5",
     toastTimer.current = window.setTimeout(() => setToast(""), 2600);
   }
   function nav(t: string, rememberFarmScreen = true) {
+    setAutoEnrollment(false);
     if (rememberFarmScreen && app === "farm" && farmLogin && !platformVisit &&
       ["홈", "일자리", "내 공고", "공고 등록", "이력서 알림", "내 근무", "마이페이지"].includes(t) &&
       (t !== tab || detail || work)) {
@@ -525,7 +527,7 @@ id: "AS-DEMO-5",
 
   const autoAdvanceEnrollment = useEffectEvent(() => advanceEnrollment());
   useEffect(() => {
-    if (!isEnrolling) { setAutoEnrollment(false); return; }
+    if (!isEnrolling) return;
     if (!autoEnrollment || showConnection || step === 1 && !agreed) return;
     const timer = window.setTimeout(() => {
       if (!agreed) setAgreed(true);
