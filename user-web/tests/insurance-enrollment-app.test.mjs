@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { after, afterEach, beforeEach, test } from "node:test";
+import { CSRF, WORKER, byText, click, deferred, empty, flush, html, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
+import { LINKED, UNLINKED } from "./insurance-platform-fixtures.mjs";
+import { PRODUCT, DETAIL } from "./insurance-product-fixtures.mjs";
+import { CONTRACT, ENROLLMENT } from "./insurance-contract-fixtures.mjs";
+
+installDom(); const React = await import("react"); const { createRoot } = await import("react-dom/client");
+const { act, createElement: h } = React; const vite = await viteServer(); after(() => vite.close());
+const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+let fx, timers, root, container;
+const $ = selector => container.querySelector(selector);
+const settle = async () => { await act(async () => { await flush(10); }); };
+const posts = () => fx.calls.filter(call => call.method === "POST" && call.url === "/api/insurance/contracts");
+const csrf = () => fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF));
+async function press(selector, text) {
+  const button = byText(container, selector, text); assert.ok(button, `${text} 버튼`);
+  await act(async () => click(button)); await settle();
+}
+async function mount() {
+  container = document.createElement("div"); document.body.append(container); root = createRoot(container);
+  await act(async () => root.render(h(App))); await settle();
+  await press(".studio-links button", "WON데이 보험"); await press(".bottom-nav button", "MY");
+}
+async function finalStep() {
+  await press(".bottom-nav button", "상품"); await press("button", "상품 자세히 보기"); await press("button", "상품 가입하기");
+  await press(".insurance-platform-link button", "확인하고 다음으로");
+  await press(".enrollment-footer button", "확인하고 다음으로");
+}
+function fill(terms = true, platform = true) {
+  const form = $(".insurance-enrollment-form"); assert.ok(form);
+  setInput(form.querySelector('[name=identityName]'), ENROLLMENT.identity.name);
+  setInput(form.querySelector('[name=identityPhone]'), ENROLLMENT.identity.phone);
+  setInput(form.querySelector('[name=identityNumber]'), ENROLLMENT.identity.identityNumber);
+  for (const [name, value] of [["termsAccepted", terms], ["platformConsentAccepted", platform]]) {
+    const checkbox = form.querySelector(`[name=${name}]`); if (checkbox.checked !== value) click(checkbox);
+  }
+  return form;
+}
+async function submit(form = fill()) { await act(async () => { form.requestSubmit(); await flush(); }); await settle(); }
+beforeEach(() => {
+  localStorage.clear(); sessionStorage.clear(); fx = installFetch(); timers = installTimers();
+  fx.always("GET", "/api/farm/auth/me", empty(401)).always("GET", "/api/insurance/auth/me", () => json(200, WORKER))
+    .always("GET", "/api/insurance/platform/link", () => json(200, LINKED))
+    .always("GET", "/api/insurance/products", () => json(200, [PRODUCT]))
+    .always("GET", `/api/insurance/products/${PRODUCT.id}`, () => json(200, DETAIL))
+    .always("GET", "/api/insurance/contracts", () => json(200, []));
+});
+afterEach(async () => { if (root) { await act(async () => root.unmount()); root = null; container.remove(); } timers.restore(); });
+
+test("MY는 브라우저 모의 계약 대신 서버 목록을 표시하고 빈 목록·오류를 구분", async () => {
+  localStorage.setItem("onday-policies-v2", JSON.stringify([{ name: "옛 모의 가입", from: "2026-01-01", to: "2099-01-01" }]));
+  await mount(); assert.match($(".insurance-contract-list").textContent, /서버에 등록된 보험 계약이 없어요/);
+  assert.ok(!$(".insurance-contract-list").textContent.includes("옛 모의 가입"));
+  fx.on("GET", "/api/insurance/contracts", html(200)); await press("button", "내 계약 다시 조회");
+  assert.ok($(".insurance-contract-list [role=alert]"));
+  fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT])); await press("button", "내 계약 다시 조회");
+  assert.match($(".insurance-contract-list").textContent, /계약 1건/);
+  assert.ok($(".insurance-contract-list").textContent.includes(CONTRACT.productName));
+});
+
+test("최종 단계에서 최신 약관과 상품 버전을 다시 조회하고 실제 가입 전까지 POST하지 않음", async () => {
+  await mount();
+  await press(".bottom-nav button", "상품"); await press("button", "상품 자세히 보기"); await press("button", "상품 가입하기");
+  const latest = { ...DETAIL, product: { ...PRODUCT, productVersionId: 53, versionNo: 3 }, termsText: "새 상품 약관\n<script>unsafe()</script>" };
+  fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, latest));
+  await press(".insurance-platform-link button", "확인하고 다음으로"); await press(".enrollment-footer button", "확인하고 다음으로");
+  assert.ok($(".insurance-enrollment").textContent.includes(latest.termsText));
+  assert.equal($(".insurance-enrollment script"), null); assert.equal(posts().length, 0);
+  assert.equal($('[name=termsAccepted]').checked, false); assert.equal($('[name=platformConsentAccepted]').checked, false);
+  assert.equal($('[name=identityNumber]').value, "");
+  assert.equal(byText(container, "button", "자동 입력하고 가입하기"), undefined);
+  csrf().on("POST", "/api/insurance/contracts", json(201, { ...CONTRACT, productVersionId: 53, versionNo: 3 }));
+  await submit(); assert.equal(JSON.parse(posts()[0].init.body).productVersionId, 53);
+});
+
+for (const nationalityType of ["DOMESTIC", "FOREIGN"]) {
+  test(`${nationalityType} 실제 가입 성공은 서버 계약과 보장 기간으로 표시하고 로컬 모의 계약을 만들지 않음`, async () => {
+    fx.on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, nationalityType })); await mount(); await finalStep();
+    const form = fill(); assert.equal(form.querySelector('[name=identityNumber]').type, "password");
+    assert.ok(form.textContent.includes(nationalityType === "FOREIGN" ? "외국인등록번호" : "주민등록번호"));
+    const reply = deferred(); csrf().on("POST", "/api/insurance/contracts", reply.promise);
+    fx.always("GET", "/api/insurance/contracts", () => json(200, [CONTRACT]));
+    await submit(form); assert.equal(form.querySelector('[name=identityNumber]').value, "");
+    assert.equal(form.querySelector("fieldset").disabled, true);
+    reply.resolve(json(201, CONTRACT)); await settle();
+    assert.ok(container.textContent.includes("보험 가입이 완료됐어요"));
+    assert.match($(".insurance-contract-list").textContent, /2027.*2.*28/);
+    assert.ok($(".insurance-contract-list").textContent.includes("GMT+9"));
+    assert.ok(!container.textContent.includes("모의 가입이 완료"));
+    assert.deepEqual(JSON.parse(posts()[0].init.body), { ...ENROLLMENT, identity: { ...ENROLLMENT.identity, nationalityType } });
+    const stored = JSON.stringify({ ...localStorage, ...sessionStorage });
+    for (const value of [ENROLLMENT.identity.identityNumber, ENROLLMENT.identity.phone, CSRF.token]) assert.ok(!stored.includes(value));
+    assert.equal(localStorage.getItem("onday-policies-v2"), null);
+    await act(async () => root.unmount()); root = null; container.remove(); await mount();
+    assert.ok($(".insurance-contract-list").textContent.includes(CONTRACT.productName));
+    assert.equal(posts().length, 1, "새로고침은 가입 재전송이 아님");
+  });
+}
+
+test("약관이나 농업 정보 동의가 빠지면 CSRF·계약 생성 요청을 보내지 않음", async () => {
+  await mount(); await finalStep();
+  for (const [terms, platform] of [[false, true], [true, false]]) {
+    const form = fill(terms, platform);
+    await act(async () => form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }))); await settle();
+    assert.match($(".insurance-enrollment [role=alert]").textContent, /약관 동의/);
+  }
+  assert.equal(posts().length, 0); assert.equal(fx.calls.filter(call => call.url.endsWith("/csrf")).length, 0);
+});
+
+test("동시 제출은 하나만 전송하고 확정된 입력 오류는 재입력·재동의 후 재시도", async () => {
+  await mount(); await finalStep(); const form = fill(); const reply = deferred();
+  csrf().on("POST", "/api/insurance/contracts", reply.promise);
+  await act(async () => {
+    form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); await flush();
+  }); await settle(); assert.equal(posts().length, 1);
+  reply.resolve(json(404, { code: "WORKER_IDENTITY_NOT_MATCHED", message: ENROLLMENT.identity.identityNumber })); await settle();
+  assert.ok($(".insurance-enrollment-form")); assert.equal(form.querySelector('[name=identityNumber]').value, "");
+  assert.equal(form.querySelector('[name=termsAccepted]').checked, false); assert.equal(form.querySelector('[name=platformConsentAccepted]').checked, false);
+  assert.ok(!$(".insurance-enrollment").textContent.includes(ENROLLMENT.identity.identityNumber));
+  csrf().on("POST", "/api/insurance/contracts", json(201, CONTRACT)); await submit();
+  assert.equal(posts().length, 2); assert.ok(container.textContent.includes("보험 가입이 완료됐어요"));
+});
+
+test("409는 가입 완료로 오인하지 않고 내 계약 조회로 연결하며 자동 재가입하지 않음", async () => {
+  await mount(); await finalStep();
+  csrf().on("POST", "/api/insurance/contracts", empty(409)); fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT]));
+  await submit(); assert.equal($(".insurance-enrollment-form"), null);
+  assert.match($(".insurance-enrollment [role=alert]").textContent, /이미 가입한 상품/);
+  assert.ok($(".insurance-enrollment .insurance-contract-list").textContent.includes(CONTRACT.productName));
+  assert.ok(!container.textContent.includes("보험 가입이 완료됐어요")); assert.equal(posts().length, 1);
+});
+
+test("응답 시간 초과는 미확정으로 처리하고 내 계약을 조회하며 자동 POST 재시도를 막음", async () => {
+  await mount(); await finalStep(); csrf().on("POST", "/api/insurance/contracts", deferred().promise);
+  fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT])); await submit();
+  await act(async () => timers.fire(15000)); await settle();
+  assert.equal($(".insurance-enrollment-form"), null);
+  assert.match($(".insurance-enrollment [role=alert]").textContent, /가입 결과를 확인하지/);
+  assert.ok($(".insurance-enrollment .insurance-contract-list")); assert.equal(posts().length, 1);
+  await press(".insurance-enrollment .insurance-contract-list button", "내 계약 다시 조회"); assert.equal(posts().length, 1);
+});
+
+test("세션 만료는 계약 생성 완료로 바꾸지 않고 로그인 상태 재확인으로 복구", async () => {
+  await mount(); await finalStep(); csrf().on("POST", "/api/insurance/contracts", empty(401)); await submit();
+  assert.match($(".insurance-enrollment [role=alert]").textContent, /로그인이 만료/);
+  fx.on("GET", "/api/insurance/auth/me", empty(401)); await press(".insurance-enrollment button", "보험 로그인 다시 확인");
+  assert.ok($(".insurance-server-login")); assert.equal($(".insurance-enrollment-form"), null);
+});
+
+test("최종 진입 때 연동이 철회되었거나 약관이 없으면 가입을 차단", async () => {
+  await mount(); await press(".bottom-nav button", "상품"); await press("button", "상품 자세히 보기"); await press("button", "상품 가입하기");
+  await press(".insurance-platform-link button", "확인하고 다음으로");
+  fx.on("GET", "/api/insurance/platform/link", json(200, UNLINKED)); await press(".enrollment-footer button", "확인하고 다음으로");
+  assert.equal($(".insurance-enrollment-form"), null); assert.equal(posts().length, 0);
+  await press("button", "농업 계정 연동 다시 확인"); await press(".insurance-platform-link button", "확인하고 다음으로");
+  fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, { ...DETAIL, termsText: "" }));
+  await press(".enrollment-footer button", "확인하고 다음으로"); assert.equal($(".insurance-enrollment-form"), null);
+  assert.match($(".insurance-enrollment [role=alert]").textContent, /약관이 등록되지/);
+});
+
+test("늦은 가입 응답은 다른 앱의 입력을 지우거나 MY로 강제 이동시키지 않음", async () => {
+  await mount(); await finalStep(); const reply = deferred(); reply.promise.ignoreAbort = true;
+  csrf().on("POST", "/api/insurance/contracts", reply.promise); await submit();
+  await press(".studio-links button", agriworkName); const field = $('input[name=loginId]'); setInput(field, "입력 중인 농업 아이디");
+  reply.resolve(json(201, CONTRACT)); await settle();
+  assert.ok($(".farm-ui")); assert.equal(field.value, "입력 중인 농업 아이디"); assert.equal(posts()[0].signal.aborted, true);
+  assert.ok(!container.textContent.includes("보험 가입이 완료됐어요"));
+});
+
+test("다른 보험 회원 로그인 때 이전 회원의 계약 목록과 가입 완료 안내를 재사용하지 않음", async () => {
+  fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT])); await mount();
+  csrf().on("POST", "/api/insurance/auth/logout", empty(204)); await press("button", "보험 앱 로그아웃");
+  csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
+  setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
+  await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
+  assert.match($(".insurance-contract-list").textContent, /서버에 등록된 보험 계약이 없어요/);
+  assert.ok(!$(".insurance-contract-list").textContent.includes(CONTRACT.productName));
+});
