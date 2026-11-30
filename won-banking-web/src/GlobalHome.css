@@ -9,3 +9,50 @@
 .global-home-nav .global-inquiry-link>span{color:#078bf0;font-weight:600}
 .global-services-section>.global-job-info-link{margin-top:10px;font-size:14px}.global-job-info-link>svg{width:26px;height:26px;flex-shrink:0}.global-job-info-link>span{line-height:1.5}
 .global-home-nav .global-inquiry-link{color:#078bf0}
+
+.global-menu section > button { font-size: 15px; line-height: 1.5; }
+.global-menu .global-insurance-link, .global-menu .global-job-info-link { font-size: 15px; }
+.global-menu .global-insurance-link span, .global-menu .global-job-info-link span { font-size: inherit; }
+.global-home-nav > button:not(:first-child) { border-radius: 12px; margin: 0 3px; padding: 5px 0; font-weight: 700; color: #0877d4; background: #eaf5ff; animation: global-nav-blue-pulse 2.8s ease-in-out infinite; }
+.global-home-nav .global-bottom-menu-invite:before { display: none; }
+@keyframes global-nav-blue-pulse { 0%, 100% { background: #eaf5ff; box-shadow: inset 0 0 0 1px #d1e7fa; } 50% { background: #b9ddff; box-shadow: inset 0 0 0 1px #54a6ef; } }
+@media (prefers-reduced-motion: reduce) { .global-home-nav > button:not(:first-child) { animation: none; } }
+.global-services-section > button, .global-services-section > button.global-insurance-link, .global-services-section > button.global-job-info-link { font-size: 15px; line-height: 1.5; }
+.global-services-section > button > span { font-size: inherit; }
+.global-home .global-home-nav { padding: 0 0 12px; gap: 0; align-items: stretch; }
+.global-home .global-home-nav > button { margin: 0; padding: 10px 0 6px; border-radius: 0; background: #fff; box-shadow: none; animation: none; }
+.global-home .global-home-nav > button:is(:nth-child(2), :nth-child(4)) { color: #0877d4; animation: global-nav-full-pulse 2.8s ease-in-out infinite; }
+.global-home .global-home-nav > button:nth-child(3) { color: #626c77; }
+.global-home .global-home-nav > button:before { display: none; }
+@keyframes global-nav-full-pulse { 0%, 100% { background: #eaf5ff; } 50% { background: #a9d5ff; } }
+.global-home .global-transfer-banner, .global-home .global-home-tiles > button { pointer-events: none; cursor: default; }
+.global-home button.global-certificate-banner:hover, .global-home button.global-certificate-banner:focus { background: #334f89; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .global-home .global-home-nav > button:is(:nth-child(2), :nth-child(4)) { animation: none; background: #eaf5ff; } }
+.global-home .global-home-nav > button { background: #fff; animation: none; box-shadow: none; font-size: 14px; font-weight: 650; }
+.global-home .global-home-nav > button.global-inquiry-link,
+.global-home .global-home-nav > button.global-bottom-menu-invite { background: #eaf5ff; color: #0877d4; animation: global-nav-full-pulse 2.8s ease-in-out infinite; }
+.global-home .global-home-nav > button:not(.global-inquiry-link):not(.global-bottom-menu-invite) { background: #fff; animation: none; box-shadow: none; }
+.global-home .global-home-nav > button > span { font-size: 14px; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) {
+  .global-home .global-home-nav > button.global-inquiry-link,
+  .global-home .global-home-nav > button.global-bottom-menu-invite { animation: none; }
+}
+.global-home:has(.global-certificate-banner:hover) .global-nav-hint,
+.global-home:has(.global-certificate-banner:focus-visible) .global-nav-hint { display: none !important; }
+.global-home .global-certificate-banner:hover { background: #304e88; box-shadow: none; }
+.global-home .global-certificate-banner::before,
+.global-home .global-certificate-banner::after { display: none; }
+.global-home .global-home-nav > button,
+.global-home .global-home-nav > button.global-inquiry-link,
+.global-home .global-home-nav > button.global-bottom-menu-invite { background: #fff; animation: none; box-shadow: none; }
+.global-home .global-home-nav > button:not(.global-inquiry-link):not(.global-bottom-menu-invite),
+.global-home .global-home-nav > button:not(.global-inquiry-link):not(.global-bottom-menu-invite) > span { color: #8b939c; }
+.global-home .global-home-nav > button.active svg { fill: #8b939c; stroke: #fff; }
+.global-home .global-home-nav > button:is(.global-inquiry-link, .global-bottom-menu-invite) > svg { box-sizing: content-box; width: 23px; height: 23px; padding: 5px; margin: -5px 0 0; border: 1px solid transparent; border-radius: 11px; animation: global-nav-icon-pulse 2.6s ease-in-out infinite; }
+@keyframes global-nav-icon-pulse {
+  0%, 100% { background: transparent; color: #0877d4; box-shadow: none; border-color: transparent; }
+  45%, 60% { background: #2188f5; color: #fff; box-shadow: 0 3px 13px #2487ed55; border-color: #ffffff80; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .global-home .global-home-nav > button:is(.global-inquiry-link, .global-bottom-menu-invite) > svg { animation: none; background: #2188f5; color: #fff; }
+}

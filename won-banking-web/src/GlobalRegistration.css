@@ -42,3 +42,5 @@
 .demo-sms button { padding: 10px 14px; border-radius: 9px; background: #e7f3ff; color: #0067aa; margin: 6px 0; }
 .demo-sms p { font-size: 12px; line-height: 1.6; }
 .demo-sms-validation { position: absolute; width: 1px !important; height: 1px; opacity: 0; padding: 0 !important; }
+.global-registration .global-auto-preview { min-height: 66px; padding: 12px 16px; gap: 10px; }
+.global-registration .global-auto-preview > button { min-height: 38px; padding: 9px 12px; border-radius: 20px; font-size: 12px; }

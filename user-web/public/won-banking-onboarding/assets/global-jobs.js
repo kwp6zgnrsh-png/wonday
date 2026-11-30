@@ -76,7 +76,7 @@ export function createGlobalJobsScreen(element, useState) {
         ]),
         h("nav", { className: "won-job-providers", "aria-label": korean ? "채용 플랫폼" : "Recruitment platforms" },
           [{ id: "all", name: ["전체", "All"] }, ...providers].map(provider =>
-            h("button", { type: "button", "aria-pressed": providerId === provider.id, onClick: () => chooseProvider(provider.id) }, provider.name[locale], provider.id)
+            h("button", { type: "button", "data-provider": provider.id, "aria-pressed": providerId === provider.id, onClick: () => chooseProvider(provider.id) }, provider.name[locale], provider.id)
           )
         ),
         h("div", { className: "won-job-content" }, [

@@ -1611,3 +1611,8 @@
 .farm-signup-reveal[hidden] { display: none; }
 @keyframes farm-signup-appear { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .farm-signup-reveal:not([hidden]) { animation: none; } }
+
+.farm-signup-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.farm-signup-heading h2 { margin: 0; }
+.farm-ui .farm-signup-autofill { width: auto; min-height: 38px; margin: 0; padding: 9px 12px; border: 1px solid #26734b; border-radius: 10px; background: #26734b; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.farm-ui .farm-signup-autofill:hover { background: #1c5e3b; }
