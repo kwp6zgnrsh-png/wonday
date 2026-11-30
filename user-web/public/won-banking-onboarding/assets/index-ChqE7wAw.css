@@ -317,3 +317,69 @@
 .bank-menu-settings .bank-menu-artwork { width: 21px; height: 21px; }
 .bank-menu-shortcuts .bank-menu-artwork { width: 23px; height: 23px; }
 .bank-menu-featured .bank-menu-artwork { width: 36px; height: 36px; }
+
+.won-reference-home .bank-scroll-hint { animation: bank-scroll-hint-color 2.8s ease-in-out infinite; }
+@keyframes bank-scroll-hint-color {
+  0%, 100% { background: #145ebf; color: #fff; }
+  50% { background: #fff; color: #145ebf; }
+}
+.won-reference-home .bank-scroll-hint:is(:hover, :focus-visible) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .won-reference-home .bank-scroll-hint { animation: none; }
+}
+.global-registration .global-login { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #edf7ff; gap: 12px; align-items: center; }
+.global-registration .global-login > span { color: #496078; font-size: 12px; }
+.global-registration .global-login > button { flex-shrink: 0; min-width: 102px; min-height: 44px; padding: 10px 18px; border-radius: 10px; background: #0878d1; color: #fff; font-size: 15px; font-weight: 750; box-shadow: 0 3px 10px #0878d133; animation: global-login-button-pulse 2.8s ease-in-out infinite; }
+@keyframes global-login-button-pulse { 0%, 100% { background: #0878d1; box-shadow: 0 3px 10px #0878d133; } 50% { background: #0055a7; box-shadow: 0 3px 16px #0878d166; } }
+.global-registration .global-login > button:is(:hover, :focus-visible) { animation: none; background: #0055a7; color: #fff; outline: 2px solid #0878d1; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .global-registration .global-login > button { animation: none; } }
+.bank-menu-page .bank-menu-featured > button:nth-child(2) { border-radius: 12px; animation: bank-honey-card-pulse 2.8s ease-in-out infinite; }
+@keyframes bank-honey-card-pulse {
+  0%, 100% { background: transparent; box-shadow: inset 0 0 0 1px transparent; }
+  50% { background: #cce7ff; box-shadow: inset 0 0 0 1px #298aeb; }
+}
+.bank-menu-page .bank-menu-featured > button:nth-child(2):is(:hover, :focus-visible) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .bank-menu-page .bank-menu-featured > button:nth-child(2) { animation: none; background: #e8f3ff; }
+}
+.global-registration .global-auto-preview { min-height: 82px; padding: 16px; gap: 12px; }
+.global-registration .global-auto-preview > span { font-size: 12px; line-height: 1.55; color: #526e88; }
+.global-registration .global-auto-preview > button { min-height: 46px; padding: 12px 16px; border-radius: 24px; font-size: 14px; font-weight: 700; white-space: normal; line-height: 1.4; flex-shrink: 0; }
+@media (max-width: 360px) { .global-registration .global-auto-preview { flex-wrap: wrap; } .global-registration .global-auto-preview > button { margin-left: auto; } }
+.bank-menu-page .bank-menu-featured { padding: 0; overflow: hidden; }
+.bank-menu-page .bank-menu-featured > button { padding: 18px 14px; }
+.bank-menu-page .bank-menu-featured > button:nth-child(2) { border-radius: 0 0 17px 17px; }
+@keyframes bank-honey-card-pulse {
+  0%, 100% { background: #edf6ff; box-shadow: none; }
+  50% { background: #a9d5ff; box-shadow: none; }
+}
+.welcome-content .login-link { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 180px; padding: 12px 24px; margin-top: 14px; border: 1px solid #0878d1; border-radius: 26px; background: #fff; color: #0878d1; font-size: 17px; font-weight: 750; text-decoration: none; box-shadow: 0 4px 12px #0878d11a; }
+.welcome-content .login-link:hover { background: #e1f1ff; }
+.welcome-content .login-link:focus-visible { outline: 2px solid #0878d1; outline-offset: 3px; }
+.welcome-content .start-button,
+.welcome-content .login-link { box-sizing: border-box; width: 180px; min-width: 180px; max-width: 100%; min-height: 48px; }
+.global-face-login { position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: #f0f8ff; color: #07559a; text-align: center; }
+.global-face-login h2 { font-size: 22px; line-height: 1.5; }
+.global-face-login p { font-size: 14px; }
+.global-face-scan { width: 120px; height: 140px; display: grid; place-items: center; border: 3px solid #158beb; border-radius: 40%; font-size: 80px; animation: global-face-pulse 1s ease-in-out infinite; }
+@keyframes global-face-pulse { 50% { box-shadow: 0 0 0 12px #158beb18; } }
+@media (prefers-reduced-motion: reduce) { .global-face-scan { animation: none; } }
+.global-face-login { background: #f6f9fd; color: #15374f; gap: 18px; }
+.global-face-login h2 { font-size: 22px; font-weight: 650; letter-spacing: -.5px; }
+.global-face-login p { color: #758596; }
+.global-face-scan { position: relative; display: block; width: 104px; height: 104px; margin-bottom: 16px; border: 3px solid #168bd5; border-radius: 28px; font-size: 0; animation: face-id-frame 1.8s ease both; color: #168bd5; }
+.face-id-eyes { position: absolute; left: 23px; right: 23px; top: 27px; height: 13px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; border-radius: 3px; }
+.face-id-nose { position: absolute; top: 35px; left: 47px; width: 8px; height: 22px; border-right: 3px solid currentColor; border-bottom: 3px solid currentColor; border-radius: 0 0 5px; }
+.face-id-smile { position: absolute; left: 29px; top: 58px; width: 40px; height: 17px; border-bottom: 3px solid currentColor; border-radius: 0 0 50% 50%; }
+.face-id-eyes, .face-id-nose, .face-id-smile { animation: face-id-features 1.8s ease both; }
+.face-id-success { position: absolute; top: 28px; left: 37px; width: 23px; height: 39px; border-right: 4px solid #168bd5; border-bottom: 4px solid #168bd5; transform: rotate(42deg); opacity: 0; animation: face-id-check 1.8s ease both; }
+@keyframes face-id-frame { 0% { transform: scale(.92); opacity: .4; } 25%, 60% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 9px #168bd50c; } 80%, 100% { transform: scale(1); opacity: 1; box-shadow: none; } }
+@keyframes face-id-features { 0%, 60% { opacity: 1; } 76%, 100% { opacity: 0; } }
+@keyframes face-id-check { 0%, 70% { opacity: 0; } 85%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .global-face-scan, .face-id-eyes, .face-id-nose, .face-id-smile { animation: none; } .face-id-success { animation: none; opacity: 0; } }
+.demo-sms { margin: 14px 0; padding: 14px; border: 1px solid #cfe0ee; border-radius: 12px; }
+.demo-sms legend { font-weight: 700; font-size: 14px; }
+.demo-sms input { width: 100%; margin: 6px 0; padding: 12px; border: 1px solid #d8e2e9; border-radius: 9px; }
+.demo-sms button { padding: 10px 14px; border-radius: 9px; background: #e7f3ff; color: #0067aa; margin: 6px 0; }
+.demo-sms p { font-size: 12px; line-height: 1.6; }
+.demo-sms-validation { position: absolute; width: 1px !important; height: 1px; opacity: 0; padding: 0 !important; }

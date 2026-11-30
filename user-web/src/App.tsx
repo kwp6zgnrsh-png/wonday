@@ -1,3 +1,4 @@
+import DemoSmsVerification from "./DemoSmsVerification";
 import IphoneDock from "./IphoneDock";
 import IphoneHomeWidgets from "./IphoneHomeWidgets";
 import WooriBankingApp from "./WooriBankingApp";
@@ -419,6 +420,8 @@ id: "AS-DEMO-5",
   const isEnrolling = app === "insurance" && step >= 0;
   const isClaimGuide = app === "insurance" && tab === "보험금 청구" && claimView === "guide";
   const [insuranceLaunching, setInsuranceLaunching] = useState(false);
+  const [platformLaunching, setPlatformLaunching] = useState(false);
+  const platformLaunchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const insuranceLaunchTimer = useRef<number | undefined>(undefined);
   const toastTimer = useRef<number | undefined>(undefined);
   const farmDatesRef = useRef<HTMLElement>(null);
@@ -431,7 +434,21 @@ id: "AS-DEMO-5",
   useEffect(() => () => {
     window.clearTimeout(toastTimer.current);
     window.clearTimeout(insuranceLaunchTimer.current);
+    window.clearTimeout(platformLaunchTimer.current);
   }, []);
+  function openSalaryAccountRegistration() {
+                    if (platformLaunching) return;
+                    setModal("");
+                    setPlatformLaunching(true);
+                    platformLaunchTimer.current = window.setTimeout(() => {
+                      setApp("farm");
+                      setRole("근로자");
+                      nav("마이페이지");
+                      setRegisterSalaryAccount(true);
+                      setPlatformLaunching(false);
+                    }, 1400);
+                  
+  }
   function launchInsurance() {
     if (insuranceLaunching) return;
     setModal("");
@@ -984,7 +1001,7 @@ id: "AS-DEMO-5",
             </svg>
           </span>
         </div>
-        {app === "banking" || app === "global" ? <WooriBankingApp key={app} global={app === "global"} onClose={() => open("home")} onInsurance={(english) => { setInsuranceHandoffEnglish(english); setModal("보험 앱으로 이동할까요?"); }} /> : app === "home" ? (
+        {app === "banking" || app === "global" ? <WooriBankingApp onPayPremium={() => { setApp("insurance"); nav("보험료 납입"); }} onRegisterSalaryAccount={openSalaryAccountRegistration} key={app} global={app === "global"} onClose={() => open("home")} onInsurance={(english) => { setInsuranceHandoffEnglish(english); if (app === "global") launchInsurance(); else setModal("보험 앱으로 이동할까요?"); }} /> : app === "home" ? (
           <>
             <IphoneHomeWidgets onWeather={() => open("insurance")} onCalendar={() => { open("farm"); if (farmLogin) nav(role === "고용주" ? "내 공고" : "내 근무"); }} />
             <div className="home-apps">
@@ -1803,7 +1820,6 @@ id: "AS-DEMO-5",
                   )}
                   {tab === "보험료 납입" && (
                     <>
-                      <button className="back" onClick={() => nav("홈")}>← 보험 홈</button>
                       <h2>보험료 납입</h2>
                       <p>{usingSamples
                         ? "예시 계약의 보험료 납입을 체험할 수 있어요."
@@ -1980,6 +1996,14 @@ id: "AS-DEMO-5",
         {insuranceLaunching && <div className="insurance-launch-splash" role="status" aria-live="polite">
           <img src={wooriSymbol} width={64} height={64} alt="우리금융그룹 로고" />
           <strong className="insurer-wordmark">우리 WON데이 보험</strong>
+          <span className="insurance-connecting-spinner" aria-hidden="true" />
+          <p>WON데이 보험으로 연결 중</p>
+        </div>}
+        {platformLaunching && <div className="platform-launch-splash" role="status" aria-live="polite">
+          <img src={agriworkLogo} alt="도농인력중개플랫폼" />
+          <span className="platform-launch-spinner" aria-hidden="true" />
+          <strong>도농인력중개플랫폼으로 이동 중</strong>
+          <p>급여 수령 계좌 등록 화면을 준비하고 있어요.</p>
         </div>}
         <div className="home-indicator" />
         {toast && (
@@ -2220,19 +2244,76 @@ id: "AS-DEMO-5",
                 <PremiumPaymentForm
                   policy={displayedPolicies[premiumIndex]}
                   availableHoneyMoney={availableHoneyMoney}
-                  onRegisterSalaryAccount={() => {
-                    setModal("");
-                    setApp("farm");
-                    setRole("근로자");
-                    nav("마이페이지");
-                    setRegisterSalaryAccount(true);
-                  }}
+                  onRegisterSalaryAccount={openSalaryAccountRegistration}
                   onConfirm={(method, honeyMoney) => payPremium(premiumIndex, method, honeyMoney)}
                 />
               ) : modal === "수동 접수" ? (
                 <>
                   <p>취소된 확정 근무를 선택해 보험금을 청구할 수 있어요.</p>
-                  <p className="fine">체험 근무는 예시 보험에 가입한 상태를 가정해요.</p>
+                  <form onSubmit={(event) => {
+                    event.preventDefault();
+                    const fields = new FormData(event.currentTarget);
+                    const sourceId = String(fields.get("platformWork") || "");
+                    if (sourceId) {
+                      const source = cancelledWorks.find((work) => work.id === sourceId && (linked || work.demo));
+                      if (!source) return notify("근무 정보를 다시 불러와 주세요.");
+                      receive(source);
+                      return;
+                    }
+                    const date = String(fields.get("workDate"));
+                    const start = String(fields.get("workStart"));
+                    const cancelledAt = String(fields.get("cancelledAt"));
+                    if (date > today()) return notify("근무일은 오늘 또는 이전 날짜로 입력해 주세요.");
+                    const manualWork: Work = {
+                      id: "MANUAL-" + crypto.randomUUID(),
+                      job: { ...seed[0], title: String(fields.get("workTitle")).trim(),
+                        place: String(fields.get("workPlace")).trim(), start,
+                        wage: Number(fields.get("workWage")), dates: [date] },
+                      date, worker: insuranceName, status: "근무 취소", category: "기상",
+                      at: cancelledAt, reason: String(fields.get("cancelReason")).trim(), demo: true,
+                    };
+                    if (!manualWork.job.title || !manualWork.job.place || !manualWork.reason) return notify("근무 정보와 취소 사유를 입력해 주세요.");
+                    receive(manualWork);
+                  }}>
+                    <h3>직접 신청하기</h3>
+                    <label>도농인력중개플랫폼에서 근무 불러오기
+                      <select name="platformWork" defaultValue="" onChange={(event) => {
+                        const form = event.currentTarget.form;
+                        if (!form) return;
+                        const source = cancelledWorks.find((work) => work.id === event.target.value && (linked || work.demo));
+                        const values: Record<string, string> = {
+                          workTitle: source?.job.title ?? "", workPlace: source?.job.place ?? "",
+                          workDate: source?.date ?? "", workStart: source?.job.start ?? "",
+                          workWage: source ? String(source.job.wage) : "",
+                          cancelledAt: source?.at?.slice(0, 16) ?? "", cancelReason: source?.reason ?? "",
+                        };
+                        Object.entries(values).forEach(([name, value]) => {
+                          const field = form.elements.namedItem(name);
+                          if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+                            field.value = value;
+                            field.readOnly = !!source;
+                          }
+                        });
+                        const consent = form.querySelector<HTMLInputElement>('input[type="checkbox"]');
+                        if (consent) consent.checked = false;
+                      }}>
+                        <option value="">직접 입력</option>
+                        {cancelledWorks.filter((work) => linked || work.demo).map((work) =>
+                          <option key={work.id} value={work.id}>{day(work.date)} · {work.job.title}</option>)}
+                      </select>
+                    </label>
+                    <p className="fine">근무를 선택하면 작업지·일급·취소 기록이 자동으로 입력돼요. 내 근무는 농업 계정 연결 후 조회할 수 있어요.</p>
+                    <p className="fine">입력한 정보로 모의 접수해요. 접수 후 근무 기록과 보장 조건을 확인해요.</p>
+                    <label>근무명<input name="workTitle" required maxLength={100} placeholder="예) 사과 수확 작업" /></label>
+                    <label>작업지<input name="workPlace" required maxLength={150} placeholder="예) 경기 이천시 장호원읍" /></label>
+                    <label>근무일<input type="date" name="workDate" max={today()} required /></label>
+                    <label>근무 시작 시각<input type="time" name="workStart" required /></label>
+                    <label>약정 일급 (원)<input type="number" name="workWage" min={1} max={10000000} step={1} required inputMode="numeric" /></label>
+                    <label>취소 일시<input type="datetime-local" name="cancelledAt" required /></label>
+                    <label>기상 취소 사유<textarea name="cancelReason" required maxLength={1000} placeholder="취소 사유와 당시 상황을 입력해 주세요" /></label>
+                    <label className="check-row"><input type="checkbox" required />입력한 내용을 확인하고 모의 접수를 신청합니다.</label>
+                    <button className="primary" type="submit">보험금 청구 신청</button>
+                  </form>
                   {!linked && (
                     <button className="secondary" onClick={() => { setModal(""); nav("상품"); }}>
                       내 근무를 조회하려면 농업 계정 연결 ↗
@@ -2267,6 +2348,7 @@ id: "AS-DEMO-5",
                   onSubmit={(e) => {
                     e.preventDefault();
                     const fields = new FormData(e.currentTarget);
+                    if (fields.get("smsVerified") !== "verified") return notify("전화번호 인증을 완료해 주세요.");
                     const loginId = String(fields.get("account")).trim();
                     const displayName = String(fields.get("displayName")).trim();
                     setInsLogin(true);
@@ -2293,6 +2375,7 @@ id: "AS-DEMO-5",
                     <input type="checkbox" required />
                     체험 서비스 이용에 동의합니다.
                   </label>
+                  <DemoSmsVerification />
                   <button className="primary">체험 계정 만들기</button>
                 </form>
               ) : modal === "보완 자료" ? (

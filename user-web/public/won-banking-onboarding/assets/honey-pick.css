@@ -344,3 +344,53 @@
 }
 .honey-earn-row--wonday .honey-earn-icon { color: #185ca2; }
 .honey-earn-row--wonday .honey-get { background: #1767c8; color: #fff; }
+.honey-earn-row .honey-get--salary { background: #1767c8; color: #fff; }
+
+.honey-wonday-payment { margin: 18px; padding: 24px 20px; border-radius: 20px; background: #e8f3ff; border: 1px solid #c7dfff; color: #123b68; }
+.honey-wonday-payment-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 14px; border-radius: 50%; background: #ffe39b; color: #6d4a00; font-weight: 800; }
+.honey-wonday-payment h2 { margin: 0 0 20px; font-size: 22px; line-height: 1.5; }
+.honey-wonday-payment button { width: 100%; padding: 14px; border-radius: 12px; background: #1767c8; color: #fff; font-weight: 700; }
+.honey-wonday-payment { margin: 0; padding: 18px; border: 0; border-radius: 0; background: linear-gradient(180deg, #fff, #e8f3ff); }
+.honey-wonday-payment .honey-balance { grid-template-columns: minmax(105px, 39%) minmax(0, 1fr); gap: 12px; padding: 8px 0 15px; }
+.honey-wonday-payment .honey-balance h2 { margin: 0; font-size: 18px; line-height: 1.65; word-break: keep-all; }
+.honey-balance .honey-mascot { display: block; width: 100%; max-width: 135px; height: 140px; object-fit: contain; margin: auto; }
+.honey-earn-row--wonday .honey-get,
+.honey-earn-row .honey-get--salary {
+  animation: honey-get-color-pulse 2.8s ease-in-out infinite;
+  box-shadow: inset 0 0 0 1px #1767c8;
+}
+@keyframes honey-get-color-pulse {
+  0%, 100% { background: #1767c8; color: #fff; }
+  50% { background: #fff; color: #1767c8; }
+}
+.honey-earn-row--wonday .honey-get:is(:hover, :focus-visible),
+.honey-earn-row .honey-get--salary:is(:hover, :focus-visible) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .honey-earn-row--wonday .honey-get,
+  .honey-earn-row .honey-get--salary { animation: none; }
+}
+.honey-wonday-payment button { animation: honey-payment-button-pulse 2.8s ease-in-out infinite; box-shadow: inset 0 0 0 1px #1767c8; }
+@keyframes honey-payment-button-pulse {
+  0%, 100% { background: #1767c8; color: #fff; }
+  50% { background: #fff; color: #1767c8; }
+}
+.honey-wonday-payment button:is(:hover, :focus-visible) { animation-play-state: paused; }
+.honey-insurance-intro .honey-insurance-connect { background: #fff; color: #1767c8; border: 1px solid #d8e5f2; animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .honey-wonday-payment button { animation: none; }
+}
+.honey-tabs[aria-label="우리금융그룹 서비스"] > button:nth-child(2) {
+  border-radius: 8px 8px 0 0;
+  animation: honey-insurance-tab-glow 2.8s ease-in-out infinite;
+}
+@keyframes honey-insurance-tab-glow {
+  0%, 100% { background-color: transparent; color: #1767c8; box-shadow: inset 0 0 0 1px transparent; }
+  50% { background-color: #dceeff; color: #0053ac; box-shadow: inset 0 0 0 1px #8bc2fa; }
+}
+.honey-tabs[aria-label="우리금융그룹 서비스"] > button:nth-child(2):is(:hover, :focus-visible) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .honey-tabs[aria-label="우리금융그룹 서비스"] > button:nth-child(2) { animation: none; color: #1767c8; }
+}
+.honey-hero .honey-quick .honey-attention { animation: none; background: #1767c8; color: #fff; box-shadow: none; }
+.honey-tabs[aria-label="우리금융그룹 서비스"] > button:nth-child(2) { min-width: 62px; margin: 5px 2px; padding: 8px 13px; border-radius: 999px; border-bottom-color: transparent; }
+.honey-tabs[aria-label="우리금융그룹 서비스"] > button:nth-child(2)[aria-pressed="true"] { border-bottom-color: transparent; }

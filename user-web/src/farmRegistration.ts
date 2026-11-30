@@ -4,6 +4,7 @@ export type FarmNationality = "내국인" | "외국인";
 export type FarmMember = {
   id: string;
   name: string;
+  phone?: string;
   role: "근로자" | "고용주";
   nationality: FarmNationality;
   passwordHash: string;
