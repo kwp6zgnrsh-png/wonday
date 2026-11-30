@@ -12,7 +12,7 @@ import type { FarmSalaryAccount } from "./farmSalaryAccount";
 import FarmSignup from "./FarmSignup";
 import { hashFarmPassword } from "./farmRegistration";
 import type { FarmMember } from "./farmRegistration";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./App.css";
 import wooriSymbol from "./assets/woori-financial-symbol.ico";
@@ -22,6 +22,7 @@ import { agriworkName } from "./agriworkBrand";
 import { PlatformConsent, ConnectionScreen, IdentityFields } from "./EnrollmentFields";
 import EnrollmentProgress from "./EnrollmentProgress";
 import { enrollmentSteps } from "./enrollmentSteps";
+import EnrollmentDocuments from "./EnrollmentDocuments";
 import { dialogDescriptions, farmScreenDescriptions, insuranceScreenDescriptions } from "./screenGuide";
 import { PolicyPaymentCard } from "./PolicyPaymentCard";
 import PremiumPaymentForm from "./PremiumPaymentForm";
@@ -406,6 +407,7 @@ id: "AS-DEMO-5",
   const [farmPreferences, setFarmPreferences] = useSaved<FarmFilters>("onday-farm-preferences", emptyFarmFilters, normalizeFarmFilters);
   const [farmResume, setFarmResume] = useSaved<FarmResume>("onday-farm-resume", { summary: "", experience: "" });
   const [step, setStep] = useState(-1);
+  const [autoEnrollment, setAutoEnrollment] = useState(false);
   const [enrollmentComplete, setEnrollmentComplete] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [product, setProduct] = useState("든든한 하루");
@@ -518,6 +520,18 @@ id: "AS-DEMO-5",
     setStep(step + 1);
     setAgreed(false);
   }
+
+  const autoAdvanceEnrollment = useEffectEvent(() => advanceEnrollment());
+  useEffect(() => {
+    if (!isEnrolling) { setAutoEnrollment(false); return; }
+    if (!autoEnrollment || showConnection || step === 1 && !agreed) return;
+    const timer = window.setTimeout(() => {
+      if (!agreed) setAgreed(true);
+      else if (step === 0) { setStep(1); setAgreed(false); }
+      else { if (step === 9) setAutoEnrollment(false); autoAdvanceEnrollment(); }
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [autoEnrollment, isEnrolling, showConnection, step, agreed]);
 
   function payPremium(index: number, paymentMethod: PaymentMethod, honeyMoney = 0) {
     const policy = displayedPolicies[index];
@@ -966,7 +980,7 @@ id: "AS-DEMO-5",
             </svg>
           </span>
         </div>
-        {app === "banking" || app === "global" ? <WooriBankingApp key={app} global={app === "global"} onClose={() => open("home")} onInsurance={() => setModal("보험 앱으로 이동할까요?")} /> : app === "home" ? (
+        {app === "banking" || app === "global" ? <WooriBankingApp key={app} global={app === "global"} onClose={() => open("home")} onInsurance={(english) => { setInsuranceHandoffEnglish(english); setModal("보험 앱으로 이동할까요?"); }} /> : app === "home" ? (
           <>
             <IphoneHomeWidgets onWeather={() => open("insurance")} onCalendar={() => { open("farm"); if (farmLogin) nav(role === "고용주" ? "내 공고" : "내 근무"); }} />
             <div className="home-apps">
@@ -995,6 +1009,7 @@ id: "AS-DEMO-5",
               <header className="enrollment-header">
                 <div className="enrollment-topline">
                   <button className="back" onClick={() => {
+                    setAutoEnrollment(false);
                     if (showConnection) setShowConnection(false);
                     else {
                       setStep(step - 1);
@@ -1005,6 +1020,10 @@ id: "AS-DEMO-5",
                   {textSizeToggle}
                 </div>
                 <EnrollmentProgress step={step} compact />
+                <div className="enrollment-auto">
+                  <span>가상 정보로 가입 과정을 체험해요</span>
+                  <button type="button" aria-pressed={autoEnrollment} onClick={() => setAutoEnrollment(value => !value)}>{autoEnrollment ? "일시정지" : "자동 입력하고 가입하기"}</button>
+                </div>
               </header>
             ) : (
             <header className="app-header">
@@ -1602,7 +1621,7 @@ id: "AS-DEMO-5",
                     {step === 0 ? (
                       <PlatformConsent consented={agreed} onChange={setAgreed} />
                     ) : step === 1 ? (
-                      <IdentityFields verified={agreed}
+                      <IdentityFields verified={agreed} autoFill={autoEnrollment}
                         onVerified={() => { setAgreed(true); notify("간편 인증 완료!"); }} />
                     ) : step === 3 ? (
                       <>
@@ -1650,26 +1669,7 @@ id: "AS-DEMO-5",
                       </>
                     ) : (
                       <>
-                        <h3>{enrollmentSteps[step].title}</h3>
-                        <dl>
-                          <dt>가입 상품</dt>
-                          <dd>{product}</dd>
-                          <dt>보장 기간</dt>
-                          <dd>가입일부터 30일</dd>
-                          <dt>보험료 예시</dt>
-                          <dd>9,900원</dd>
-                          <dt>보장 단위</dt>
-                          <dd>근로자별 · 확정 근무별</dd>
-                        </dl>
-                        <p>
-                          보장 기간 중 당일 시작 전 기상 사유로 취소된 확정
-                          근무에 약정 기준을 적용합니다. 농장 사정, 전날 취소,
-                          조기 종료는 접수 대상에서 제외됩니다.
-                        </p>
-                        <p className="fine">
-                          화면 검토용 약관 요약입니다. 보험료·지급 산식은 담당
-                          팀 확정 후 적용됩니다.
-                        </p>
+                        <EnrollmentDocuments step={step} product={product} />
                         <label className="check-row">
                           <input
                             type="checkbox"

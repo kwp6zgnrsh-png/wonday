@@ -53,7 +53,7 @@ export function PlatformConsent({ consented, onChange }: { consented: boolean; o
   </>;
 }
 
-export function IdentityFields({ onVerified, verified }: { onVerified: () => void; verified: boolean }) {
+export function IdentityFields({ onVerified, verified, autoFill = false }: { onVerified: () => void; verified: boolean; autoFill?: boolean }) {
   const [field, setField] = useState(0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -62,6 +62,16 @@ export function IdentityFields({ onVerified, verified }: { onVerified: () => voi
   const label = ["이름", "전화번호", "주민등록번호"][field];
   const phoneReady = /^01[016789]\d{8}$/.test(phone) || /^01[16789]\d{7}$/.test(phone);
   const ready = [name.trim().length > 0, phoneReady, resident.length === 13][field];
+  const completeAutoIdentity = useEffectEvent(onVerified);
+  useEffect(() => {
+    if (!autoFill || verified) return;
+    const timer = window.setTimeout(() => {
+      if (field === 0) { setName("김하루"); setField(1); }
+      else if (field === 1) { setPhone("01000000000"); setField(2); }
+      else { setResident(""); completeAutoIdentity(); }
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [autoFill, verified, field]);
 
   useLayoutEffect(() => {
     if (!verified) input.current?.focus({ preventScroll: true });
