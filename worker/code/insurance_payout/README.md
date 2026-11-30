@@ -57,4 +57,4 @@ python -m unittest discover -s worker/code/insurance_payout -p "test_*.py" -v
 
 `--reference-premiums 기존ECOD_144개.csv`를 지정하면 기존 ECOD의 예상 지급액·올림 보험료 144개가 재현되는지 검사합니다. 기본 실행에서도 단계별 건수 합계와 시나리오 개수를 검사합니다. 이번 실행에서 원본 ECOD 144개가 모두 일치했습니다.
 
-`worker/docs/insurance_payout/latest_comparison/`에 입력 원자료를 제외한 집계 CSV·검증 결과·비교 PDF를 제공합니다.
+비교 CSV·검증 결과·PDF는 실행 후 기본 출력 폴더에서 확인합니다. 데이터 기반 산출물은 이 커밋에 포함하지 않습니다.
