@@ -117,6 +117,112 @@ describe("미확정 결과와 같은 요청 재확인", () => {
     assert.equal(postCalls(fx).length, 2);
   });
 
+  for (const [label, url, reply] of [
+    ["CSRF 500", CSRF_URL, () => json(500, {})],
+    ["CSRF 403", CSRF_URL, () => json(403, {})],
+    ["/me 통신 실패", ME_URL, () => new TypeError("Failed to fetch")],
+    ["/me 401", ME_URL, () => json(401, {})],
+  ]) {
+    test("최초 POST 미확정 → 재확인 전처리 실패(" + label + ") → 미확정·키 유지 → 재확인 200", async () => {
+      fx.on("POST", APPLY_URL(7), new TypeError("Failed to fetch"));
+      await mount();
+      await run(() => hook.submit(A));
+      const first = postCalls(fx)[0];
+      assert.equal(hook.phase, "uncertain");
+      fx.on("GET", url, reply());
+      await run(() => hook.retry());
+      assert.equal(postCalls(fx).length, 1, "재확인 POST는 전처리 실패로 전송되지 않음");
+      assert.equal(hook.error.requestSent, false);
+      assert.equal(hook.error.outcomeUnknown, false, "이번 호출 전처리 실패와 최초 미확정을 구분");
+      assert.equal(hook.phase, "uncertain", "최초 POST의 미확정은 계속 유지");
+      await run(() => hook.reset());
+      assert.equal(hook.phase, "uncertain");
+      assert.equal(await run(() => hook.submit([{ workScheduleId: 105, termsVersion: 9 }])), null);
+      assert.equal(postCalls(fx).length, 1, "새 키 지원 차단");
+      fx.on("POST", APPLY_URL(7), receiptFor(7, 200));
+      const confirmed = await run(() => hook.retry());
+      const second = postCalls(fx)[1];
+      assert.equal(headerOf(second, "Idempotency-Key"), headerOf(first, "Idempotency-Key"));
+      assert.equal(second.init.body, first.init.body);
+      assert.equal(confirmed.status, 200);
+      assert.equal(hook.phase, "success");
+      assert.equal(hook.sessionBlocked, false);
+    });
+  }
+
+  test("미확정 이후 같은 요청 POST의 명시적 조건 거절은 전처리 실패와 구분해 새 조건 확인 허용", async () => {
+    fx.on("POST", APPLY_URL(7), new TypeError("Failed to fetch"))
+      .on("POST", APPLY_URL(7), json(409, { code: "SCHEDULE_TERMS_CHANGED" }));
+    await mount();
+    await run(() => hook.submit(A));
+    await run(() => hook.retry());
+    assert.equal(hook.error.requestSent, true);
+    assert.equal(hook.phase, "rejected", "서버가 같은 요청을 명시적으로 거절한 경우");
+    assert.equal(headerOf(postCalls(fx)[1], "Idempotency-Key"), headerOf(postCalls(fx)[0], "Idempotency-Key"));
+    await run(() => hook.reset());
+    assert.equal(hook.phase, "idle");
+  });
+
+  for (const label of ["다른 회원", "로그아웃"]) {
+    test("성공 후 " + label + " 감지 → receipt 숨김 유지 → 동일 회원 재확인 성공 때만 다시 표시", async () => {
+      let session = WORKER;
+      fx.always("GET", ME_URL, () => session ? json(200, session) : json(401, {}));
+      fx.on("POST", APPLY_URL(7), receiptFor(7));
+      await mount();
+      const original = await run(() => hook.submit(A));
+      const first = postCalls(fx)[0];
+      session = label === "다른 회원" ? { ...WORKER, id: 1002 } : null;
+      await run(() => hook.retry());
+      assert.equal(hook.sessionBlocked, true);
+      assert.equal(hook.result, null, "기존 성공의 공개 반환을 차단");
+      assert.equal(postCalls(fx).length, 1, "다른 세션으로 POST 없음");
+      await run(() => hook.reset());
+      assert.equal(hook.sessionBlocked, true);
+      assert.equal(await run(() => hook.submit(A)), null);
+
+      fx.on("GET", ME_URL, new TypeError("Failed to fetch"));
+      await run(() => hook.retry());
+      assert.equal(hook.error.sessionChanged, false);
+      assert.equal(hook.sessionBlocked, true, "후속 일시 실패가 표시 제한을 해제하지 않음");
+      assert.equal(hook.result, null);
+
+      session = WORKER;
+      const reply = deferred();
+      fx.on("POST", APPLY_URL(7), reply.promise);
+      let confirmation;
+      await act(async () => { confirmation = hook.retry(); });
+      await settle();
+      assert.equal(hook.phase, "submitting");
+      assert.equal(hook.sessionBlocked, true);
+      assert.equal(hook.result, null, "error가 비워지는 재확인 대기 중에도 이전 receipt 미표시");
+      const second = postCalls(fx)[1];
+      assert.equal(headerOf(second, "Idempotency-Key"), headerOf(first, "Idempotency-Key"));
+      assert.equal(second.init.body, first.init.body);
+      reply.resolve(receiptFor(7, 200)(second));
+      await settle();
+      assert.equal((await confirmation).status, 200);
+      assert.equal(hook.sessionBlocked, false);
+      assert.deepEqual(hook.result.applications, original.applications);
+    });
+  }
+
+  test("확인된 성공의 일시적 재확인 실패는 새 미확정 요청으로 만들지 않아 reset·새 날짜 지원 가능", async () => {
+    fx.on("POST", APPLY_URL(7), receiptFor(7))
+      .on("POST", APPLY_URL(7), json(500, {})).on("POST", APPLY_URL(7), receiptFor(7));
+    await mount();
+    await run(() => hook.submit(A));
+    const first = postCalls(fx)[0];
+    await run(() => hook.retry());
+    assert.equal(hook.phase, "success");
+    assert.equal(hook.sessionBlocked, false);
+    assert.ok(hook.result);
+    await run(() => hook.reset());
+    assert.equal(hook.phase, "idle");
+    const next = await run(() => hook.submit([{ workScheduleId: 105, termsVersion: 1 }]));
+    assert.equal(next.status, 201);
+    assert.notEqual(headerOf(postCalls(fx)[2], "Idempotency-Key"), headerOf(first, "Idempotency-Key"));
+  });
+
   test("성공 후 재확인 200: 같은 키·본문, 지원 ID·회차·최초 시각 유지", async () => {
     fx.on("POST", APPLY_URL(7), receiptFor(7, 201)).on("POST", APPLY_URL(7), receiptFor(7, 200));
     await mount();

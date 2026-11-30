@@ -24,11 +24,12 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
   const [selected, setSelected] = useState<string[]>([]);
   const posting = query.data;
   const keyOf = (row: FarmPostingSchedule) => [memberId, postingId, row.workScheduleId, row.termsVersion].join(":");
-  const selectedSchedules = posting?.schedules.filter(row => row.canApply && selected.includes(keyOf(row))) ?? [];
-  const selectedCount = selectedSchedules.length;
   const pending = application.phase === "submitting";
-  const blocked = pending || application.phase === "uncertain" || application.phase === "rejected";
-  const sessionError = query.error !== null && isFarmJobSessionError(query.error);
+  const querySessionError = query.error !== null && isFarmJobSessionError(query.error);
+  const sessionError = querySessionError || application.sessionBlocked;
+  const selectedSchedules = sessionError ? [] : posting?.schedules.filter(row => row.canApply && selected.includes(keyOf(row))) ?? [];
+  const selectedCount = selectedSchedules.length;
+  const blocked = pending || application.phase === "uncertain" || application.phase === "rejected" || sessionError;
   const openDates = posting?.schedules.filter(row => row.status === "OPEN" &&
     !["SCHEDULE_STARTED", "TIME_ZONE_UNAVAILABLE", "SCHEDULE_START_TIME_UNAVAILABLE"].includes(row.unavailableReason ?? "")) ?? [];
 
@@ -47,7 +48,7 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
   }
   async function confirmReceipt() { receive(await application.retry()); }
   function review() {
-    if (pending || application.phase === "uncertain") return;
+    if (pending || application.phase === "uncertain" || sessionError) return;
     setSelected([]);
     application.reset();
     query.retry();
@@ -67,7 +68,7 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
     {query.loading && <p className="farm-query-notice" role="status">공고 상세를 불러오고 있어요.</p>}
     {query.error && <div className="farm-auth-error" role="alert">
       <p>{query.error.message}</p>
-      <button type="button" className="secondary" disabled={pending || application.phase === "uncertain"}
+      <button type="button" className="secondary" disabled={pending || (!sessionError && application.phase === "uncertain")}
         onClick={sessionError ? onCheckSession : review}>
         {sessionError ? "로그인 상태 다시 확인" : "공고 다시 조회"}
       </button>
@@ -78,12 +79,12 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
       <section className="farm-detail-dates" aria-labelledby="farm-server-dates">
         <h3 id="farm-server-dates">근무일과 지원 가능 여부</h3>
         <p className="farm-query-caption">시간대: {posting.timeZone} · 날짜별 근무시간을 확인해 주세요.</p>
-        <button type="button" className="secondary" onClick={review} disabled={pending || application.phase === "uncertain"}>최신 일정 다시 조회</button>
+        <button type="button" className="secondary" onClick={review} disabled={pending || application.phase === "uncertain" || sessionError}>최신 일정 다시 조회</button>
         {!posting.schedules.length && <p className="farm-empty">등록된 근무일이 없어요.</p>}
         {posting.schedules.map(row => {
           const key = keyOf(row);
           return <button type="button" className="date-row farm-apply-date farm-server-date" key={row.workScheduleId}
-            disabled={!row.canApply || blocked} aria-pressed={row.canApply && selected.includes(key)}
+            disabled={!row.canApply || blocked} aria-pressed={!sessionError && row.canApply && selected.includes(key)}
             onClick={() => toggle(row)}>
             <span className="farm-apply-date-mark" aria-hidden="true">{row.canApply ? "✓" : "−"}</span>
             <span>
@@ -106,20 +107,22 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
         </div>
       </section>
     </>}
-    {!sessionError && application.phase !== "idle" && <section className="farm-server-application" aria-label="지원 접수 결과" aria-busy={pending}>
+    {application.phase !== "idle" && <section className="farm-server-application" aria-label="지원 접수 결과" aria-busy={pending}>
       {pending && <p className="farm-query-notice" role="status">접수를 확인하고 있어요. 같은 버튼을 다시 누르지 않아도 돼요.</p>}
       {application.error && <div className="farm-auth-error" role="alert">
         <p>{application.result ? "앞서 확인한 지원 접수는 유지돼요. " : ""}{application.error.message}</p>
-        {application.error.sessionChanged && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 다시 확인</button>}
-        {application.phase === "rejected" && <button type="button" className="secondary" onClick={review}>
+        {sessionError && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 다시 확인</button>}
+        {application.phase === "rejected" && !sessionError && <button type="button" className="secondary" onClick={review}>
           {application.error.status === 409 ? "최신 조건 확인하고 다시 선택" : "최신 일정 확인하고 다시 선택"}
         </button>}
       </div>}
-      {application.phase === "uncertain" && <div className="farm-query-notice">
-        <p>처음 선택한 날짜와 조건을 유지해 접수 결과를 확인해요. 결과가 확인될 때까지 날짜 변경과 새 지원을 잠시 막았어요. 이 화면을 유지한 채 접수 결과를 확인해 주세요.</p>
-        <button type="button" className="primary" onClick={() => { void confirmReceipt(); }}>같은 요청으로 접수 확인</button>
+      {(application.phase === "uncertain" || application.sessionBlocked) && <div className="farm-query-notice">
+        <p>{application.sessionBlocked
+          ? "로그인 상태를 확인하기 전까지 이전 접수 결과를 숨겼어요. 같은 계정으로 돌아온 뒤 같은 요청으로 접수를 확인해 주세요."
+          : "처음 선택한 날짜와 조건을 유지해 접수 결과를 확인해요. 결과가 확인될 때까지 날짜 변경과 새 지원을 잠시 막았어요. 이 화면을 유지한 채 접수 결과를 확인해 주세요."}</p>
+        <button type="button" className="primary" disabled={pending} onClick={() => { void confirmReceipt(); }}>같은 요청으로 접수 확인</button>
       </div>}
-      {application.result && <div className="farm-application-receipt" role="status">
+      {application.result && !sessionError && <div className="farm-application-receipt" role="status">
         <h3>{application.result.status === 201 ? "지원 접수 완료" : "기존 접수 결과 확인"}</h3>
         <p>{application.result.applications.length}개 날짜의 지원을 접수했어요. 처음 접수할 때 지원 대기로 기록됐어요.</p>
         <ul>

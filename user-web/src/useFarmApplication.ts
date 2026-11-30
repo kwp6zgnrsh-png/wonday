@@ -4,10 +4,13 @@ import type { FarmApplyRequest, FarmApplyResult, FarmApplySchedule } from "./far
 
 type Owner = { memberId: number; postingId: number };
 type Phase = "idle" | "submitting" | "success" | "rejected" | "uncertain";
-type State = { owner: Owner; phase: Phase; result: FarmApplyResult | null; error: FarmApplyError | null };
+type State = {
+  owner: Owner; phase: Phase; result: FarmApplyResult | null; error: FarmApplyError | null; sessionBlocked: boolean;
+};
 type Task = {
   owner: Owner; controller: AbortController | null; phase: Phase;
   snapshot: FarmApplyRequest | null; result: FarmApplyResult | null;
+  unresolved: boolean; sessionBlocked: boolean;
 };
 
 export function useFarmApplication(memberId: number, postingId: number) {
@@ -15,7 +18,9 @@ export function useFarmApplication(memberId: number, postingId: number) {
   const [state, setState] = useState<State | null>(null);
   const task = useRef<Task | null>(null);
   useEffect(() => {
-    const current: Task = { owner, controller: null, phase: "idle", snapshot: null, result: null };
+    const current: Task = {
+      owner, controller: null, phase: "idle", snapshot: null, result: null, unresolved: false, sessionBlocked: false,
+    };
     task.current = current;
     return () => {
       current.controller?.abort();
@@ -29,21 +34,31 @@ export function useFarmApplication(memberId: number, postingId: number) {
     current.controller = controller;
     current.snapshot = snapshot;
     current.phase = "submitting";
-    setState({ owner, phase: "submitting", result: current.result, error: null });
+    setState({ owner, phase: "submitting", result: current.result, error: null, sessionBlocked: current.sessionBlocked });
     try {
       const result = await applyFarmJob(owner.memberId, snapshot, controller.signal);
       if (controller.signal.aborted || task.current !== current) return null;
       current.phase = "success";
       current.result = result;
-      setState({ owner, phase: "success", result, error: null });
+      current.unresolved = false;
+      current.sessionBlocked = false;
+      setState({ owner, phase: "success", result, error: null, sessionBlocked: false });
       return result;
     } catch (error) {
       if (!controller.signal.aborted && task.current === current) {
         const failure = error instanceof FarmApplyError ? error :
           new FarmApplyError("지원 접수 여부를 확인하지 못했어요. 같은 요청으로 접수를 확인해 주세요.", null, null, true);
-        // 이미 성공을 확인한 접수는 재조회가 실패해도 성공 사실을 지우지 않는다.
-        current.phase = current.result ? "success" : failure.outcomeUnknown ? "uncertain" : "rejected";
-        setState({ owner, phase: current.phase, result: current.result, error: failure });
+        // 이번 전처리 실패는 이전 POST의 접수 여부를 확정하지 않는다.
+        if (current.result) current.unresolved = false;
+        else if (failure.outcomeUnknown) current.unresolved = true;
+        else if (failure.requestSent && !failure.sessionChanged) current.unresolved = false;
+        // 계정 변경을 감지한 뒤에는 다음 호출 시작/일시적 실패만으로 표시 제한을 풀지 않는다.
+        if (failure.sessionChanged) current.sessionBlocked = true;
+        else if (failure.requestSent && !failure.outcomeUnknown) current.sessionBlocked = false;
+        current.phase = current.result ? "success" : current.unresolved ? "uncertain" : "rejected";
+        setState({
+          owner, phase: current.phase, result: current.result, error: failure, sessionBlocked: current.sessionBlocked,
+        });
       }
       return null;
     } finally {
@@ -52,7 +67,8 @@ export function useFarmApplication(memberId: number, postingId: number) {
   }
   async function submit(schedules: readonly FarmApplySchedule[]) {
     const current = task.current;
-    if (!current || current.owner !== owner || current.controller || !["idle", "success"].includes(current.phase)) return null;
+    if (!current || current.owner !== owner || current.controller || current.sessionBlocked ||
+        current.unresolved || !["idle", "success"].includes(current.phase)) return null;
     try {
       const snapshot = Object.freeze({
         jobPostingId: owner.postingId, requestKey: createFarmApplyKey(),
@@ -63,25 +79,30 @@ export function useFarmApplication(memberId: number, postingId: number) {
     } catch (error) {
       const failure = error instanceof FarmApplyError ? error : new FarmApplyError("접수 확인 정보를 만들지 못했어요. 다시 시도해 주세요.");
       current.phase = "rejected";
-      setState({ owner, phase: "rejected", result: null, error: failure });
+      setState({ owner, phase: "rejected", result: null, error: failure, sessionBlocked: current.sessionBlocked });
       return null;
     }
   }
   async function retry() {
     const current = task.current;
     if (!current || current.owner !== owner || current.controller || !current.snapshot ||
-        !["uncertain", "success"].includes(current.phase)) return null;
-    // 새 키·새 조건을 만들지 않고 최초 선택과 버전 그대로 보낸다.
+        (!current.sessionBlocked && !["uncertain", "success"].includes(current.phase))) return null;
+    // 세션을 확인하며 최초 키·본문으로만 재확인한다. 다른 회원 세션이면 API가 POST 전에 차단한다.
     return send(current, current.snapshot);
   }
   const reset = useCallback(() => {
     const current = task.current;
-    if (!current || current.owner !== owner || current.controller || current.phase === "uncertain") return;
+    if (!current || current.owner !== owner || current.controller || current.unresolved || current.sessionBlocked) return;
     current.snapshot = null;
     current.result = null;
     current.phase = "idle";
-    setState({ owner, phase: "idle", result: null, error: null });
+    setState({ owner, phase: "idle", result: null, error: null, sessionBlocked: false });
   }, [owner]);
   const visible = state?.owner === owner ? state : null;
-  return { phase: visible?.phase ?? "idle", result: visible?.result ?? null, error: visible?.error ?? null, submit, retry, reset };
+  return {
+    phase: visible?.phase ?? "idle",
+    result: visible?.sessionBlocked ? null : visible?.result ?? null,
+    error: visible?.error ?? null, sessionBlocked: visible?.sessionBlocked ?? false,
+    submit, retry, reset,
+  };
 }

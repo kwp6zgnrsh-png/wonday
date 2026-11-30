@@ -515,6 +515,77 @@ describe("FarmPostingDetail 지원 접수 (APP-02)", () => {
     assert.equal(checks, 1);
   });
 
+  for (const [label, url, reply] of [
+    ["CSRF 500", CSRF_URL, () => json(500, {})],
+    ["/me 통신 실패", "/api/farm/auth/me", () => new TypeError("Failed to fetch")],
+  ]) {
+    test("최초 POST 미확정 후 " + label + "에도 같은 키 확인·날짜 잠금 유지, 이후 200 복구", async () => {
+      fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+      fx.on("POST", APPLY_URL(7), new TypeError("Failed to fetch"));
+      await mountApply();
+      await applyAt([0]);
+      const first = postCalls(fx)[0];
+      fx.on("GET", url, reply());
+      await press(button("같은 요청으로 접수 확인"));
+      assert.equal(postCalls(fx).length, 1);
+      assert.ok(button("같은 요청으로 접수 확인"));
+      assert.ok(dateRows().every(row => row.disabled));
+      assert.equal(submitButton().disabled, true);
+      assert.equal(button("최신 일정 다시 조회").disabled, true);
+      assert.equal(byText(resultArea(), "button", "최신 조건 확인하고 다시 선택"), undefined);
+      fx.on("POST", APPLY_URL(7), receiptFor(7, 200));
+      await press(button("같은 요청으로 접수 확인"));
+      assert.match(receipt().textContent, /기존 접수 결과 확인/);
+      assert.equal(keyOf(postCalls(fx)[1]), keyOf(first));
+      assert.equal(postCalls(fx)[1].init.body, first.init.body);
+      assert.deepEqual(applied.map(result => result.status), [200]);
+    });
+  }
+
+  for (const label of ["다른 회원", "로그아웃"]) {
+    test("성공·상세 조회 완료 후 " + label + " 감지 시 receipt 숨김·로그인 경로 유지·동일 회원 확인 뒤 복구", async () => {
+      let checks = 0;
+      let session = WORKER;
+      fx.always("GET", "/api/farm/auth/me", () => session ? json(200, session) : json(401, {}));
+      fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+      fx.on("POST", APPLY_URL(7), receiptFor(7));
+      await mountApply({ onCheckSession: () => { checks++; } });
+      await applyAt([0]);
+      assert.ok(receipt());
+      assert.equal(detailGets(), 2, "초기 성공 후 상세 조회도 완료");
+      const first = postCalls(fx)[0];
+      session = label === "다른 회원" ? { ...WORKER, id: 1002 } : null;
+      await press(byText(receipt(), "button", "접수 결과 다시 확인"));
+      assert.equal(receipt(), null);
+      assert.ok(!resultArea().textContent.includes("지원 번호 9001"));
+      assert.ok(!resultArea().textContent.includes("접수 시각"));
+      assert.equal(postCalls(fx).length, 1);
+      assert.equal(applied.length, 1, "기존 성공 외 완료 콜백 없음");
+      assert.ok(dateRows().every(row => row.disabled));
+      assert.equal(submitButton().disabled, true);
+      await press(byText(resultArea(), "button", "로그인 상태 다시 확인"));
+      assert.equal(checks, 1);
+      assert.equal(receipt(), null, "확인 버튼 클릭만으로 결과를 다시 표시하지 않음");
+
+      session = WORKER;
+      fx.on("GET", CSRF_URL, json(500, {}));
+      await press(button("같은 요청으로 접수 확인"));
+      assert.equal(receipt(), null, "동일 회원으로 돌아와도 실패한 재확인만으로 노출하지 않음");
+      assert.ok(byText(resultArea(), "button", "로그인 상태 다시 확인"));
+      const reply = deferred();
+      fx.on("POST", APPLY_URL(7), reply.promise);
+      await press(button("같은 요청으로 접수 확인"));
+      assert.equal(receipt(), null, "대기 중 error가 지워져도 이전 결과 미노출");
+      const second = postCalls(fx)[1];
+      assert.equal(keyOf(second), keyOf(first));
+      assert.equal(second.init.body, first.init.body);
+      reply.resolve(receiptFor(7, 200)(second));
+      await settle();
+      assert.match(receipt().textContent, /기존 접수 결과 확인.*지원 번호 9001/s);
+      assert.deepEqual(applied.map(result => result.status), [201, 200]);
+    });
+  }
+
   test("POST 대기 중 unmount → 늦은 성공이 와도 완료 콜백 없음", async () => {
     const late = lateIgnoringAbort();
     fx.always("GET", DETAIL_URL(7), () => json(200, detail(7)));

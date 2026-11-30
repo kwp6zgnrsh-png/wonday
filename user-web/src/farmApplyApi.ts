@@ -17,14 +17,17 @@ export class FarmApplyError extends Error {
   readonly code: string | null;
   readonly outcomeUnknown: boolean;
   readonly sessionChanged: boolean;
+  // POST fetch를 시작했는지다. 서버 수신·저장 성공을 의미하지 않는다.
+  readonly requestSent: boolean;
   constructor(message: string, status: number | null = null, code: string | null = null,
-      outcomeUnknown = false, sessionChanged = false) {
+      outcomeUnknown = false, sessionChanged = false, requestSent = false) {
     super(message);
     this.name = "FarmApplyError";
     this.status = status;
     this.code = code;
     this.outcomeUnknown = outcomeUnknown;
     this.sessionChanged = sessionChanged;
+    this.requestSent = requestSent;
   }
 }
 const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -144,12 +147,13 @@ export async function applyFarmJob(memberId: number, request: FarmApplyRequest, 
       throw new FarmApplyError(rejectionMessages[code], response.status, code);
     throw new FarmApplyError(uncertainMessage, response.status, code, true);
   } catch (error) {
-    if (error instanceof FarmApplyError) throw error;
+    if (error instanceof FarmApplyError)
+      throw new FarmApplyError(error.message, error.status, error.code, error.outcomeUnknown, error.sessionChanged, postStarted);
     if (error instanceof FarmAuthError)
       throw new FarmApplyError(postStarted ? uncertainMessage : error.message, error.status, null, postStarted,
-        error.status === 401 || error.status === 403);
+        error.status === 401 || error.status === 403, postStarted);
     throw new FarmApplyError(postStarted ? uncertainMessage : "지원 요청을 보내지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.",
-      null, null, postStarted);
+      null, null, postStarted, false, postStarted);
   } finally {
     globalThis.clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
