@@ -1,0 +1,5 @@
+cwd: C:\Users\HCB\Desktop\wonday\user-web
+branch: farm-apply
+HEAD: be1b0bb90805eab43ed7211bebefbb178cf2011d (Merge pull request #56 from kwp6zgnrsh-png/farm-job-list)
+note: HEAD 위의 미커밋 구현(App.tsx·Farm.css·FarmPostingDetail.tsx·farmAuthApi.ts·farmApplyApi.ts·useFarmApplication.ts) 대상
+node --test tests/farm-apply-api.test.mjs tests/farm-apply-hook.test.mjs tests/farm-job-screens.test.mjs tests/farm-job-list-app.test.mjs tests/farm-login-app.test.mjs

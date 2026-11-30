@@ -1635,3 +1635,16 @@
 .farm-ui .farm-server-date { width: 100%; text-align: left; margin-top: 10px; }
 .farm-ui .farm-server-date small { display: block; line-height: 1.7; }
 .farm-ui .farm-server-date:disabled { opacity: .65; cursor: default; }
+
+/* 실제 공고 지원: 기존 날짜 행·주요 버튼의 형태를 유지한다. */
+.farm-ui .farm-server-apply { padding: 0; margin-top: 14px; border-top: 0; }
+.farm-ui .farm-server-apply .primary { width: 100%; }
+.farm-ui .farm-server-application { margin: 14px var(--farm-inset); }
+.farm-ui .farm-server-application .farm-auth-error { margin: 10px 0; }
+.farm-ui .farm-server-application .primary { width: 100%; justify-content: center; }
+.farm-ui .farm-application-receipt { padding: 16px; border: 1px solid var(--farm-line); border-radius: 16px; background: #f3f8f1; }
+.farm-ui .farm-application-receipt h3 { margin: 0 0 10px; }
+.farm-ui .farm-application-receipt p { line-height: 1.6; }
+.farm-ui .farm-application-receipt ul { padding: 0; list-style: none; }
+.farm-ui .farm-application-receipt li { display: grid; gap: 5px; padding: 10px 0; border-bottom: 1px solid var(--farm-line); }
+.farm-ui .farm-application-receipt li small { color: var(--farm-muted); line-height: 1.6; }

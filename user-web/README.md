@@ -135,7 +135,7 @@ export default defineConfig([
 
 ## 농업 공고 목록·상세 연결
 
-근로자 홈·일자리 화면은 `/api/farm/job-postings` 목록·상세를 사용한다. 서버 검색과 실제 지원 접수 연결은 후속 범위다. [공고 조회 연결·직접 확인 순서](docs/farm-job-list-api.md)와 [합의한 서버 검색 기준](docs/farm-job-search-policy.md)을 참고한다.
+근로자 홈·일자리 화면은 `/api/farm/job-postings` 목록·상세를 사용한다. 선택한 날짜는 APP-02 지원 API로 접수하며 CSRF·요청 키·조건 버전을 자동 처리한다. [실제 지원 연결·직접 확인 순서](docs/farm-apply-api.md)를 참고한다. 서버 검색은 후속 범위다. [공고 조회 연결·직접 확인 순서](docs/farm-job-list-api.md)와 [합의한 서버 검색 기준](docs/farm-job-search-policy.md)을 참고한다.
 
 ## 실제 보험 가입·MY 계약 조회
 

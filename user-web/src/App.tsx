@@ -1111,7 +1111,11 @@ id: "AS-DEMO-5",
                     ) : detail ? (!isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
                         favorite={farmFavorites.includes(detail.id)} onFavoriteChange={() => toggleFarmFavorite(detail)}
-                        onCheckSession={() => { void farmAuth.refresh(); }} />
+                        onCheckSession={() => { void farmAuth.refresh(); }}
+                        onApplied={(result) => {
+                          farmPostingQuery.refresh();
+                          notify(result.status === 201 ? "지원 접수를 완료했어요." : "최초 접수 결과를 확인했어요.");
+                        }} />
                     ) : (
                       <article className="farm-job-detail">
                         <FarmJobOverview job={detail} openDays={countOpenDays(detail)} collapsible={isEmployer}

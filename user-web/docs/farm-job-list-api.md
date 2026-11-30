@@ -1,5 +1,7 @@
 # 근로자 공고 목록·상세 API 연결
 
+이 문서는 farm-job-list 구현 당시의 조회 연결 기록이다. 이후 farm-apply에서 실제 지원 접수를 연결했다. 현재 지원 동작과 검증 범위는 [APP-02 프런트 연결](farm-apply-api.md)을 참고한다.
+
 작성일: 2026-11-30
 작업 폴더: C:\Users\HCB\Desktop\wonday
 브랜치: farm-job-list
