@@ -541,3 +541,7 @@ document.addEventListener('click',event=>{
  verify.onclick=()=>{if(Date.now()>expires){note.textContent='인증번호를 다시 요청해 주세요 / Request a new code';return}if(input.value!=='123456'){note.textContent='123456을 입력해 주세요 / Enter 123456';return}globalSmsAllowed=true;button.click();globalSmsAllowed=false};
  box.append(legend,request,note,input,verify);root.querySelector('.global-content').append(box);box.scrollIntoView({block:'center'});
 },true);
+
+document.addEventListener('click', event => {
+ if(event.target.closest('.global-transfer-banner, .global-home-tiles > button')) { event.preventDefault(); event.stopImmediatePropagation(); }
+},true);

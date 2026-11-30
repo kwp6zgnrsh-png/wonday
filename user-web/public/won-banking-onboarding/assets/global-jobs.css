@@ -124,3 +124,9 @@
 .won-job-empty { font-size: 13px; color: #626970; padding-block: 10px; }
 .won-job-source-links { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 16px; }
 .won-job-source-links a { color: #165a9e; font-size: 12px; padding-block: 3px; text-underline-offset: 2px; }
+
+.won-job-providers button[data-provider="agriwork"] { color: #0877d4; font-weight: 750; }
+.won-job-source-links { gap: 10px; }
+.won-job-source-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 11px 16px; border: 1px solid #187bd5; border-radius: 10px; background: #e9f4ff; color: #086bc2; font-size: 15px; font-weight: 750; text-decoration: none; box-shadow: 0 3px 9px #187bd51a; }
+.won-job-source-links a:hover { background: #187bd5; color: #fff; }
+.won-job-source-links a:focus-visible { outline: 2px solid #187bd5; outline-offset: 3px; }

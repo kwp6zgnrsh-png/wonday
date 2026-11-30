@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 export default function DemoSmsVerification({ onVerified, autoFill = false }: { onVerified?: () => void; autoFill?: boolean }) {
  const [phone,setPhone]=useState("");
  const [requested,setRequested]=useState("");
@@ -6,7 +6,30 @@ export default function DemoSmsVerification({ onVerified, autoFill = false }: { 
  const [code,setCode]=useState("");
  const [verified,setVerified]=useState("");
  const [error,setError]=useState("");
- const number=autoFill?"01000000000":phone;
+ const completeAutoVerification = useEffectEvent(() => onVerified?.());
+ useEffect(() => {
+   if (!autoFill) return;
+   let length = 0;
+   const timer = window.setInterval(() => {
+     length += 1;
+     if (length <= 11) setPhone("01000000000".slice(0, length));
+     if (length === 15) {
+       setRequested("01000000000");
+       setExpires(Date.now() + 180000);
+       setVerified("");
+       setCode("");
+       setError("");
+     }
+     if (length >= 19 && length <= 24) setCode("123456".slice(0, length - 18));
+     if (length === 30) {
+       setVerified("01000000000");
+       completeAutoVerification();
+       window.clearInterval(timer);
+     }
+   }, 65);
+   return () => window.clearInterval(timer);
+ }, [autoFill]);
+ const number=phone;
  const ready=/^01[016789]\d{7,8}$/.test(number);
  const valid=verified===number && !!number;
  return <fieldset className="demo-sms"><legend>전화번호 SMS 체험 인증</legend>

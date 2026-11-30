@@ -1,7 +1,7 @@
 import DemoSmsVerification from "./DemoSmsVerification";
 import { SalaryAccountFields } from "./FarmSalaryAccountCard";
 import { readSalaryAccount } from "./farmSalaryAccount";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { hashFarmPassword, identityNumberError } from "./farmRegistration";
 import type { FarmMember, FarmNationality } from "./farmRegistration";
 
@@ -17,11 +17,38 @@ export default function FarmSignup({ initialRole, members, onRegister, onCancel 
   const [submitting, setSubmitting] = useState(false);
   const [autoFill, setAutoFill] = useState(false);
   const [visibleStep, setVisibleStep] = useState(0);
+  const fillRun = useRef(0);
+  useEffect(() => () => { fillRun.current += 1; }, []);
+  async function typeFields(form: HTMLFormElement, fields: Array<[string, string, number]>) {
+    const run = ++fillRun.current;
+    for (const [name, text, stage] of fields) {
+      if (fillRun.current !== run) return;
+      setVisibleStep(stage);
+      await new Promise(resolve => window.setTimeout(resolve, 180));
+      if (fillRun.current !== run) return;
+      const input = form.elements.namedItem(name) as HTMLInputElement;
+      input.value = "";
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      for (let length = 1; length <= text.length; length++) {
+        await new Promise(resolve => window.setTimeout(resolve, 65));
+        if (fillRun.current !== run) return;
+        input.value = text.slice(0, length);
+      }
+    }
+    if (fields[0][0] === "memberName") { setVisibleStep(1); setAutoFill(true); }
+    else setVisibleStep(6);
+  }
   const identityLabel = nationality === "내국인" ? "주민등록번호" : "외국인등록번호";
   return <section className="farm-signup" aria-labelledby="farm-signup-title">
-    <h2 id="farm-signup-title">회원가입</h2>
+    <div className="farm-signup-heading"><h2 id="farm-signup-title">회원가입</h2>      <button type="button" className="farm-signup-autofill" form="farm-signup-form" onClick={event=>{
+        const form=event.currentTarget.form;
+        if(!form)return;
+        setAutoFill(false);
+        void typeFields(form, [["memberName", "김하루", 0]]);
+      }}>체험 정보 자동 입력</button></div>
     <p>회원 구분과 가입 정보를 입력해 주세요.</p>
-    <form onChange={(event) => {
+    <form id="farm-signup-form" onChange={(event) => {
       const form = event.currentTarget;
       const stages = [["memberName"], ["memberPhone"], ["identityFront", "identityBack"], ["memberId"], ["newPassword"], ["confirmPassword"]];
       const names = stages[visibleStep];
@@ -62,13 +89,7 @@ export default function FarmSignup({ initialRole, members, onRegister, onCancel 
         setSubmitting(false);
       }
     }}>
-      <button type="button" className="secondary" onClick={event=>{
-        const form=event.currentTarget.form;
-        if(!form)return;
-        const values:Record<string,string>={memberName:"김하루",identityFront:"950101",identityBack:nationality==="내국인"?"1234567":"5234567",memberId:"demo."+crypto.randomUUID().slice(0,8),newPassword:"Demo1234!",confirmPassword:"Demo1234!"};
-        Object.entries(values).forEach(([name,value])=>{const field=form.elements.namedItem(name) as HTMLInputElement; if(field)field.value=value});
-        setAutoFill(true);setVisibleStep(6);
-      }}>체험 정보 자동 입력</button>
+
       <fieldset className="farm-signup-choice">
         <legend>이용 유형</legend>
         <div>{["근로자", "고용주"].map((value) => <label key={value}>
@@ -83,7 +104,11 @@ export default function FarmSignup({ initialRole, members, onRegister, onCancel 
         </label>)}</div>
       </fieldset>
       <label>이름<input name="memberName" autoComplete="name" maxLength={60} required /></label>
-      <div className="farm-signup-reveal" hidden={visibleStep < 1}><DemoSmsVerification autoFill={autoFill} onVerified={() => setVisibleStep(value => Math.max(value, 2))} /></div>
+      <div className="farm-signup-reveal" hidden={visibleStep < 1}><DemoSmsVerification autoFill={autoFill} onVerified={() => {
+        setVisibleStep(value => Math.max(value, 2));
+        const form = document.getElementById("farm-signup-form") as HTMLFormElement;
+        if (autoFill && form) void typeFields(form, [["identityFront","950101",2],["identityBack",nationality === "내국인" ? "1234567" : "5234567",2],["memberId","demo." + crypto.randomUUID().slice(0,8),3],["newPassword","Demo1234!",4],["confirmPassword","Demo1234!",5]]);
+      }} /></div>
       <div className="farm-signup-reveal" hidden={visibleStep < 2}><fieldset className="farm-signup-identity" key={nationality}>
         <legend>{identityLabel}</legend>
         <div>
