@@ -1,5 +1,7 @@
 package com.wonday.insurance.platform;
 
+import com.wonday.insurance.work.WorkGroupId;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -52,5 +54,7 @@ final class FarmWorkResponse {
 		@DecimalMin("-90") @DecimalMax("90")
 		@JsonDeserialize(using = CoordinateDeserializer.class) BigDecimal agreedLatitude,
 		@DecimalMin("-180") @DecimalMax("180")
-		@JsonDeserialize(using = CoordinateDeserializer.class) BigDecimal agreedLongitude) {}
+		@JsonDeserialize(using = CoordinateDeserializer.class) BigDecimal agreedLongitude,
+		// 기존 약정의 누락·null은 허용한다. 값이 있으면 합의한 6개 문자열만 역직렬화한다.
+		WorkGroupId agreedWorkGroupId) {}
 }

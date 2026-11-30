@@ -24,6 +24,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import com.wonday.insurance.work.WorkGroupId;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -141,6 +143,106 @@ class ClaimIntakeTests {
 		assertThat(saved.get("agreedLatitude").decimalValue()).isEqualByComparingTo("37.123456");
 		assertThat(saved.get("agreedLongitude").decimalValue()).isEqualByComparingTo("127.654321");
 		assertThat(source.pendingIds()).isEmpty();
+	}
+
+	@ParameterizedTest
+	@EnumSource(WorkGroupId.class)
+	void receivesAndPersistsEachGroupThenReturnsItToOwnerAndAdmin(WorkGroupId group) throws Exception {
+		ObjectNode work = snapshotWithCoordinates(7001, START).put("agreedWorkGroupId", group.name());
+		expectPollingPage(null, "c1", 9001, 7001, work);
+		ReflectionTestUtils.invokeMethod(context.getBean("workChangePollingService"), "pollPage", linkId);
+		String eventSnapshot = tx(() -> entities.createQuery("select e.workSnapshot from PlatformWorkEvent e", String.class).getSingleResult());
+		assertThat(json.readTree(eventSnapshot).get("agreedWorkGroupId").stringValue()).isEqualTo(group.name());
+		scheduler.run();
+		ClaimCase claim = claims.findAll().getFirst();
+		assertThat(claim.getWorkSnapshot()).isEqualTo(eventSnapshot);
+		mvc.perform(get("/api/claims/{id}", claim.getId()).session(login(owner)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.work.agreedWorkGroupId").value(group.name()))
+			.andExpect(jsonPath("$.work.agreedStartAt").value("2026-11-24T08:00:00+09:00"));
+		Account admin = tx(() -> account("ADMIN"));
+		mvc.perform(get("/api/admin/claims/{id}", claim.getId()).session(login(admin)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.work.agreedWorkGroupId").value(group.name()));
+		assertThat(claims.findById(claim.getId()).orElseThrow().getWorkSnapshot()).isEqualTo(eventSnapshot);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"omitted", "null"})
+	void legacyGroupStaysUnknownAcrossIntakeDetailsAndLaterVersions(String shape) throws Exception {
+		ObjectNode work = snapshotWithCoordinates(7001, START);
+		if (shape.equals("null")) work.putNull("agreedWorkGroupId");
+		long first = event(9001, "1", 7001, CANCELLED, work, "CANCELLED", "WEATHER");
+		assertThat(intake.process(first)).isEqualTo("RECEIVED");
+		ClaimCase claim = claims.findAll().getFirst();
+		String original = claim.getWorkSnapshot();
+		// 이후 버전에 작업군이 추가되어도 최초 접수 약정은 소급 보완하지 않는다.
+		long later = event(9001, "2", 7001, CANCELLED,
+			work.deepCopy().put("agreedWorkGroupId", "FACILITY_HARVEST"), "CANCELLED", "WEATHER");
+		assertThat(intake.process(later)).isEqualTo("ALREADY_RECEIVED");
+		mvc.perform(get("/api/claims/{id}", claim.getId()).session(login(owner)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.work").value(org.hamcrest.Matchers.hasKey("agreedWorkGroupId")))
+			.andExpect(jsonPath("$.work.agreedWorkGroupId").isEmpty());
+		Account admin = tx(() -> account("ADMIN"));
+		mvc.perform(get("/api/admin/claims/{id}", claim.getId()).session(login(admin)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.work.agreedWorkGroupId").isEmpty());
+		ClaimCase retained = claims.findById(claim.getId()).orElseThrow();
+		assertThat(retained.getWorkSnapshot()).isEqualTo(original);
+		assertThat(retained.getTriggerEventId()).isEqualTo(first);
+		assertThat(claims.count()).isEqualTo(1);
+	}
+
+	@Test
+	void laterVersionCannotReplaceAnAlreadyCapturedGroup() {
+		long first = event(9001, "1", 7001, CANCELLED,
+			snapshot(7001, START).put("agreedWorkGroupId", "OPEN_FIELD_HARVEST"), "CANCELLED", "WEATHER");
+		intake.process(first);
+		long later = event(9001, "2", 7001, CANCELLED,
+			snapshot(7001, START).put("agreedWorkGroupId", "FACILITY_HARVEST"), "CANCELLED", "WEATHER");
+		assertThat(intake.process(later)).isEqualTo("ALREADY_RECEIVED");
+		assertThat(json.readTree(claims.findAll().getFirst().getWorkSnapshot()).get("agreedWorkGroupId").stringValue())
+			.isEqualTo("OPEN_FIELD_HARVEST");
+		assertThat(history.count()).isEqualTo(1);
+	}
+
+	@Test
+	void invalidGroupKeepsStoredEventsAndRetriesFromTheSavedCursor() {
+		Object poller = context.getBean("workChangePollingService");
+		expectPollingPage(null, "c1", 9001, 7001, snapshot(7001, START));
+		ObjectNode invalid = snapshot(7002, START).put("agreedWorkGroupId", "UNKNOWN");
+		expectPollingPage("c1", "c2", 9002, 7002, invalid);
+		expectPollingPage("c1", "c2", 9002, 7002, invalid.deepCopy().put("agreedWorkGroupId", "OPEN_FIELD_HARVEST"));
+		ReflectionTestUtils.invokeMethod(poller, "pollPage", linkId);
+		assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(poller, "pollPage", linkId))
+			.isInstanceOf(PlatformVerificationException.class);
+		assertThat(storedCursor()).isEqualTo("c1");
+		assertThat(tx(() -> entities.createQuery("select count(e) from PlatformWorkEvent e", Long.class).getSingleResult())).isEqualTo(1);
+		ReflectionTestUtils.invokeMethod(poller, "pollPage", linkId);
+		assertThat(storedCursor()).isEqualTo("c2");
+		scheduler.run();
+		assertThat(claims.count()).isEqualTo(2);
+	}
+
+	@Test
+	void duplicateDeliveryDoesNotRefetchOrReplaceTheCapturedGroup() {
+		Object poller = context.getBean("workChangePollingService");
+		expectPollingPage(null, "c1", 9001, 7001,
+			snapshot(7001, START).put("agreedWorkGroupId", "OPEN_FIELD_HARVEST"));
+		ReflectionTestUtils.invokeMethod(poller, "pollPage", linkId);
+		scheduler.run();
+		farm.server().verify();
+		farm.server().reset();
+		String original = claims.findAll().getFirst().getWorkSnapshot();
+		String change = tx(() -> entities.createQuery("select e.sourcePayload from PlatformWorkEvent e", String.class).getSingleResult());
+		ObjectNode page = json.createObjectNode().put("workerId", 77).put("nextCursor", "c2").put("hasMore", false);
+		page.putArray("items").add(json.readTree(change));
+		// 같은 변경 ID·버전은 변경 목록만 받는다. 상세를 재조회하면 예상하지 않은 요청으로 테스트가 실패한다.
+		farm.server().expect(requestTo("http://farm.test/api/internal/insurance/workers/77/work-changes?cursor=c1&limit=100"))
+			.andRespond(withSuccess(json.writeValueAsString(page), MediaType.APPLICATION_JSON));
+		ReflectionTestUtils.invokeMethod(poller, "pollPage", linkId);
+		scheduler.run();
+		assertThat(storedCursor()).isEqualTo("c2");
+		assertThat(claims.count()).isEqualTo(1);
+		assertThat(history.count()).isEqualTo(1);
+		assertThat(claims.findAll().getFirst().getWorkSnapshot()).isEqualTo(original);
 	}
 
 	@Test

@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -84,6 +86,21 @@ class AdminClaimQueryTests {
 			.andExpect(jsonPath("$.work.agreedWorkLocation").value("약정 당시 농장"))
 			.andExpect(jsonPath("$.work.agreedStartAt").value("2026-11-25T08:00:00+09:00"))
 			.andExpect(jsonPath("$.work.agreedTimeZone").value("GMT+9"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"\"\"", "\"UNKNOWN\"", "0", "true", "[]", "{}"})
+	void invalidStoredWorkGroupFailsWithTheDefinedDataError(String raw) throws Exception {
+		var claim = claim(one, "REVIEWING");
+		ObjectNode work = json.readValue(claim.snapshot(), ObjectNode.class);
+		work.set("agreedWorkGroupId", json.readTree(raw));
+		String stored = json.writeValueAsString(work);
+		jdbc.update("update claim_case set work_snapshot=? where id=?", stored, claim.id());
+		mvc.perform(get(ROOT+"/"+claim.id()).session(admin.session()))
+			.andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("CLAIM_DATA_INVALID"));
+		// 조회 실패가 저장값을 정정하거나 기본 작업군으로 덮어쓰지 않는다.
+		assertThat(json.readTree(jdbc.queryForObject("select work_snapshot from claim_case where id=?", String.class, claim.id())))
+			.isEqualTo(work);
 	}
 
 	@Test void preservesTheFirstClaimEvidenceWhenAnotherSourceVersionArrives() throws Exception {
