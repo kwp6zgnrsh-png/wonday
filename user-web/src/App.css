@@ -804,6 +804,9 @@ dd {
 }
 .product-intro { color: #4e6376; }
 .insurance-product-feedback { padding-block: 12px; }
+.insurance-platform-link { margin-block: 16px; }
+.insurance-platform-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.insurance-platform-form .fine { overflow-wrap: anywhere; }
 .insurance-product-detail p, .product-track .product p { overflow-wrap: anywhere; }
 .insurance-product-detail dl { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 10px 14px; }
 .insurance-product-detail dd { margin: 0; overflow-wrap: anywhere; }

@@ -15,7 +15,6 @@ import type { FarmSalaryAccount } from "./farmSalaryAccount";
 import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
 import { useFarmAuth } from "./useFarmAuth";
-import type { FarmSessionMember } from "./farmAuthApi";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./App.css";
@@ -23,7 +22,8 @@ import wooriSymbol from "./assets/woori-financial-symbol.ico";
 import agriworkLogo from "./assets/agriwork-logo.svg";
 import agriworkSymbol from "./assets/agriwork-symbol.png";
 import { agriworkName } from "./agriworkBrand";
-import { PlatformConsent, ConnectionScreen, IdentityFields } from "./EnrollmentFields";
+import InsurancePlatformLink from "./InsurancePlatformLink";
+import type { PlatformLinkStatus } from "./insurancePlatformLinkApi";
 import EnrollmentProgress from "./EnrollmentProgress";
 import { enrollmentSteps } from "./enrollmentSteps";
 import EnrollmentDocuments from "./EnrollmentDocuments";
@@ -299,15 +299,11 @@ function App() {
   useEffect(() => { insuranceContext.current = app; }, [app]);
   const [largeText, setLargeText] = useSaved("wonday-large-text-v2", false);
   const [weatherRegion, setWeatherRegion] = useSaved<GyeonggiRegion>("wonday-weather-region", defaultWeatherRegion);
-  // 인증은 보험 세션의 /me만 신뢰한다. 체험용 연동 정보도 로그인 ID 대신 서버 회원 ID로 구분한다.
-  const account = insuranceAuth.member ? `insurance:${insuranceAuth.member.id}` : "";
   const insuranceName = insuranceAuth.member?.name ?? "";
-  const [legacyLinked] = useSaved("onday-linked", false);
-  const [connections, saveConnections] = useSaved<Record<string, "found" | "linked">>("wonday-demo-connections", {
-    "haru.demo": legacyLinked ? "linked" : "found",
-  });
-  const linked = connections[account] === "linked";
-  const platformRecord = linked || connections[account] === "found";
+  const [platformLink, setPlatformLink] = useState<{ memberId: number; status: PlatformLinkStatus } | null>(null);
+  // 연동은 보험 서버 응답과 현재 세션 회원이 일치하고 최신 동의까지 확인된 경우만 인정한다.
+  const linked = insLogin && platformLink?.memberId === insuranceAuth.member?.id &&
+    platformLink?.status.linked === true && !platformLink.status.consentRequired;
   const [jobs, setJobs] = useFarmJobs();
   const [works, setWorks] = useSaved("onday-works-v2", initialWork, (saved) => saved.map(updateDemoWorkPlace));
   const [claims, setClaims] = useSaved<Claim[]>("onday-claims-v3", [
@@ -424,14 +420,12 @@ id: "AS-DEMO-5",
   const [agreed, setAgreed] = useState(false);
   const [product, setProduct] = useState("든든한 하루");
   const [productId, setProductId] = useState<number | null>(null);
-  const [showConnection, setShowConnection] = useState(false);
-  const [platformVisit, setPlatformVisit] = useState(false);
-  const farmLoginContext = useRef({ app, platformVisit });
-  useEffect(() => { farmLoginContext.current = { app, platformVisit }; }, [app, platformVisit]);
+  const farmLoginContext = useRef({ app });
+  useEffect(() => { farmLoginContext.current = { app }; }, [app]);
   const [pendingJoin, setPendingJoin] = useState(false);
   const insuranceScreenVersion = useRef(0);
   // 같은 MY로 돌아온 경우도 이전 화면과 구분해 늦은 요청이 새 입력창을 건드리지 않게 한다.
-  useEffect(() => { insuranceScreenVersion.current += 1; }, [app, tab, step, claimView, showConnection, modal]);
+  useEffect(() => { insuranceScreenVersion.current += 1; }, [app, tab, step, claimView, modal]);
   const isEnrolling = app === "insurance" && step >= 0;
   const isClaimGuide = app === "insurance" && tab === "보험금 청구" && claimView === "guide";
   const [insuranceLaunching, setInsuranceLaunching] = useState(false);
@@ -489,7 +483,7 @@ id: "AS-DEMO-5",
   }
   function nav(t: string, rememberFarmScreen = true) {
     setAutoEnrollment(false);
-    if (rememberFarmScreen && app === "farm" && farmLogin && !platformVisit &&
+    if (rememberFarmScreen && app === "farm" && farmLogin &&
       ["홈", "일자리", "내 공고", "공고 등록", "이력서 알림", "내 근무", "마이페이지"].includes(t) &&
       (t !== tab || detail || work)) {
       farmScreenHistory.current.push({ tab, detailId: detail?.id ?? null, workId: work?.id ?? null, selected,
@@ -497,8 +491,6 @@ id: "AS-DEMO-5",
       if (farmScreenHistory.current.length > 40) farmScreenHistory.current.shift();
     }
     setEnrollmentComplete(false);
-    setPlatformVisit(false);
-    setShowConnection(false);
     setPendingJoin(false);
     setTab(t);
     setDetail(null);
@@ -532,11 +524,7 @@ id: "AS-DEMO-5",
     }
   }
   function advanceEnrollment() {
-    if (step === 0) {
-      setToast("");
-      setShowConnection(true);
-      return;
-    }
+    if (step === 0 || !linked) return;
 
     if (step === 9) {
       const from = today();
@@ -559,15 +547,13 @@ id: "AS-DEMO-5",
 
   const autoAdvanceEnrollment = useEffectEvent(() => advanceEnrollment());
   useEffect(() => {
-    if (!isEnrolling) return;
-    if (!autoEnrollment || showConnection || step === 1 && !agreed) return;
+    if (!isEnrolling || step <= 1 || !linked || !autoEnrollment) return;
     const timer = window.setTimeout(() => {
       if (!agreed) setAgreed(true);
-      else if (step === 0) { setStep(1); setAgreed(false); }
       else { if (step === 9) setAutoEnrollment(false); autoAdvanceEnrollment(); }
     }, 1200);
     return () => window.clearTimeout(timer);
-  }, [autoEnrollment, isEnrolling, showConnection, step, agreed]);
+  }, [autoEnrollment, isEnrolling, linked, step, agreed]);
 
   function payPremium(index: number, paymentMethod: PaymentMethod, honeyMoney = 0) {
     const policy = displayedPolicies[index];
@@ -603,29 +589,25 @@ id: "AS-DEMO-5",
   const cancelledWorks = mine.filter((w) => w.status === "근무 취소");
   const isEmployer = role === "고용주";
   const guideTitle = modal || (app === "farm"
-    ? platformVisit ? "근로자 계정 확인"
-      : !farmLogin ? tab === "회원가입" ? "회원가입" : "플랫폼 로그인"
+    ? !farmLogin ? tab === "회원가입" ? "회원가입" : "플랫폼 로그인"
       : work ? "근무 상세"
       : detail ? "공고 상세"
       : tab === "일자리" ? farmBrowseMode
       : tab === "마이페이지" && !isEmployer ? farmProfilePage
       : tab === "홈" ? "농작업 일자리" : tab
-    : showConnection && isEnrolling ? "플랫폼 계정 연동"
-      : isEnrolling ? enrollmentSteps[step].title
+    : isEnrolling ? enrollmentSteps[step].title
       : enrollmentComplete && tab === "MY" ? "보험 가입 완료"
       : !insLogin && (["MY", "보험료 납입"].includes(tab) || (tab === "보험금 청구" && !isClaimGuide)) ? "보험 로그인"
       : tab === "보험금 청구" && claimView === "history" ? "청구 내역"
       : tab === "홈" ? "보험 홈" : tab);
   const guideDescription = modal ? dialogDescriptions[modal] ?? "상세 내용을 확인하세요."
     : app === "farm"
-      ? platformVisit ? "근로자 체험 계정을 확인한 뒤 보험 가입으로 돌아가세요."
-        : !farmLogin ? tab === "회원가입" ? "내국인·외국인을 구분해 가입하세요. 등록번호는 입력 형식만 확인하며, 실제 본인인증은 제공되지 않아요." : "근로자 또는 고용주를 선택하고 로그인하세요."
+      ? !farmLogin ? tab === "회원가입" ? "내국인·외국인을 구분해 가입하세요. 등록번호는 입력 형식만 확인하며, 실제 본인인증은 제공되지 않아요." : "근로자 또는 고용주를 선택하고 로그인하세요."
         : work ? "근무 일정과 작업 장소, 진행 상태를 확인하세요."
         : detail ? isEmployer ? "공고의 근무 일정과 지원자를 확인하세요." : "일급과 작업 조건을 확인하고 가능한 날짜에 지원하세요."
         : tab === "홈" ? isEmployer ? "공고를 등록하고 모집 현황을 확인하세요." : "모집 중인 일자리와 지원 현황을 확인하세요. 지역별 일자리는 목록이나 지도에서 선택할 수 있어요. 지도는 끌어서 이동하고, Ctrl 또는 Shift + 휠로 확대·축소하세요."
         : farmScreenDescriptions[guideTitle] ?? "계정과 서비스 설정을 확인하세요."
-      : showConnection && isEnrolling ? "플랫폼 계정을 연결하고 가입에 필요한 정보를 확인하세요."
-        : isEnrolling ? enrollmentSteps[step].stageIndex === 3 ? "결제 방법을 선택하고 모의 결제로 가입을 마치세요." : "이 단계의 정보를 확인하고 다음 단계로 진행하세요."
+      : isEnrolling ? step <= 1 ? "보험 서버에서 동의와 농업 근로자 정보를 확인해 계정을 연결하세요." : enrollmentSteps[step].stageIndex === 3 ? "결제 방법을 선택하고 모의 결제로 가입을 마치세요." : "이 단계의 정보를 확인하고 다음 단계로 진행하세요."
         : guideTitle === "보험 가입 완료" ? "가입을 마쳤어요. MY에서 계약 내용을 확인할 수 있어요."
         : guideTitle === "보험 로그인" ? "로그인하면 계약 조회, 보험료 납입, 청구를 이용할 수 있어요."
         : insuranceScreenDescriptions[tab === "홈" ? tab : guideTitle] ?? "현재 화면에서 보험 서비스 정보를 확인하세요.";
@@ -634,7 +616,7 @@ id: "AS-DEMO-5",
   const pendingApplications = pendingEmployerApplications(jobs, works, employerId);
   const listedJobs = isEmployer ? ownedJobs : jobs.filter((job) => isGyeonggiWorkplace(job.place));
   const farmJobListTab = isEmployer ? "내 공고" : "일자리";
-  const canApply = app === "farm" && farmLogin && !platformVisit && !isEmployer && !!detail && !work;
+  const canApply = app === "farm" && farmLogin && !isEmployer && !!detail && !work;
 
   function openFarmList(mode: FarmBrowseMode = "일자리 상세검색", filters = emptyFarmFilters) {
     nav(farmJobListTab);
@@ -649,12 +631,6 @@ id: "AS-DEMO-5",
   }
 
   function goFarmBack() {
-    if (platformVisit) {
-      setPlatformVisit(false);
-      setApp("insurance");
-      setShowConnection(true);
-      return;
-    }
     if (!farmLogin && tab === "회원가입") return nav("홈");
     if (!farmLogin) return open("home");
     if (work) return setWork(null);
@@ -818,20 +794,11 @@ id: "AS-DEMO-5",
   const visibleClaims = filter === "전체" ? claims
     : filter === "진행 중" ? inProgressClaims
     : claims.filter((claim) => claim.status === filter);
-  function handleFarmLoginSuccess(member: FarmSessionMember) {
+  function handleFarmLoginSuccess() {
     const context = farmLoginContext.current;
     // 늦게 끝난 농업 로그인으로 사용자가 이동한 다른 앱 화면을 바꾸지 않는다.
     if (context.app !== "farm") return;
-    if (context.platformVisit) {
-      if (member.role !== "WORKER") return notify("근로자 계정으로 로그인해 주세요.");
-      saveConnections({ ...connections, [account]: "found" });
-      setPlatformVisit(false);
-      setShowConnection(true);
-      setApp("insurance");
-      startEnrollment();
-    } else {
-      nav("홈");
-    }
+    nav("홈");
     notify("로그인했어요.");
   }
 
@@ -845,6 +812,7 @@ id: "AS-DEMO-5",
   }
 
   function handleInsuranceAuthenticated(member: InsuranceSessionMember) {
+    setPlatformLink(null);
     // nav/open이 취소한 동작이나 다른 앱·입력창은 늦은 인증 응답으로 재개하지 않는다.
     if (member.role !== "WORKER" || insuranceContext.current !== "insurance" ||
       modal && modal !== "보험 회원가입") return;
@@ -858,6 +826,7 @@ id: "AS-DEMO-5",
   async function handleInsuranceLogout() {
     const version = insuranceScreenVersion.current;
     if (!await insuranceAuth.logout()) return;
+    setPlatformLink(null);
     // 인증 훅은 서버 결과를 반영하되, 후처리는 요청을 시작한 화면에 머문 경우에만 한다.
     if (insuranceContext.current !== "insurance" || insuranceScreenVersion.current !== version) return;
     setModal("");
@@ -872,8 +841,21 @@ id: "AS-DEMO-5",
   }
   function loginForm(insurance = false) {
     if (!insurance) return <FarmLogin auth={farmAuth} role={role} onRoleChange={setRole} initialLoginId={farmSignupLoginId}
-      workerOnly={platformVisit} onSuccess={handleFarmLoginSuccess} onSignup={() => nav("회원가입")} />;
+      onSuccess={handleFarmLoginSuccess} onSignup={() => nav("회원가입")} />;
     return <InsuranceLogin auth={insuranceAuth} onSignup={() => setModal("보험 회원가입")} onSuccess={handleInsuranceLoginSuccess} />;
+  }
+  function handlePlatformLinkStatus(status: PlatformLinkStatus | null) {
+    const member = insuranceAuth.member;
+    setPlatformLink(status && member ? { memberId: member.id, status } : null);
+  }
+  function handlePlatformSessionCheck() {
+    setPlatformLink(null);
+    void insuranceAuth.refresh();
+  }
+  function handlePlatformLinkComplete() {
+    setStep(1);
+    setAgreed(true);
+    notify("농업 본인 확인과 연동을 완료했어요.");
   }
   const textSizeToggle = (
     <button className="text-size-toggle" aria-pressed={largeText}
@@ -980,26 +962,23 @@ id: "AS-DEMO-5",
           </>
         ) : (
           <>
-            {app === "farm" && farmLogin && !platformVisit && !work && (tab === "홈" || tab === "일자리" || tab === "내 공고" || !!detail) &&
+            {app === "farm" && farmLogin && !work && (tab === "홈" || tab === "일자리" || tab === "내 공고" || !!detail) &&
               <FarmScrollTop key={[tab, detail?.id].join(":")} raised={canApply} />}
             {isEnrolling ? (
               <header className="enrollment-header">
                 <div className="enrollment-topline">
                   <button className="back" onClick={() => {
                     setAutoEnrollment(false);
-                    if (showConnection) setShowConnection(false);
-                    else {
-                      setStep(step - 1);
-                      setAgreed(false);
-                    }
+                    setStep(step - 1);
+                    setAgreed(false);
                   }}>← 이전</button>
                   <span>{product}</span>
                   {textSizeToggle}
                 </div>
                 <EnrollmentProgress step={step} compact />
                 <div className="enrollment-auto">
-                  <span>가상 정보로 가입 과정을 체험해요</span>
-                  <button type="button" aria-pressed={autoEnrollment} onClick={() => setAutoEnrollment(value => !value)}>{autoEnrollment ? "일시정지" : "자동 입력하고 가입하기"}</button>
+                  <span>{step <= 1 ? "농업 계정 연동은 실제 정보로 확인해요" : "이후 가입 단계는 화면 체험이에요"}</span>
+                  <button type="button" disabled={!insLogin || step <= 1 || !linked} aria-pressed={autoEnrollment} onClick={() => setAutoEnrollment(value => !value)}>{autoEnrollment ? "일시정지" : "자동 입력하고 가입하기"}</button>
                 </div>
               </header>
             ) : (
@@ -1025,36 +1004,19 @@ id: "AS-DEMO-5",
                   <InsuranceIcon name="launcher" />
                 </button>}
               </div>
-              {app === "farm" && (farmLogin || platformVisit || tab === "회원가입") && (tab !== "홈" || !!detail || !!work || platformVisit) && <button type="button" className="farm-header-back" aria-label="뒤로 가기" onClick={goFarmBack}><FarmIcon name="chevronLeft" /><span>뒤로</span></button>}
-              {app === "farm" && farmLogin && !platformVisit && tab === "마이페이지" && !detail && !work && <h2 className="farm-header-page-title" id="farm-profile-title">마이페이지</h2>}
+              {app === "farm" && (farmLogin || tab === "회원가입") && (tab !== "홈" || !!detail || !!work) && <button type="button" className="farm-header-back" aria-label="뒤로 가기" onClick={goFarmBack}><FarmIcon name="chevronLeft" /><span>뒤로</span></button>}
+              {app === "farm" && farmLogin && tab === "마이페이지" && !detail && !work && <h2 className="farm-header-page-title" id="farm-profile-title">마이페이지</h2>}
             </header>
             )}
             <div
               ref={screenRef}
               className={isEnrolling ? "screen enrollment-screen" : app === "farm" ? "screen farm-screen" : "screen"}
-              key={app === "insurance" ? tab + step + showConnection + claimView : [tab, detail?.id, work?.id].join(":")}
+              key={app === "insurance" ? tab + step + claimView : [tab, detail?.id, work?.id].join(":")}
             >
-              {app === "insurance" && <p className="fine insurance-demo-notice">계약·농업 연동·청구·납입 내역은 시연용 예시입니다.</p>}
-              {isEnrolling && showConnection ? (
-                <ConnectionScreen
-                  hasRecord={platformRecord || linked}
-                  onVisitPlatform={() => {
-                    setShowConnection(false);
-                    setPlatformVisit(true);
-                    setApp("farm");
-                  }}
-                  onBack={() => setShowConnection(false)}
-                  onComplete={() => {
-                    saveConnections({ ...connections, [account]: "linked" });
-                    setShowConnection(false);
-                    setStep(1);
-                    setAgreed(false);
-                    notify(`${agriworkName} 연동 완료!`);
-                  }}
-                />
-              ) : app === "farm" ? (
-                !farmLogin || platformVisit ? (
-                  !platformVisit && tab === "회원가입" ? <FarmSignup initialRole={role}
+              {app === "insurance" && <p className="fine insurance-demo-notice">계약·청구·납입 내역은 시연용 예시입니다. 농업 계정 연동은 실제로 저장됩니다.</p>}
+              {app === "farm" ? (
+                !farmLogin ? (
+                  tab === "회원가입" ? <FarmSignup initialRole={role}
                     onCancel={() => nav("홈")} onRegister={member => {
                       setFarmSignupLoginId(member.loginId);
                       setRole(member.role === "EMPLOYER" ? "고용주" : "근로자");
@@ -1590,17 +1552,18 @@ id: "AS-DEMO-5",
                     )}
                   </>
                 )
-              ) : !insLogin && (["MY", "보험료 납입"].includes(tab) || (tab === "보험금 청구" && !isClaimGuide)) ? (
+              ) : !insLogin && (isEnrolling || ["MY", "보험료 납입"].includes(tab) || (tab === "보험금 청구" && !isClaimGuide)) ? (
                 loginForm(true)
               ) : isEnrolling ? (
                 <>
                   <h2>{enrollmentSteps[step].title}</h2>
                   <Card>
                     {step === 0 ? (
-                      <PlatformConsent consented={agreed} onChange={setAgreed} />
+                      insuranceAuth.member && <InsurancePlatformLink key={insuranceAuth.member.id} member={insuranceAuth.member}
+                        onStatus={handlePlatformLinkStatus} onComplete={handlePlatformLinkComplete} onSessionCheck={handlePlatformSessionCheck} />
                     ) : step === 1 ? (
-                      <IdentityFields verified={agreed} autoFill={autoEnrollment}
-                        onVerified={() => { setAgreed(true); notify("간편 인증 완료!"); }} />
+                      <div className="identity-success" role="status"><h3>{linked ? "농업 본인 확인과 연동을 완료했어요" : "농업 계정 연동을 다시 확인해 주세요"}</h3>
+                        {!linked && <button className="secondary" onClick={() => setStep(0)}>연동 확인으로 돌아가기</button>}</div>
                     ) : step === 3 ? (
                       <>
                         <h3>보험금을 받을 분을 확인해요</h3>
@@ -1762,7 +1725,8 @@ id: "AS-DEMO-5",
                           <b>보험료 납입</b>
                           <span aria-hidden="true">›</span>
                         </button>
-                        <p>{linked ? `${agriworkName} 연동 완료` : `${agriworkName} 연동은 상품 가입 중 진행해요.`}</p>
+                        {insuranceAuth.member && <InsurancePlatformLink key={insuranceAuth.member.id} member={insuranceAuth.member}
+                          onStatus={handlePlatformLinkStatus} onSessionCheck={handlePlatformSessionCheck} />}
                       </div>
                       <button
                         className="secondary"
@@ -1893,10 +1857,10 @@ id: "AS-DEMO-5",
               </div>
             )}
             {isEnrolling ? (
-              !showConnection && (step !== 1 || agreed) && (
+              insLogin && step > 0 && (
                 <div className="enrollment-footer">
-                  <button className="primary" disabled={!agreed} onClick={advanceEnrollment}>
-                    {step === 0 ? "연동하기" : step === 9 ? "모의 결제하고 가입 완료" : "확인하고 다음으로"}
+                  <button className="primary" disabled={!linked || step !== 1 && !agreed} onClick={advanceEnrollment}>
+                    {step === 9 ? "모의 결제하고 가입 완료" : "확인하고 다음으로"}
                     <span aria-hidden="true">↗</span>
                   </button>
                 </div>
@@ -1926,7 +1890,7 @@ id: "AS-DEMO-5",
                   aria-current={isTabActive(t) ? "page" : undefined}
                   onClick={() => {
                     setTabScrollRequest((previous) => previous + 1);
-                    if (isTabActive(t) && !detail && !work && !platformVisit && !isEnrolling) return;
+                    if (isTabActive(t) && !detail && !work && !isEnrolling) return;
                     if (app === "farm" && t === "WONDAY") setModal("보험 앱으로 이동할까요?");
 
                     else if (app === "farm" && t === "MY") openFarmProfile();
