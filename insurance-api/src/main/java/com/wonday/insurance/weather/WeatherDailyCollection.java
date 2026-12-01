@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
@@ -21,32 +20,48 @@ class WeatherDailyCollection {
 	private final WeatherBatchAccountService actor;
 	private final WeatherCollectionService collecting;
 	private final Clock clock;
+	private final WeatherDailyRequests requests;
 	private final AtomicBoolean running = new AtomicBoolean();
 
 	Result run() {
+		return execute(true);
+	}
+	Result resume() {
+		return execute(false);
+	}
+	private Result execute(boolean registerRound) {
 		LocalDate day = LocalDate.ofInstant(clock.instant(), ZoneId.of("GMT+9"));
-		if (properties.serviceKey() == null || properties.serviceKey().isBlank() || !running.compareAndSet(false, true)) return new Result(day, 0, 0, true);
+		if (properties.serviceKey() == null || properties.serviceKey().isBlank() || !running.compareAndSet(false, true)) return new Result(day, 0, 0, 0, true);
 		try {
-			long memberId = actor.memberId(); int succeeded = 0, failed = 0;
+			long memberId = actor.memberId(); int succeeded = 0, failed = 0, deferred = 0;
 			// 전날 17:30 이후 자료도 확보해야 선행 강수 구간이 끊기지 않는다. 전날 전체와 당일 현재까지를 각각 읽는다.
-			for (LocalDate target : List.of(day.minusDays(1), day)) {
-				for (String code : stations.names().keySet()) {
-					try {
-						collecting.collect(memberId, code, target, requestKey(day, code, target)); succeeded++;
-					} catch (RuntimeException error) {
-						failed++;
-						String reason = error instanceof WeatherException weather ? weather.getCode() : "WEATHER_COLLECTION_FAILED";
-						log.warn("Daily weather collection failed: run={}, station={}, date={}, code={}", day, code, target, reason);
+			if (registerRound) requests.register(memberId, day, stations.names().keySet());
+			for (var request : requests.pending(memberId)) {
+				try {
+					collecting.collect(memberId, request.stationCode(), request.observationDate(), request.requestKey());
+					requests.finish(request.id(), true, null, null, null); succeeded++;
+				} catch (RuntimeException error) {
+					var weather = error instanceof WeatherException known ? known : null;
+					String code = weather == null ? "WEATHER_COLLECTION_FAILED" : weather.getCode();
+					Long jobId = weather == null ? null : weather.getJobId(), attemptId = weather == null ? null : weather.getAttemptId();
+					boolean inProgress = code.equals("WEATHER_COLLECTION_IN_PROGRESS");
+					boolean unknown = inProgress || attemptId == null || code.equals("WEATHER_COLLECTION_STORAGE_UNAVAILABLE");
+					if (unknown) {
+						String reason = inProgress ? (attemptId == null ? "TARGET_BUSY" : "SAME_REQUEST_RUNNING") : "RESULT_UNCONFIRMED";
+						requests.defer(request.id(), reason, code, jobId, attemptId); deferred++;
+					} else {
+						requests.finish(request.id(), false, code, jobId, attemptId); failed++;
 					}
+					log.warn("Daily weather collection deferred or failed: run={}, station={}, date={}, code={}", request.runDate(), request.stationCode(), request.observationDate(), code);
 				}
 			}
-			log.info("Daily weather collection completed: run={}, succeeded={}, failed={}", day, succeeded, failed);
-			return new Result(day, succeeded, failed, false);
+			log.info("Daily weather collection checked: date={}, succeeded={}, failed={}, deferred={}", day, succeeded, failed, deferred);
+			return new Result(day, succeeded, failed, deferred, false);
 		} finally { running.set(false); }
 	}
 	static String requestKey(LocalDate runDate, String code, LocalDate date) {
 		// 서버 재실행·다중 인스턴스도 동일 회차를 재전송한다. 전날 자료의 다음 날 갱신은 별도 회차다.
 		return UUID.nameUUIDFromBytes(("weather-daily-v1|" + runDate + "|" + code + "|" + date).getBytes(StandardCharsets.UTF_8)).toString();
 	}
-	record Result(LocalDate runDate, int succeeded, int failed, boolean skipped) {}
+	record Result(LocalDate runDate, int succeeded, int failed, int deferred, boolean skipped) {}
 }

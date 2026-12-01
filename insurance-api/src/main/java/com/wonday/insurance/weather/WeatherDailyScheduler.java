@@ -17,4 +17,10 @@ class WeatherDailyScheduler {
 		try { collecting.run(); }
 		catch (RuntimeException unavailable) { log.warn("Daily weather collection could not start; check database and batch actor configuration"); }
 	}
+	@Scheduled(fixedDelayString = "${insurance.weather.schedule.resume-delay-ms:60000}",
+		initialDelayString = "${insurance.weather.schedule.resume-delay-ms:60000}", scheduler = "weatherDailyTaskScheduler")
+	public void resume() {
+		try { collecting.resume(); }
+		catch (RuntimeException unavailable) { log.warn("Pending daily weather collection could not resume; requests remain stored"); }
+	}
 }

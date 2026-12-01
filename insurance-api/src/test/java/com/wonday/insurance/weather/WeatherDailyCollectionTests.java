@@ -16,9 +16,15 @@ class WeatherDailyCollectionTests {
 	final Clock clock = Clock.fixed(Instant.parse("2026-11-26T15:00:01Z"), ZoneOffset.UTC);
 	final WeatherBatchAccountService actor = mock(WeatherBatchAccountService.class);
 	final WeatherCollectionService collecting = mock(WeatherCollectionService.class);
+	final WeatherDailyRequests requests = mock(WeatherDailyRequests.class);
 	WeatherDailyCollection runner(String key) throws Exception {
 		when(actor.memberId()).thenReturn(77L);
-		return new WeatherDailyCollection(new GyeonggiStations(), new WeatherProperties("https://unused.test", key), actor, collecting, clock);
+		var stations=new GyeonggiStations();var day=LocalDate.of(2026,11,27);
+		var rows=new java.util.ArrayList<WeatherDailyRequests.Request>();
+		for(var date:java.util.List.of(day.minusDays(1),day))for(var code:stations.names().keySet())
+			rows.add(new WeatherDailyRequests.Request(rows.size()+1,day,code,date,WeatherDailyCollection.requestKey(day,code,date)));
+		when(requests.pending(77L)).thenReturn(rows);
+		return new WeatherDailyCollection(stations, new WeatherProperties("https://unused.test", key), actor, collecting, clock, requests);
 	}
 	@Test void usesKoreanDateAndCollectsYesterdayAndTodayForAll24Stations() throws Exception {
 		var runner = runner("configured-test-key"); var keys = new HashSet<String>();
@@ -33,8 +39,19 @@ class WeatherDailyCollectionTests {
 		var result = runner("").run(); assertThat(result.skipped()).isTrue(); verify(actor, never()).memberId(); verifyNoInteractions(collecting);
 	}
 	@Test void oneTargetFailureDoesNotStopOtherStationsOrDates() throws Exception {
-		var runner = runner("configured"); doThrow(WeatherException.unavailable()).when(collecting).collect(eq(77L), eq("477802A001"), any(), anyString());
+		var runner = runner("configured"); doThrow(new WeatherException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"WEATHER_SERVICE_UNAVAILABLE","safe",1L,1L)).when(collecting).collect(eq(77L), eq("477802A001"), any(), anyString());
 		var result = runner.run(); assertThat(result.failed()).isEqualTo(2); assertThat(result.succeeded()).isEqualTo(46);
+	}
+	@Test void distinguishesOtherRequestsFromTheSameBatchRequestAndKeepsBothPending() throws Exception {
+		var runner=runner("configured");
+		when(requests.pending(77L)).thenReturn(java.util.List.of(new WeatherDailyRequests.Request(1,LocalDate.of(2026,11,27),"477802A001",LocalDate.of(2026,11,26),"key")));
+		for(Long attemptId:java.util.Arrays.asList(null,9L)) {
+			doThrow(new WeatherException(org.springframework.http.HttpStatus.CONFLICT,"WEATHER_COLLECTION_IN_PROGRESS","safe",3L,attemptId))
+				.when(collecting).collect(anyLong(),anyString(),any(),anyString());
+			assertThat(runner.resume().deferred()).isEqualTo(1);
+			verify(requests).defer(1,attemptId==null?"TARGET_BUSY":"SAME_REQUEST_RUNNING","WEATHER_COLLECTION_IN_PROGRESS",3L,attemptId);
+		}
+		verify(requests,never()).finish(anyLong(),anyBoolean(),any(),any(),any());
 	}
 	@Test void failedStartReleasesLocalOverlapGuard() throws Exception {
 		var runner = runner("configured"); when(actor.memberId()).thenThrow(new IllegalStateException("private-db-detail")).thenReturn(77L);
