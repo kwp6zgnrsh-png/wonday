@@ -48,10 +48,10 @@ export default function FarmWorkManagement({ jobs, works, selectedFarmId, onChoo
   }
   const controls = <div className="farm-management-controls">
         <div className="farm-segmented farm-management-menu" role="group" aria-label="농장 관리 메뉴">
-          {["등록 공고", "지원 현황"].map((item) => <button type="button" key={item} aria-pressed={view === item} disabled={serverMode && item === "지원 현황"} onClick={() => setView(item)}>
-            {item}{item === "등록 공고" ? " " + (selected?.jobs.length ?? 0) + "건" : serverMode ? " · 준비 중" : " " + applications.length + "건"}</button>)}
+          {["등록 공고", "지원 현황"].map((item) => <button type="button" key={item} aria-pressed={view === item} onClick={() => setView(item)}>
+            {item}{item === "등록 공고" ? " " + (selected?.jobs.length ?? 0) + "건" : serverMode ? " · 날짜 선택" : " " + applications.length + "건"}</button>)}
         </div>
-{view === "지원 현황" && (          <div className="farm-management-status" role="group" aria-label="지원 상태">
+{view === "지원 현황" && !serverMode && (          <div className="farm-management-status" role="group" aria-label="지원 상태">
             {["전체", "지원 중", "근무 확정"].map((item) => <button type="button" key={item} aria-pressed={status === item} onClick={() => setStatus(item)}>{item === "지원 중" ? "지원 대기" : item}</button>)}
           </div>)}</div>;
   return <section className="farm-work-management" aria-label="농장별 공고 및 지원 관리">
@@ -74,7 +74,9 @@ export default function FarmWorkManagement({ jobs, works, selectedFarmId, onChoo
 
         {view === "등록 공고" && controls}
         {view === "등록 공고" ? <FarmCursorList items={selected.jobs} queryKey={selected.id}
-          renderItem={(job) => <FarmJobCard key={job.id} job={job} openDays={openDays(job)} onOpen={() => onOpen(job)} />} /> : <>
+          renderItem={(job) => <FarmJobCard key={job.id} job={job} openDays={openDays(job)} onOpen={() => onOpen(job)} />} /> : serverMode ? <>{controls}<p className="fine">공고를 연 뒤 근무일별 지원자 조회를 눌러 주세요. 여러 날짜의 명단을 합쳐 표시하지 않아요.</p>
+          {selected.jobs.map(job => <button type="button" key={job.id} className="farm-schedule-posting" onClick={() => onOpen(job)}><span><strong>{job.title}</strong><small>등록된 근무일 {job.dates.length}일 · 날짜별 지원자 선택</small></span><FarmIcon name="arrow" /></button>)}
+        </> : <>
 
           <FarmApplicantSchedule controls={controls} key={selected.id} dates={[...new Set(selected.jobs.flatMap((job) => job.dates))]} applications={results}
             renderDate={(date) => <section className="farm-schedule-farm-day"><h4>{date.replaceAll("-", ".")}</h4>

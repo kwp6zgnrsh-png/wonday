@@ -1677,3 +1677,10 @@
 .farm-employer-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .farm-employer-counts dt { color: #536c5b; font-size: .9rem; }
 .farm-employer-counts dd { margin: 4px 0 0; font-weight: 700; }
+
+/* 날짜별 실제 지원자 조회: 기존 농장 관리·조건 비교 스타일을 재사용한다. */
+.farm-server-applicants { display: grid; gap: 14px; min-width: 0; }
+.farm-applicant-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.farm-applicant-detail { display: grid; gap: 12px; min-width: 0; }
+.farm-applicant-contact { padding: 16px; border: 1px solid #dce7dc; border-radius: 16px; display: grid; gap: 10px; }
+.farm-applicant-detail p, .farm-server-applicants small { overflow-wrap: anywhere; }

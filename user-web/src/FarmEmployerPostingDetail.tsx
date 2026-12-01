@@ -1,3 +1,5 @@
+import { useState } from "react";
+import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
 import { WorkplaceWeather } from "./TodayWeather";
@@ -19,7 +21,15 @@ const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감",
 export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession }: {
   query: FarmEmployerJobsQuery; postingId: number; memberId: number; onBack: () => void; onCheckSession: () => void;
 }) {
+  const [selection, setSelection] = useState<{ postingId: number; scheduleId: number } | null>(null);
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
+  const selectedSchedule = selection?.postingId === postingId ? posting?.schedules.find(x => x.workScheduleId === selection.scheduleId) : undefined;
+  if (posting && selectedSchedule) return <article className="farm-job-detail farm-employer-job-detail">
+    <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
+    <h2>{posting.title}</h2>
+    <FarmApplicants key={memberId + ":" + postingId + ":" + selectedSchedule.workScheduleId} memberId={memberId} postingId={postingId}
+      scheduleId={selectedSchedule.workScheduleId} workDate={selectedSchedule.workDate} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
+  </article>;
   return <article className="farm-job-detail farm-employer-job-detail">
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     {query.data && !posting && <div className="farm-query-notice" role="alert"><p>내 공고에서 이 공고를 찾을 수 없어요. 목록을 다시 확인해 주세요.</p>
@@ -39,8 +49,9 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
           <p>무급 휴게 {row.breakStartAt && row.breakEndAt ? timeRange(row.breakStartAt, row.breakEndAt, row.workDate) : "없음"}</p>
           <dl className="farm-employer-counts"><div><dt>지원자</dt><dd>{row.applicantCount}명</dd></div><div><dt>지원 대기</dt><dd>{row.pendingCount}명</dd></div>
             <div><dt>확정 인원</dt><dd>{row.confirmedCount}명</dd></div><div><dt>남은 정원</dt><dd>{row.remainingSlots}명</dd></div></dl>
+          <button type="button" className="secondary" onClick={() => setSelection({ postingId, scheduleId: row.workScheduleId })}>이 날짜 지원자 조회</button>
         </section>)}
-        <p className="fine">지원자 명단·선정·모집 변경은 다음 연결에서 제공해요.</p>
+        <p className="fine">날짜별 지원자 조회에서 명단·상세·연락처를 확인하세요. 선정·모집 변경 연결은 후속으로 제공해요.</p>
       </section>
       <FarmWorkplaceMap address={posting.workLocation} registeredPin={posting.latitude !== null && posting.longitude !== null ? { latitude: posting.latitude, longitude: posting.longitude } : undefined} />
       <WorkplaceWeather address={posting.workLocation} />
