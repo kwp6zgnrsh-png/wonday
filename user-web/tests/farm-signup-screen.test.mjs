@@ -55,9 +55,9 @@ describe("기존 이용 유형·국적 선택과 단계별 입력", () => {
     assert.equal(ui.openedSteps(), 1, "번호 입력만으로는 다음 단계가 열리지 않음");
     await ui.requestCode(); await ui.enterCode("123456"); await ui.clickButton("인증 확인");
     assert.equal(ui.openedSteps(), 2);
-    assert.ok($(".farm-signup-identity legend").textContent.includes("등록번호"));
+    assert.equal($(".farm-signup-identity legend").textContent, "주민등록번호 / 외국인등록번호");
     await ui.choose("nationality", "외국인");
-    assert.ok($(".farm-signup-identity legend").textContent.includes("등록번호"));
+    assert.equal($(".farm-signup-identity legend").textContent, "주민등록번호 / 외국인등록번호");
     await ui.type("identityFront", SCREEN.identityFront);
     assert.equal(ui.openedSteps(), 2, "뒤 7자리 전에는 열리지 않음");
     await ui.type("identityBack", SCREEN.identityBack);
