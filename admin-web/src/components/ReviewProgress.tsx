@@ -11,7 +11,8 @@ export default function ReviewProgress({ item, open }: { item: ReviewCase; open:
   const decided = stage !== "REVIEWING";
   const rejected = stage === "REJECTED";
   const active = decided ? (rejected ? 3 : 4) : !prepared ? 1 : !assessment ? 2 : 3;
-  const cycle = item.resubmittedAt ? item.history.filter(event=>Date.parse(event.at) >= Date.parse(item.resubmittedAt!)) : item.history;
+  const cycleStart = item.history.findLastIndex(event => event.action === "서류 보완 재접수");
+  const cycle = item.history.slice(cycleStart < 0 ? 0 : cycleStart);
   const decision = cycle.findLast((event) => event.action === "승인" || event.action === "반려");
   const preparationEvent = cycle.findLast(event => event.action.includes("자료") && !event.action.includes("결과"));
   const analysisEvent = cycle.findLast(event => event.action.includes("분석") || event.action.includes("결과"));

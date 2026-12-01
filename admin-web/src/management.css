@@ -1169,3 +1169,9 @@
 
 .management-shell .contract-claims-sheet td.contract-rejection-reason { min-width:240px; max-width:360px; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; }
 .review-decision .notice { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+.review-rejection-history { margin:16px 0; }
+.review-rejection-history ol { margin:0; padding-left:20px; }
+.review-rejection-history li { margin:12px 0; }
+.review-rejection-history time { display:block; margin-top:4px; color:#7b8fae; font-size:12px; }
+.review-rejection-history p { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }

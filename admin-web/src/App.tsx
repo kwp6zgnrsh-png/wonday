@@ -460,7 +460,7 @@ export default function App() {
                 ? "예시 접수가 승인되어 지급 대기로 이동했어요."
                 : decision.action === "REJECT"
                   ? "예시 접수를 반려하고 사유를 기록했어요."
-                  : decision.action === "RESUBMIT" ? "서류 보완 건을 원래 접수번호의 다음 차수로 재접수했어요." : "모의 지급을 완료했어요. 실제 송금은 발생하지 않았습니다.",
+                  : decision.action === "ANALYZE" ? "새 차수의 예시 분석 결과를 준비했어요. 근거와 금액을 확인한 뒤 승인할 수 있습니다." : decision.action === "RESUBMIT" ? "서류 보완 건을 원래 접수번호의 다음 차수로 재접수했어요." : "모의 지급을 완료했어요. 실제 송금은 발생하지 않았습니다.",
             );
             setDecision(null);
           }}

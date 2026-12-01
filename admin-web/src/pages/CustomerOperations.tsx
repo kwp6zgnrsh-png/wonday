@@ -12,7 +12,7 @@ import {
 import Icon from "../components/Icon";
 import ReviewProgress from "../components/ReviewProgress";
 import { preparationLabels, reasonLabels } from "../demo/fixtures";
-import { canApprove, stageLabels, receiptNumber } from "../demo/workflow";
+import { canApprove, canAnalyze, rejectionHistory, initialCases, stageLabels, receiptNumber } from "../demo/workflow";
 import type { CaseAction, ReviewCase } from "../demo/workflow";
 import type { Page } from "../demo/types";
 import {
@@ -197,7 +197,8 @@ function rejectionReason(item: ReviewCase) {
 
 function contractPreviewCases(cases: ReviewCase[]) {
   const names = ["강지우","고서연","권도윤","김나은","김도현","김민준","김서윤","김지호","남수빈","문하린","박서준","박지안","배유진","서민재","성다인","손지훈","신예린","안도윤","양서진","오하준","유나연","유시우","윤서아","이도윤","이서준","이지안","임수아","장민서","전하은","정시윤","조예준","차수현","최도현","최유나","한지민","홍서준"];
-  const samples = cases.length ? names.map((name,index) => { const source=cases[index % cases.length]; return {...source, claim:{...source.claim,id:1001+index,contractId:2001+index,memberId:501+index,memberName:name}}; }) : [];
+  const baseline = initialCases();
+  const samples = names.map((name,index) => { const source=baseline[index % baseline.length]; return {...source, history: source.history.map(event => ({...event})), claim:{...source.claim,id:1001+index,contractId:2001+index,memberId:501+index,memberName:name}}; });
   return [...cases,...samples];
 }
 
@@ -335,6 +336,15 @@ function ReviewDetail({
               <h3>{payment ? "지급 확인·처리" : "심사 결정"}</h3>
               {payment && <Facts items={[["승인 금액", item.assessment ? money(item.assessment.amount) : "확인 대기"], ["지급 방식", "모의 지급"], ["지급 시각", item.paidAt ? dateTime(item.paidAt) : "지급 전"]]} />}
               {item.revision && item.stage === "REVIEWING" ? <Notice tone="neutral">이전 반려 사유: {rejectionReason(item)}</Notice> : null}
+              {rejectionHistory(item).length > 0 && <section className="review-rejection-history" aria-label="차수별 반려 이력">
+                <h4>반려 이력</h4>
+                <ol>{rejectionHistory(item).map((event,index) => <li key={index}>
+                  <strong>접수 #{item.claim.id}{event.revision ? "-" + event.revision : ""}</strong>
+                  <time dateTime={event.at}>{dateTime(event.at)}</time>
+                  <p>{event.reason}</p>
+                </li>)}</ol>
+              </section>}
+              {canAnalyze(item) && <button className="secondary full-width" onClick={() => act(item,"ANALYZE")}>새 차수 예시 분석 결과 준비</button>}
               {item.stage === "REVIEWING" ? (
                 <>
                   <p className="supporting-copy">
@@ -453,7 +463,7 @@ export function DecisionDialog({
       ? "접수 승인"
       : action === "REJECT"
         ? "접수 반려"
-        : action === "RESUBMIT" ? "서류 보완 재접수" : "모의 지급";
+        : action === "RESUBMIT" ? "서류 보완 재접수" : action === "ANALYZE" ? "새 차수 예시 분석 결과 준비" : "모의 지급";
   return (
     <dialog
       ref={dialog}
@@ -485,7 +495,7 @@ export function DecisionDialog({
           ? "승인하면 지급 대기로 이동합니다. 이 단계에서 지급되지는 않습니다."
           : action === "REJECT"
             ? "반려 사유가 고객별 접수 이력에 남습니다. 고객에게 실제 알림은 보내지 않습니다."
-            : action === "RESUBMIT" ? "보완 서류 내용을 확인하면 접수 #" + item.claim.id + "-" + ((item.revision ?? 0)+1) + "로 재접수합니다. 기존 반려 사유와 이력은 유지됩니다." : "화면의 지급 상태와 이력만 변경합니다. 실제 계좌나 은행 송금은 사용하지 않습니다."}
+            : action === "ANALYZE" ? "보완 자료를 확인한 새 차수에 시연용 분석 결과를 준비합니다. 실제 모델을 실행하거나 보험금을 산정하지 않습니다." : action === "RESUBMIT" ? "보완 서류 내용을 확인하면 접수 #" + item.claim.id + "-" + ((item.revision ?? 0)+1) + "로 재접수합니다. 기존 반려 사유와 이력은 유지됩니다." : "화면의 지급 상태와 이력만 변경합니다. 실제 계좌나 은행 송금은 사용하지 않습니다."}
       </Notice>
       <label className="decision-label">
         {action === "PAY" ? "처리 메모" : "처리 사유"}

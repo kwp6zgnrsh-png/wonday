@@ -2,8 +2,9 @@ import { demoClaims } from "./fixtures";
 import type { Claim, Tone } from "./types";
 
 export type CaseStage = "REVIEWING" | "APPROVED" | "REJECTED" | "PAID";
-export type CaseAction = "APPROVE" | "REJECT" | "PAY" | "RESUBMIT";
+export type CaseAction = "APPROVE" | "REJECT" | "PAY" | "RESUBMIT" | "ANALYZE";
 export interface CaseHistory {
+  revision?: number;
   action: string;
   at: string;
   reason: string;
@@ -80,6 +81,21 @@ export function initialCases(multipleClaims = false): ReviewCase[] {
 }
 export const receiptNumber = (item: ReviewCase) => String(item.claim.id) + (item.revision ? "-" + item.revision : "");
 
+// A resubmission waits for an explicit new-cycle simulated result.
+export const canAnalyze = (item: ReviewCase) => item.stage === "REVIEWING" && !!item.revision &&
+  item.assessment === null && item.claim.preparation === "READY" && item.claim.stationCode !== null &&
+  initialCases().some(sample => sample.claim.id === item.claim.id && sample.assessment !== null);
+
+export function rejectionHistory(item: ReviewCase) {
+  let cycle = 0;
+  return item.history.flatMap(event => {
+    if (event.action === "서류 보완 재접수") cycle += 1;
+    return event.action === "반려" || event.action === "REJECT"
+      ? [{ ...event, revision: event.revision ?? cycle }] : [];
+  });
+
+}
+
 export const canApprove = (item: ReviewCase) =>
   item.stage === "REVIEWING" &&
   item.assessment !== null &&
@@ -97,6 +113,15 @@ export function transitionCases(
   if (!reason.trim()) return items;
   return items.map((item) => {
     if (item.claim.id !== id) return item;
+    if (action === "ANALYZE") {
+      if (!canAnalyze(item)) return item;
+      const assessment = initialCases().find(sample => sample.claim.id === id)!.assessment!;
+      return { ...item, assessment: { ...assessment }, history: [...item.history, {
+        action: "예시 분석 결과 준비", at, revision: item.revision,
+        reason: "접수 #" + receiptNumber(item) + " 보완 자료 확인 후 새 차수의 예시 산정 결과 준비",
+        actor: "시스템 · 예시",
+      }] };
+    }
     if (action === "RESUBMIT") {
       if (item.stage !== "REJECTED") return item;
       const revision = (item.revision ?? 0) + 1;
@@ -130,6 +155,7 @@ export function transitionCases(
                 : "모의 지급 완료",
           at,
           reason: reason.trim(),
+          revision: item.revision ?? 0,
           actor: "시연 관리자",
         },
       ],
