@@ -92,7 +92,8 @@ async function request(path: string, memberId: number, signal?: AbortSignal): Pr
   const abort = () => controller.abort();
   if (signal?.aborted) abort();
   else signal?.addEventListener("abort", abort, { once: true });
-  const timer = globalThis.setTimeout(abort, 15_000);
+  let timedOut = false;
+  const timer = globalThis.setTimeout(() => { timedOut = true; abort(); }, 15_000);
   try {
     // 공고의 지원 가능 여부는 개인화되므로 요청 전후 동일 근로자 세션인지 확인한다.
     await requireWorker(memberId, controller.signal);
@@ -109,12 +110,18 @@ async function request(path: string, memberId: number, signal?: AbortSignal): Pr
       throw new FarmJobApiError(messages[response.status] ?? "공고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", response.status);
     }
     if (!response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) invalid();
-    const body: unknown = await response.json();
+    let body: unknown;
+    try { body = await response.json(); } catch (error) {
+      if (controller.signal.aborted) throw error;
+      invalid();
+    }
     await requireWorker(memberId, controller.signal);
     if (controller.signal.aborted) throw new FarmJobApiError("요청 시간이 초과됐어요. 다시 조회해 주세요.");
     return body;
   } catch (error) {
-    if (signal?.aborted || error instanceof FarmJobApiError) throw error;
+    if (signal?.aborted) throw error;
+    if (timedOut) throw new FarmJobApiError("요청 시간이 초과됐어요. 다시 조회해 주세요.");
+    if (error instanceof FarmJobApiError) throw error;
     if (error instanceof FarmAuthError) throw new FarmJobApiError(error.message, error.status);
     throw new FarmJobApiError("농업 서버에 연결하지 못했어요. 잠시 후 다시 조회해 주세요.");
   } finally {

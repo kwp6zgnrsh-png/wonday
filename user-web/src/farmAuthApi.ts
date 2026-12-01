@@ -25,7 +25,8 @@ async function request<T>(path: string, read: (response: Response) => Promise<T>
   const abort = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", abort, { once: true });
-  const timer = globalThis.setTimeout(abort, 15_000);
+  let timedOut = false;
+  const timer = globalThis.setTimeout(() => { timedOut = true; abort(); }, 15_000);
   try {
     const response = await fetch(authBase + path, {
       ...init,
@@ -37,7 +38,9 @@ async function request<T>(path: string, read: (response: Response) => Promise<T>
     });
     return await read(response);
   } catch (error) {
-    if (signal?.aborted || error instanceof FarmAuthError) throw error;
+    if (signal?.aborted) throw error;
+    if (timedOut) throw new FarmAuthError("요청 시간이 초과됐어요. 다시 시도해 주세요.");
+    if (error instanceof FarmAuthError) throw error;
     throw new FarmAuthError("농업 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
   } finally {
     globalThis.clearTimeout(timer);

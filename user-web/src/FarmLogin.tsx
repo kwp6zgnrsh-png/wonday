@@ -55,8 +55,12 @@ export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false
     </form>
     {auth.status === "checking" && <p className="fine" role="status">서버에서 로그인 상태를 확인하고 있어요.</p>}
     {(roleError || workerMismatch || auth.error) && <p className="farm-auth-error" role="alert">
-      {roleError || (workerMismatch ? "근로자 계정으로 로그인해 주세요." : auth.error)}
+      {auth.error || roleError || (workerMismatch ? "근로자 계정으로 로그인해 주세요." : "")}
     </p>}
+    {workerMismatch && <button className="secondary" type="button" disabled={busy} onClick={async () => {
+      if (busy) return;
+      if (await auth.logout()) setRoleError("");
+    }}>{auth.operation === "logout" ? "로그아웃 중…" : "로그아웃하고 다른 계정으로 로그인"}</button>}
     {auth.status === "error" && <button className="secondary" type="button" disabled={busy}
       onClick={() => { void auth.refresh(); }}>로그인 상태 다시 확인</button>}
     {!workerOnly && <button type="button" className="text-button farm-signup-link" disabled={busy} onClick={onSignup}>

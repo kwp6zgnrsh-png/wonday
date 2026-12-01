@@ -40,7 +40,10 @@ beforeEach(() => {
   fx.always("GET", ME_URL, () => json(200, member))
     .always("GET", LIST_URL(), () => json(200, page([posting(1)])))
     .always("GET", DETAIL_URL(1), () => json(200, detail(1)))
-    .always("GET", CSRF_URL, () => json(200, CSRF));
+    .always("GET", CSRF_URL, () => json(200, CSRF))
+    // 2026-12-01 급여 계좌 관리: 근로자 MY는 실제 계좌를 조회한다. 모의하지 않으면 599 조회 실패 안내
+    // (p.fine[role=status] "추가 저장·해제 전에…")가 guideNotice() 선택자와 섞이므로 미등록으로 응답한다. 보험 안내 단언은 그대로다.
+    .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }));
 });
 afterEach(async () => { if (root) await unmount(); clock.restore(); });
 

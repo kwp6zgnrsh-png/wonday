@@ -1,0 +1,10 @@
+worktree: C:\Users\HCB\.codex\worktrees\farm-salary-account\wonday
+cwd: C:\Users\HCB\.codex\worktrees\farm-salary-account\wonday\user-web
+branch: codex/farm-salary-account
+HEAD: bf9156b2ad90a5570c854ff46cab75e196a30001
+worktree changes: 미커밋 급여 계좌 프런트 연결 + 검증자 신규·갱신 테스트
+node: v26.13.1
+started: 2026-12-01T10:16:02+09:00
+command: node --test tests/farm-salary-api.test.mjs tests/farm-salary-hook.test.mjs tests/farm-salary-card.test.mjs tests/farm-salary-app.test.mjs tests/farm-login-app.test.mjs tests/farm-signup-form.test.mjs tests/farm-insurance-guide-app.test.mjs
+finished: 2026-12-01T10:16:05+09:00
+exit code: 0
