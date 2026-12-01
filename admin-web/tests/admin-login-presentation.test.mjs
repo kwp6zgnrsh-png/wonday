@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {after,afterEach,beforeEach,test} from "node:test";
+import {installDom,installFetch,empty,json,flush,setInput,viteServer} from "./support.mjs";
+installDom();const React=await import("react");const {createRoot}=await import("react-dom/client");const {act,createElement:h}=React;
+const vite=await viteServer();after(()=>vite.close());const {default:LiveClaims}=await vite.ssrLoadModule("/src/pages/LiveClaims.tsx");
+let root,container,fx;
+beforeEach(async()=>{fx=installFetch();fx.on("GET","/api/insurance/auth/me",empty(401));container=document.createElement("div");document.body.append(container);root=createRoot(container);await act(async()=>root.render(h(LiveClaims,{selected:null,select:()=>{}})));await act(async()=>{await flush();});});
+afterEach(async()=>{await act(async()=>root.unmount());container.remove();});
+async function login(status){fx.on("GET","/api/insurance/auth/csrf",json(200,{headerName:"X-CSRF-TOKEN",token:"test-token"})).on("POST","/api/insurance/auth/login",empty(status));await act(async()=>{setInput(container.querySelector('[name="loginId"]'),"tester");setInput(container.querySelector('[name="password"]'),"incorrect");});await act(async()=>{container.querySelector("form").requestSubmit();await flush();});}
+test("로그인 401은 두 입력칸에 연결된 오류 안내를 표시하고 수정 시 해제",async()=>{await login(401);const fields=container.querySelectorAll('input[aria-invalid="true"]');assert.equal(fields.length,2);for(const field of fields){const message=container.querySelector('#'+field.getAttribute("aria-describedby"));assert.ok(message.classList.contains("admin-field-error"));assert.match(message.textContent,/아이디 또는 비밀번호가 올바르지 않습니다/);}await act(async()=>setInput(fields[0],"updated"));assert.equal(container.querySelectorAll('input[aria-invalid="true"]').length,0);});
+test("서버 오류를 입력 오류로 표시하지 않고 로그인 요청 형식을 유지",async()=>{await login(503);assert.equal(container.querySelectorAll('input[aria-invalid="true"]').length,0);assert.match(container.textContent,/잠시 후 다시 시도/);const call=fx.calls.find(c=>c.method==="POST");assert.equal(call.url,"/api/insurance/auth/login");assert.equal(call.init.body.get("loginId"),"tester");assert.equal(call.init.body.get("password"),"incorrect");});

@@ -19,6 +19,7 @@ export default function LiveClaims({ selected, select }: { selected: number | nu
   const [detail, setDetail] = useState<{ detail: Detail; rejection?: History }>();
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
+  const invalidCredentials = error === "아이디와 비밀번호를 확인해 주세요.";
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [signup,setSignup] = useState(false);
@@ -139,8 +140,8 @@ export default function LiveClaims({ selected, select }: { selected: number | nu
       <label><span>아이디</span><input name="loginId" placeholder="아이디" autoComplete="username" required maxLength={100} disabled={busy}/></label>
       <label><span>비밀번호</span><input name="password" placeholder="비밀번호 (8자 이상)" type="password" minLength={8} maxLength={72} autoComplete="new-password" required disabled={busy}/></label>
       <p className="admin-signup-note">회원가입 후 관리자 권한 승인이 필요합니다.</p><button className="primary" disabled={busy}>{busy?"가입 중…":"회원가입"}</button></form> : <form className="admin-login-form" onSubmit={login}>
-          <label><span>아이디</span><input name="loginId" placeholder="아이디" autoComplete="username" required maxLength={100} disabled={busy}/></label>
-          <label><span>비밀번호</span><input name="password" placeholder="비밀번호" type="password" autoComplete="current-password" required disabled={busy}/></label>
+          <label><span>아이디</span><input name="loginId" placeholder="아이디" autoComplete="username" required maxLength={100} disabled={busy} aria-invalid={invalidCredentials} aria-describedby={invalidCredentials ? "admin-login-id-error" : undefined} onChange={()=>setError("")}/>{invalidCredentials && <small id="admin-login-id-error" className="admin-field-error">아이디 또는 비밀번호가 올바르지 않습니다.</small>}</label>
+          <label><span>비밀번호</span><input name="password" placeholder="비밀번호" type="password" autoComplete="current-password" required disabled={busy} aria-invalid={invalidCredentials} aria-describedby={invalidCredentials ? "admin-login-password-error" : undefined} onChange={()=>setError("")}/>{invalidCredentials && <small id="admin-login-password-error" className="admin-field-error">아이디 또는 비밀번호가 올바르지 않습니다.</small>}</label>
           <button className="primary" disabled={busy}>{busy?"로그인 중…":"로그인"}</button>
         </form>}
         <div className="admin-login-bottom"><span>{signup ? "이미 계정이 있으신가요?" : "아직 계정이 없으신가요?"}</span><button type="button" disabled={busy} onClick={()=>{setSignup(!signup);setError("");setSignupMessage("");}}>{signup?"로그인":"회원가입"}</button></div>

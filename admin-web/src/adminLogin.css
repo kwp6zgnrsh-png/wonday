@@ -20,3 +20,6 @@
 .admin-login-layout:has(input[name="employeeNumber"]) { padding-block:32px; }
 .admin-login-layout:has(input[name="employeeNumber"]) .admin-login-card { padding-block:28px; }
 .admin-login-layout:has(input[name="employeeNumber"]) .admin-login-form { gap:10px; }
+
+.admin-login-form .admin-field-error { display:block; margin:7px 16px 0; color:#d23c4a; font-size:12px; line-height:1.5; }
+.admin-login-form input[aria-invalid="true"] { border-color:#df6670; background:#fffafb; }
