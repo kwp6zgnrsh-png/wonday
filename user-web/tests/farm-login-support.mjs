@@ -122,9 +122,8 @@ export function installDom() {
 }
 
 // ── vite SSR 모듈 로더 (기존 tests의 방식과 같음) ──
-// 2026-12-01 farm-job-create 검증(검증자): 지도 키(VITE_KAKAO_MAP_JAVASCRIPT_KEY)가 생기면서 Vite가 user-web의 .env·.env.local을
-// 자동으로 읽으면 실제 키가 테스트 모듈에 들어온다. env 파일을 읽지 않도록 envDir:false로 고정하고, 셸의 VITE_* 값도 지운 뒤
-// 테스트가 넘긴 가상 값(env)만 사용한다. 이전: createServer 기본값(user-web의 .env* 자동 로드). 다른 VITE_* 변수를 쓰는 소스는 없다.
+// 테스트의 Vite 모듈에는 실제 .env·.env.local·셸 VITE_* 값을 주입하지 않는다.
+// envDir:false와 셸 값 정리로 격리하고, 각 테스트가 지정한 가상 값만 사용한다.
 export async function viteServer(env = {}) {
   for (const key of Object.keys(process.env)) if (key.startsWith("VITE_")) delete process.env[key];
   Object.assign(process.env, env);

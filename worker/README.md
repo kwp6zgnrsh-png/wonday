@@ -11,6 +11,7 @@
 | 최종 성능 해석 | [최종 보고서](docs/step07/FINAL_REPORT.md) |
 | 평균·최대 잠재 보험금·보험료 | [동일 표본 72개 통합표](docs/step07/COMMON_COHORT_TABLES.md) |
 | 이번 정리 내역 | [정리 기록](docs/CLEANUP_20261201.md) |
+| 보험 서버와 연결할 API 제안 | [요청·응답 명세와 OpenAPI](docs/api/WEATHER_ASSESSMENT_API_V1.md) |
 
 ## 필요한 파일
 

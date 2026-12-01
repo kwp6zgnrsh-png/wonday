@@ -50,6 +50,7 @@ import { dialogDescriptions, farmScreenDescriptions, insuranceScreenDescriptions
 import { PolicyPaymentCard } from "./PolicyPaymentCard";
 import PremiumPaymentForm from "./PremiumPaymentForm";
 import ClaimGuide from "./ClaimGuide";
+import ServerClaims from "./ServerClaims";
 import type { ClaimCategory } from "./ClaimGuide";
 import InsuranceIcon from "./InsuranceIcon";
 import InsuranceProducts from "./InsuranceProducts";
@@ -319,6 +320,7 @@ function App() {
   const [cancellationTarget, setCancellationTarget] = useState<Work | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [closed, setClosed] = useSaved<string[]>("onday-closed-v2", []);
+  const [serverClaimId, setServerClaimId] = useState<number>();
   const [claimView, setClaimView] = useState<"guide" | "history" | "login">("guide");
   const [claimCategory, setClaimCategory] = useState<ClaimCategory>("기후");
   const [premiumIndex, setPremiumIndex] = useState(0);
@@ -755,16 +757,20 @@ function App() {
         </a>
         <div className="studio-copy">
           {(app !== "home" || modal) ? <div className="studio-screen-guide" role="status" aria-atomic="true">
-            <span className="overline">{app === "farm" ? agriworkName : app === "insurance" ? "WONDAY 보험" : "온데이"}</span>
+            <div className="studio-title-group">
+            <span className="overline">{app === "farm" ? agriworkName : app === "insurance" ? "WON데이 보험" : app === "banking" ? "우리WON뱅킹" : app === "global" ? "우리WON글로벌" : "홈 화면"}</span>
             <h1>{app === "banking" ? "우리WON뱅킹" : app === "global" ? "우리WON글로벌" : guideTitle}</h1>
+            </div>
             <p>{app === "banking" ? "공식 앱의 계좌 카드와 금융 메뉴 구성을 참고한 체험 화면이에요. 계좌 조회와 이체 입력 흐름을 둘러보세요." : app === "global" ? "공식 앱의 언어 선택과 해외송금 중심 구성을 참고했어요. 주요 메뉴는 영어와 한국어로 전환할 수 있어요." : guideDescription}</p>
           </div> : <>
-          <span className="overline">일하는 오늘을, 더 든든하게</span>
+          <div className="studio-title-group">
+          <span className="overline">홈 화면</span>
           <h1>
             좋은 일자리와
             <br />
             안심되는 하루.<span className="lime-dot">✳</span>
           </h1>
+          </div>
           <p>
             일을 찾는 순간부터 하루를 마칠 때까지.
             <br />
@@ -991,7 +997,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
@@ -1183,7 +1189,7 @@ function App() {
                             openDays={countOpenDays} availableDates={availableFarmDates} />
                           {!isEmployer && <FarmPostingQueryPages query={farmPostingQuery} />}
                         </>)}
-                        {isEmployer && tab === "이력서 알림" && <div className="farm-query-notice"><p>지원자 알림 연결을 준비하고 있어요. 공고별 지원자 수와 지원 대기 수는 내 공고에서 확인할 수 있어요.</p><button type="button" className="secondary" onClick={() => nav("내 공고")}>내 공고 확인</button></div>}
+                        {isEmployer && tab === "이력서 알림" && <div className="farm-query-notice"><p>지원자 알림 연결을 준비하고 있어요. 날짜별 지원자 명단·상세·연락처는 내 공고 → 공고 상세에서 확인할 수 있어요.</p><button type="button" className="secondary" onClick={() => nav("내 공고")}>내 공고 확인</button></div>}
                         {tab === "공고 등록" && isEmployer && farmMember && (
                           <FarmJobCreate key={farmMember.id} memberId={farmMember.id} creation={jobCreation}
                             onCheckSession={() => { void farmAuth.refresh(); }}
@@ -1391,6 +1397,7 @@ function App() {
                     <>
                       <div className="insurance-page-intro claim-intro"><h2>청구현황</h2></div>
                       <button className="back claim-guide-back" onClick={() => nav("보험금 청구")}>← 사고 유형 안내</button>
+                      <ServerClaims selectedId={serverClaimId} />
                       <InsuranceClaimList key={insuranceAuth.member?.id} query={claimQuery} filter={filter}
                         onFilter={setFilter} onSessionCheck={handlePlatformSessionCheck} />
                     </>
@@ -1690,6 +1697,8 @@ function App() {
                   <p>취소 내역은 매일 18시에 확인해요. 직접 접수 기능은 준비 중이며, 이 화면에서는 접수를 새로 생성하지 않아요.</p>
                   <button className="primary" onClick={() => { setModal(""); openClaimHistory(); }}>접수된 보상 내역 확인</button>
                 </>
+              ) : modal === "알림" && app === "insurance" ? (
+                <ServerClaims notifications onOpen={(id) => { setServerClaimId(id); setModal(""); openClaimHistory(); }} />
               ) : modal === "보험 회원가입" ? (
                 <InsuranceSignup auth={insuranceAuth} onSuccess={handleInsuranceSignupSuccess}/>
               ) : (

@@ -1,6 +1,9 @@
 package com.wonday.insurance.claim;
 
 import com.wonday.insurance.member.MemberPrincipal;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +16,14 @@ import org.springframework.web.bind.annotation.*;
 class AdminClaimApi {
 	private final AdminClaimQueryService claims;
 	private final ClaimWeatherStationService stations;
+	private final AdminClaimRejectionService rejection;
+	@PostMapping("/{claimId}/reject")
+	ResponseEntity<Void> reject(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
+		@Valid @RequestBody RejectRequest request) {
+		rejection.reject(admin.memberId(), claimId, request.reason());
+		return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+	}
+	record RejectRequest(@NotBlank @Size(max = 1000) String reason) {}
 	@GetMapping("/{claimId}/weather-station")
 	ResponseEntity<ClaimWeatherStationService.State> station(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId) {
 		return response(stations.get(admin.memberId(), claimId));

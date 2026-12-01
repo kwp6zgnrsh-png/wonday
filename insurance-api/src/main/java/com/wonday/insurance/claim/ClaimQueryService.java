@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 @Transactional(readOnly = true)
 class ClaimQueryService {
 	private final ClaimRepository claims;
+	private final ClaimHistoryRepository history;
 	private final ObjectMapper json;
 	private final ClaimWeatherStationService stations;
 
@@ -28,9 +29,13 @@ class ClaimQueryService {
 		ClaimRepository.ClaimRow row = claims.findOwned(memberId, claimId).stream().findFirst()
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Claim does not exist"));
 		// 현재 농업 서버를 다시 조회하지 않고 최초 접수에 연결된 이벤트와 약정 스냅샷을 반환한다.
+		String rejectionReason = ClaimCase.REJECTED.equals(row.getStatus())
+			? history.findFirstByClaimCaseIdAndActionAndToStatusOrderByIdDesc(claimId, ClaimHistory.REJECT, ClaimCase.REJECTED)
+				.map(ClaimHistory::getReason).orElse(null)
+			: null;
 		return new ClaimDetail(summary(row), new IntakeSource(row.getSourceChangeId(), row.getSourceVersion(),
 			row.getEventType(), row.getReasonCode(), row.getReasonDetail(), ApiTime.fromUtc(row.getOccurredAt())),
-			ClaimWorkResponseTime.gmt9(json.readTree(row.getWorkSnapshot())), stations.saved(row.getId()));
+			ClaimWorkResponseTime.gmt9(json.readTree(row.getWorkSnapshot())), stations.saved(row.getId()), rejectionReason);
 	}
 
 	private ClaimSummary summary(ClaimRepository.ClaimRow row) {
@@ -44,5 +49,5 @@ class ClaimQueryService {
 	record IntakeSource(long changeId, String sourceVersion, String changeType, String reasonCode,
 		String reasonDetail, OffsetDateTime occurredAt) {}
 
-	record ClaimDetail(ClaimSummary claim, IntakeSource intakeSource, JsonNode work, ClaimWeatherStationView weatherStation) {}
+	record ClaimDetail(ClaimSummary claim, IntakeSource intakeSource, JsonNode work, ClaimWeatherStationView weatherStation, String rejectionReason) {}
 }

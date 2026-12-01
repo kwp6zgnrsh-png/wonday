@@ -40,7 +40,7 @@ class ClaimWeatherStationService {
 		members.lockAdmin(adminId);
 		long claimId = AdminClaimQueryService.id(rawId);
 		// 서로 다른 관리자도 같은 접수 행을 잠가 최초 선정만 저장한다. UNIQUE PK는 DB에서도 중복을 막는다.
-		var claim = claims.lockForStationSelection(claimId).orElseThrow(AdminClaimQueryException::notFound);
+		var claim = claims.lockById(claimId).orElseThrow(AdminClaimQueryException::notFound);
 		var row = visibleClaims.detail(claimId).orElseThrow(AdminClaimQueryException::notFound);
 		var existing = saved(claimId);
 		if (existing != null) return existing;

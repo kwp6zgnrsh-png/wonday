@@ -11,7 +11,7 @@ import jakarta.persistence.LockModeType;
 interface ClaimRepository extends JpaRepository<ClaimCase, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from ClaimCase c where c.id=:id")
-	Optional<ClaimCase> lockForStationSelection(long id);
+	Optional<ClaimCase> lockById(long id);
 
 	Optional<ClaimCase> findByContractIdAndAssignmentId(long contractId, long assignmentId);
 

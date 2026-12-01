@@ -18,7 +18,7 @@ class MemberLoginIdPolicy {
 		if (!charset.matches("[A-Za-z0-9_]+") || !collation.matches("[A-Za-z0-9_]+")) throw new IllegalStateException("Login collation is unavailable");
 		String cast = "cast(? as char character set " + charset + ") collate " + collation;
 		// 배치 전용 주체도 같은 예약 공간을 사용한다. 일반 가입으로 선점할 수 없어야 한다.
-		return Boolean.TRUE.equals(jdbc.queryForObject("select ((" + cast + ") = (" + cast + ")) or ((" + cast + ") = (" + cast + "))",
-			Boolean.class, loginId, "__wonday_demo_admin__", loginId, "__weather_collection_batch__"));
+		return Boolean.TRUE.equals(jdbc.queryForObject("select ((" + cast + ") = (" + cast + ")) or ((" + cast + ") = (" + cast + ")) or ((" + cast + ") = (" + cast + "))",
+			Boolean.class, loginId, "__wonday_demo_admin__", loginId, "__weather_collection_batch__", loginId, PublicAdminAccountService.LOGIN_ID));
 	}
 }

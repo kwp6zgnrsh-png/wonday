@@ -1,3 +1,4 @@
+import LiveClaims from "./pages/LiveClaims";
 import CustomerInsights from "./components/CustomerInsights";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./components/Icon";
@@ -17,7 +18,6 @@ import {
 import { initialCases, transitionCases } from "./demo/workflow";
 import type { CaseAction, ReviewCase } from "./demo/workflow";
 
-import AdminClaims from "./pages/AdminClaims";
 import AdminCustomers from "./pages/AdminCustomers";
 import AdminContracts from "./pages/AdminContracts";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -348,8 +348,7 @@ export default function App() {
           {livePage && route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id, true)} />
           ) : livePage && route.page === "claims" ? (
-            <AdminClaims selectedId={route.id} invalidId={route.invalidId}
-              onSelect={id => navigate("claims", id)} onBack={() => navigate("claims")} />
+            <LiveClaims selected={route.id} select={(id) => navigate("claims", id)} />
           ) : livePage && route.page === "customers" ? (
             <AdminCustomers selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("customers", id)}
               onBack={() => navigate("customers")} onContractSelect={id => navigate("contracts", id, true)} onClaimSelect={id => navigate("claims", id, true)} />

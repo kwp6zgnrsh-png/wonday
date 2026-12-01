@@ -1,0 +1,3 @@
+# 실행 위치: C:\Users\HCB\Desktop\wonday\user-web
+# 시작 2026-12-01 16:49:21 +0900 종료 16:49:26 종료 코드 0, Node v26.13.1
+node --test tests/farm-applicants-api.test.mjs tests/farm-applicants-screen.test.mjs tests/farm-applicants-app.test.mjs tests/farm-employer-app.test.mjs tests/farm-app-history-app.test.mjs tests/farm-app-history-screens.test.mjs tests/farm-login-app.test.mjs tests/farm-job-list-app.test.mjs tests/farm-salary-app.test.mjs tests/farm-insurance-guide-app.test.mjs tests/insurance-auth-app.test.mjs

@@ -3,6 +3,7 @@ package com.wonday.insurance.config;
 import com.wonday.insurance.member.LoginFormRequestFilter;
 import com.wonday.insurance.member.AdminDemoProperties;
 import com.wonday.insurance.member.AdminDemoSessionGuard;
+import com.wonday.insurance.member.PublicAdminProperties;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
@@ -22,11 +23,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 @Configuration
-@EnableConfigurationProperties(AdminDemoProperties.class)
+@EnableConfigurationProperties({AdminDemoProperties.class, PublicAdminProperties.class})
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokens, AdminDemoProperties demo) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokens, AdminDemoProperties demo, PublicAdminProperties publicAdmin) throws Exception {
 		return http
 			.authorizeHttpRequests(auth -> auth
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
@@ -49,7 +50,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/admin/contracts", "/api/admin/contracts/*").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/dashboard").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
-				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/weather-station", "/api/admin/claims/*/reject").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/platform/salary-account").hasRole("WORKER")
 				.requestMatchers(HttpMethod.GET, "/api/platform/link").hasRole("WORKER")
 				.requestMatchers(HttpMethod.POST, "/api/platform/link").hasRole("WORKER")
@@ -61,7 +62,7 @@ public class SecurityConfig {
 			.requestCache(AbstractHttpConfigurer::disable)
 			.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
 			.addFilterBefore(new LoginFormRequestFilter(), UsernamePasswordAuthenticationFilter.class)
-			.addFilterBefore(new AdminDemoSessionGuard(demo), AnonymousAuthenticationFilter.class)
+			.addFilterBefore(new AdminDemoSessionGuard(demo, publicAdmin), AnonymousAuthenticationFilter.class)
 			.formLogin(login -> login
 				.loginPage("/api/auth/login")
 				.loginProcessingUrl("/api/auth/login")
