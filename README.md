@@ -636,3 +636,12 @@ Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLIC
 - 재시도는 서버 `retryable` 판단을 따른다. SUCCEEDED와 정상 RUNNING에는 새 시도를 제공하지 않고 FAILED·만료 RUNNING에서 복구한다. 화면 이동으로 전송을 취소해도 서버 작업이 중단됐다고 간주하지 않는다. 늦은 응답으로 다른 화면·입력을 변경하지 않는다.
 - 원본 RECEIVED/EMPTY와 작업 SUCCEEDED/FAILED를 구분한다. 수집 성공은 분석 완료·결측 해소·모델 입력 적격성을 뜻하지 않는다. UI는 허용된 오류 코드만 고정 문구로 안내하며 원격 오류 원문을 표시하지 않는다.
 - 검증: 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`. 모의 응답·jsdom과 실제 Vite 프록시 기준이며 운영 기상 API·실제 재시도는 별도 검증이다.
+
+### 관리자 팀 시연 자동 접속
+
+- 관리자 세션이 없으면 웹에서 `/api/auth/admin-demo-session` 설정 확인 → CSRF 조회 → POST → `/api/auth/me` 재확인을 진행한다. 기존 세션·ADMIN 권한 검사·CSRF 보호는 유지한다.
+- `application.yaml`에 팀 공개 시연 설정을 포함해 별도 배포 담당자 설정 없이 머지·자동 배포로 적용된다. 관리자 주소 접속자는 모두 고정 시연 계정으로 이용하는 방식이며, 일반 운영 전환 시 `INSURANCE_ADMIN_DEMO_ENABLED=false`로 비활성화한다.
+- 허용 Origin: `https://wonday-admin.kwp6zgnrsh.com`, `http://localhost:5174`, `http://127.0.0.1:5174`. 세션 준비 POST는 Origin과 CSRF가 필요하다. Origin 제한은 브라우저 진입 주소 제한이며 별도의 사용자 신원 인증은 아니다.
+- `__wonday_demo_admin__` 계정은 첫 접속에 UNIQUE 키를 기준으로 생성·재사용한다. 기존 계정과 충돌하면 실패하며 일반 회원이나 기존 관리자의 비밀번호·권한을 덮어쓰지 않는다. DB 스키마 변경은 없다.
+- 로그인 시 세션 ID·CSRF를 회전하고 서버 세션 쿠키로 유지한다. 브라우저 저장소에 계정·비밀번호·토큰을 저장하지 않는다. 동시 준비 요청은 한 번으로 합치고 마지막 호출자가 화면을 떠나면 취소한다.
+- 관련 서버 검증: `AdminDemoSessionTests`, `AdminDemoDisabledTests`, `AdminDemoAccountServiceTests`, `AdminDemoDatabaseTests`. DB 테스트는 `insurance_test_admin_demo_<UUID>`만 사용하고 실제 스키마 이름도 확인한다.
