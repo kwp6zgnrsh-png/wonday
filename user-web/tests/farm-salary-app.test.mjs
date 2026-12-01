@@ -6,6 +6,7 @@ import { CSRF, EMPLOYER, WORKER, byText, click, empty, flush, installDom, instal
 import { ME_URL } from "./farm-job-support.mjs";
 import { installApplyTimers } from "./farm-apply-support.mjs";
 import { CSRF_URL, SALARY_URL, none, putOk, registered, salaryCalls, writes } from "./farm-salary-support.mjs";
+import { MINE_URL, mineBody, mineCalls } from "./farm-employer-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -61,11 +62,17 @@ describe("근로자 MY 계좌 조회", () => {
     assert.ok(summary.includes("우리은행") && summary.includes("*********6789") && summary.includes("가입 때 예금주"));
   });
 
+  // 2026-12-01 main 통합 재검증(검증자): 이전에는 /mine을 모의하지 않아 고용주 화면이 599(내 공고 조회 실패) 상태에서 단언했다.
+  // 정상 조회 상태에서도 계좌 API를 부르지 않는지 확인하도록 /mine 빈 응답을 보완하고, 조회 성공·실패 안내 없음을 추가로 확인한다.
+  // 기존 단언(계좌 요청 0건, 카드 없음)은 그대로 유지한다.
   test("고용주 MY에는 근로자 계좌 관리 API 호출·카드 없음", async () => {
     member = EMPLOYER;
+    fx.always("GET", MINE_URL, () => json(200, mineBody([])));
     await mount(); await openFarm(); await nav("MY");
     assert.deepEqual(salaryCalls(fx), []);
     assert.equal(card(), null);
+    assert.ok(mineCalls(fx).length >= 1, "고용주 화면은 본인 공고를 정상 조회한 상태");
+    assert.equal($(".farm-employer-query [role=alert]")?.textContent ?? null, null, "내 공고 조회 실패 안내 없음");
   });
 
   test("기존 체험 계좌(wonday-demo-salary-accounts)를 읽거나 실제 계좌로 이관하지 않음", async () => {
@@ -119,15 +126,21 @@ describe("저장·계정 변경", () => {
     assert.ok(!container.textContent.includes("A 예금주"));
   });
 
+  // 2026-12-01 main 통합 재검증(검증자): 고용주 단계의 /mine 미모의(599) 상태를 정상 빈 응답으로 보완했다.
+  // 추가 단언: 근로자 단계에서는 /mine 요청 0건, 고용주 단계에서는 정상 조회·실패 안내 없음. 기존 단언(카드 없음, 계좌 GET 1회)은 유지.
   test("근로자 → 고용주 역할 변경 재접속 시 근로자 계좌 카드·조회 없음", async () => {
     fx.on("GET", SALARY_URL, json(200, registered()));
+    fx.always("GET", MINE_URL, () => json(200, mineBody([])));
     await mount(); await openFarm(); await nav("MY");
     assert.ok(card());
+    assert.equal(mineCalls(fx).length, 0, "근로자는 고용주 본인 공고 API 미호출");
     await unmount();
     member = EMPLOYER;
     await mount(); await openFarm(); await nav("MY");
     assert.equal(card(), null);
     assert.equal(gets(), 1);
+    assert.ok(mineCalls(fx).length >= 1, "고용주 화면은 본인 공고를 정상 조회한 상태");
+    assert.equal($(".farm-employer-query [role=alert]")?.textContent ?? null, null, "내 공고 조회 실패 안내 없음");
   });
 });
 

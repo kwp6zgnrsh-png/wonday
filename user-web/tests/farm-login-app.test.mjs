@@ -94,10 +94,12 @@ describe("서버 회원 연결", () => {
   test("재마운트(새로고침 해당): /me 200으로 로그인 복원, 자격 증명 재입력 없음, 근로자 이름·역할 표시", async () => {
     // 2026-11-30 farm-job-list: 근로자 로그인 후 공고 목록 API를 요청하고 요청 전후 /me로 같은 근로자인지 확인하는
     // 신규 계약(user-web/docs/farm-job-list-api.md). 세션 복원 /me 1회 + 공고 목록 전후 /me 2회, 고용주는 공고 목록 요청 없음.
-    // MY의 계좌·APP-04 건수·지원 목록 조회는 각각 요청 전후 /me를 확인한다.
-    // 서버 역할과 로그인 복원 검증은 유지하고 실제 조회 횟수로 /me 기대값을 계산한다.
+    // 통합: 근로자의 APP-04·급여 계좌와 고용주의 /mine 조회는 각각 요청 전후 /me를 확인한다.
+    // 기존 각 브랜치의 역할·조회 격리 단언을 유지하고 모든 실제 조회 수를 기대값에 반영한다.
+    const MINE = "/api/farm/job-postings/mine";
     let current = WORKER;
     fx.always("GET", "/api/farm/auth/me", () => json(200, current))
+      .always("GET", MINE, () => json(200, { jobPostings: [], summary: { postingCount: 0, recruitingPostingCount: 0, applicantCount: 0, pendingCount: 0 }, asOf: "2026-12-01T00:00:00Z" }))
       .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
       .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
       .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }))
@@ -116,10 +118,12 @@ describe("서버 회원 연결", () => {
     await mount(); await openFarm(); await openMy();
     assert.match(profileText(), /가상 고용주님/);
     assert.equal(historyCalls(), workerHistoryCalls, "고용주는 summary·지원 내역 요청 없음");
+    const mineCalls = fx.calls.filter(c => c.url === MINE).length;
+    assert.ok(mineCalls >= 1, "고용주 재마운트 후 본인 공고 조회");
     assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
-    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls()) * 2).fill("GET /me"));
+    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls() + mineCalls) * 2).fill("GET /me"));
     assert.deepEqual(fx.pending(), [], "준비한 응답을 모두 사용");
-    assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings")).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
+    assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings") && c.url !== MINE).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
     assert.ok(!fx.auth().some(x => x.includes("login")));
   });
 
@@ -224,9 +228,15 @@ describe("다른 앱 이동·회원가입·보험", () => {
     await signupThroughApp(expected);
     const me = { id: 3003, name: "서버 가입 회원", role: "EMPLOYER", nationalityType: "FOREIGN" };
     loginReplies(json(200, me));
+    // 2026-12-01 farm-employer-jobs 갱신: 고용주로 로그인하면 홈이 본인 공고 API를 요청 전후 /me로 확인하며 조회한다.
+    // 이전 기대: 인증 요청이 정확히 6개. 바꾼 기대: 앞 6개 순서는 그대로, 그 뒤에는 /mine 조회용 GET /me만(요청 수 × 2) 허용.
+    const MINE = "/api/farm/job-postings/mine";
+    fx.always("GET", "/api/farm/auth/me", () => json(200, me))
+      .always("GET", MINE, () => json(200, { jobPostings: [], summary: { postingCount: 0, recruitingPostingCount: 0, applicantCount: 0, pendingCount: 0 }, asOf: "2026-12-01T00:00:00Z" }));
     setInput($("input[name=password]"), SIGNUP_REQUEST.password);
     await act(async () => { loginInput().form.requestSubmit(); await flush(); }); await settle();
-    assert.deepEqual(fx.auth(), ["GET /me", "GET /csrf", "POST /signup", "GET /csrf", "POST /login", "GET /me"]);
+    assert.deepEqual(fx.auth().slice(0, 6), ["GET /me", "GET /csrf", "POST /signup", "GET /csrf", "POST /login", "GET /me"]);
+    assert.deepEqual(fx.auth().slice(6), Array(fx.calls.filter(c => c.url === MINE).length * 2).fill("GET /me"), "추가 인증 요청은 /mine 전후 확인뿐");
     const login = new URLSearchParams(fx.calls.find(c => c.url.endsWith("/login")).init.body);
     assert.equal(login.get("loginId"), SIGNUP_REQUEST.loginId);
     assert.equal(login.get("password"), SIGNUP_REQUEST.password, "다시 입력한 비밀번호 원문");

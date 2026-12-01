@@ -1,0 +1,5 @@
+# 실행 위치: C:\Users\HCB\.codex\worktrees\farm-employer-jobs\wonday\user-web
+# 시작: 2026-12-01 15:20:31 +0900
+# Node: v26.13.1
+node --test tests/farm-employer-api.test.mjs tests/farm-employer-app.test.mjs
+# 종료 코드: 0

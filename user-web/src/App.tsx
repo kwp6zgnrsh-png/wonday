@@ -6,11 +6,12 @@ import IphoneHomeWidgets from "./IphoneHomeWidgets";
 import WooriBankingApp from "./WooriBankingApp";
 import wonBankingIcon from "./assets/won-banking-icon.png";
 import wonGlobalIcon from "./assets/won-global-icon.png";
-import FarmApplicantAlerts from "./FarmApplicantAlerts";
+import FarmEmployerPostingDetail, { FarmEmployerQueryNotice } from "./FarmEmployerPostingDetail";
+import { useFarmEmployerJobs } from "./useFarmEmployerJobs";
+import { employerPostingCard } from "./farmEmployerJobPresentation";
 import FarmApplicantSchedule from "./FarmApplicantSchedulePanel";
 import FarmWorkManagement from "./FarmWorkManagement";
 import FarmWorkdayPicker from "./FarmWorkdayPicker";
-import { employerJobs, pendingEmployerApplications } from "./farmEmployerJobs";
 import FarmServerSalaryAccountCard from "./FarmServerSalaryAccountCard";
 import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
@@ -312,6 +313,8 @@ function App() {
   const displayedPolicies = usingSamples ? sampleContracts : policies;
   const [managementFarmId, setManagementFarmId] = useState("");
   const [detail, setDetail] = useState<Job | null>(null);
+  const employerPostingQuery = useFarmEmployerJobs(app === "farm" && farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null,
+    JSON.stringify([app, tab, detail?.id ?? null]));
   const [work, setWork] = useState<Work | null>(null);
   const [cancellationTarget, setCancellationTarget] = useState<Work | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -515,8 +518,7 @@ function App() {
         : guideTitle === "보험 로그인" ? "로그인하면 계약 조회, 보험료 납입, 청구를 이용할 수 있어요."
         : insuranceScreenDescriptions[tab === "홈" ? tab : guideTitle] ?? "현재 화면에서 보험 서비스 정보를 확인하세요.";
   const employerId = farmMemberId;
-  const ownedJobs = employerJobs(jobs, employerId);
-  const pendingApplications = pendingEmployerApplications(jobs, works, employerId);
+  const ownedJobs = employerPostingQuery.data?.jobPostings.map(posting => employerPostingCard(posting, employerId)) ?? [];
   const listedJobs = isEmployer ? ownedJobs : farmPostingQuery.items.map(postingCard);
   const farmJobListTab = isEmployer ? "내 공고" : "일자리";
   const canApply = app === "farm" && farmLogin && !isEmployer && !!detail && !detail.serverPosting && !work;
@@ -550,8 +552,8 @@ function App() {
       return;
     }
     setTab(previous.tab);
-    setDetail((isEmployer ? jobs : listedJobs).find((job) => job.id === previous.detailId) ?? null);
-    setWork(mine.find((entry) => entry.id === previous.workId) ?? null);
+    setDetail((isEmployer ? ownedJobs : listedJobs).find((job) => job.id === previous.detailId) ?? null);
+    setWork(isEmployer ? null : mine.find((entry) => entry.id === previous.workId) ?? null);
     setSelected(previous.selected);
     setFarmBrowseMode(previous.mode);
     setFarmFilters(previous.filters);
@@ -573,6 +575,7 @@ function App() {
     </div>;
   }
   function countConfirmed(job: Job, date: string) {
+    if (job.serverEmployerPosting) return employerPostingQuery.data?.jobPostings.find(x => x.jobPostingId === job.id)?.schedules.find(x => x.workDate === date)?.confirmedCount ?? 0;
     if (job.serverPosting) return farmPostingQuery.items.find(item => item.jobPostingId === job.id)?.recruitingSchedules.find(item => item.workDate === date)?.confirmedCount ?? 0;
     return works.filter((entry) => entry.job.id === job.id && entry.date === date &&
       entry.status === "근무 확정").length;
@@ -583,6 +586,7 @@ function App() {
   }
 
   function availableFarmDates(job: Job) {
+    if (job.serverEmployerPosting) return employerPostingQuery.data?.jobPostings.find(x => x.jobPostingId === job.id)?.schedules.filter(x => x.recruiting).map(x => x.workDate) ?? [];
     if (job.serverPosting) return job.dates;
     return job.dates.filter((date) => !isDayClosed(job, date, countConfirmed(job, date)));
   }
@@ -986,7 +990,10 @@ function App() {
                           </button>
                         )}
                       </>
-                    ) : detail ? (!isEmployer && farmMember && detail.serverPosting ? (
+                    ) : detail ? (isEmployer && farmMember ? (
+                      <FarmEmployerPostingDetail query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id}
+                        onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
+                    ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
                         favorite={farmFavorites.includes(detail.id)} onFavoriteChange={() => toggleFarmFavorite(detail)}
                         onCheckSession={() => { void farmAuth.refresh(); }}
@@ -1154,8 +1161,8 @@ function App() {
                     )) : (
                       <>
                         {tab === "홈" && (<>
-                          {!isEmployer && <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
-                          <FarmHome key={farmMemberId + ":" + role} serverMode={!isEmployer} serverPending={!isEmployer && farmPostingQuery.status !== "success"} displayName={farmMember?.name} employer={isEmployer} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
+                          {isEmployer ? <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
+                          <FarmHome employerSummary={employerPostingQuery.data?.summary} key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} displayName={farmMember?.name} employer={isEmployer} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
                             jobs={isEmployer ? listedJobs : openFarmJobs}
                             preferences={farmPreferences} availableDates={availableFarmDates}
                             onSettings={() => openFarmProfile("맞춤 설정")} onOpen={openFarmJob}
@@ -1167,8 +1174,8 @@ function App() {
                           {!isEmployer && <FarmPostingQueryPages query={farmPostingQuery} />}
                         </>)}
                         {["일자리", "내 공고"].includes(tab) && (<>
-                          {!isEmployer && <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
-                          <FarmJobList key={farmMemberId + ":" + role} serverMode={!isEmployer} serverPending={!isEmployer && farmPostingQuery.status !== "success"} regionContent={isEmployer ? <FarmWorkManagement onOpenWorker={setWork} jobs={ownedJobs} works={works} selectedFarmId={managementFarmId} onChooseFarm={setManagementFarmId} onOpen={openFarmJob} openDays={countOpenDays} onCreate={() => nav("공고 등록")} /> : undefined} employer={isEmployer} jobs={listedJobs} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
+                          {isEmployer ? <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
+                          <FarmJobList key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} regionContent={isEmployer ? (employerPostingQuery.data ? <FarmWorkManagement serverMode onOpenWorker={setWork} jobs={ownedJobs} works={[]} selectedFarmId={managementFarmId} onChooseFarm={setManagementFarmId} onOpen={openFarmJob} openDays={countOpenDays} onCreate={() => nav("공고 등록")} /> : <p className="fine">내 공고를 조회한 뒤 농장별 현황을 확인할 수 있어요.</p>) : undefined} employer={isEmployer} jobs={listedJobs} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
                             mode={farmBrowseMode} onModeChange={openFarmList} filters={farmFilters}
                             onFilterChange={setFarmFilters} preferences={farmPreferences}
                             searchFilters={farmSearchFilters} onSearchFilterChange={setFarmSearchFilters}
@@ -1176,14 +1183,16 @@ function App() {
                             openDays={countOpenDays} availableDates={availableFarmDates} />
                           {!isEmployer && <FarmPostingQueryPages query={farmPostingQuery} />}
                         </>)}
-                        {isEmployer && tab === "이력서 알림" && <FarmApplicantAlerts onOpenWorker={setWork} jobs={ownedJobs} works={works} onOpen={openFarmJob} />}
+                        {isEmployer && tab === "이력서 알림" && <div className="farm-query-notice"><p>지원자 알림 연결을 준비하고 있어요. 공고별 지원자 수와 지원 대기 수는 내 공고에서 확인할 수 있어요.</p><button type="button" className="secondary" onClick={() => nav("내 공고")}>내 공고 확인</button></div>}
                         {tab === "공고 등록" && (
                           <>
                             <h2>농작업 공고 등록</h2>
                             <p>경기도 내 작업지와 날짜별 모집 조건을 입력해 주세요.</p>
+                            <p className="farm-query-notice" role="status">공고 등록 연결을 준비하고 있어요. 이 화면에서는 아직 공고를 저장하지 않아요.</p>
                             <form
                               onSubmit={(e) => {
                                 e.preventDefault();
+                                if (isEmployer) return notify("공고 등록 연결을 준비하고 있어요. 아직 저장되지 않았어요.");
                                 const f = new FormData(e.currentTarget);
                                 const city = String(f.get("city"));
                                 const cropGroup = String(f.get("cropGroup") ?? "");
@@ -1359,15 +1368,16 @@ function App() {
                               onCheckSession={() => { void farmAuth.refresh(); }} onOpenPosting={openFarmJob} />
                           </>
                         )}
-                        {tab === "마이페이지" && (
+                        {tab === "마이페이지" && (<>
+                          {isEmployer && <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
                           <FarmProfile displayName={farmMember?.name} employer={isEmployer}
                             salaryAccountContent={!isEmployer && farmMember && !farmAuth.operation
                               ? <FarmServerSalaryAccountCard key={farmMemberId} memberId={farmMember.id} initiallyEditing={registerSalaryAccount} onInitialEditConsumed={consumeSalaryAccountRegistration}
                                   onCheckSession={() => { void farmAuth.refresh(); }} /> : undefined}
                             metrics={isEmployer ? [
-                              ["등록 공고", ownedJobs.length],
-                              ["모집 중", ownedJobs.filter((job) => countOpenDays(job) > 0).length],
-                              ["지원 대기", pendingApplications.length],
+                              ["등록 공고", employerPostingQuery.data?.summary.postingCount ?? "—"],
+                              ["모집 중", employerPostingQuery.data?.summary.recruitingPostingCount ?? "—"],
+                              ["지원 대기", employerPostingQuery.data?.summary.pendingCount ?? "—", "명"],
                             ] : [
                               ["지원한 일자리", appliedJobCount],
                               ["찜한 일자리", favoriteFarmJobs.length],
@@ -1404,7 +1414,7 @@ function App() {
                               }}
                               onBrowse={() => openFarmList()} />}
                           </FarmProfile>
-                        )}
+                        </>)}
                       </>
                     )}
                   </>

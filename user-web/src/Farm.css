@@ -1668,3 +1668,12 @@
 .farm-application-conditions dd { margin: .2rem 0 0; white-space: pre-wrap; }
 .farm-application-conditions .farm-condition-changed { background: #fff6dd; border-radius: .4rem; padding: .6rem; }
 .farm-application-past { margin-top: 1rem; }
+
+/* 실제 고용주 조회: 기존 카드·색상·버튼 구성을 유지한다. */
+.farm-home-employer-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.farm-employer-query { padding: 12px 20px; }
+.farm-employer-schedule { padding: 16px; margin: 12px 0; border: 1px solid #dce8dd; border-radius: 18px; background: #fff; }
+.farm-employer-schedule h4 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; }
+.farm-employer-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.farm-employer-counts dt { color: #536c5b; font-size: .9rem; }
+.farm-employer-counts dd { margin: 4px 0 0; font-weight: 700; }

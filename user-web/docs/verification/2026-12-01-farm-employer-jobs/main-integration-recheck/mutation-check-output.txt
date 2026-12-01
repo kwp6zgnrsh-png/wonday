@@ -1,0 +1,31 @@
+▶ 홈·MY 전체 건수
+  ✖ 고용주는 지원 건수·지원 내역 API를 요청하지 않음 (127119.7962ms)
+✖ 홈·MY 전체 건수 (127253.2812ms)
+▶ 근로자 MY 계좌 조회
+  ✖ 고용주 MY에는 근로자 계좌 관리 API 호출·카드 없음 (183131.342ms)
+✖ 근로자 MY 계좌 조회 (183144.0562ms)
+▶ 저장·계정 변경
+  ✖ 근로자 → 고용주 역할 변경 재접속 시 근로자 계좌 카드·조회 없음 (99836.8331ms)
+✖ 저장·계정 변경 (99854.6421ms)
+ℹ tests 3
+ℹ suites 3
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 288203.9863
+
+✖ failing tests:
+
+test at tests\zz-verifier-mut-farm-app-history-app.test.mjs:104:3
+✖ 고용주는 지원 건수·지원 내역 API를 요청하지 않음 (127119.7962ms)
+  [RangeError [Error]: Array buffer allocation failed]
+
+test at tests\zz-verifier-mut-farm-salary-app.test.mjs:68:3
+✖ 고용주 MY에는 근로자 계좌 관리 API 호출·카드 없음 (183131.342ms)
+  [RangeError [Error]: Array buffer allocation failed]
+
+test at tests\zz-verifier-mut-farm-salary-app.test.mjs:130:3
+✖ 근로자 → 고용주 역할 변경 재접속 시 근로자 계좌 카드·조회 없음 (99836.8331ms)
+  [RangeError [Error]: Array buffer allocation failed]

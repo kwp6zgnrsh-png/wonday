@@ -92,10 +92,16 @@ describe("근로자 홈·일자리에 실제 공고 전달", () => {
     assert.match(container.querySelector(".farm-home-results").textContent, /조회한 모집 공고 21건/);
   });
 
+  // 2026-12-01 farm-employer-jobs 갱신: 고용주 홈·내 공고는 본인 공고 API(GET /api/farm/job-postings/mine)를 조회한다
+  // (user-web/docs/farm-employer-jobs-api.md). 이전 기대: /api/farm/job-postings로 시작하는 요청 0건.
+  // 바꾼 기대: 근로자 전용 목록·상세 요청은 여전히 0건, 고용주 요청은 /mine GET만 허용. 보호 목적(근로자 API 미호출)은 유지.
   test("고용주에게는 근로자 전용 목록 API를 요청하지 않음", async () => {
+    const MINE = "/api/farm/job-postings/mine";
     member = EMPLOYER;
+    fx.always("GET", MINE, () => json(200, { jobPostings: [], summary: { postingCount: 0, recruitingPostingCount: 0, applicantCount: 0, pendingCount: 0 }, asOf: "2026-12-01T00:00:00Z" }));
     await mount(); await openFarm(); await nav("내 공고");
-    assert.deepEqual(jobCalls(fx), []);
+    assert.deepEqual(jobCalls(fx).filter(c => c.url !== MINE), [], "근로자 전용 목록·상세 요청 없음");
+    assert.ok(jobCalls(fx).length >= 1 && jobCalls(fx).every(c => c.url === MINE && c.init.method === "GET"), "고용주는 본인 공고 GET만");
   });
 });
 
