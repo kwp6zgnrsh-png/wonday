@@ -92,7 +92,7 @@ test("지급 시안에서 계약 관리 메뉴를 선택하면 실제 계약 목
   assert.ok(fx.calls.every(call => !call.url.includes("contracts/208")));
 });
 test("명시적 계약 UI 미리보기는 예시 화면을 유지하고 API를 호출하지 않음", async () => {
-  await mount("?preview=1#contracts/208"); assert.ok($(".preview-banner")); assert.match($("#main-content").textContent, /계약 #208/); assert.equal(fx.calls.length, 0);
+  await mount("?preview=1#contracts/208"); assert.equal($(".preview-banner"), null); assert.match($(".contract-selected-heading").textContent, /김하루/); assert.match($(".contract-product-number").textContent, /#208/); assert.equal(fx.calls.length, 0);
 });
 test("빈 계약과 통신 실패를 구분하고 조회 결과를 브라우저 저장소에 기록하지 않음", async () => {
   fx.on("GET", "/api/insurance/admin/contracts?limit=20", json(200, page([]))); await mount(); assert.match($(".admin-contract-results").textContent, /조건에 맞는 계약이 없어요/);

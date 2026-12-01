@@ -327,3 +327,41 @@
 .dashboard-shell .main-content { padding-bottom: 24px; }
 .customer-list-title { display: flex; align-items: center; gap: 10px; }
 .customer-list-heading .customer-list-title > span { margin: 0; font-size: 14px; color: #7a8aa3; }
+
+.overview-card-heading select { text-align:center; text-align-last:center; }
+
+.period-picker-panel { min-width:150px; width:170px; }
+.period-picker .station-picker-options button[aria-pressed=true] { background:#eaf1ff; color:#3568c5; font-weight:700; }
+
+.overview-navigation-card { cursor:pointer; }
+.overview-navigation-card:focus-visible { outline:2px solid #4778ed; outline-offset:4px; }
+
+@media(min-width:1101px) {
+.dashboard-shell .main-content { height:calc(100dvh - 16px); display:flex; flex-direction:column; padding-bottom:0; box-sizing:border-box; }
+.dashboard-shell .page-heading { flex-shrink:0; }
+.dashboard-shell .main-content > .overview { flex:1; min-height:0; display:flex; flex-direction:column; }
+.dashboard-shell .overview-cards { flex-shrink:0; }
+.dashboard-shell .customer-workspace { flex:1; min-height:0; display:flex; flex-direction:column; }
+.dashboard-shell .customer-workspace-header { flex-shrink:0; }
+.dashboard-shell .customer-workspace-body { flex:1; min-height:0; align-items:stretch; }
+.dashboard-shell .dashboard-customers { height:100%; min-height:0; overflow:hidden; }
+.dashboard-shell .dashboard-detail { position:static; align-self:stretch; min-height:0; overflow-y:auto; }
+.dashboard-shell .dashboard-selection-empty { min-height:0; }
+.dashboard-shell .content-footer { display:none; }
+}
+
+@media(min-width:1101px) {
+.dashboard-shell .main-content { padding-left:0; padding-right:16px; max-width:none; }
+}
+
+.admin-shell .sidebar .brand { justify-content:center; }
+.admin-shell .sidebar .workspace { text-align:center; }
+
+.admin-shell .sidebar .brand { width:100%; padding-left:0; padding-right:0; justify-content:center; box-sizing:border-box; }
+.admin-shell .sidebar .brand > span:last-child { text-align:center; }
+.admin-shell .sidebar .workspace { width:100%; justify-content:center; box-sizing:border-box; }
+.admin-shell .sidebar .workspace > div,
+.admin-shell .sidebar .workspace > span { text-align:center; }
+
+.admin-shell .sidebar .brand > span:last-child { text-align:left; min-width:0; }
+.admin-shell .sidebar .brand small { white-space:normal; overflow-wrap:normal; }

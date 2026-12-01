@@ -102,16 +102,19 @@ test("이전 모의 자료를 무시하고 조회 자료를 브라우저 저장�
   assert.equal(localStorage.getItem("wonday-admin"), "old-demo"); assert.equal(localStorage.length, 1); assert.equal(sessionStorage.length, 0);
 });
 
-test("명시적 UI 미리보기는 고객 카드와 상세 연결을 제공하며 서버 API를 호출하지 않음", async () => {
+test("UI 미리보기 고객 메뉴는 계약 관리로 통합되고 선택한 고객 상세가 같은 화면에 표시됨", async () => {
   await mount("?preview=1#customers");
-  assert.ok($(".customer-insights"));
-  assert.equal($(".customer-list-balanced tbody").children.length, 6);
+  assert.ok($(".contract-workspace"));
+  assert.equal(container.querySelectorAll(".contract-customer-list > button").length, 6);
+  assert.equal($(".preview-banner"), null);
   assert.equal(fx.calls.length, 0);
-  await press(".customer-identity-link", "김하루");
-  assert.equal(location.hash, "#customers/28");
-  assert.equal(container.querySelectorAll(".customer-detail-column").length, 3);
-  await press(".management-total-link", "전체 고객");
+  await press(".contract-customer-list button", "김하루");
   assert.equal(location.hash, "#customers");
+  assert.match($(".contract-selected-heading").textContent, /김하루/);
+  assert.ok($(".calendar-day-details"));
+  assert.equal($(".calendar-entry-heading h4").textContent, "2026-11-28");
+  assert.ok($(".calendar-address-link").href.includes("weatherStation=017421F029"));
+  assert.ok($(".calendar-address-link").href.includes("weatherDate=2026-11-29"));
   assert.equal(fx.calls.length, 0);
 });
 

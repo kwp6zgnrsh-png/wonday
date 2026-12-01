@@ -90,6 +90,6 @@ test("메뉴 이동 뒤 늦은 집계 응답은 다른 화면을 덮어쓰지 �
   await go("#contracts"); reply.resolve(json(200, dashboardFixture())); await settle(); assert.ok($(".admin-contract-results")); assert.equal($(".admin-live-dashboard"), null);
 });
 test("시안 미리보기는 기존 대시보드를 유지하며 실제 API·브라우저 저장소를 사용하지 않음", async () => {
-  await mount("?preview=1#dashboard"); assert.ok($(".preview-banner")); assert.ok($(".collection-card")); assert.equal($(".admin-live-dashboard"), null); assert.equal(fx.calls.length, 0);
+  await mount("?preview=1#dashboard"); assert.equal($(".preview-banner"), null); assert.ok($(".collection-card")); assert.equal($(".admin-live-dashboard"), null); assert.equal(fx.calls.length, 0);
   assert.equal(localStorage.length, 0); assert.equal(sessionStorage.length, 0);
 });
