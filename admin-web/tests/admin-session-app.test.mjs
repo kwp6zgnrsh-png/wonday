@@ -10,6 +10,16 @@ const DEMO = "/api/insurance/auth/admin-demo-session", ME = "/api/insurance/auth
 let fx, timers, root, container;
 const $ = selector => container.querySelector(selector);
 const settle = async () => { await act(async () => { await flush(); }); };
+async function navigate(action) {
+  // location.hash 변경은 jsdom에서도 비동기 이벤트다. setImmediate 반복만으로는
+  // hashchange 타이머가 실행됐다고 보장할 수 없으므로 실제 화면 이동을 기다린다.
+  await act(async () => {
+    const changed = new Promise(resolve => window.addEventListener("hashchange", resolve, { once: true }));
+    action();
+    await changed;
+  });
+  await settle();
+}
 async function mount() {
   history.replaceState(null, "", "/#dashboard"); container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   await act(async () => root.render(h(App))); await settle();
@@ -48,7 +58,7 @@ test("운영 세션 만료 후 보상 심사 진입은 자동 시연 전환 없�
   await mount();
   const before = fx.calls.length;
   fx.on("GET", ME, empty(401));
-  await act(async () => { location.hash = "#claims"; window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
+  await navigate(() => { location.hash = "#claims"; });
   assert.ok($(".admin-login-layout")); assert.ok($('[name=loginId]')); assert.ok($('[name=password]'));
   assert.ok(!$(".admin-live-dashboard")); assert.ok(!$(".live-claims"));
   assert.ok(!$("#main-content").textContent.includes("합성 데이터 시연"));
@@ -58,11 +68,13 @@ test("운영 세션 만료 후 보상 심사 진입은 자동 시연 전환 없�
 test("보상 목록 조회 후 세션이 만료되면 기존 자료와 처리 폼을 숨기고 로그인 화면 표시", async () => {
   fx.always("GET", "/api/insurance/admin/claims", () => json(200, page([CLAIM])));
   await mount();
-  await act(async () => { location.hash = "#claims"; window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
+  await navigate(() => { location.hash = "#claims"; });
   assert.match($(".live-claims").textContent, new RegExp(CLAIM.memberName));
   const before = fx.calls.length;
   fx.on("GET", ME, empty(401));
-  await act(async () => click(byText(container, ".live-claims button", `#${CLAIM.id}`))); await settle();
+  const openClaim = byText(container, ".live-claims button", `#${CLAIM.id}`);
+  assert.ok(openClaim);
+  await navigate(() => click(openClaim));
   assert.ok($(".admin-login-layout")); assert.ok($('[name=password]'));
   assert.ok(!$(".live-claims")); assert.ok(!$(".live-claim-form"));
   assert.ok(!$("#main-content").textContent.includes(CLAIM.memberName));
