@@ -149,3 +149,16 @@ test("지급 미리보기는 고객 선택과 지급 상세·처리 이력을 �
  assert.match($(".payment-history").textContent,/승인/);
  assert.equal(fx.calls.length,0);
 });
+
+test("운영 미리보기는 수집 작업 목록을 유지하며 우측 상세를 표시", async () => {
+ await mount("?preview=1#weather");
+ assert.ok($(".operations-workspace"));
+ const first=$(".operations-workspace .review-selection-list button");
+ assert.ok(first);
+ await act(async()=>first.click());
+ assert.ok($(".operations-selected-content .detail-panel"));
+ assert.ok($(".operations-workspace .review-selection-list"));
+ assert.match($(".operations-selected-content").textContent,/수집 작업 정보/);
+ assert.match($(".operations-selected-content").textContent,/수집 시도 이력/);
+ assert.equal(fx.calls.length,0);
+});
