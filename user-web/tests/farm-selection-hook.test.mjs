@@ -482,3 +482,89 @@ describe("R1-D1 재검증 보완: 다른 기록 정리·재확인 중단", () =>
     assert.deepEqual(selectCalls(fx).map(c => JSON.parse(c.init.body).termsVersion), [1, 1, 1, 1, 1], "모든 요청이 최초 버전");
   });
 });
+
+// PR #84 회귀: App 내 성공 응답이 없어도 기존 확정 확인은 신규 선정과 구분한다.
+describe("PR #84: 최초 기존 확정 결과 확인의 인증 복구", () => {
+  for (const status of [401, 403]) {
+    for (const stage of ["POST", "첫 세션", "마지막 전처리 세션"]) {
+      test(stage + " " + status + " 실패 뒤 재인증은 자동 POST 없이 기존 결과 확인만 복구", async () => {
+        await render();
+        if (stage === "POST") fx.on("POST", SELECT_URL(), json(status, {}));
+        else {
+          if (stage === "마지막 전처리 세션") fx.on("GET", ME_URL, json(200, EMPLOYER));
+          fx.on("GET", ME_URL, json(status, {}));
+        }
+        await run("confirmExisting");
+        assert.equal(entry().intent, "existing");
+        assert.equal(entry().freshConfirmationRequired, false);
+        assert.equal(entry().sessionBlocked, true);
+        assert.equal(entry().result, null);
+        const sent = stage === "POST" ? 1 : 0;
+        assert.equal(selectCalls(fx).length, sent);
+        let prepared;
+        await act(async () => { prepared = hook.prepareNew(REQUEST(1, { termsVersion: 2 })); });
+        assert.equal(prepared, false, "기존 확정 확인 실패를 새 선정 확인창으로 바꾸지 않음");
+        await render(null); await render(EMPLOYER.id);
+        assert.equal(selectCalls(fx).length, sent, "재진입만으로 요청하지 않음");
+        assert.equal(await run("submit", REQUEST(1, { termsVersion: 2 })), null, "일반 선정으로 우회하지 않음");
+        fx.on("POST", SELECT_URL(), json(200, receiptBody()));
+        const result = await run("confirmExisting", REQUEST(1, { termsVersion: 2 }));
+        assert.equal(result.httpStatus, 200);
+        assert.equal(entry().result.assignmentId, 7001);
+        assert.equal(entry().sessionBlocked, false);
+        assert.equal(entry().freshConfirmationRequired, false);
+        assert.deepEqual(selectCalls(fx).map(c => JSON.parse(c.init.body).termsVersion), Array(sent + 1).fill(1), "같은 확인 기록은 최초 버전 보존");
+      });
+    }
+  }
+});
+
+
+// PR #84 재검증 보완(검증자 추가, 2026-12-01): 기존 확정 확인 경로와 이전 기록(미확정·성공)·계정 전환의 결합.
+describe("PR #84 재검증 보완: 기존 확정 확인과 이전 기록", () => {
+  test("기존 확정 확인이 세션 차단되면 다른 회원·로그아웃에는 기록이 없고, 같은 회원 복귀 시에도 결과는 숨김", async () => {
+    await render();
+    fx.on("POST", SELECT_URL(), json(403, {}));
+    await run("confirmExisting");
+    assert.deepEqual([entry().intent, entry().sessionBlocked], ["existing", true]);
+    session = OTHER; await render(OTHER.id);
+    assert.equal(entry(1, OTHER.id), undefined, "다른 회원 키에 이전 회원 기록 없음");
+    await render(null); session = EMPLOYER; await render(EMPLOYER.id);
+    assert.equal(entry().result, null);
+    assert.equal(entry().intent, "existing");
+  });
+  for (const stage of ["POST 401", "첫 세션 403"]) {
+    test("이전 신규 선정 미확정 뒤 기존 확정 확인의 " + stage + " 실패는 미확정을 해제하지 않고 최초 버전 유지", async () => {
+      await render();
+      fx.on("POST", SELECT_URL(), json(503, {}));
+      await run();
+      assert.equal(entry().unresolved, true, "전제: 미확정");
+      if (stage === "POST 401") fx.on("POST", SELECT_URL(), json(401, {}));
+      else fx.on("GET", ME_URL, json(403, {}));
+      await run("confirmExisting", REQUEST(1, { termsVersion: 2 }));
+      assert.equal(entry().unresolved, true, "미확정 유지");
+      assert.equal(entry().freshConfirmationRequired, false);
+      let prepared; await act(async () => { prepared = hook.prepareNew(REQUEST(1, { termsVersion: 2 })); hook.reset(REQUEST()); });
+      assert.equal(prepared, false); assert.equal(entry().unresolved, true, "reset 우회 불가");
+      fx.on("POST", SELECT_URL(), json(200, receiptBody()));
+      assert.equal((await run("confirmExisting", REQUEST(1, { termsVersion: 3 }))).assignmentId, 7001);
+      assert.ok(selectCalls(fx).every(c => JSON.parse(c.init.body).termsVersion === 1), "모든 POST가 최초 버전");
+    });
+  }
+  test("신규 선정 201 성공 뒤 기존 확정 확인 403 반복에도 성공 이력 유지·결과 숨김, 200으로 표시 복구", async () => {
+    await render();
+    fx.on("POST", SELECT_URL(), json(201, receiptBody()));
+    await run();
+    for (let i = 0; i < 2; i++) {
+      fx.on("POST", SELECT_URL(), json(403, {}));
+      await run("confirmExisting", REQUEST(1, { termsVersion: 2 }));
+      assert.deepEqual([entry().phase, entry().sessionBlocked, entry().result, entry().freshConfirmationRequired], ["success", true, null, false]);
+      let prepared; await act(async () => { prepared = hook.prepareNew(REQUEST(1, { termsVersion: 2 })); });
+      assert.equal(prepared, false);
+    }
+    fx.on("POST", SELECT_URL(), json(200, receiptBody()));
+    await run("confirmExisting", REQUEST(1, { termsVersion: 2 }));
+    assert.equal(entry().result.assignmentId, 7001);
+    assert.deepEqual(selectCalls(fx).map(c => JSON.parse(c.init.body).termsVersion), [1, 1, 1, 1]);
+  });
+});

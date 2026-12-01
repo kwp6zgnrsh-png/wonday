@@ -26,6 +26,8 @@ export default function FarmApplicantSelection({memberId,postingId,scheduleId,ap
    return()=>{window.removeEventListener("pagehide",hide);document.removeEventListener("visibilitychange",visibility);};
  },[]);
  useLayoutEffect(()=>{if(state?.error?.sessionChanged&&state.error!==errorAtMount)onSessionBlocked(new FarmApplicantError(state.error.message,state.error.status,state.error.code,true));},[state?.error,errorAtMount,onSessionBlocked]);
+ const existingOnServer=applicant.assignment!==null||applicant.status==="SELECTED";
+ const cancelledAssignment=applicant.assignment?.change?.changeType==="CANCELLED";
  const c=applicant.latestConditions;
  const beforeStart=c.plannedStartAt!==null&&Date.parse(c.plannedStartAt)>viewOpenedAt;
  const reason=applicant.assignment||applicant.status==="SELECTED"?"이미 확정된 근무예요.":
@@ -41,10 +43,18 @@ export default function FarmApplicantSelection({memberId,postingId,scheduleId,ap
    const result=retry?await actions.retry(request):snapshot?await actions.submit(snapshot):null;
    if(result)onChanged();
  }
+ async function checkExisting(){
+   setConfirmation(null);
+   const result=await actions.confirmExisting(request);
+   if(result)onChanged();
+ }
  if(state?.sessionBlocked)return <section aria-label="지원자 선정">
-   <p role="alert">{state.freshConfirmationRequired?"선정 요청이 인증·권한 검사에서 거절됐어요. 최신 조건의 확인창을 다시 거쳐 선정해 주세요.":state.everSent||state.unresolved?"로그인 상태를 확인한 뒤 같은 지원 건으로 결과를 확인해 주세요.":"선정 요청은 전송되지 않았어요. 최신 조건의 확인창을 다시 거쳐 선정해 주세요."}</p>
+   <p role="alert">{state.intent==="existing"?"로그인 상태를 확인한 뒤 기존 확정 결과를 다시 확인해 주세요.":state.freshConfirmationRequired?"선정 요청이 인증·권한 검사에서 거절됐어요. 최신 조건의 확인창을 다시 거쳐 선정해 주세요.":state.everSent||state.unresolved?"로그인 상태를 확인한 뒤 같은 지원 건으로 결과를 확인해 주세요.":"선정 요청은 전송되지 않았어요. 최신 조건의 확인창을 다시 거쳐 선정해 주세요."}</p>
    <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>
-   {!state.freshConfirmationRequired&&(state.everSent||state.unresolved)?<button type="button" className="secondary" disabled={busy} onClick={()=>{void send(true);}}>같은 지원 건의 선정 결과 다시 확인</button>:
+   {state.intent==="existing"?existingOnServer&&!cancelledAssignment?
+     <button type="button" className="secondary" disabled={busy} onClick={()=>{void checkExisting();}}>같은 지원 건의 선정 결과 다시 확인</button>:
+     <p className="fine">{cancelledAssignment?"취소된 확정 근무는 다시 선정할 수 없어요.":"최신 상세에서 유효한 확정 근무를 확인해 주세요."}</p>:
+     !state.freshConfirmationRequired&&(state.everSent||state.unresolved)?<button type="button" className="secondary" disabled={busy} onClick={()=>{void send(true);}}>같은 지원 건의 선정 결과 다시 확인</button>:
      <><button type="button" className="primary" disabled={busy||!!reason} onClick={()=>{if(actions.prepareNew(request))setConfirmation(Object.freeze({...request}));}}>최신 조건으로 다시 선정</button>{reason&&<p className="fine">{reason}</p>}</>}
  </section>;
  return <section className="farm-applicant-selection" aria-label="지원자 선정">
@@ -57,8 +67,9 @@ export default function FarmApplicantSelection({memberId,postingId,scheduleId,ap
    {state?.error&&<div className="farm-auth-error" role="alert"><p>{state.error.message}</p>{state.error.status!==null&&<p>HTTP {state.error.status}</p>}</div>}
    {busy?<p role="status">로그인·선정 결과를 확인하고 있어요.</p>:state?.unresolved?
      <button type="button" className="primary" onClick={()=>{void send(true);}}>선정 결과 다시 확인</button>:
+     existingOnServer?cancelledAssignment?<p>취소된 확정 근무는 다시 선정할 수 없어요.</p>:<button type="button" className="secondary" onClick={()=>{void checkExisting();}}>기존 확정 결과 확인</button>:
      state?.phase==="rejected"?<button type="button" className="secondary" onClick={()=>{actions.reset(request);onChanged();}}>최신 상세·명단 다시 확인</button>:
-     state?.result||applicant.assignment||applicant.status==="SELECTED"?applicant.assignment?.change?.changeType==="CANCELLED"?<p>취소된 확정 근무는 다시 선정할 수 없어요.</p>:<button type="button" className="secondary" onClick={()=>{void (state?.result?actions.retry(request):actions.submit(request)).then(result=>{if(result)onChanged();});}}>기존 확정 결과 확인</button>:
+     state?.result?<button type="button" className="secondary" onClick={()=>{void actions.retry(request).then(result=>{if(result)onChanged();});}}>기존 확정 결과 확인</button>:
      <><button type="button" className="primary" disabled={!!reason} onClick={()=>setConfirmation(Object.freeze({...request}))}>이 근로자 선정</button>{reason&&<p className="fine">{reason}</p>}</>}
    <p className="fine">한 번에 이 날짜의 한 명만 선정해요. 조건 재확인은 근로자가 직접 해야 하며, 최종 가능 여부는 서버가 확인해요.</p>
    {confirmation&&<div className="modal-shade" onClick={()=>setConfirmation(null)}><section role="dialog" aria-modal="true" aria-label="근로자 선정 확인" className="sheet" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==="Escape")setConfirmation(null);}}>

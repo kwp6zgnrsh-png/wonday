@@ -531,3 +531,75 @@ describe("R1-D1 재검증 보완: 성공 뒤 재확인 POST 인증 거절 화면
     });
   }
 });
+
+// PR #84 회귀: 사전 200 이력 없이 SELECTED 상세에서 첫 결과 확인이 실패하는 경로.
+describe("PR #84: 기존 확정 첫 확인 실패 후 결과 확인 버튼 복구", () => {
+  const assignment = { assignmentId: 7001, confirmedAt: "2026-12-01T00:00:00Z", completedAt: null, agreedConditions: conditions(), change: null };
+  for (const status of [401, 403]) {
+    for (const stage of ["POST", "첫 세션", "마지막 전처리 세션"]) {
+      test(stage + " " + status + " 뒤 같은 고용주 재진입은 확인 버튼을 복구하고 명시적 200 뒤 결과 표시", async () => {
+        await ready(1, detail(1, { status: "SELECTED", assignment }));
+        assert.equal(selectCalls(fx).length, 0, "메모리에 이전 확인 응답이 없는 상태");
+        assert.ok(!selectionText().includes("기존 확정 결과를 확인했어요"));
+        if (stage === "POST") fx.on("POST", SELECT_URL(), json(status, {}));
+        else {
+          if (stage === "마지막 전처리 세션") fx.on("GET", ME_URL, json(200, EMPLOYER));
+          fx.on("GET", ME_URL, json(status, {}));
+        }
+        await press(byText(container, ".farm-applicant-selection button", "기존 확정 결과 확인"));
+        const sent = stage === "POST" ? 1 : 0;
+        assert.equal(selectCalls(fx).length, sent);
+        assert.equal($(".farm-applicant-detail"), null, "인증 실패 직후 지원자 정보 숨김");
+        assert.ok(byText(container, "button", "로그인 상태 확인"));
+        await render(null);
+        assert.equal(text(), "", "로그아웃 중 이전 회원 자료 없음");
+        detailOk(1, detail(1, { status: "SELECTED", assignment, latestTermsVersion: 2, latestConditions: conditions({ termsVersion: 2 }) }));
+        generation++; await render(EMPLOYER.id); await openDetail(1);
+        assert.equal(selectCalls(fx).length, sent, "재인증·상세 재진입은 POST하지 않음");
+        assert.ok(!dialog(), "신규 선정 확인창 없음");
+        assert.ok(!byText(container, '[aria-label="지원자 선정"] button', "최신 조건으로 다시 선정"));
+        assert.ok(!selectionText().includes("최신 조건의 확인창"));
+        const recheck = byText(container, '[aria-label="지원자 선정"] button', "같은 지원 건의 선정 결과 다시 확인");
+        assert.ok(recheck && !recheck.disabled, "기존 확정 결과 확인 버튼 활성화");
+        fx.on("POST", SELECT_URL(), json(200, receiptBody()));
+        await press(recheck);
+        assert.match(selectionText(), /기존 확정 결과를 확인했어요/);
+        assert.match(selectionText(), /확정 번호 7001/);
+        assert.ok($(".farm-applicant-detail"));
+        assert.deepEqual(selectCalls(fx).map(c => JSON.parse(c.init.body).termsVersion), Array(sent + 1).fill(1));
+      });
+    }
+  }
+});
+
+
+// PR #84 재검증 보완(검증자 추가, 2026-12-01): 기존 확정 첫 확인 실패 뒤 다른 회원 진입·약정 취소 반영.
+describe("PR #84 재검증 보완: 다른 회원·취소된 약정", () => {
+  const assignment = (extra = {}) => ({ assignmentId: 7001, confirmedAt: "2026-12-01T00:00:00Z", completedAt: null, agreedConditions: conditions(), change: null, ...extra });
+  const OTHER_EMPLOYER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
+  test("첫 확인 POST 403 뒤 다른 고용주로 진입하면 이전 회원의 차단 안내·결과가 없고 POST도 없음", async () => {
+    await ready(1, detail(1, { status: "SELECTED", assignment: assignment() }));
+    fx.on("POST", SELECT_URL(), json(403, {}));
+    await press(byText(container, ".farm-applicant-selection button", "기존 확정 결과 확인"));
+    assert.ok(byText(container, "button", "로그인 상태 확인"));
+    await render(null);
+    session = OTHER_EMPLOYER; generation++; await render(OTHER_EMPLOYER.id); await openDetail(1);
+    const shown = selectionText();
+    assert.ok(!/로그인 상태를 확인한 뒤|기존 확정 결과를 확인했어요|확정 번호/.test(shown), shown);
+    assert.ok(byText(container, ".farm-applicant-selection button", "기존 확정 결과 확인"), "새 회원은 자기 확인 버튼만");
+    assert.equal(selectCalls(fx).length, 1, "진입만으로 POST 없음");
+  });
+  test("첫 확인 실패 뒤 재진입한 최신 상세가 취소된 약정이면 결과 확인·재선정 버튼 없이 안내, POST 없음", async () => {
+    await ready(1, detail(1, { status: "SELECTED", assignment: assignment() }));
+    fx.on("GET", ME_URL, json(401, {}));
+    await press(byText(container, ".farm-applicant-selection button", "기존 확정 결과 확인"));
+    assert.ok(byText(container, "button", "로그인 상태 확인"));
+    detailOk(1, detail(1, { status: "SELECTED", assignment: assignment({ change: { changeType: "CANCELLED", reasonCode: "EMPLOYER_CANCELLED", weatherReasonCode: null, reasonDetail: null,
+      effectiveAt: "2026-12-05T00:00:00Z", recordedAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z" } }) }));
+    await render(null); generation++; await render(EMPLOYER.id); await openDetail(1);
+    assert.match(selectionText(), /취소된 확정 근무는 다시 선정할 수 없어요/);
+    assert.equal(byText(container, '[aria-label="지원자 선정"] button', "같은 지원 건의 선정 결과 다시 확인"), undefined);
+    assert.equal(byText(container, '[aria-label="지원자 선정"] button', "최신 조건으로 다시 선정"), undefined);
+    assert.deepEqual(selectCalls(fx), []);
+  });
+});
