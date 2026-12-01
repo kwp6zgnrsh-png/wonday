@@ -16,7 +16,11 @@ const link = { linked: true, consentRequired: false, requiredConsentVersion: 'fa
 const acceptedAt = '2026-02-10T00:00:00+09:00'
 const requestKey = 'be7d745b-7632-4272-afc7-dba7f829971e'
 const upstream = createHttpServer((request, response) => {
-  if (request.method === 'POST' && request.url === '/api/contracts') {
+  if (request.method === 'GET' && ['/api/auth/me', '/api/auth/csrf'].includes(request.url)) {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify(request.url.endsWith('/csrf') ? { headerName: 'X-CSRF-TOKEN', token: 'proxy-csrf' } : { id: 1, name: '관리자', role: 'ADMIN' }))
+  } else if (request.method === 'POST' && request.url === '/api/contracts') {
     request.resume()
     response.writeHead(201, {
       'Content-Type': 'application/json',
@@ -101,11 +105,21 @@ const upstream = createHttpServer((request, response) => {
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     response.end(JSON.stringify([{ stationCode: '477802A001', coordinatesAvailable: false }]))
   } else if (request.method === 'POST' && request.url === '/api/admin/weather/collections') {
-    request.resume()
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     assert.equal(request.headers['x-csrf-token'], 'proxy-csrf')
+    assert.equal(request.headers['idempotency-key'], requestKey)
+    assert.equal(request.headers['content-type'], 'application/json')
+    let body = ''
+    request.on('data', chunk => { body += chunk })
+    request.on('end', () => {
+      assert.deepEqual(JSON.parse(body), { stationCode: '477802A001', date: '2026-11-25' })
+      response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      response.end(JSON.stringify({ id: 11, stationCode: '477802A001', state: 'RECEIVED' }))
+    })
+  } else if (request.method === 'GET' && ['/api/admin/weather/collection-jobs?limit=20&beforeId=302&state=FAILED&stationCode=477802A001&date=2026-11-30', '/api/admin/weather/collection-jobs/21', '/api/admin/weather/collection-jobs/21/attempts?limit=20&beforeId=34', '/api/admin/weather/collections/11'].includes(request.url)) {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    response.end(JSON.stringify({ id: 11, stationCode: '477802A001', state: 'RECEIVED' }))
+    response.end(JSON.stringify({ weatherRoute: request.url }))
   } else if (request.method === 'GET' && request.url === '/api/admin/weather/collection-jobs?state=FAILED') {
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     response.end(JSON.stringify({ items: [{ id: 21, state: 'FAILED' }], hasMore: false, nextBeforeId: null }))
@@ -143,6 +157,7 @@ try {
           '/api/insurance/contracts': { target },
           '/api/insurance/claims': { target },
           '/api/insurance/admin/claims': { target },
+          '/api/insurance/auth/': { target },
           ...(web === 'admin-web' ? { '/api/insurance/admin/customers': { target }, '/api/insurance/admin/contracts': { target }, '/api/insurance/admin/dashboard': { target } } : {}),
           '/api/insurance/platform/salary-account': { target },
           '/api/insurance/platform/link': { target },
@@ -265,13 +280,13 @@ try {
       assert.deepEqual(await stations.json(), [{ stationCode: '477802A001', coordinatesAvailable: false }])
       const weather = await fetch(origin + '/api/insurance/admin/weather/collections', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Cookie: 'INSURANCESESSION=proxy-test', 'X-CSRF-TOKEN': 'proxy-csrf' },
+        headers: { 'Content-Type': 'application/json', Cookie: 'INSURANCESESSION=proxy-test', 'X-CSRF-TOKEN': 'proxy-csrf', 'Idempotency-Key': requestKey },
         body: JSON.stringify({ stationCode: '477802A001', date: '2026-11-25' }),
       })
       assert.equal(weather.status, 200)
       assert.equal(weather.headers.get('cache-control'), 'no-store')
       assert.deepEqual(await weather.json(), { id: 11, stationCode: '477802A001', state: 'RECEIVED' })
-      console.log('PASS ' + web + ': weather station lookup and admin collection routing, session and CSRF forwarding')
+      console.log('PASS ' + web + ': weather station lookup and admin collection routing, JSON/session/CSRF/request-key forwarding')
       const failedJobs = await fetch(origin + '/api/insurance/admin/weather/collection-jobs?state=FAILED')
       assert.equal(failedJobs.status, 200)
       assert.equal(failedJobs.headers.get('cache-control'), 'no-store')
@@ -287,6 +302,19 @@ try {
       assert.equal(retried.headers.get('cache-control'), 'no-store')
       assert.deepEqual(await retried.json(), { id: 11, stationCode: '477802A001', state: 'RECEIVED' })
       console.log('PASS ' + web + ': failed weather jobs, attempt history and retry routing, session/CSRF/request-key forwarding')
+      for (const path of ['/api/admin/weather/collection-jobs?limit=20&beforeId=302&state=FAILED&stationCode=477802A001&date=2026-11-30', '/api/admin/weather/collection-jobs/21', '/api/admin/weather/collection-jobs/21/attempts?limit=20&beforeId=34', '/api/admin/weather/collections/11']) {
+        const result = await fetch(origin + path.replace('/api/admin/', '/api/insurance/admin/'), { headers: adminHeaders })
+        assert.equal(result.status, 200)
+        assert.equal(result.headers.get('cache-control'), 'no-store')
+        assert.deepEqual(await result.json(), { weatherRoute: path })
+      }
+      const identity = await fetch(origin + '/api/insurance/auth/me', { headers: adminHeaders })
+      assert.equal(identity.status, 200)
+      assert.equal((await identity.json()).role, 'ADMIN')
+      const csrf = await fetch(origin + '/api/insurance/auth/csrf', { headers: adminHeaders })
+      assert.equal(csrf.status, 200)
+      assert.deepEqual(await csrf.json(), { headerName: 'X-CSRF-TOKEN', token: 'proxy-csrf' })
+      console.log('PASS ' + web + ': weather filters/detail/paginated attempts/original metadata, admin identity and CSRF routing')
     } finally {
       await vite.close()
     }

@@ -21,6 +21,8 @@ import AdminClaims from "./pages/AdminClaims";
 import AdminCustomers from "./pages/AdminCustomers";
 import AdminContracts from "./pages/AdminContracts";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminWeather from "./pages/AdminWeather";
+import type { PendingWeatherCollection, PendingWeatherRetry } from "./api/adminWeatherApi";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import OperationsDashboard from "./pages/OperationsDashboard";
@@ -82,7 +84,7 @@ function readRoute(): Route {
   const [page, rawId] = parts;
   const validPage = navigation.some(item => item.id === page) || page === "stations" || page === "customers" ? page as Page : "claims";
   const id = rawId && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;
-  return { page: validPage, id, invalidId: (validPage === "claims" || validPage === "customers" || validPage === "contracts") && (parts.length > 2 || rawId !== undefined && id === null) };
+  return { page: validPage, id, invalidId: (validPage === "claims" || validPage === "customers" || validPage === "contracts" || validPage === "weather") && (parts.length > 2 || rawId !== undefined && id === null) };
 }
 
 function RetryDialog({
@@ -157,6 +159,8 @@ export default function App() {
   const [toast, setToast] = useState("");
 
   const top = useRef<HTMLHeadingElement>(null);
+  const [weatherRequestKeys] = useState(() => new Map<string, PendingWeatherRetry>());
+  const [weatherCollectionRequests] = useState(() => new Map<number, PendingWeatherCollection>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const handler = () => {
@@ -182,7 +186,7 @@ export default function App() {
     }
 
     // 시연 메뉴의 고객·접수 ID는 버린다. 실제 조회 결과에서 이동할 때만 서버 ID를 유지한다.
-    if (!designPreview && !serverRecord && (page === "claims" || page === "customers" || page === "contracts") && route.page !== page) id = undefined;
+    if (!designPreview && !serverRecord && (page === "claims" || page === "customers" || page === "contracts" || page === "weather") && route.page !== page) id = undefined;
     if (page === "dashboard") setDashboardVisit((visit) => visit + 1);
     window.location.hash = `${page}${id ? `/${id}` : ""}`;
     setPreviewMode("normal");
@@ -228,7 +232,7 @@ export default function App() {
     );
   }
   const designPreview = new URLSearchParams(window.location.search).get("preview") === "1";
-  const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts");
+  const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts" || route.page === "weather" || route.page === "stations");
   const page = navigation.find((item) => item.id === route.page) ?? {
     title: "관측소 기준정보",
     subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
@@ -335,6 +339,9 @@ export default function App() {
           ) : livePage && route.page === "contracts" ? (
             <AdminContracts selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("contracts", id)} onBack={() => navigate("contracts")}
               onCustomerSelect={id => navigate("customers", id, true)} onClaimSelect={id => navigate("claims", id, true)} />
+          ) : livePage && (route.page === "weather" || route.page === "stations") ? (
+            <AdminWeather selectedId={route.id} invalidId={route.invalidId} catalogOnly={route.page === "stations"} requestKeys={weatherRequestKeys} collectionRequests={weatherCollectionRequests}
+              onSelect={id => navigate("weather", id, true)} onBack={() => navigate("weather")} onCatalog={() => navigate("stations")} />
           ) : previewMode === "empty" ? (
             <section className="panel">
               <Empty
@@ -428,7 +435,7 @@ export default function App() {
           )}
           <footer className="content-footer">
             <span>© 2026 WONDAY · 보험 운영</span>
-            <span>{livePage ? "고객·가입 계약·보상 접수 서버 조회" : "예시 데이터 · 서버 API 연결 전"}</span>
+            <span>{livePage ? "보험 운영 자료 조회" : "예시 데이터 · 서버 API 연결 전"}</span>
           </footer>
         </main>
       </div>

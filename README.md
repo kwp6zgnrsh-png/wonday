@@ -620,3 +620,19 @@ Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLIC
 - 검증: 보험 모듈 `./gradlew test --tests '*AdminDashboardQueryTests' --tests '*AdminContractQueryTests' --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 루트 `node scripts/test_insurance_contract_proxy.mjs`.
 
 최종 AI1·AI2는 동결 ECOD다. 이전 IF 금액·성능은 현재 결과로 사용하지 않는다. [새 기상자료 계산 안내](worker/docs/step07/NEW_WEATHER_INPUT.md)는 전처리 특성 입력과 계산 범위를 설명한다.
+
+### 관리자 기상 운영 화면 연결
+
+관리자 웹의 `/#weather`, `/#weather/{작업ID}`, `/#stations`는 기존 ADMIN 세션으로 보험 서버의 수집 작업·시도·원본 메타데이터·관측소를 조회한다. 기존 API·DB 스키마 변경은 없다.
+
+- 목록: `GET /api/admin/weather/collection-jobs?state=FAILED&stationCode=477802A001&date=2026-11-30&limit=20&beforeId=302`. 필터는 선택이며 ID 커서 페이지를 사용한다. 표시 건수는 불러온 작업 수이고 전체 수집률·결측률을 계산하지 않는다.
+- 상세·시도: `GET /api/admin/weather/collection-jobs/{id}`, `GET /api/admin/weather/collection-jobs/{id}/attempts?limit=20&beforeId=...`. 요청 실패를 정상 빈 결과로 바꾸지 않고 목록·시도 다음 페이지 실패 시 기존 자료·커서를 보존한다.
+- 마지막 저장 원본은 `GET /api/admin/weather/collections/{lastCollectionId}`의 collection 메타데이터만 사용한다. 원본 ID·관측소·관측일을 검증하고 XML pages와 추가 필드는 화면 상태에 보존하지 않는다. 이전 성공의 원본이 남을 수 있으므로 현재 시도 성공으로 간주하지 않는다.
+- 관측소: `GET /api/weather/stations`의 고정 기준정보를 조회·검색하며 편집·동기화하지 않는다. 기준정보 조회 실패는 수집 작업 조회와 구분해 복구한다.
+- 재시도: 사용자가 확인한 뒤 `POST /api/admin/weather/collection-jobs/{id}/retry`. 현재 관리자 ID를 CSRF 조회 전후로 확인하고 CSRF 토큰·UUID 요청 키를 보낸다. 자동 수집 배치는 화면에서 실행하지 않는다.
+- 신규 수집: `/#weather`에서 서버 관측소 1곳·GMT+9 기준 오늘 또는 과거 날짜를 선택하고 실행을 확인하면 `POST /api/admin/weather/collections`에 `{stationCode,date}`와 CSRF·UUID 요청 키를 보낸다. 미확인 요청은 관리자별 앱 메모리에 대상·키를 함께 보존하며 같은 요청으로만 재전송한다. 오류의 작업 ID는 요청 대상과 대조하고, 저장 실패는 해당 시도의 종료 이력을 확인해야 확정한다. 수집 시작 이후 조회 조건 편집·제출이 없을 때만 해당 대상 목록으로 자동 전환하고, 변경이 있으면 최신 입력·목록을 유지하며 결과의 별도 버튼으로 이동한다. 백엔드·DB 스키마 변경은 없다.
+- 요청 키는 관리자별 앱 메모리에 관측소·관측일·작업 ID와 함께 유지한다. 같은 대상의 미확인 재시도가 있으면 신규 수집 대신 기존 상세의 동일 키 확인으로 안내하며 다른 대상은 허용한다. 중복 클릭을 막고, 자기 요청이 진행 중이면 키를 유지한다. 401·403이면 화면 자료를 숨기되 이미 POST를 시작한 미확인 요청은 해당 관리자에게 보존한다. 최초 POST 전 사전 인증에서 거부된 요청만 폐기한다. 접근 복구 후에도 같은 키로 결과를 확인하며, 확정된 실패 뒤 새 시도는 다시 확인한다.
+- 저장 실패 응답은 해당 작업·시도 ID의 종료 이력을 확인해야 확정한다. 진행 중·누락·조회 실패이면 요청 키를 유지하고, 새 요청 시작 시 같은 작업의 이전 결과 안내를 제거한다.
+- 재시도는 서버 `retryable` 판단을 따른다. SUCCEEDED와 정상 RUNNING에는 새 시도를 제공하지 않고 FAILED·만료 RUNNING에서 복구한다. 화면 이동으로 전송을 취소해도 서버 작업이 중단됐다고 간주하지 않는다. 늦은 응답으로 다른 화면·입력을 변경하지 않는다.
+- 원본 RECEIVED/EMPTY와 작업 SUCCEEDED/FAILED를 구분한다. 수집 성공은 분석 완료·결측 해소·모델 입력 적격성을 뜻하지 않는다. UI는 허용된 오류 코드만 고정 문구로 안내하며 원격 오류 원문을 표시하지 않는다.
+- 검증: 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`. 모의 응답·jsdom과 실제 Vite 프록시 기준이며 운영 기상 API·실제 재시도는 별도 검증이다.
