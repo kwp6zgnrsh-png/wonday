@@ -70,7 +70,7 @@ export async function getEmployerPostings(memberId: number, signal?: AbortSignal
   try {
     await sameMember(); if (controller.signal.aborted) throw new FarmEmployerJobError();
     const response = await fetch("/api/farm/job-postings/mine", { method: "GET", credentials: "same-origin", cache: "no-store", redirect: "error", signal: controller.signal,
-      headers: { Accept: "application/json" } });
+      headers: { Accept: "application/json", "X-Farm-Posting-Contract": "2" } });
     if (response.status !== 200) throw new FarmEmployerJobError(response.status === 401 || response.status === 403 ? "고용주 로그인 상태를 다시 확인해 주세요." : "내 공고를 불러오지 못했어요. 다시 조회해 주세요.", response.status, response.status === 401 || response.status === 403);
     if (response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") invalid();
     let body: unknown; try { body = await response.json(); } catch { invalid(); }

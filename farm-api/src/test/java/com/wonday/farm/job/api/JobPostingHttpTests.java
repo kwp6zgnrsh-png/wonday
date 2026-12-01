@@ -10,6 +10,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.http.HttpResponse;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,6 +72,74 @@ class JobPostingHttpTests {
 
 	@Nested
 	class Registration {
+		static Stream<Arguments> optionalWorkType() {
+			return Stream.of(
+				Arguments.of("생략", edit(b -> b.remove("workTypeCode"))),
+				Arguments.of("null", edit(b -> b.put("workTypeCode", null))),
+				Arguments.of("빈 문자열", edit(b -> b.put("workTypeCode", ""))),
+				Arguments.of("공백", edit(b -> b.put("workTypeCode", "   "))));
+		}
+
+		@ParameterizedTest(name = "작업형태 {0} 등록 성공")
+		@MethodSource("optionalWorkType")
+		void omittedWorkTypeCreatesPostingAndSchedulesWithNull(String name, Map<String, Object> body) throws Exception {
+			Session employer = login(MemberRole.EMPLOYER);
+			HttpResponse<String> response = employer.post(body);
+			long postingId = longAt(response, "$.jobPostingId");
+			assertThat(count("SELECT COUNT(*) FROM job_posting WHERE id = ? AND work_type_code IS NULL", postingId)).isEqualTo(1);
+			assertThat(count("SELECT COUNT(*) FROM work_schedule WHERE job_posting_id = ?", postingId)).isEqualTo(2);
+			assertThat(jdbc.queryForObject("SELECT work_group_id FROM job_posting WHERE id = ?", String.class, postingId))
+				.isEqualTo(body.get("workGroupId"));
+			HttpResponse<String> mine = employer.client().get(PATH + "/mine", JobPostingReadContractAdvice.HEADER, "2");
+			assertThat(mine.statusCode()).isEqualTo(200);
+			assertThat(JsonPath.<Object>read(mine.body(), "$.jobPostings[0].workTypeCode")).isNull();
+		}
+
+		@Test
+		void alreadyOpenedLegacyClientReadsMixedPostingsAndNewDetail() throws Exception {
+			Session employer = login(MemberRole.EMPLOYER);
+			Session worker = login(MemberRole.WORKER);
+			// 구버전 웹과 같은 헤더 없는 세션을 새 공고 등록 이전부터 유지한다.
+			assertThat(worker.client().get(PATH).statusCode()).isEqualTo(200);
+			assertThat(employer.client().get(PATH + "/mine").statusCode()).isEqualTo(200);
+			String date = LocalDate.now(ZoneOffset.ofHours(9)).plusDays(7).toString();
+			Map<String, Object> oldBody = withOneSchedule(schedule(date, date + "T08:00:00", date + "T17:00:00", null, null));
+			long oldId = longAt(employer.post(oldBody), "$.jobPostingId");
+			Map<String, Object> newBody = new java.util.LinkedHashMap<>(oldBody);
+			newBody.remove("workTypeCode");
+			long newId = longAt(employer.post(newBody), "$.jobPostingId");
+			for (String path : List.of(PATH + "/mine", PATH + "?size=100")) {
+				FarmAuthClient client = path.contains("/mine") ? employer.client() : worker.client();
+				HttpResponse<String> legacy = client.get(path);
+				assertThat(legacy.statusCode()).isEqualTo(200);
+				List<Map<String, Object>> items = JsonPath.read(legacy.body(), "$.jobPostings");
+				assertThat(items).allSatisfy(p -> assertThat(p.get("workTypeCode")).isInstanceOf(String.class));
+				assertThat(items).anySatisfy(p -> {
+					assertThat(((Number) p.get("jobPostingId")).longValue()).isEqualTo(oldId);
+					assertThat(p.get("workTypeCode")).isEqualTo(oldBody.get("workTypeCode"));
+				});
+				assertThat(items).anySatisfy(p -> {
+					assertThat(((Number) p.get("jobPostingId")).longValue()).isEqualTo(newId);
+					assertThat(p.get("workTypeCode")).isEqualTo("");
+				});
+				HttpResponse<String> modern = client.get(path, JobPostingReadContractAdvice.HEADER, "2");
+				assertThat(modern.statusCode()).isEqualTo(200);
+				List<Map<String, Object>> modernItems = JsonPath.read(modern.body(), "$.jobPostings");
+				assertThat(modernItems).anySatisfy(p -> {
+					assertThat(((Number) p.get("jobPostingId")).longValue()).isEqualTo(newId);
+					assertThat(p).containsKey("workTypeCode");
+					assertThat(p.get("workTypeCode")).isNull();
+				});
+			}
+			HttpResponse<String> detail = worker.client().get(PATH + "/" + newId);
+			assertThat(detail.statusCode()).isEqualTo(200);
+			assertThat(JsonPath.<String>read(detail.body(), "$.workTypeCode")).isEmpty();
+			HttpResponse<String> modernDetail = worker.client().get(PATH + "/" + newId, JobPostingReadContractAdvice.HEADER, "2");
+			assertThat(modernDetail.statusCode()).isEqualTo(200);
+			assertThat(JsonPath.<Object>read(modernDetail.body(), "$.workTypeCode")).isNull();
+			assertThat(count("SELECT COUNT(*) FROM job_posting WHERE id = ? AND work_type_code IS NULL", newId)).isEqualTo(1);
+		}
+
 		@Test
 		void twoDatesCreateOnePostingAndTwoLinkedSchedules() throws Exception {
 			Session employer = login(MemberRole.EMPLOYER);
@@ -233,6 +303,11 @@ class JobPostingHttpTests {
 				.containsEntry("work_type_code", body.get("workTypeCode"))
 				.containsEntry("work_location", body.get("workLocation"));
 			assertThat(((Number) posting.get("description_bytes")).intValue()).isEqualTo(65535);
+			for (String version : List.of("1", "2")) {
+				HttpResponse<String> mine = employer.client().get(PATH + "/mine", JobPostingReadContractAdvice.HEADER, version);
+				assertThat(mine.statusCode()).isEqualTo(200);
+				assertThat(JsonPath.<String>read(mine.body(), "$.jobPostings[0].workTypeCode")).isEqualTo(body.get("workTypeCode"));
+			}
 		}
 	}
 
@@ -333,7 +408,6 @@ class JobPostingHttpTests {
 				Arguments.of("description 65536바이트", edit(b -> b.put("description", "d".repeat(65536))), "description"),
 				Arguments.of("cropCode 누락", edit(b -> b.remove("cropCode")), "cropCode"),
 				Arguments.of("cropCode 41자", edit(b -> b.put("cropCode", "C".repeat(41))), "cropCode"),
-				Arguments.of("workTypeCode 빈 값", edit(b -> b.put("workTypeCode", "")), "workTypeCode"),
 				Arguments.of("workTypeCode 41자", edit(b -> b.put("workTypeCode", "W".repeat(41))), "workTypeCode"),
 				Arguments.of("workLocation null", edit(b -> b.put("workLocation", null)), "workLocation"),
 				Arguments.of("workLocation 501자", edit(b -> b.put("workLocation", "나".repeat(501))), "workLocation"),

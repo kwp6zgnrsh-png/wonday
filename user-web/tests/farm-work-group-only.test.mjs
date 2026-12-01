@@ -46,6 +46,7 @@ describe("고용주 내 공고 조회·카드", () => {
     mine([empPosting(1, NEW), empPosting(2)]);
     const [fresh, legacy] = postingsOf(await getEmployerPostings(EMPLOYER.id));
     assert.equal(fresh.workTypeCode, null); assert.equal(fresh.workTypeName, null);
+    assert.equal(fx.calls.find(c => c.url === MINE_URL).init.headers["X-Farm-Posting-Contract"], "2", "새 웹은 실제 null을 받는 조회 계약을 명시");
     assert.equal(legacy.workTypeCode, "0003"); assert.equal(legacy.workTypeName, "가상 작업");
   });
   test("작업형태가 숫자·누락이면 전체 응답을 거절(null 허용이 형식 검증을 풀지 않음)", async () => {
@@ -73,6 +74,9 @@ describe("근로자 공고 목록·상세 조회·카드", () => {
     assert.equal(postingCard(items[1]).type, "가상 작업");
     fx.on("GET", DETAIL_URL(7), json(200, workerDetail(7, NEW)));
     const one = await getFarmPosting(WORKER.id, 7);
+    for (const url of [LIST_URL(), DETAIL_URL(7)]) {
+      assert.equal(fx.calls.find(c => c.url === url).init.headers["X-Farm-Posting-Contract"], "2", "목록·상세 모두 새 조회 계약 사용");
+    }
     assert.equal(one.workTypeCode, null);
     assert.equal(detailCard(one).type, "노지 수확");
   });

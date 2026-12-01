@@ -68,3 +68,13 @@ user-web 첫 병렬 실행의 실패 1건은 Vite 의존성 캐시 rename 경합
 - 정적 대조: V17 SQL·마이그레이션 파일 17개와 기대값·컬럼명·타입·null 허용·기본값 일치, 기존 보존 단언 유지, `git diff --check` 통과
 - 관찰(결함 아님): revision·assignment의 기존 값 보존과 실제 NULL INSERT는 이 테스트가 확인하지 않음
 - 위 "남은 확인"의 첫 항목(FlywayMigrationTests 선언 갱신)은 선언 갱신까지 반영됐다. 실행 검증은 여전히 남아 있다. 이 결과를 FlywayMigrationTests 통과나 V17 DB 적용 성공으로 해석하지 않는다.
+
+## 추가 확인: PR P2 두 건 수정 검증(2026-12-01 23:16)
+
+위 기록들과 별개의 실행이며 수를 합산하지 않는다. 상세: pr-p2-recheck/README.md
+
+- 기준: HEAD 6dbfff8 + 미커밋 P2 수정(조회 계약 advice, 클라이언트 버전 2 헤더, HTTP 통합 테스트 기대 갱신)
+- 컴파일(compileJava·compileTestJava, dry-run으로 테스트·DB 미연결 확인)·tsc·ESLint 성공
+- 단위: 백엔드 33건(AdviceTest 5, 검증자 추가 MvcTest 5, WorkerJobPostingApiTest 20, MyJobPostingApiTest 3), 프런트 154건(farm-work-group-only 12, farm-job-api 94, farm-employer-api 48) 모두 통과. 프런트 2건은 헤더 집합 이전 기대를 갱신한 뒤 통과
+- JobPostingHttpTests는 정적 확인만(실행 안 함). 확정 결함 없음, 관찰 3건
+- 이 결과는 HTTP 통합 테스트 통과·V17 실제 적용·구버전 브라우저 혼합 배포 검증이 아니다

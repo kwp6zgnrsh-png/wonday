@@ -99,7 +99,7 @@ async function request(path: string, memberId: number, signal?: AbortSignal): Pr
     await requireWorker(memberId, controller.signal);
     const response = await fetch("/api/farm/job-postings" + path, {
       method: "GET", credentials: "same-origin", cache: "no-store", redirect: "error",
-      headers: { Accept: "application/json" }, signal: controller.signal,
+      headers: { Accept: "application/json", "X-Farm-Posting-Contract": "2" }, signal: controller.signal,
     });
     if (!response.ok) {
       const messages: Record<number, string> = {
