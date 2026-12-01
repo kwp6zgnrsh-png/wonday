@@ -69,4 +69,26 @@ class ApplicationConditionMapperWorkGroupTest {
 		assertThat(legacy.assignment().agreedConditions().workGroupId()).isNull();
 		assertThat(legacy.assignment().agreedConditions().unavailableFields()).contains("workGroupId");
 	}
+	// 2026-12-01 APP-04 프런트 연결(검증자 추가): 목록 카드 요약의 작업군 출처.
+	@Test
+	@DisplayName("카드 요약: 약정 작업군을 쓰고, 약정 작업군이 null이면 공고 작업군으로 채우지 않음")
+	void cardSummaryAgreedWorkGroup() {
+		var agreed = mapper.item(row(v -> { assignment(v); v.put("workGroupId", "FACILITY_HARVEST"); })).cardSummary();
+		assertThat(agreed.source()).isEqualTo("AGREED");
+		assertThat(agreed.workGroupId()).isEqualTo("OPEN_FIELD_HARVEST");
+
+		var missing = mapper.item(row(v -> { assignment(v); v.put("agreedWorkGroupId", null); v.put("workGroupId", "FACILITY_HARVEST"); })).cardSummary();
+		assertThat(missing.workGroupId()).isNull();
+		assertThat(missing.unavailableFields()).contains("workGroupId");
+	}
+
+	@Test
+	@DisplayName("카드 요약: 확정 전에는 최신 공고 작업군, 공고 작업군 null이면 확인 불가")
+	void cardSummaryLatestWorkGroup() {
+		assertThat(mapper.item(row(v -> v.put("workGroupId", "FACILITY_HARVEST"))).cardSummary().workGroupId()).isEqualTo("FACILITY_HARVEST");
+		var legacy = mapper.item(row(v -> { revision(v); v.put("workGroupId", null); })).cardSummary();
+		assertThat(legacy.source()).isEqualTo("LATEST");
+		assertThat(legacy.workGroupId()).isNull();
+		assertThat(legacy.unavailableFields()).contains("workGroupId");
+	}
 }

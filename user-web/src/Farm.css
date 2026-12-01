@@ -1648,3 +1648,23 @@
 .farm-ui .farm-application-receipt ul { padding: 0; list-style: none; }
 .farm-ui .farm-application-receipt li { display: grid; gap: 5px; padding: 10px 0; border-bottom: 1px solid var(--farm-line); }
 .farm-ui .farm-application-receipt li small { color: var(--farm-muted); line-height: 1.6; }
+
+/* 실제 APP-04 조회: 기존 근무 카드와 기간 선택의 배치를 재사용한다. */
+.farm-server-applications .farm-work-status-filter { flex-wrap: wrap; gap: .4rem; }
+.farm-server-applications .farm-work-status-filter button { padding: .55rem .8rem; border-radius: 1rem; }
+.farm-server-applications .farm-work-period-buttons { flex-wrap: wrap; }
+.farm-server-applications [hidden] { display: none; }
+.farm-server-application-card .farm-work-summary { width: 100%; text-align: left; }
+.farm-server-application-card .farm-application-condition-note { display: block; margin-top: .7rem; color: #47634e; line-height: 1.6; }
+.farm-server-application-card .farm-work-actions details { width: 100%; }
+.farm-server-application-card .fine { padding: 0 1rem; }
+.farm-application-detail { padding: .5rem 0 1.5rem; overflow-wrap: anywhere; }
+.farm-application-detail > p { line-height: 1.65; }
+.farm-application-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .8rem; margin-top: 1rem; }
+.farm-application-conditions { border: 1px solid #d9e5db; border-radius: 1rem; padding: 1rem; margin: .8rem 0; background: #fff; }
+.farm-application-conditions dl { margin: 0; }
+.farm-application-conditions dl > div { padding: .6rem 0; border-bottom: 1px solid #e7eee9; }
+.farm-application-conditions dt { color: #536d5e; font-size: .9em; }
+.farm-application-conditions dd { margin: .2rem 0 0; white-space: pre-wrap; }
+.farm-application-conditions .farm-condition-changed { background: #fff6dd; border-radius: .4rem; padding: .6rem; }
+.farm-application-past { margin-top: 1rem; }

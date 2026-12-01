@@ -349,4 +349,130 @@ class MyApplicationQueryServiceTest {
 			verify(repository).findPast(anyLong(), anyLong(), isNull(), isNull(), anyInt());
 		}
 	}
+	// 2026-12-01 APP-04 프런트 연결(검증자 추가): 근무일 기간 조회·기간 커서·현재 회차 전체 건수.
+	// 저장소 mock이므로 실제 MySQL의 기간 검색·집계 결과는 확인하지 않는다.
+	@Nested
+	@DisplayName("근무일 기간 조회와 전체 건수 (APP-04 프런트 연결)")
+	class RangeAndCount {
+		private static final java.time.LocalDate FROM = java.time.LocalDate.parse("2026-12-01");
+		private static final java.time.LocalDate TO = java.time.LocalDate.parse("2026-12-31");
+
+		@Test
+		@DisplayName("날짜 생략(기존 4인자·6인자 null) → 전체 기간 findCurrent, 기간 조회 없음")
+		void withoutRange() {
+			given(repository.findCurrent(anyLong(), anyString(), any(), any(), anyInt())).willReturn(List.of());
+			service.list(WORKER, null, null, null);
+			service.list(WORKER, "PENDING", "5", null, null, null);
+			verify(repository).findCurrent(WORKER, "ALL", null, null, 21);
+			verify(repository).findCurrent(WORKER, "PENDING", null, null, 6);
+			verify(repository, never()).findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any());
+		}
+
+		@Test
+		@DisplayName("두 날짜 → findCurrentInRange(상태·limit+1·from·to), 전체 기간 조회 없음, 같은 날 범위 허용")
+		void withRange() {
+			given(repository.findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any())).willReturn(List.of());
+			var page = service.list(WORKER, "CONFIRMED", "100", null, "2026-12-01", "2026-12-31");
+			verify(repository).findCurrentInRange(WORKER, "CONFIRMED", null, null, 101, FROM, TO);
+			service.list(WORKER, null, null, null, "2026-12-01", "2026-12-01");
+			verify(repository).findCurrentInRange(WORKER, "ALL", null, null, 21, FROM, FROM);
+			verify(repository, never()).findCurrent(anyLong(), anyString(), any(), any(), anyInt());
+			assertThat(page.items()).isEmpty();
+			assertThat(page.hasMore()).isFalse();
+		}
+
+		@ParameterizedTest(name = "[{index}] from={0} to={1}")
+		@org.junit.jupiter.params.provider.CsvSource(nullValues = "NULL", value = {
+			"2026-12-01,NULL", "NULL,2026-12-31", "'',2026-12-31", "2026-12-01,''", "2026-12-31,2026-12-01",
+			"2026-02-30,2026-03-01", "2026-13-01,2026-12-31", "2026-12-00,2026-12-31", "0000-01-01,2026-12-31",
+			"2026-2-1,2026-12-31", "2026/12/01,2026-12-31", "20261201,2026-12-31", "' 2026-12-01',2026-12-31",
+			"2026-12-01T00:00,2026-12-31", "+2026-12-01,2026-12-31", "２０２６-12-01,2026-12-31"})
+		@DisplayName("한쪽 누락·빈 값·역전·존재하지 않는 날짜·형식 오류 → INVALID_REQUEST, 조회 없음")
+		void invalidRange(String from, String to) {
+			code(() -> service.list(WORKER, null, null, null, from, to), "INVALID_REQUEST");
+			verifyNoInteractions(repository);
+		}
+
+		@Test
+		@DisplayName("기간이 있어도 상태·limit 검증 유지, 고용주는 날짜 오류보다 먼저 AccessDenied")
+		void otherValidationKept() {
+			code(() -> service.list(WORKER, "UNKNOWN", null, null, "2026-12-01", "2026-12-31"), "INVALID_REQUEST");
+			code(() -> service.list(WORKER, null, "101", null, "2026-12-01", "2026-12-31"), "INVALID_REQUEST");
+			verifyNoInteractions(repository);
+			given(members.findById(WORKER)).willReturn(Optional.of(member(WORKER, MemberRole.EMPLOYER)));
+			assertThatThrownBy(() -> service.list(WORKER, null, null, null, "bad", null)).isInstanceOf(AccessDeniedException.class);
+			assertThatThrownBy(() -> service.list(WORKER, null, null, null, "2026-12-01", "2026-12-31")).isInstanceOf(AccessDeniedException.class);
+			verifyNoInteractions(repository);
+		}
+
+		@Test
+		@DisplayName("기간 다음 페이지: 커서는 상태·기간에 묶이고, 앵커 시각·ID 경계로 같은 기간을 이어 읽음")
+		void rangedPaging() {
+			given(repository.findCurrentInRange(eq(WORKER), eq("ALL"), isNull(), isNull(), eq(3), eq(FROM), eq(TO))).willReturn(apps(30, 20, 10));
+			var first = service.list(WORKER, null, "2", null, "2026-12-01", "2026-12-31");
+			assertThat(first.items()).extracting(i -> i.applicationId()).containsExactly(30L, 20L);
+			assertThat(first.hasMore()).isTrue();
+			assertThat(first.nextCursor()).isEqualTo(ApplicationHistoryCursor.encode(WORKER, "LIST", 0, "ALL@2026-12-01@2026-12-31", 20));
+
+			Row anchor = app(20);
+			given(repository.findOwned(WORKER, 20)).willReturn(Optional.of(anchor));
+			given(repository.findCurrentInRange(eq(WORKER), eq("ALL"), eq(anchor.getSortAppliedAt()), eq(20L), eq(3), eq(FROM), eq(TO))).willReturn(apps(10));
+			var second = service.list(WORKER, null, "2", first.nextCursor(), "2026-12-01", "2026-12-31");
+			assertThat(second.items()).extracting(i -> i.applicationId()).containsExactly(10L);
+			assertThat(second.hasMore()).isFalse();
+			assertThat(second.nextCursor()).isNull();
+			verify(repository, never()).findCurrent(anyLong(), anyString(), any(), any(), anyInt());
+		}
+
+		@Test
+		@DisplayName("기간·상태·계정·조회 종류가 다른 커서는 INVALID_CURSOR, 목록 조회 없음")
+		void cursorBoundToRange() {
+			String ranged = ApplicationHistoryCursor.encode(WORKER, "LIST", 0, "ALL@2026-12-01@2026-12-31", 20);
+			String plain = ApplicationHistoryCursor.encode(WORKER, "LIST", 0, "ALL", 20);
+			code(() -> service.list(WORKER, null, null, ranged, "2026-12-01", "2026-12-30"), "INVALID_CURSOR");
+			code(() -> service.list(WORKER, null, null, ranged, "2026-11-01", "2026-12-31"), "INVALID_CURSOR");
+			code(() -> service.list(WORKER, null, null, ranged), "INVALID_CURSOR");
+			code(() -> service.list(WORKER, null, null, plain, "2026-12-01", "2026-12-31"), "INVALID_CURSOR");
+			code(() -> service.list(WORKER, "PENDING", null, ranged, "2026-12-01", "2026-12-31"), "INVALID_CURSOR");
+			code(() -> service.list(WORKER, null, null, ApplicationHistoryCursor.encode(6, "LIST", 0, "ALL@2026-12-01@2026-12-31", 20),
+				"2026-12-01", "2026-12-31"), "INVALID_CURSOR");
+			code(() -> service.list(WORKER, null, null, ApplicationHistoryCursor.encode(WORKER, "HISTORY", 0, "ALL@2026-12-01@2026-12-31", 20),
+				"2026-12-01", "2026-12-31"), "INVALID_CURSOR");
+			verify(repository, never()).findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any());
+			verify(repository, never()).findCurrent(anyLong(), anyString(), any(), any(), anyInt());
+		}
+
+		@Test
+		@DisplayName("기간 커서의 앵커가 본인 지원이 아니면 INVALID_CURSOR")
+		void rangedAnchorMissing() {
+			given(repository.findOwned(WORKER, 20)).willReturn(Optional.empty());
+			code(() -> service.list(WORKER, null, null,
+				ApplicationHistoryCursor.encode(WORKER, "LIST", 0, "ALL@2026-12-01@2026-12-31", 20), "2026-12-01", "2026-12-31"), "INVALID_CURSOR");
+			verify(repository, never()).findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any());
+		}
+
+		@ParameterizedTest(name = "totalCount={0}")
+		@ValueSource(longs = {0L, 1L, 37L})
+		@DisplayName("전체 건수: 본인 countCurrent 값 그대로, 목록·페이지 조회로 집계하지 않음")
+		void count(long total) {
+			given(repository.countCurrent(WORKER)).willReturn(total);
+			assertThat(service.count(WORKER).totalCount()).isEqualTo(total);
+			verify(repository).countCurrent(WORKER);
+			verify(repository, never()).findCurrent(anyLong(), anyString(), any(), any(), anyInt());
+			verify(repository, never()).findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any());
+			verify(repository, never()).findPast(anyLong(), anyLong(), any(), any(), anyInt());
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = {"EMPLOYER", "ADMIN", ""})
+		@DisplayName("전체 건수도 WORKER가 아니면 AccessDenied, 저장소 조회 없음")
+		void countRole(String role) {
+			given(members.findById(WORKER)).willReturn(Optional.of(role.equals("EMPLOYER")
+				? member(WORKER, MemberRole.EMPLOYER) : memberWithRoleCode(WORKER, role)));
+			assertThatThrownBy(() -> service.count(WORKER)).isInstanceOf(AccessDeniedException.class);
+			given(members.findById(WORKER)).willReturn(Optional.empty());
+			assertThatThrownBy(() -> service.count(WORKER)).isInstanceOf(AccessDeniedException.class);
+			verifyNoInteractions(repository);
+		}
+	}
 }

@@ -339,4 +339,160 @@ class MyApplicationApiTest {
 			expectError(get("/api/me/applications"), 503, "SERVICE_UNAVAILABLE");
 		}
 	}
+	// 2026-12-01 APP-04 프런트 연결(검증자 추가): 근무일 기간 파라미터·cardSummary JSON·전체 건수 API.
+	// standalone MockMvc라 실제 Security 체인·실제 SQL 결과는 검증하지 않는다.
+	@Nested
+	@DisplayName("근무일 기간·카드 요약·전체 건수 (APP-04 프런트 연결)")
+	class RangeSummary {
+		private static final java.time.LocalDate FROM = java.time.LocalDate.parse("2026-12-01");
+		private static final java.time.LocalDate TO = java.time.LocalDate.parse("2026-12-31");
+
+		@BeforeEach
+		void range() {
+			given(repository.findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any())).willReturn(List.of());
+		}
+
+		@Test
+		@DisplayName("날짜 생략 기존 호출: findCurrent 그대로, 응답 필드 Page(items·nextCursor·hasMore) 유지")
+		void compatible() throws Exception {
+			var json = body(call(get("/api/me/applications").param("status", "ALL").param("limit", "20")));
+			assertThat(json.propertyNames()).containsExactlyInAnyOrder("items", "nextCursor", "hasMore");
+			verify(repository).findCurrent(WORKER, "ALL", null, null, 21);
+			verify(repository, never()).findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any());
+		}
+
+		@Test
+		@DisplayName("fromDate·toDate → 200 no-store, 기간 조회(상태·limit 함께), 전체 기간 조회 없음")
+		void ranged() throws Exception {
+			var response = call(get("/api/me/applications").param("status", "COMPLETED").param("limit", "50")
+				.param("fromDate", "2026-12-01").param("toDate", "2026-12-31"));
+			assertThat(response.getStatus()).isEqualTo(200);
+			assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+			verify(repository).findCurrentInRange(WORKER, "COMPLETED", null, null, 51, FROM, TO);
+			verify(repository, never()).findCurrent(anyLong(), anyString(), any(), any(), anyInt());
+		}
+
+		@ParameterizedTest(name = "[{index}] {0}")
+		@ValueSource(strings = {"fromDate=2026-12-01", "toDate=2026-12-31", "fromDate=&toDate=2026-12-31", "fromDate=2026-12-01&toDate=",
+			"fromDate=&toDate=", "fromDate=2026-12-31&toDate=2026-12-01", "fromDate=2026-02-30&toDate=2026-03-01",
+			"fromDate=2026-12-1&toDate=2026-12-31", "fromDate=2026-12-01T00:00&toDate=2026-12-31", "fromDate=0000-01-01&toDate=2026-12-31"})
+		@DisplayName("한쪽 누락·빈 값·역전·존재하지 않는 날짜·형식 오류 → 400 INVALID_REQUEST, 조회 없음")
+		void invalidRange(String query) throws Exception {
+			expectError(get("/api/me/applications?" + query), 400, "INVALID_REQUEST");
+			verify(repository, never()).findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any());
+			verify(repository, never()).findCurrent(anyLong(), anyString(), any(), any(), anyInt());
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = {"fromDate", "toDate"})
+		@DisplayName("fromDate·toDate 중복(같은 값이어도) → 400 INVALID_REQUEST")
+		void duplicateDate(String name) throws Exception {
+			var request = get("/api/me/applications").param("fromDate", "2026-12-01").param("toDate", "2026-12-31");
+			request.param(name, name.equals("fromDate") ? "2026-12-01" : "2026-12-31");
+			expectError(request, 400, "INVALID_REQUEST");
+			verify(repository, never()).findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any());
+		}
+
+		@Test
+		@DisplayName("기간과 다른 커서·기간 없는 커서 → 400 INVALID_CURSOR")
+		void rangedCursor() throws Exception {
+			String ranged = ApplicationHistoryCursor.encode(WORKER, "LIST", 0, "ALL@2026-12-01@2026-12-31", 501);
+			expectError(get("/api/me/applications").param("cursor", ranged), 400, "INVALID_CURSOR");
+			expectError(get("/api/me/applications").param("cursor", ranged).param("fromDate", "2026-12-02").param("toDate", "2026-12-31"),
+				400, "INVALID_CURSOR");
+			expectError(get("/api/me/applications").param("cursor", ApplicationHistoryCursor.encode(WORKER, "LIST", 0, "ALL", 501))
+				.param("fromDate", "2026-12-01").param("toDate", "2026-12-31"), 400, "INVALID_CURSOR");
+		}
+
+		@Test
+		@DisplayName("고용주는 기간 오류보다 먼저 403, 저장소 조회 없음")
+		void roleFirst() throws Exception {
+			given(members.findById(WORKER)).willReturn(Optional.of(member(WORKER, MemberRole.EMPLOYER)));
+			expectError(get("/api/me/applications").param("fromDate", "bad"), 403, "WORKER_ROLE_REQUIRED");
+			verifyNoInteractions(repository);
+		}
+
+		@Test
+		@DisplayName("cardSummary JSON: 확정 전 LATEST, 근무일 YYYY-MM-DD·시각 +09:00·코드명·가용성 필드")
+		void latestCardJson() throws Exception {
+			given(repository.findCurrent(anyLong(), anyString(), any(), any(), anyInt())).willReturn(List.of(row()));
+			var item = body(call(get("/api/me/applications"))).get("items").get(0);
+			var card = item.get("cardSummary");
+			assertThat(card.get("source").asString()).isEqualTo("LATEST");
+			assertThat(card.get("workDate").asString()).isEqualTo("2026-12-10");
+			assertThat(card.get("plannedStartAt").asString()).isEqualTo("2026-12-10T09:00:00+09:00");
+			assertThat(card.get("plannedEndAt").asString()).isEqualTo("2026-12-10T17:00:00+09:00");
+			assertThat(card.get("dailyWage").asLong()).isEqualTo(120000L);
+			assertThat(card.get("cropName").asString()).isNotBlank();
+			assertThat(card.get("workTypeName").asString()).isNotBlank();
+			assertThat(card.get("availability").asString()).isEqualTo("AVAILABLE");
+			assertThat(card.get("unavailableFields").size()).isZero();
+			assertThat(card.get("effectiveAt").isNull()).isTrue();
+			assertThat(card.propertyNames()).containsExactlyInAnyOrder("source", "workDate", "timeZone", "workLocation", "cropCode", "cropName",
+				"workTypeCode", "workTypeName", "workGroupId", "dailyWage", "plannedStartAt", "plannedEndAt", "availability",
+				"unavailableFields", "changeType", "reasonCode", "weatherReasonCode", "effectiveAt");
+		}
+
+		@Test
+		@DisplayName("cardSummary JSON: 확정 후 AGREED, 기존 item.workDate는 최신 모집일 유지, 누락 약정일은 null")
+		void agreedCardJson() throws Exception {
+			given(repository.findCurrent(anyLong(), anyString(), any(), any(), anyInt())).willReturn(List.of(
+				row(v -> { assignment(v); v.put("agreedWorkDate", java.time.LocalDate.parse("2026-12-11")); }),
+				row(v -> { assignment(v); v.put("applicationId", 502L); v.put("agreedWorkDate", null); })));
+			var items = body(call(get("/api/me/applications"))).get("items");
+			assertThat(items.get(0).get("workDate").asString()).isEqualTo("2026-12-10");
+			assertThat(items.get(0).get("cardSummary").get("source").asString()).isEqualTo("AGREED");
+			assertThat(items.get(0).get("cardSummary").get("workDate").asString()).isEqualTo("2026-12-11");
+			assertThat(items.get(0).get("cardSummary").get("workLocation").asString()).isEqualTo("약정 당시 작업지");
+			assertThat(items.get(1).get("workDate").asString()).isEqualTo("2026-12-10");
+			assertThat(items.get(1).get("cardSummary").get("workDate").isNull()).isTrue();
+			assertThat(items.get(1).get("cardSummary").get("availability").asString()).isEqualTo("PARTIAL");
+		}
+
+		@ParameterizedTest(name = "totalCount={0}")
+		@ValueSource(longs = {0L, 3L})
+		@DisplayName("summary: 200 no-store, {totalCount}만, principal 본인 countCurrent, 목록·상세 조회 없음")
+		void summary(long total) throws Exception {
+			given(repository.countCurrent(WORKER)).willReturn(total);
+			var response = call(get("/api/me/applications/summary").param("workerId", "6").param("memberId", "6")
+				.param("status", "PENDING").param("fromDate", "2026-12-01").param("toDate", "2026-12-31"));
+			assertThat(response.getStatus()).isEqualTo(200);
+			assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+			assertThat(response.getContentType()).startsWith("application/json");
+			var json = body(response);
+			assertThat(json.propertyNames()).containsExactly("totalCount");
+			assertThat(json.get("totalCount").asLong()).isEqualTo(total);
+			verify(repository).countCurrent(WORKER);
+			verify(repository, never()).countCurrent(6L);
+			verify(repository, never()).findCurrent(anyLong(), anyString(), any(), any(), anyInt());
+			verify(repository, never()).findCurrentInRange(anyLong(), anyString(), any(), any(), anyInt(), any(), any());
+			verify(repository, never()).findOwned(anyLong(), anyLong());
+		}
+
+		@Test
+		@DisplayName("summary 역할: 고용주·모르는 역할·회원 없음·principal 없음 → 403, 저장소 조회 없음")
+		void summaryRole() throws Exception {
+			given(members.findById(WORKER)).willReturn(Optional.of(member(WORKER, MemberRole.EMPLOYER)));
+			expectError(get("/api/me/applications/summary"), 403, "WORKER_ROLE_REQUIRED");
+			given(members.findById(WORKER)).willReturn(Optional.of(memberWithRoleCode(WORKER, "SUSPENDED")));
+			expectError(get("/api/me/applications/summary"), 403, "WORKER_ROLE_REQUIRED");
+			given(members.findById(WORKER)).willReturn(Optional.empty());
+			expectError(get("/api/me/applications/summary"), 403, "WORKER_ROLE_REQUIRED");
+			SecurityContextHolder.clearContext();
+			expectError(get("/api/me/applications/summary"), 403, "WORKER_ROLE_REQUIRED");
+			verifyNoInteractions(repository);
+		}
+
+		@Test
+		@DisplayName("summary 오류: DB 조회 불가 503·그 밖 500, no-store, 내부 정보 미노출")
+		void summaryFailures() throws Exception {
+			given(repository.countCurrent(WORKER)).willThrow(new DataAccessResourceFailureException(SECRET), new CannotCreateTransactionException(SECRET),
+				new IllegalStateException(SECRET));
+			expectError(get("/api/me/applications/summary"), 503, "SERVICE_UNAVAILABLE");
+			expectError(get("/api/me/applications/summary"), 503, "SERVICE_UNAVAILABLE");
+			expectError(get("/api/me/applications/summary"), 500, "INTERNAL_SERVER_ERROR");
+			given(members.findById(WORKER)).willThrow(new DataAccessResourceFailureException(SECRET));
+			expectError(get("/api/me/applications/summary"), 503, "SERVICE_UNAVAILABLE");
+		}
+	}
 }

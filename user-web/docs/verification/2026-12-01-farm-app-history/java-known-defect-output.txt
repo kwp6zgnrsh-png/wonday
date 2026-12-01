@@ -1,0 +1,28 @@
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :compileTestJava UP-TO-DATE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :knownDefectTest
+
+APP-04 조건 비교·응답 변환 > [known-defect APP04-F01] 약정 일급 누락 시 카드 요약 > 약정 일급 null → NPE 없이 cardSummary.dailyWage=null·unavailableFields=[dailyWage]·PARTIAL, 최신 일급(120000)으로 채우지 않음 FAILED
+    java.lang.NullPointerException at ApplicationConditionMapperTest.java:631
+
+1 test completed, 1 failed
+
+> Task :knownDefectTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':knownDefectTest'.
+> There were failing tests. See the report at: file:///C:/Users/HCB/Desktop/wonday/farm-api/build/reports/tests/knownDefectTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 4s
+4 actionable tasks: 1 executed, 3 up-to-date
+exit code: 1
