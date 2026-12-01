@@ -56,32 +56,19 @@ test("자동 접속 실패 뒤 재확인으로 세션 준비를 다시 시도해
   assert.ok($(".admin-live-dashboard")); assert.equal(fx.calls.filter(call => call.method === "POST").length, 2);
 });
 
-test("운영 세션 만료 후 보상 심사 진입은 자동 시연 전환 없이 로그인 화면을 표시", async () => {
+test("보상 진입의 인증 실패는 로그인 페이지 없이 접근 오류를 표시하고 재확인으로 복구", async () => {
   await mount();
-  const before = fx.calls.length;
-  fx.on("GET", ME, empty(401));
-  await navigate(() => { location.hash = "#claims"; });
-  assert.ok($(".admin-login-layout")); assert.ok($('[name=loginId]')); assert.ok($('[name=password]'));
-  assert.ok(!$(".admin-live-dashboard")); assert.ok(!$(".live-claims"));
-  assert.ok(!$("#main-content").textContent.includes("합성 데이터 시연"));
-  assert.deepEqual(fx.calls.slice(before).map(call => [call.method, call.url]), [["GET", ME]]);
+  fx.on("GET",ME,empty(401)).on("GET",DEMO,json(200,{enabled:false,publicAdmin:false,publicPreview:true}));
+  await navigate(()=>{location.hash="#claims";});
+  assert.ok($(".admin-access-error"));assert.ok(!$('[name=password]'));assert.ok(!$(".review-selection-list"));
+  await act(async()=>click(byText(container,"button","접근 상태 다시 확인")));await settle();assert.ok($(".review-selection-list"));
 });
 
-test("보상 목록 조회 후 세션이 만료되면 기존 자료와 처리 폼을 숨기고 로그인 화면 표시", async () => {
-  fx.always("GET", "/api/insurance/admin/claims", () => json(200, page([CLAIM])));
-  await mount();
-  await navigate(() => { location.hash = "#claims"; });
-  assert.match($(".live-claims").textContent, new RegExp(CLAIM.memberName));
-  const before = fx.calls.length;
-  fx.on("GET", ME, empty(401));
-  const openClaim = byText(container, ".live-claims button", `#${CLAIM.id}`);
-  assert.ok(openClaim);
-  await navigate(() => click(openClaim));
-  assert.ok($(".admin-login-layout")); assert.ok($('[name=password]'));
-  assert.ok(!$(".live-claims")); assert.ok(!$(".live-claim-form"));
-  assert.ok(!$("#main-content").textContent.includes(CLAIM.memberName));
-  assert.ok(!$("#main-content").textContent.includes("합성 데이터 시연"));
-  assert.deepEqual(fx.calls.slice(before).map(call => [call.method, call.url]), [["GET", ME]]);
+test("보상 상세의 권한 상실은 목록과 처리 폼을 제거하고 접근 재확인 표시", async () => {
+  await mount();await navigate(()=>{location.hash="#claims";});assert.ok($(".review-selection-list"));
+  fx.on("GET","/api/insurance/admin/claims/101",empty(403));
+  await navigate(()=>click(byText(container,".review-selection-list button",CLAIM.memberName)));
+  assert.ok($(".admin-access-error"));assert.ok(!$(".review-selection-list"));assert.ok(!$(".review-decision"));assert.ok(!$('[name=password]'));
 });
 
 test("실제 관리자 세션은 기존 운영 대시보드·API를 계속 사용", async () => {

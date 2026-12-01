@@ -1,3 +1,4 @@
+import {contractsFromCases} from "./preview-presenter-fixtures.mjs";
 import assert from "node:assert/strict";
 import {test,after} from "node:test";
 import {createElement} from "react";
@@ -6,12 +7,12 @@ import {JSDOM} from "jsdom";
 import {createServer} from "vite";
 globalThis.window={location:new URL("http://localhost:5174/?preview=1#contracts")};
 const vite=await createServer({server:{middlewareMode:true,ws:false},appType:"custom",logLevel:"error"});after(()=>vite.close());
-const {initialCases,transitionCases,receiptNumber,canApprove,canAnalyze}=await vite.ssrLoadModule("/src/demo/workflow.ts");
+const {initialCases,transitionCases,receiptNumber,canApprove,canAnalyze}=await vite.ssrLoadModule("/tests/legacy-workflow-fixtures.ts");
 const {Contracts,Reviews,Payments}=await vite.ssrLoadModule("/src/pages/CustomerOperations.tsx");
 const {default:ReviewProgress}=await vite.ssrLoadModule("/src/components/ReviewProgress.tsx");
 const at="2026-12-01T02:00:00Z";
 const move=(cases,id,action,reason)=>transitionCases(cases,id,action,reason,at);
-const render=(Component,props)=>new JSDOM(renderToStaticMarkup(createElement(Component,{navigate:()=>{},act:()=>{},...props}))).window.document;
+const render=(Component,props)=>new JSDOM(renderToStaticMarkup(createElement(Component,{navigate:()=>{},act:()=>{},contracts:contractsFromCases(props.cases ?? []),...props}))).window.document;
 const button=(doc,text)=>[...doc.querySelectorAll("button")].find(b=>b.textContent===text);
 
 test("108-1은 새 차수 산정 준비 전 승인 불가, 준비 후 승인과 모의 지급까지 진행",()=>{
@@ -42,16 +43,16 @@ test("자료 미준비나 미재접수 접수에는 새 차수 산정을 허용�
  assert.equal(move(cases,107,"ANALYZE","자료 없음").find(i=>i.claim.id===107),item);
 });
 
-test("김하루 반려·재접수는 강지우의 표 행과 상세 번호·상태·이력에 영향을 주지 않음",()=>{
+test("김하루 반려·재접수는 이로운의 표 행과 상세 번호·상태·이력에 영향을 주지 않음",()=>{
  const initial=initialCases();
- const row=cases=>[...render(Contracts,{cases,selected:null}).querySelectorAll("tbody tr")].find(tr=>tr.textContent.includes("강지우")).textContent;
- const detail=cases=>[...render(Reviews,{cases,selected:1001}).querySelectorAll(".review-tracking-row, .review-page")].map(el=>el.textContent).join("");
+ const row=cases=>[...render(Contracts,{cases,selected:null}).querySelectorAll("tbody tr")].find(tr=>tr.textContent.includes("이로운")).textContent;
+ const detail=cases=>[...render(Reviews,{cases,selected:106}).querySelectorAll(".review-tracking-row, .review-page")].map(el=>el.textContent).join("");
  const baselineRow=row(initial), baselineDetail=detail(initial);
  let cases=move(initial,108,"REJECT","김하루 전용 사유");
  assert.equal(row(cases),baselineRow);assert.equal(detail(cases),baselineDetail);
  cases=move(cases,108,"RESUBMIT","김하루 전용 보완");
  assert.equal(row(cases),baselineRow);assert.equal(detail(cases),baselineDetail);
- assert.ok(!detail(cases).includes("김하루 전용"));assert.ok(!row(cases).includes("1001-1"));
+ assert.ok(!detail(cases).includes("김하루 전용"));assert.ok(!row(cases).includes("106-1"));
 });
 
 test("107-2 심사 상세에서 원접수와 1차의 반려 사유·처리시각을 구분해 확인",()=>{
