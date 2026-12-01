@@ -24,6 +24,10 @@ insurance:
     collection-run-timeout: ${WEATHER_COLLECTION_RUN_TIMEOUT:15m}
     base-url: ${WEATHER_API_BASE_URL:https://apis.data.go.kr/1390802/AgriWeather}
     service-key: ${WEATHER_API_SERVICE_KEY:}
+    # 원본 수집과 분리된 DB 정규화 작업. 외부 API는 호출하지 않는다.
+    normalization:
+      enabled: ${WEATHER_NORMALIZATION_ENABLED:true}
+      delay-ms: ${WEATHER_NORMALIZATION_DELAY_MS:60000}
   identity:
     encryption-key: ${INSURANCE_IDENTITY_ENCRYPTION_KEY:}
   claim-intake:
