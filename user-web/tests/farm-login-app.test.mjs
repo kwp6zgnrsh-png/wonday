@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
 import { CSRF, EMPLOYER, WORKER, byText, click, deferred, empty, flush, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
+import { REQUEST as SIGNUP_REQUEST, created as signupCreated, signupDriver, storageDump } from "./farm-signup-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -36,6 +37,17 @@ const loginReplies = (me, login = empty(204)) => fx.on("GET", "/api/farm/auth/cs
   .on("GET", "/api/farm/auth/me", me);
 const profileText = () => $(".farm-profile-account")?.textContent ?? "";
 const logoutButton = () => $(".farm-profile-logout");
+async function openSignup() { await act(async () => { click(byText(container, "button", "처음이신가요? 회원가입")); }); await settle(); }
+// 로그인 화면 → 회원가입 → 직접 입력(체험 인증 포함) → 가입 201까지 진행한다.
+async function signupThroughApp(expected, extra) {
+  fx.on("GET", "/api/farm/auth/me", empty(401));
+  await mount(); await openFarm(); await openSignup();
+  const ui = signupDriver(container, act);
+  await ui.fill({}, { role: expected.role === "EMPLOYER" ? "고용주" : "근로자", nationality: expected.nationalityType === "FOREIGN" ? "외국인" : "내국인" });
+  if (extra) await extra(ui);
+  fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on("POST", "/api/farm/auth/signup", json(201, signupCreated(expected)));
+  await ui.submit(); await settle();
+}
 
 beforeEach(() => { localStorage.clear(); fx = installFetch(); clock = installTimers(); });
 afterEach(async () => { if (root) await unmount(); clock.restore(); });
@@ -80,30 +92,59 @@ describe("서버 회원 연결", () => {
   });
 
   test("재마운트(새로고침 해당): /me 200으로 로그인 복원, 자격 증명 재입력 없음, 근로자 이름·역할 표시", async () => {
-    fx.on("GET", "/api/farm/auth/me", json(200, WORKER));
+    // 2026-11-30 farm-job-list: 근로자 로그인 후 공고 목록 API를 요청하고 요청 전후 /me로 같은 근로자인지 확인하는
+    // 신규 계약(user-web/docs/farm-job-list-api.md). 세션 복원 /me 1회 + 공고 목록 전후 /me 2회, 고용주는 공고 목록 요청 없음.
+    // 통합: 근로자의 APP-04·급여 계좌와 고용주의 /mine 조회는 각각 요청 전후 /me를 확인한다.
+    // 기존 각 브랜치의 역할·조회 격리 단언을 유지하고 모든 실제 조회 수를 기대값에 반영한다.
+    const MINE = "/api/farm/job-postings/mine";
+    let current = WORKER;
+    fx.always("GET", "/api/farm/auth/me", () => json(200, current))
+      .always("GET", MINE, () => json(200, { jobPostings: [], summary: { postingCount: 0, recruitingPostingCount: 0, applicantCount: 0, pendingCount: 0 }, asOf: "2026-12-01T00:00:00Z" }))
+      .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
+      .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
+      .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }))
+      .on("GET", "/api/farm/job-postings?page=0&size=20", json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
+    const historyCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/applications")).length;
+    const salaryCalls = () => fx.calls.filter(c => c.url === "/api/farm/me/salary-account").length;
     await mount(); await openFarm();
     assert.equal(loginInput(), null);
     await openMy();
     assert.match(profileText(), /근로자 계정/);
     assert.match(profileText(), /가상 근로자님/);
+    const workerHistoryCalls = historyCalls();
+    assert.ok(workerHistoryCalls >= 1, "근로자 홈·MY 전체 건수·지원 내역 조회");
     await unmount();
-    fx.on("GET", "/api/farm/auth/me", json(200, EMPLOYER));
+    current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
     assert.match(profileText(), /가상 고용주님/);
-    assert.deepEqual(fx.auth(), ["GET /me", "GET /me"]);
+    assert.equal(historyCalls(), workerHistoryCalls, "고용주는 summary·지원 내역 요청 없음");
+    const mineCalls = fx.calls.filter(c => c.url === MINE).length;
+    assert.ok(mineCalls >= 1, "고용주 재마운트 후 본인 공고 조회");
+    assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
+    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls() + mineCalls) * 2).fill("GET /me"));
+    assert.deepEqual(fx.pending(), [], "준비한 응답을 모두 사용");
+    assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings") && c.url !== MINE).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
     assert.ok(!fx.auth().some(x => x.includes("login")));
   });
 
-  test("체험 급여 계좌는 역할이 아니라 서버 회원 ID별로 분리(기존 역할 키 값은 사용하지 않음)", async () => {
-    localStorage.setItem("wonday-demo-salary-accounts", JSON.stringify({
+  // 2026-12-01 급여 계좌 관리 갱신: App MY는 체험 저장소(wonday-demo-salary-accounts) 대신 서버 계좌 GET 결과만 표시한다
+  // (user-web/docs/farm-salary-account-api.md). 이전 기대: 회원 ID 키의 체험 계좌("회원키예금주"/5566) 표시.
+  // 바꾼 기대: 역할 키·회원 ID 키 체험 계좌 모두 미표시, 서버의 회원별 계좌만 표시, 체험 저장값 변경·이관 없음. 역할 키 미표시 단언은 유지.
+  test("급여 계좌는 역할 키·체험 저장소가 아니라 서버 회원 세션의 계좌만 표시(체험 계좌 미이관)", async () => {
+    const demo = JSON.stringify({
       근로자: { bank: "가상은행", accountNumber: "1111222233", holder: "역할키예금주" },
       [String(WORKER.id)]: { bank: "가상은행", accountNumber: "4444555566", holder: "회원키예금주" },
-    }));
-    fx.on("GET", "/api/farm/auth/me", json(200, WORKER));
+    });
+    localStorage.setItem("wonday-demo-salary-accounts", demo);
+    fx.always("GET", "/api/farm/auth/me", () => json(200, WORKER))
+      .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: true, bankCode: "004", maskedAccountNumber: "**********7777", accountHolderName: "서버예금주", version: 2 }));
     await mount(); await openFarm(); await openMy();
     const text = $(".farm-profile").textContent;
     assert.ok(!text.includes("역할키예금주"), "역할 키 계좌 미표시");
-    assert.ok(text.includes("회원키예금주") || text.includes("5566"), "회원 ID 키 계좌 표시");
+    assert.ok(!text.includes("회원키예금주") && !text.includes("5566"), "체험 회원 ID 키 계좌 미표시");
+    assert.ok(text.includes("서버예금주") && text.includes("**********7777"), "서버 회원 계좌 표시");
+    assert.equal(localStorage.getItem("wonday-demo-salary-accounts"), demo, "체험 저장값 변경 없음");
+    assert.ok(!fx.calls.some(c => c.method === "PUT" || c.method === "DELETE"), "이관 쓰기 없음");
   });
 
   test("고용주 공고 소유자 ID는 서버 회원 ID: farmer.demo 데모 공고로 대체하지 않음", async () => {
@@ -159,33 +200,103 @@ describe("다른 앱 이동·회원가입·보험", () => {
     assert.equal(loginInput(), null, "세션은 서버 확인대로 인증 상태");
   });
 
-  test("서버 연결 전 회원가입: 안내 표시·완료 버튼 비활성, 제출해도 인증 상태·로컬 회원 생성 없음", async () => {
-    fx.on("GET", "/api/farm/auth/me", empty(401));
-    await mount(); await openFarm();
-    await act(async () => { click(byText(container, "button", "처음이신가요? 회원가입")); }); await settle();
-    const done = byText(container, "button", "회원가입 완료");
-    assert.ok(done);
-    assert.equal(done.disabled, true);
-    assert.match($(".farm-signup").textContent, /회원가입 화면 연결은 준비 중이에요/);
-    await act(async () => { $(".farm-signup form").requestSubmit(); await flush(); }); await settle();
-    assert.ok($(".farm-signup"), "가입 화면 유지(완료 처리 없음)");
+  // 이전 「서버 연결 전 회원가입: 안내 표시·완료 버튼 비활성…」 테스트를 회원가입 API 연결 기준으로 갱신했다.
+  // 준비 중 문구·영구 차단 기대만 제거하고, 저장소 미사용·제출 차단 검증은 유지·강화했다.
+  test("회원가입 API 연결: 유효한 입력 → CSRF → signup 201 → 로그인 화면 복귀·아이디만 채움, 자동 로그인 없음, 브라우저 회원·민감정보 저장 없음", async () => {
+    const expected = { ...SIGNUP_REQUEST, role: "EMPLOYER", nationalityType: "FOREIGN",
+      salaryAccount: { bankCode: "020", accountNumber: "1002123456789", accountHolderName: "가상 예금주" } };
+    await signupThroughApp(expected, async ui => ui.account({ bank: "020", number: "1002123456789", holder: "가상 예금주" }));
+    assert.deepEqual(fx.auth(), ["GET /me", "GET /csrf", "POST /signup"], "가입 후 login·/me 요청 없음");
+    assert.deepEqual(JSON.parse(fx.calls.find(c => c.url === "/api/farm/auth/signup").init.body), expected);
+    assert.equal($(".farm-signup"), null);
+    assert.ok(loginInput(), "로그인 화면");
+    assert.equal(loginInput().value, SIGNUP_REQUEST.loginId, "가입한 아이디만 채움");
+    assert.equal($("input[name=password]").value, "", "비밀번호는 비어 있음");
+    assert.equal(byText(container, "button[aria-pressed]", "고용주").getAttribute("aria-pressed"), "true", "가입 역할로 로그인 유형 선택");
+    assert.match(container.textContent, /회원가입이 완료됐어요. 비밀번호를 입력해 로그인해 주세요/);
+    assert.equal(profileText(), "", "가입 응답만으로 인증 상태를 만들지 않음");
     assert.equal(localStorage.getItem("wonday-farm-members-v1"), null);
     assert.equal(localStorage.getItem("onday-farm-login"), null);
-    assert.deepEqual(fx.auth(), ["GET /me"], "가입으로 농업 인증 요청 없음");
+    const stored = storageDump();
+    for (const secret of [SIGNUP_REQUEST.loginId, SIGNUP_REQUEST.password.trim(), SIGNUP_REQUEST.identityNumber, SIGNUP_REQUEST.phone, "1002123456789"]) {
+      assert.ok(!stored.includes(secret), "브라우저 저장소에 민감값 없음: " + secret);
+    }
   });
 
-  test("보험 로그인 흐름은 농업 인증과 분리: 보험 MY 로그인 제출이 농업 인증 요청을 보내지 않고 기존처럼 보험 로그인 저장", async () => {
+  test("가입 후 비밀번호 재입력 → 기존 로그인(CSRF → login → /me), 화면은 /me의 서버 회원·역할 사용(nationalityType FOREIGN 응답 수용)", async () => {
+    const expected = { ...SIGNUP_REQUEST, role: "EMPLOYER", nationalityType: "FOREIGN" };
+    await signupThroughApp(expected);
+    const me = { id: 3003, name: "서버 가입 회원", role: "EMPLOYER", nationalityType: "FOREIGN" };
+    loginReplies(json(200, me));
+    // 2026-12-01 farm-employer-jobs 갱신: 고용주로 로그인하면 홈이 본인 공고 API를 요청 전후 /me로 확인하며 조회한다.
+    // 이전 기대: 인증 요청이 정확히 6개. 바꾼 기대: 앞 6개 순서는 그대로, 그 뒤에는 /mine 조회용 GET /me만(요청 수 × 2) 허용.
+    const MINE = "/api/farm/job-postings/mine";
+    fx.always("GET", "/api/farm/auth/me", () => json(200, me))
+      .always("GET", MINE, () => json(200, { jobPostings: [], summary: { postingCount: 0, recruitingPostingCount: 0, applicantCount: 0, pendingCount: 0 }, asOf: "2026-12-01T00:00:00Z" }));
+    setInput($("input[name=password]"), SIGNUP_REQUEST.password);
+    await act(async () => { loginInput().form.requestSubmit(); await flush(); }); await settle();
+    assert.deepEqual(fx.auth().slice(0, 6), ["GET /me", "GET /csrf", "POST /signup", "GET /csrf", "POST /login", "GET /me"]);
+    assert.deepEqual(fx.auth().slice(6), Array(fx.calls.filter(c => c.url === MINE).length * 2).fill("GET /me"), "추가 인증 요청은 /mine 전후 확인뿐");
+    const login = new URLSearchParams(fx.calls.find(c => c.url.endsWith("/login")).init.body);
+    assert.equal(login.get("loginId"), SIGNUP_REQUEST.loginId);
+    assert.equal(login.get("password"), SIGNUP_REQUEST.password, "다시 입력한 비밀번호 원문");
+    assert.equal(loginInput(), null);
+    await openMy();
+    assert.match(profileText(), /고용주 계정/);
+    assert.match(profileText(), /서버 가입 회원님/, "가입 입력 이름이 아니라 /me 이름");
+  });
+
+  test("가입 실패(409)·응답 이상(201): 로그인 성공처럼 전환하지 않고 가입 화면·오류 안내 유지, 인증 요청 없음", async () => {
     fx.on("GET", "/api/farm/auth/me", empty(401));
+    await mount(); await openFarm(); await openSignup();
+    const ui = signupDriver(container, act);
+    await ui.fill();
+    fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on("POST", "/api/farm/auth/signup", json(409, { code: "IDENTITY_ALREADY_EXISTS" }));
+    await ui.submit(); await settle();
+    assert.ok($(".farm-signup"));
+    assert.match(ui.alert(), /이미 가입된 식별정보예요/);
+    fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on("POST", "/api/farm/auth/signup", json(201, { id: 1 }));
+    await ui.submit(); await settle();
+    assert.ok($(".farm-signup"));
+    assert.match(ui.alert(), /입력한 아이디로 로그인을 시도해 주세요/);
+    assert.equal(loginInput(), null);
+    assert.deepEqual(fx.auth(), ["GET /me", "GET /csrf", "POST /signup", "GET /csrf", "POST /signup"]);
+  });
+
+  test("잘못된 입력·미완료 체험 인증은 제출 차단: 입력 완료 전 버튼 비활성, CSRF·signup·인증 요청 없음, 가입 화면 유지·로컬 회원 생성 없음", async () => {
+    fx.on("GET", "/api/farm/auth/me", empty(401));
+    await mount(); await openFarm(); await openSignup();
+    const ui = signupDriver(container, act);
+    assert.equal(ui.submitButton().disabled, true, "입력 단계 완료 전 비활성");
+    assert.ok(!$(".farm-signup").textContent.includes("준비 중"));
+    await ui.fill();
+    await ui.type("memberPhone", "01055556666");
+    await ui.submit(); await settle();
+    assert.match(ui.alert(), /전화번호 체험 인증을 완료해 주세요/);
+    await ui.verifyPhone("01055556666");
+    await ui.type("confirmPassword", "다른 비밀번호");
+    await ui.submit(); await settle();
+    assert.match(ui.alert(), /비밀번호가 일치하지 않아요/);
+    assert.ok($(".farm-signup"), "가입 화면 유지");
+    assert.deepEqual(fx.auth(), ["GET /me"], "가입·인증 요청 없음");
+    assert.equal(localStorage.getItem("wonday-farm-members-v1"), null);
+    assert.equal(localStorage.getItem("onday-farm-login"), null);
+  });
+
+  test("보험 로그인은 보험 서버 세션을 사용하며 농업 인증 상태를 변경하지 않음", async () => {
+    fx.on("GET", "/api/farm/auth/me", empty(401)).on("GET", "/api/insurance/auth/me", empty(401));
     await mount(); await openInsurance(); await openMy();
-    const input = $("input[name=account]");
+    const input = $(".insurance-server-login input[name=loginId]");
     assert.ok(input, "보험 로그인 화면");
-    assert.equal(input.value, "haru.demo", "기존 보험 기본 계정 유지");
+    assert.equal(input.value, "", "기존 체험 계정을 자동 입력하지 않음");
+    fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF)).on("POST", "/api/insurance/auth/login", empty(204))
+      .on("GET", "/api/insurance/auth/me", json(200, WORKER));
+    setInput(input, "insurance-worker"); setInput($(".insurance-server-login input[name=password]"), "sample-password");
     await act(async () => { input.form.requestSubmit(); await flush(); }); await settle();
-    assert.equal(localStorage.getItem("onday-ins-login"), "true");
+    assert.equal($(".insurance-server-login"), null);
+    assert.equal(localStorage.getItem("onday-ins-login"), null);
     assert.deepEqual(fx.auth(), ["GET /me"]);
-    // 농업 인증 외 요청은 기존 날씨 위젯(Open-Meteo)뿐이며, 모두 모의 fetch가 응답했다(실제 네트워크 없음).
-    const others = fx.calls.filter(c => !c.url.startsWith("/api/farm/auth/"));
-    assert.ok(others.every(c => c.url.startsWith("https://api.open-meteo.com/v1/forecast?")), others.map(c => c.url).join(", "));
-    assert.equal(fx.unexpected.length, others.length);
+    assert.equal(fx.calls.filter(c => c.url === "/api/insurance/auth/login").length, 1);
+
   });
 });

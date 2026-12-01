@@ -1,0 +1,10 @@
+repo: C:\Users\HCB\Desktop\wonday
+cwd: C:\Users\HCB\Desktop\wonday\user-web
+branch: codex/farm-history
+HEAD: bf9156b2ad90a5570c854ff46cab75e196a30001
+worktree: 미커밋 APP-04 구현 + 검증자 신규·갱신 테스트
+node: v26.13.1
+started: 2026-12-01T09:56:14+09:00
+command: node --test tests/farm-app-history-api.test.mjs tests/farm-app-history-hook.test.mjs tests/farm-app-history-screens.test.mjs tests/farm-app-history-app.test.mjs tests/farm-work-period.test.mjs tests/farm-login-app.test.mjs tests/farm-job-list-app.test.mjs tests/farm-insurance-guide-app.test.mjs
+finished: 2026-12-01T09:56:18+09:00
+exit code: 0

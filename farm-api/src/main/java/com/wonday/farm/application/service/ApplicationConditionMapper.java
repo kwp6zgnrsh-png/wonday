@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 public class ApplicationConditionMapper {
 	private static final ZoneOffset DISPLAY_OFFSET = ZoneOffset.ofHours(9);
 	private static final List<String> FIELDS = List.of("workDate", "timeZone", "workLocation", "latitude",
-		"longitude", "cropCode", "workTypeCode", "description", "headcount", "dailyWage",
+		"longitude", "workGroupId", "cropCode", "workTypeCode", "description", "headcount", "dailyWage",
 		"plannedStartAt", "plannedEndAt", "breakStartAt", "breakEndAt");
 	private final AgriculturalCodeCatalog codes;
 	public ApplicationConditionMapper(AgriculturalCodeCatalog codes) { this.codes = codes; }
@@ -36,8 +36,36 @@ public class ApplicationConditionMapper {
 			utc(row.getAppliedAtUtc()), row.getAppliedAtUtc() == null ? row.getLegacyAppliedAt() : null,
 			row.getAppliedAtUtc() == null ? "LEGACY_LOCAL_UNKNOWN_ZONE" : "UTC",
 			row.getApplicationStatus(), row.getDisplayStatus(), cancellationType(row), row.getAssignmentId(),
-			utc(row.getCompletedAtUtc()), row.getAppliedTermsVersion(), row.getLatestTermsVersion(), comparisonStatus(row), ConditionConfirmationMapper.from(row), row.getNotSelectedReasonCode());
+			utc(row.getCompletedAtUtc()), row.getAppliedTermsVersion(), row.getLatestTermsVersion(), comparisonStatus(row), ConditionConfirmationMapper.from(row), row.getNotSelectedReasonCode(), card(row));
 	}
+
+
+    private MyApplicationResponses.CardSummary card(Row row) {
+        boolean agreed = row.getAssignmentId() != null;
+        LocalDate day = agreed ? row.getAgreedWorkDate() : row.getWorkDate();
+        String timeZone = agreed ? row.getAgreedTimeZone() : row.getTimeZone();
+        String location = agreed ? row.getAgreedWorkLocation() : row.getWorkLocation();
+        String crop = agreed ? row.getAgreedCropCode() : row.getCropCode();
+        String type = agreed ? row.getAgreedWorkTypeCode() : row.getWorkTypeCode();
+        String group = agreed ? row.getAgreedWorkGroupId() : row.getWorkGroupId();
+        // 양쪽을 Long으로 맞춰 누락된 약정 일급이 기본형으로 언박싱되지 않게 한다.
+        Long wage = agreed ? row.getAgreedDailyWage() : Long.valueOf(row.getDailyWage());
+        var missing = new LinkedHashSet<String>();
+        if (day == null) missing.add("workDate");
+        if (location == null) missing.add("workLocation");
+        if (crop == null) missing.add("cropCode");
+        if (type == null) missing.add("workTypeCode");
+        if (group == null) missing.add("workGroupId");
+        if (wage == null) missing.add("dailyWage");
+        var zone = zone(timeZone);
+        if (zone == null) missing.add("timeZone");
+        var start = local(agreed ? row.getAgreedStartAt() : row.getPlannedStartAt(), zone, "plannedStartAt", missing);
+        var end = local(agreed ? row.getAgreedEndAt() : row.getPlannedEndAt(), zone, "plannedEndAt", missing);
+        return new MyApplicationResponses.CardSummary(agreed ? "AGREED" : "LATEST", day, timeZone,
+            location, crop, codes.cropName(crop), type, codes.workTypeName(type), group, wage, start, end,
+            missing.isEmpty() ? "AVAILABLE" : "PARTIAL", List.copyOf(missing), row.getChangeType(),
+            row.getReasonCode(), row.getWeatherReasonCode(), utc(row.getEffectiveAtUtc()));
+    }
 
 	public MyApplicationResponses.Detail detail(Row row) {
 		var item = item(row);
@@ -62,7 +90,7 @@ public class ApplicationConditionMapper {
 		return conditions(row.getLatestTermsVersion(), row.getWorkDate(), row.getTimeZone(), row.getWorkLocation(),
 			row.getLatitude(), row.getLongitude(), row.getCropCode(), row.getWorkTypeCode(), row.getDescription(),
 			row.getHeadcount(), row.getDailyWage(), row.getPlannedStartAt(), row.getPlannedEndAt(),
-			row.getBreakStartAt(), row.getBreakEndAt(), List.of());
+			row.getBreakStartAt(), row.getBreakEndAt(), List.of(), row.getWorkGroupId());
 	}
 
 	private Conditions applied(Row row, Conditions latest) {
@@ -73,7 +101,7 @@ public class ApplicationConditionMapper {
 			return conditions(version, row.getRevisionWorkDate(), row.getRevisionTimeZone(), row.getRevisionWorkLocation(),
 				null, null, row.getRevisionCropCode(), row.getRevisionWorkTypeCode(), null,
 				row.getRevisionHeadcount(), row.getRevisionDailyWage(), row.getRevisionStartAt(), row.getRevisionEndAt(),
-				row.getRevisionBreakStartAt(), row.getRevisionBreakEndAt(), List.of("latitude", "longitude", "description"));
+				row.getRevisionBreakStartAt(), row.getRevisionBreakEndAt(), List.of("latitude", "longitude", "description"), row.getRevisionWorkGroupId());
 		}
 		// 같은 버전일 때만 현재 조건을 사용한다. 다른 버전인데 기록이 없으면 복원하지 않는다.
 		return version == row.getLatestTermsVersion() ? latest : unavailable(version);
@@ -81,18 +109,19 @@ public class ApplicationConditionMapper {
 
 	private Conditions unavailable(Integer version) {
 		return new Conditions("UNAVAILABLE", version, null, null, null, null, null, null, null, null, null,
-			null, null, null, null, null, null, null, FIELDS);
+			null, null, null, null, null, null, null, FIELDS, null);
 	}
 
 	private Conditions conditions(Integer version, LocalDate day, String timeZone, String location,
 			BigDecimal latitude, BigDecimal longitude, String crop, String workType, String description,
 			Integer headcount, Long wage, LocalDateTime start, LocalDateTime end,
-			LocalDateTime breakStart, LocalDateTime breakEnd, List<String> missing) {
+			LocalDateTime breakStart, LocalDateTime breakEnd, List<String> missing, String workGroupId) {
 		var unknown = new LinkedHashSet<>(missing);
 		if (day == null) unknown.add("workDate");
 		if (location == null) unknown.add("workLocation");
 		if (latitude == null) unknown.add("latitude");
 		if (longitude == null) unknown.add("longitude");
+		if (workGroupId == null) unknown.add("workGroupId");
 		if (crop == null) unknown.add("cropCode");
 		if (workType == null) unknown.add("workTypeCode");
 		if (description == null) unknown.add("description");
@@ -109,12 +138,13 @@ public class ApplicationConditionMapper {
 		}
 		return new Conditions(unknown.isEmpty() ? "AVAILABLE" : "PARTIAL", version, day, timeZone, location,
 			latitude, longitude, crop, codes.cropName(crop), workType, codes.workTypeName(workType), description,
-			headcount, wage, startAt, endAt, breakStartAt, breakEndAt, List.copyOf(unknown));
+			headcount, wage, startAt, endAt, breakStartAt, breakEndAt, List.copyOf(unknown), workGroupId);
 	}
 
 	private MyApplicationResponses.Assignment assignment(Row row) {
 		if (row.getAssignmentId() == null) return null;
 		var missing = new LinkedHashSet<String>();
+		if (row.getAgreedWorkGroupId() == null) missing.add("workGroupId");
 		if (row.getAgreedWorkDate() == null) missing.add("workDate");
 		if (row.getAgreedLatitude() == null) missing.add("latitude");
 		if (row.getAgreedLongitude() == null) missing.add("longitude");
@@ -132,7 +162,7 @@ public class ApplicationConditionMapper {
 			row.getAgreedWorkDate(), row.getAgreedTimeZone(), row.getAgreedWorkLocation(),
 			row.getAgreedLatitude(), row.getAgreedLongitude(), row.getAgreedCropCode(), codes.cropName(row.getAgreedCropCode()),
 			row.getAgreedWorkTypeCode(), codes.workTypeName(row.getAgreedWorkTypeCode()), row.getAgreedDailyWage(),
-			start, end, breakStart, breakEnd, List.copyOf(missing));
+			start, end, breakStart, breakEnd, List.copyOf(missing), row.getAgreedWorkGroupId());
 		var change = row.getChangeType() == null ? null : new MyApplicationResponses.Change(row.getChangeType(),
 			row.getReasonCode(), row.getWeatherReasonCode(), row.getReasonDetail(), utc(row.getEffectiveAtUtc()),
 			utc(row.getRecordedAtUtc()), utc(row.getUpdatedAtUtc()));
@@ -169,7 +199,7 @@ public class ApplicationConditionMapper {
 		var values = new LinkedHashMap<String, Object>();
 		values.put("workDate", c.workDate()); values.put("timeZone", c.timeZone());
 		values.put("workLocation", c.workLocation()); values.put("latitude", c.latitude()); values.put("longitude", c.longitude());
-		values.put("cropCode", c.cropCode()); values.put("workTypeCode", c.workTypeCode()); values.put("description", c.description());
+		values.put("workGroupId", c.workGroupId()); values.put("cropCode", c.cropCode()); values.put("workTypeCode", c.workTypeCode()); values.put("description", c.description());
 		values.put("headcount", c.headcount()); values.put("dailyWage", c.dailyWage());
 		values.put("plannedStartAt", c.plannedStartAt()); values.put("plannedEndAt", c.plannedEndAt());
 		values.put("breakStartAt", c.breakStartAt()); values.put("breakEndAt", c.breakEndAt());

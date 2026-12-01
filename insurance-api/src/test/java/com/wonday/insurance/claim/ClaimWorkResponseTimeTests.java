@@ -2,6 +2,10 @@ package com.wonday.insurance.claim;
 
 import static org.assertj.core.api.Assertions.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import com.wonday.insurance.work.WorkGroupId;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -26,5 +30,25 @@ class ClaimWorkResponseTimeTests {
 			assertThatThrownBy(() -> ClaimWorkResponseTime.gmt9(json.readTree(value)))
 				.isInstanceOf(ResponseStatusException.class).hasMessageNotContaining("private-invalid-time").hasNoCause();
 		}
+	}
+	@ParameterizedTest @EnumSource(WorkGroupId.class)
+	void groupSurvivesTimeConversionWithoutMutatingStoredSnapshot(WorkGroupId group) {
+		var stored = json.createObjectNode().put("agreedWorkGroupId", group.name());
+		assertThat(ClaimWorkResponseTime.gmt9(stored).get("agreedWorkGroupId").stringValue()).isEqualTo(group.name());
+		assertThat(stored.get("agreedWorkGroupId").stringValue()).isEqualTo(group.name());
+	}
+	@Test void missingGroupIsExplicitNullOnlyInTheResponse() {
+		var stored = json.createObjectNode();
+		assertThat(ClaimWorkResponseTime.gmt9(stored).get("agreedWorkGroupId").isNull()).isTrue();
+		assertThat(stored.has("agreedWorkGroupId")).isFalse();
+		stored.putNull("agreedWorkGroupId");
+		assertThat(ClaimWorkResponseTime.gmt9(stored).get("agreedWorkGroupId").isNull()).isTrue();
+	}
+	@ParameterizedTest @ValueSource(strings = {"\"\"", "\"UNKNOWN\"", "0", "true", "[]", "{}"})
+	void invalidGroupInStoredSnapshotFailsWithoutLeakingTheSnapshot(String raw) {
+		var stored = json.createObjectNode().put("identityNumber", "private-data");
+		stored.set("agreedWorkGroupId", json.readTree(raw));
+		assertThatThrownBy(() -> ClaimWorkResponseTime.gmt9(stored))
+			.isInstanceOf(ResponseStatusException.class).hasMessageNotContaining("private-data").hasNoCause();
 	}
 }

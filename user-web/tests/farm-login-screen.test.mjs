@@ -177,3 +177,38 @@ describe("세션 확인 오류·기타", () => {
     assert.deepEqual(roleChanges, ["고용주"]);
   });
 });
+
+
+describe("근로자 전용 화면의 고용주 계정 전환", () => {
+  test("로그아웃 버튼 제공 → 처리 중 잠금·중복 차단 → 근로자로 다시 로그인 가능", async () => {
+    fx.on("GET", "/api/farm/auth/me", json(200, EMPLOYER));
+    await mount({ workerOnly: true }); await settle();
+    const leave = byText(container, "button", "로그아웃하고 다른 계정으로 로그인");
+    assert.ok(leave);
+    const reply = deferred();
+    fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on("POST", "/api/farm/auth/logout", reply.promise);
+    await act(async () => { click(leave); click(leave); await flush(); });
+    assert.equal(leave.disabled, true);
+    assert.equal(leave.textContent, "로그아웃 중…");
+    assert.equal(submitButton().disabled, true);
+    assert.equal(fx.auth().filter(call => call === "POST /logout").length, 1);
+    reply.resolve(empty(204)); await settle();
+    assert.equal(alertText(), null);
+    assert.equal(byText(container, "button", "로그아웃하고 다른 계정으로 로그인"), undefined);
+    loginReplies(json(200, WORKER));
+    await submit("worker", "fake-password"); await settle();
+    assert.equal(successes.length, 1);
+    assert.equal(successes[0].role, "WORKER");
+  });
+
+  test("로그아웃 실패는 실패 안내와 재시도 수단 유지, 성공으로 표시하지 않음", async () => {
+    fx.on("GET", "/api/farm/auth/me", json(200, EMPLOYER));
+    await mount({ workerOnly: true }); await settle();
+    fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on("POST", "/api/farm/auth/logout", empty(500));
+    await act(async () => { click(byText(container, "button", "로그아웃하고 다른 계정으로 로그인")); await flush(); });
+    await settle();
+    assert.match(alertText(), /일시적으로 응답하지 못했어요/);
+    assert.ok(byText(container, "button", "로그아웃하고 다른 계정으로 로그인"));
+    assert.deepEqual(successes, []);
+  });
+});

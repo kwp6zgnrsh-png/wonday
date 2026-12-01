@@ -1,0 +1,8 @@
+작업 폴더: C:\Users\HCB\.codex\worktrees\farm-employer-jobs\wonday\farm-api
+브랜치: codex/farm-employer-jobs
+HEAD: f98572dbd837bee4e0ebb95e54a87f32392522f6 (구현 미커밋 상태)
+JDK: JAVA_HOME=/c/Users/HCB/Desktop/woori-workspace/00.sw/jdk-21.0.12.1+1 (이 명령에만 지정)
+명령(Bash):
+./gradlew unitTest --offline --rerun   --tests 'com.wonday.farm.job.service.JobPostingQueryServiceTest'   --tests 'com.wonday.farm.job.service.JobPostingQueryServiceMissingCountsTest'   --tests 'com.wonday.farm.job.service.JobLocationQueryTest'   --tests 'com.wonday.farm.job.service.JobPostingWorkGroupServiceTest'   --tests 'com.wonday.farm.job.api.MyJobPostingApiTest'   --tests 'com.wonday.farm.job.repository.ApplicationRoundQueryDeclarationTest'   --tests 'com.wonday.farm.job.service.JobPostingQueryServiceAggregationTest'   --tests 'com.wonday.farm.job.repository.EmployerJobAggregationQueryDeclarationTest' > java-run1-output.txt 2>&1
+종료 코드: 0 (BUILD SUCCESSFUL)
+결과(build/test-results/unitTest XML 17개 합): tests 86 / failures 0 / errors 0 / skipped 0

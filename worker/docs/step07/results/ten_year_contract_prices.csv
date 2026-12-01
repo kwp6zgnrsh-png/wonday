@@ -1,0 +1,73 @@
+﻿start_month,covered_months,work_group,label,insured_workdays,ten_year_expected_payout_krw,ten_year_expected_payout_unrounded,ten_year_existing_expense_only_premium_krw,proposed_sales_premium_krw,proposed_additional_to_potential_payout_krw,equal_year_weight_expected_payout_krw,previous_two_year_expected_payout_krw,previous_two_year_expense_only_premium_krw,zero_observed_payout,status
+1,1/2/3,OPEN_FIELD_HARVEST,노지 수확,60,545,545.0367060325566549632939674,681,4000,3455,517,0,0,False,Planning sales proposal; actual cancellation and expenses not validated
+1,1/2/3,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+1,1/2/3,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,183,183.1697506033789219629927595,229,3000,2817,165,844,1055,False,Planning sales proposal; actual cancellation and expenses not validated
+1,1/2/3,FACILITY_HARVEST,시설 수확,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated
+1,1/2/3,FACILITY_TRANSPLANTING,시설 정식,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated
+1,1/2/3,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated
+2,2/3/4,OPEN_FIELD_HARVEST,노지 수확,60,1012,1012.283463543638579113679783,1265,5000,3988,1068,0,0,False,Planning sales proposal; actual cancellation and expenses not validated
+2,2/3/4,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+2,2/3/4,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,187,186.8987030044327696601543261,234,3000,2813,171,853,1067,False,Planning sales proposal; actual cancellation and expenses not validated
+2,2/3/4,FACILITY_HARVEST,시설 수확,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+2,2/3/4,FACILITY_TRANSPLANTING,시설 정식,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+2,2/3/4,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+3,3/4/5,OPEN_FIELD_HARVEST,노지 수확,60,2540,2539.734134419723819839804487,3175,7000,4460,2554,0,0,False,Planning sales proposal; actual cancellation and expenses not validated
+3,3/4/5,OPEN_FIELD_TRANSPLANTING,노지 정식,60,270,269.5501183898973954222573008,337,3000,2730,276,0,0,False,Planning sales proposal; actual cancellation and expenses not validated
+3,3/4/5,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,187,186.8987030044327696601543261,234,3000,2813,171,853,1067,False,Planning sales proposal; actual cancellation and expenses not validated
+3,3/4/5,FACILITY_HARVEST,시설 수확,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+3,3/4/5,FACILITY_TRANSPLANTING,시설 정식,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+3,3/4/5,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+4,4/5/6,OPEN_FIELD_HARVEST,노지 수확,60,6791,6791.326641870313232292240857,8489,13000,6209,6613,4621,5776,False,Planning sales proposal; actual cancellation and expenses not validated
+4,4/5/6,OPEN_FIELD_TRANSPLANTING,노지 정식,60,1823,1822.744339898725645823541410,2278,6000,4177,1741,1680,2100,False,Planning sales proposal; actual cancellation and expenses not validated
+4,4/5/6,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,187,186.8987030044327696601543261,234,3000,2813,171,853,1067,False,Planning sales proposal; actual cancellation and expenses not validated
+4,4/5/6,FACILITY_HARVEST,시설 수확,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+4,4/5/6,FACILITY_TRANSPLANTING,시설 정식,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+4,4/5/6,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,327,327.0727302577573469052700706,409,3000,2673,299,1493,1867,False,Planning sales proposal; actual cancellation and expenses not validated
+5,5/6/7,OPEN_FIELD_HARVEST,노지 수확,60,62721,62721.37326280292391326510298,78402,97000,34279,63062,105208,131511,False,Planning sales proposal; actual cancellation and expenses not validated
+5,5/6/7,OPEN_FIELD_TRANSPLANTING,노지 정식,60,42585,42584.69052968445143928253931,53231,67000,24415,42191,77284,96605,False,Planning sales proposal; actual cancellation and expenses not validated
+5,5/6/7,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,36269,36268.50330272273239890446270,45336,57000,20731,35733,66045,82556,False,Planning sales proposal; actual cancellation and expenses not validated
+5,5/6/7,FACILITY_HARVEST,시설 수확,60,36269,36268.50330272273239890446270,45336,57000,20731,35733,66045,82556,False,Planning sales proposal; actual cancellation and expenses not validated
+5,5/6/7,FACILITY_TRANSPLANTING,시설 정식,60,36269,36268.50330272273239890446270,45336,57000,20731,35733,66045,82556,False,Planning sales proposal; actual cancellation and expenses not validated
+5,5/6/7,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,36269,36268.50330272273239890446270,45336,57000,20731,35733,66045,82556,False,Planning sales proposal; actual cancellation and expenses not validated
+6,6/7/8,OPEN_FIELD_HARVEST,노지 수확,60,146248,146247.8372959370232683378325,182810,222000,75752,148333,165298,206622,False,Planning sales proposal; actual cancellation and expenses not validated
+6,6/7/8,OPEN_FIELD_TRANSPLANTING,노지 정식,60,108483,108483.2817225612631463427772,135604,166000,57517,110000,130788,163485,False,Planning sales proposal; actual cancellation and expenses not validated
+6,6/7/8,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,96187,96186.67644085131292086499740,120233,147000,50813,97814,115844,144806,False,Planning sales proposal; actual cancellation and expenses not validated
+6,6/7/8,FACILITY_HARVEST,시설 수확,60,96187,96186.67644085131292086499740,120233,147000,50813,97814,115844,144806,False,Planning sales proposal; actual cancellation and expenses not validated
+6,6/7/8,FACILITY_TRANSPLANTING,시설 정식,60,96187,96186.67644085131292086499740,120233,147000,50813,97814,115844,144806,False,Planning sales proposal; actual cancellation and expenses not validated
+6,6/7/8,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,96187,96186.67644085131292086499740,120233,147000,50813,97814,115844,144806,False,Planning sales proposal; actual cancellation and expenses not validated
+7,7/8/9,OPEN_FIELD_HARVEST,노지 수확,60,148397,148397.3450964245892022686768,185497,226000,77603,150385,172417,215522,False,Planning sales proposal; actual cancellation and expenses not validated
+7,7/8/9,OPEN_FIELD_TRANSPLANTING,노지 정식,60,108080,108079.7929378475872271988572,135100,165000,56920,109628,131717,164646,False,Planning sales proposal; actual cancellation and expenses not validated
+7,7/8/9,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,96474,96474.10280005010100367933842,120593,148000,51526,98079,117149,146436,False,Planning sales proposal; actual cancellation and expenses not validated
+7,7/8/9,FACILITY_HARVEST,시설 수확,60,96474,96474.10280005010100367933842,120593,148000,51526,98079,117149,146436,False,Planning sales proposal; actual cancellation and expenses not validated
+7,7/8/9,FACILITY_TRANSPLANTING,시설 정식,60,96474,96474.10280005010100367933842,120593,148000,51526,98079,117149,146436,False,Planning sales proposal; actual cancellation and expenses not validated
+7,7/8/9,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,96474,96474.10280005010100367933842,120593,148000,51526,98079,117149,146436,False,Planning sales proposal; actual cancellation and expenses not validated
+8,8/9/10,OPEN_FIELD_HARVEST,노지 수확,60,93479,93479.07534002814069163361787,116849,143000,49521,94929,73302,91628,False,Planning sales proposal; actual cancellation and expenses not validated
+8,8/9/10,OPEN_FIELD_TRANSPLANTING,노지 정식,60,67587,67586.76013388863308728316639,84483,104000,36413,69455,56534,70667,False,Planning sales proposal; actual cancellation and expenses not validated
+8,8/9/10,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,60206,60205.59949732736860477487572,75257,93000,32794,62346,51104,63880,False,Planning sales proposal; actual cancellation and expenses not validated
+8,8/9/10,FACILITY_HARVEST,시설 수확,60,60206,60205.59949732736860477487572,75257,93000,32794,62346,51104,63880,False,Planning sales proposal; actual cancellation and expenses not validated
+8,8/9/10,FACILITY_TRANSPLANTING,시설 정식,60,60206,60205.59949732736860477487572,75257,93000,32794,62346,51104,63880,False,Planning sales proposal; actual cancellation and expenses not validated
+8,8/9/10,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,60206,60205.59949732736860477487572,75257,93000,32794,62346,51104,63880,False,Planning sales proposal; actual cancellation and expenses not validated
+9,9/10/11,OPEN_FIELD_HARVEST,노지 수확,60,8701,8701.381923627144060894614807,10877,16000,7299,8440,13213,16516,False,Planning sales proposal; actual cancellation and expenses not validated
+9,9/10/11,OPEN_FIELD_TRANSPLANTING,노지 정식,60,1419,1418.618822621923984800671167,1773,5000,3581,1369,3030,3787,False,Planning sales proposal; actual cancellation and expenses not validated
+9,9/10/11,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,287,287.4263591987880828143410200,359,3000,2713,264,1305,1631,False,Planning sales proposal; actual cancellation and expenses not validated
+9,9/10/11,FACILITY_HARVEST,시설 수확,60,287,287.4263591987880828143410200,359,3000,2713,264,1305,1631,False,Planning sales proposal; actual cancellation and expenses not validated
+9,9/10/11,FACILITY_TRANSPLANTING,시설 정식,60,287,287.4263591987880828143410200,359,3000,2713,264,1305,1631,False,Planning sales proposal; actual cancellation and expenses not validated
+9,9/10/11,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,287,287.4263591987880828143410200,359,3000,2713,264,1305,1631,False,Planning sales proposal; actual cancellation and expenses not validated
+10,10/11/12,OPEN_FIELD_HARVEST,노지 수확,60,1755,1755.244909656432059548040157,2194,6000,4245,1812,1472,1841,False,Planning sales proposal; actual cancellation and expenses not validated
+10,10/11/12,OPEN_FIELD_TRANSPLANTING,노지 정식,60,269,268.9133858267716535433070866,336,3000,2731,278,421,526,False,Planning sales proposal; actual cancellation and expenses not validated
+10,10/11/12,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+10,10/11/12,FACILITY_HARVEST,시설 수확,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+10,10/11/12,FACILITY_TRANSPLANTING,시설 정식,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+10,10/11/12,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+11,11/12/1,OPEN_FIELD_HARVEST,노지 수확,60,276,276.2212876091879650598511808,345,3000,2724,267,0,0,False,Planning sales proposal; actual cancellation and expenses not validated
+11,11/12/1,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+11,11/12/1,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,183,183.1697506033789219629927595,229,3000,2817,165,844,1055,False,Planning sales proposal; actual cancellation and expenses not validated
+11,11/12/1,FACILITY_HARVEST,시설 수확,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated
+11,11/12/1,FACILITY_TRANSPLANTING,시설 정식,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated
+11,11/12/1,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated
+12,12/1/2,OPEN_FIELD_HARVEST,노지 수확,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+12,12/1/2,OPEN_FIELD_TRANSPLANTING,노지 정식,60,0,0,0,3000,3000,0,0,0,True,Planning sales proposal; actual cancellation and expenses not validated
+12,12/1/2,OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,60,183,183.1697506033789219629927595,229,3000,2817,165,844,1055,False,Planning sales proposal; actual cancellation and expenses not validated
+12,12/1/2,FACILITY_HARVEST,시설 수확,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated
+12,12/1/2,FACILITY_TRANSPLANTING,시설 정식,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated
+12,12/1/2,FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,60,321,320.5470635559131134352373290,401,3000,2679,288,1477,1846,False,Planning sales proposal; actual cancellation and expenses not validated

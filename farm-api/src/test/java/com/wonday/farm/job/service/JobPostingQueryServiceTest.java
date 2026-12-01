@@ -103,10 +103,15 @@ class JobPostingQueryServiceTest {
 
 			service.findMine(EMPLOYER_ID);
 
+			// 2026-12-01 farm-employer-jobs 갱신: 지원자·지원 대기 집계 조회 3개가 추가됐다. 이전 기대: 4개 조회만.
+			// 바꾼 기대: 추가 3개도 세션 회원 ID로만 호출되고, 그 밖의 호출은 없음(소유자 범위 보호를 넓힘).
 			verify(members).findById(EMPLOYER_ID);
 			verify(postings).findByEmployer_IdOrderByIdDesc(EMPLOYER_ID);
 			verify(schedules).findOwnedSchedules(EMPLOYER_ID);
 			verify(schedules).countOwnedSchedules(EMPLOYER_ID);
+			verify(schedules).countOwnedScheduleApplicants(EMPLOYER_ID);
+			verify(schedules).countOwnedPostingApplicants(EMPLOYER_ID);
+			verify(schedules).countOwnedApplicants(EMPLOYER_ID);
 			verifyNoMoreInteractions(members, postings, schedules);
 		}
 
@@ -378,10 +383,14 @@ class JobPostingQueryServiceTest {
 			service.findMine(EMPLOYER_ID);
 
 			// 조회 메서드 외 호출(save·delete·flush 등)이 없다.
+			// 2026-12-01 farm-employer-jobs 갱신: 이전 기대는 조회 4개, 바꾼 기대는 집계 조회 3개를 더한 7개(모두 읽기 전용).
 			verify(members).findById(EMPLOYER_ID);
 			verify(postings).findByEmployer_IdOrderByIdDesc(EMPLOYER_ID);
 			verify(schedules).findOwnedSchedules(EMPLOYER_ID);
 			verify(schedules).countOwnedSchedules(EMPLOYER_ID);
+			verify(schedules).countOwnedScheduleApplicants(EMPLOYER_ID);
+			verify(schedules).countOwnedPostingApplicants(EMPLOYER_ID);
+			verify(schedules).countOwnedApplicants(EMPLOYER_ID);
 			verifyNoMoreInteractions(members, postings, schedules);
 			// 남은 자리가 있어도 엔티티 상태를 바꾸지 않는다 (재모집·자리 복원 정책 없음).
 			assertThat(schedule.getStatus()).isEqualTo(WorkSchedule.Status.CLOSED);
@@ -412,7 +421,7 @@ class JobPostingQueryServiceTest {
 	private JobPosting posting(long id, int headcount) {
 		var request = new CreateJobPostingRequest("공고 " + id, "설명 " + id, "CROP-" + id, "WORK-" + id, "작업지 " + id,
 			new java.math.BigDecimal("37.123456"), new java.math.BigDecimal("127.123456"),
-			"GMT+9", headcount, 100000L + id * 1000, List.of());
+			"GMT+9", headcount, 100000L + id * 1000, List.of(), "OPEN_FIELD_HARVEST");
 		JobPosting posting = new JobPosting(employer, request);
 		ReflectionTestUtils.setField(posting, "id", id);
 		return posting;

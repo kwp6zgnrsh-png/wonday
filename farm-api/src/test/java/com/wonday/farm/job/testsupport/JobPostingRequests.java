@@ -25,6 +25,7 @@ public final class JobPostingRequests {
 		body.put("description", "사과 수확과 운반 작업입니다.");
 		body.put("cropCode", CROP_CODE);
 		body.put("workTypeCode", WORK_TYPE_CODE);
+		body.put("workGroupId", "OPEN_FIELD_HARVEST");
 		body.put("workLocation", "충청북도 충주시 예시농장");
 		body.put("latitude", new BigDecimal("37.123456"));
 		body.put("longitude", new BigDecimal("127.123456"));

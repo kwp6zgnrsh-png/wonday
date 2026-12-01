@@ -1616,3 +1616,64 @@
 .farm-signup-heading h2 { margin: 0; }
 .farm-ui .farm-signup-autofill { width: auto; min-height: 38px; margin: 0; padding: 9px 12px; border: 1px solid #26734b; border-radius: 10px; background: #26734b; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
 .farm-ui .farm-signup-autofill:hover { background: #1c5e3b; }
+
+.farm-signup-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.farm-signup-fields:disabled { opacity: .65; }
+.farm-ui .farm-signup-account-toggle { display: flex; align-items: center; gap: 9px; margin-block: 18px; }
+.farm-ui .farm-signup-account-toggle input { width: 18px; min-height: 18px; height: 18px; margin: 0; padding: 0; }
+.farm-signup-account { min-width: 0; padding: 14px; margin: 0 0 16px; border: 1px solid var(--farm-line); border-radius: 12px; background: #f4f8f3; }
+.farm-signup-account input:disabled { opacity: .55; cursor: not-allowed; }
+
+
+/* 실제 공고 조회 상태와 날짜별 일정 */
+.farm-ui .farm-query-notice { padding: 12px 14px; margin: 12px 0; border-radius: 12px; background: #e8f3ec; line-height: 1.6; }
+.farm-ui .farm-query-caption { color: var(--farm-muted); font-size: .9em; line-height: 1.6; }
+.farm-ui .farm-query-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 18px 0; }
+.farm-ui .farm-query-pages .farm-auth-error { width: 100%; }
+.farm-ui .farm-server-search-fields { padding: 0; margin: 0; min-width: 0; border: 0; }
+.farm-ui .farm-server-search-fields:disabled { opacity: .6; }
+.farm-ui .farm-server-date { width: 100%; text-align: left; margin-top: 10px; }
+.farm-ui .farm-server-date small { display: block; line-height: 1.7; }
+.farm-ui .farm-server-date:disabled { opacity: .65; cursor: default; }
+
+/* 실제 공고 지원: 기존 날짜 행·주요 버튼의 형태를 유지한다. */
+.farm-ui .farm-server-apply { padding: 0; margin-top: 14px; border-top: 0; }
+.farm-ui .farm-server-apply .primary { width: 100%; }
+.farm-ui .farm-server-application { margin: 14px var(--farm-inset); }
+.farm-ui .farm-server-application .farm-auth-error { margin: 10px 0; }
+.farm-ui .farm-server-application .primary { width: 100%; justify-content: center; }
+.farm-ui .farm-application-receipt { padding: 16px; border: 1px solid var(--farm-line); border-radius: 16px; background: #f3f8f1; }
+.farm-ui .farm-application-receipt h3 { margin: 0 0 10px; }
+.farm-ui .farm-application-receipt p { line-height: 1.6; }
+.farm-ui .farm-application-receipt ul { padding: 0; list-style: none; }
+.farm-ui .farm-application-receipt li { display: grid; gap: 5px; padding: 10px 0; border-bottom: 1px solid var(--farm-line); }
+.farm-ui .farm-application-receipt li small { color: var(--farm-muted); line-height: 1.6; }
+
+/* 실제 APP-04 조회: 기존 근무 카드와 기간 선택의 배치를 재사용한다. */
+.farm-server-applications .farm-work-status-filter { flex-wrap: wrap; gap: .4rem; }
+.farm-server-applications .farm-work-status-filter button { padding: .55rem .8rem; border-radius: 1rem; }
+.farm-server-applications .farm-work-period-buttons { flex-wrap: wrap; }
+.farm-server-applications [hidden] { display: none; }
+.farm-server-application-card .farm-work-summary { width: 100%; text-align: left; }
+.farm-server-application-card .farm-application-condition-note { display: block; margin-top: .7rem; color: #47634e; line-height: 1.6; }
+.farm-server-application-card .farm-work-actions details { width: 100%; }
+.farm-server-application-card .fine { padding: 0 1rem; }
+.farm-application-detail { padding: .5rem 0 1.5rem; overflow-wrap: anywhere; }
+.farm-application-detail > p { line-height: 1.65; }
+.farm-application-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .8rem; margin-top: 1rem; }
+.farm-application-conditions { border: 1px solid #d9e5db; border-radius: 1rem; padding: 1rem; margin: .8rem 0; background: #fff; }
+.farm-application-conditions dl { margin: 0; }
+.farm-application-conditions dl > div { padding: .6rem 0; border-bottom: 1px solid #e7eee9; }
+.farm-application-conditions dt { color: #536d5e; font-size: .9em; }
+.farm-application-conditions dd { margin: .2rem 0 0; white-space: pre-wrap; }
+.farm-application-conditions .farm-condition-changed { background: #fff6dd; border-radius: .4rem; padding: .6rem; }
+.farm-application-past { margin-top: 1rem; }
+
+/* 실제 고용주 조회: 기존 카드·색상·버튼 구성을 유지한다. */
+.farm-home-employer-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.farm-employer-query { padding: 12px 20px; }
+.farm-employer-schedule { padding: 16px; margin: 12px 0; border: 1px solid #dce8dd; border-radius: 18px; background: #fff; }
+.farm-employer-schedule h4 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; }
+.farm-employer-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.farm-employer-counts dt { color: #536c5b; font-size: .9rem; }
+.farm-employer-counts dd { margin: 4px 0 0; font-weight: 700; }

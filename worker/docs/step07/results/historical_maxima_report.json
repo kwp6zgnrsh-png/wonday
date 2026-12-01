@@ -1,0 +1,28 @@
+{
+  "algorithm": "FrozenECOD_training_frozen_v1",
+  "snapshot_sha256": "e9b0008cc778ba6b6a6c3b63cedb88e7ebb4c80e4b79ee6749b663c774c317ad",
+  "policy_sha256": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
+  "stations": 23,
+  "period": "2016-2025",
+  "method_definitions": {
+    "fixed_days_1_to_20": "Each month day 1..20 is scheduled before weather. Complete scores required on all 60 scheduled dates. Excludes incomplete windows; not actual worker schedules.",
+    "hindsight_top20_observed_days": "Select the 20 highest-payment observed dates in each actual calendar month after seeing weather. Requires at least 20 valid dates per month. Illustrative observed-sample upper scenario, not ex-ante cover, real claims, or upper bound on missing dates."
+  },
+  "checks": {
+    "all_daily_payments_match_existing_policy": true,
+    "all_windows_have_60_days": true,
+    "stage_counts_reconcile_with_total": true,
+    "all_windows_within_theoretical_limit": true
+  },
+  "rows": {
+    "windows": 18966,
+    "maxima": 144
+  },
+  "limitations": [
+    "No actual cancellation or claims records. Every trigger assumed eligible.",
+    "Historical maxima are realized simulated values, not guaranteed future maxima or loss probabilities.",
+    "Valid-window selection and missing data may affect which station and year reaches the maximum.",
+    "Theoretical maximum assumes all 60 scheduled days reach 70%, one claim per day and no additional aggregate cap.",
+    "Actual work dates and contract limits must be confirmed before marketing a maximum benefit."
+  ]
+}

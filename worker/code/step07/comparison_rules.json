@@ -1,0 +1,83 @@
+{
+  "version": "frozen-comparator-rules-ecod-v2",
+  "calibration_period": "2016-2023",
+  "policy": "Keep previously frozen open-field comparator cuts; use harvest reference for facility comparisons.",
+  "work_groups": {
+    "OPEN_FIELD_HARVEST": {
+      "A_rain_only": {
+        "work_rain_mm": [
+          28.0,
+          43.0,
+          69.0
+        ]
+      },
+      "B_unified": {
+        "U": "0.5*R1+0.5*R2",
+        "cuts": [
+          46.601537,
+          49.380952,
+          53.196274
+        ]
+      },
+      "C_unified_ECOD": {
+        "U": "0.5*R1+0.5*R2",
+        "cuts": [
+          48.354088999999995,
+          51.300193,
+          55.9266565
+        ]
+      }
+    },
+    "OPEN_FIELD_TRANSPLANTING": {
+      "A_rain_only": {
+        "work_rain_mm": [
+          28.0,
+          43.0,
+          69.0
+        ]
+      },
+      "B_unified": {
+        "U": "0.5*R1+0.5*R2",
+        "cuts": [
+          46.964456999999996,
+          49.273132,
+          53.232208500000006
+        ]
+      },
+      "C_unified_ECOD": {
+        "U": "0.5*R1+0.5*R2",
+        "cuts": [
+          48.552685499999995,
+          51.068245999999995,
+          54.9795535
+        ]
+      }
+    },
+    "OPEN_FIELD_PESTICIDE_SPRAYING": {
+      "A_rain_only": {
+        "work_rain_mm": [
+          28.0,
+          43.0,
+          69.0
+        ]
+      },
+      "B_unified": {
+        "U": "0.5*R1+0.5*R2",
+        "cuts": [
+          48.0136935,
+          49.914708499999996,
+          52.617435
+        ]
+      },
+      "C_unified_ECOD": {
+        "U": "0.5*R1+0.5*R2",
+        "cuts": [
+          48.885554,
+          50.9826155,
+          53.844949
+        ]
+      }
+    }
+  },
+  "ai_cut_provenance": "Existing numeric comparator cuts retained without recalibration while replacing AI scores with ECOD. These are not newly fitted ECOD-optimal cuts."
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="farm-demo CHANGE-05 화면·메뉴·보안 선언 (정적)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:11.956Z" hostname="DESKTOP-AREU9S4" time="0.106">
+  <properties/>
+  <testcase name="로그인 메뉴: 전체 취소 링크 기본 숨김·고용주만 표시·display:block 선택자 포함, 기존 취소·조기 종료·사유 보완 링크 보존" classname="com.wonday.farm.demo.cancelall.WorkCancelAllDemoPageTest" time="0.011"/>
+  <testcase name="화면 스크립트: 위험 API·웹 저장소·로그·Authorization 미사용, no-referrer, 인라인 1개·외부 스크립트 없음, 정식 API 경로 사용" classname="com.wonday.farm.demo.cancelall.WorkCancelAllDemoPageTest" time="0.081"/>
+  <testcase name="SecurityConfig 선언: 화면 permitAll·준비/명단 변경 EMPLOYER는 farm-demo 블록, 정식 GET·POST EMPLOYER, CSRF 예외 없음, 403 JSON 분기" classname="com.wonday.farm.demo.cancelall.WorkCancelAllDemoPageTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

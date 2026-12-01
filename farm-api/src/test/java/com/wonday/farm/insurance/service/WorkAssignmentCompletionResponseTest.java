@@ -107,7 +107,7 @@ class WorkAssignmentCompletionResponseTest {
 		@DisplayName("응답 레코드에 completedBy 성분이 없다")
 		void noCompletedByComponent() {
 			assertThat(Arrays.stream(WorkAssignmentResponse.class.getRecordComponents()).map(c -> c.getName()))
-				.doesNotContain("completedBy").endsWith("completedAt");
+				.doesNotContain("completedBy").endsWith("completedAt", "agreedWorkGroupId");
 		}
 
 		@Test

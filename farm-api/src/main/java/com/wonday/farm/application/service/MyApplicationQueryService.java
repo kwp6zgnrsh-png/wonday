@@ -29,18 +29,27 @@ public class MyApplicationQueryService {
 	}
 
 	public MyApplicationResponses.Page list(long workerId, String status, String limit, String cursor) {
-		requireWorker(workerId);
-		String filter = status == null ? "ALL" : status;
+		return list(workerId, status, limit, cursor, null, null);
+    }
+
+    public MyApplicationResponses.Page list(long workerId, String status, String limit, String cursor, String fromDate, String toDate) {
+        requireWorker(workerId);
+        var from = date(fromDate);
+        var to = date(toDate);
+        if ((from == null) != (to == null) || from != null && from.isAfter(to)) throw MyApplicationQueryException.invalidRequest();
+        String filter = status == null ? "ALL" : status;
 		if (!FILTERS.contains(filter)) throw MyApplicationQueryException.invalidRequest();
 		int size = pageSize(limit);
-		Long anchorId = ApplicationHistoryCursor.decode(cursor, workerId, "LIST", 0, filter);
+		String cursorFilter = from == null ? filter : filter + "@" + from + "@" + to;
+        Long anchorId = ApplicationHistoryCursor.decode(cursor, workerId, "LIST", 0, cursorFilter);
 		Row anchor = anchorId == null ? null : cursorAnchor(workerId, anchorId);
 		// 앵커가 조회 후 과거 회차가 됐어도 원래 경계 시각은 유지해 다음 페이지를 이어 읽는다.
-		var rows = repository.findCurrent(workerId, filter, anchor == null ? null : anchor.getSortAppliedAt(),
-			anchorId, size + 1);
+		var rows = from == null
+            ? repository.findCurrent(workerId, filter, anchor == null ? null : anchor.getSortAppliedAt(), anchorId, size + 1)
+            : repository.findCurrentInRange(workerId, filter, anchor == null ? null : anchor.getSortAppliedAt(), anchorId, size + 1, from, to);
 		boolean hasMore = rows.size() > size;
 		var visible = rows.subList(0, Math.min(size, rows.size()));
-		String next = hasMore ? ApplicationHistoryCursor.encode(workerId, "LIST", 0, filter,
+		String next = hasMore ? ApplicationHistoryCursor.encode(workerId, "LIST", 0, cursorFilter,
 			visible.getLast().getApplicationId()) : null;
 		return new MyApplicationResponses.Page(visible.stream().map(mapper::item).toList(), next, hasMore);
 	}
@@ -69,6 +78,22 @@ public class MyApplicationQueryService {
 		return new MyApplicationResponses.History(repository.findCurrentId(workerId, scheduleId).orElse(null),
 			visible.stream().map(mapper::item).toList(), next, hasMore);
 	}
+
+
+    public MyApplicationResponses.Count count(long workerId) {
+        requireWorker(workerId);
+        return new MyApplicationResponses.Count(repository.countCurrent(workerId));
+    }
+
+    private static java.time.LocalDate date(String value) {
+        if (value == null) return null;
+        try {
+            if (!value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) throw MyApplicationQueryException.invalidRequest();
+            var result = java.time.LocalDate.parse(value);
+            if (result.getYear() < 1) throw MyApplicationQueryException.invalidRequest();
+            return result;
+        } catch (java.time.DateTimeException exception) { throw MyApplicationQueryException.invalidRequest(); }
+    }
 
 	private Row owned(long workerId, long applicationId) {
 		if (applicationId <= 0) throw MyApplicationQueryException.invalidRequest();

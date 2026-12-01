@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="farm-demo CHANGE-03 화면·메뉴·보안 선언 (정적)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T08:42:13.069Z" hostname="DESKTOP-AREU9S4" time="0.059">
+  <properties/>
+  <testcase name="로그인 메뉴: 조기 종료 링크 기본 숨김, 고용주일 때만 표시" classname="com.wonday.farm.demo.earlyend.WorkEarlyEndDemoPageTest" time="0.004"/>
+  <testcase name="화면 스크립트: 위험 API·웹 저장소·로그·Authorization 미사용, no-referrer, 인라인 스크립트 1개" classname="com.wonday.farm.demo.earlyend.WorkEarlyEndDemoPageTest" time="0.05"/>
+  <testcase name="SecurityConfig 선언: 화면 permitAll·준비 EMPLOYER는 farm-demo 블록, 정식 POST EMPLOYER, CSRF 예외 없음, 403 JSON 분기" classname="com.wonday.farm.demo.earlyend.WorkEarlyEndDemoPageTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

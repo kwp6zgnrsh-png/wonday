@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작업군 확인 · WON데이</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,'Malgun Gothic',sans-serif;background:#edf4ef;color:#173328;margin:0;padding:24px}
+main{max-width:850px;margin:auto}section{background:white;padding:24px;margin:18px 0;border-radius:16px}label{display:block;margin:16px 0 8px}select,button{font:inherit;padding:12px;border:1px solid #839c8d;border-radius:8px;max-width:100%}select{width:100%}button{margin:8px 8px 8px 0;cursor:pointer}button:disabled{opacity:.5;cursor:wait}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f7f3;padding:16px}p{line-height:1.7}[data-error=true]{color:#a12c26}
+</style></head><body><main>
+<a href="/demo/login">로그인 화면</a> · <a href="/demo/work-selection">선정·재확인 화면</a>
+<h1>작업군 등록 · 수정 확인</h1><p id="account">로그인 확인 중…</p>
+<section><h2>1. 시연 공고 준비</h2><p>고용주로 로그인하세요. 선택한 작업군으로 시작 전 일정 두 개를 가진 실제 시연 공고를 생성합니다. 기존 공고는 변경하지 않습니다.</p>
+<label for="initial">등록할 작업군</label><select id="initial"><option value="">작업군 선택</option><option value="OPEN_FIELD_HARVEST">노지 수확</option><option value="OPEN_FIELD_TRANSPLANTING">노지 정식</option><option value="OPEN_FIELD_PESTICIDE_SPRAYING">노지 농약 살포</option><option value="FACILITY_HARVEST">시설 수확</option><option value="FACILITY_TRANSPLANTING">시설 정식</option><option value="FACILITY_PESTICIDE_SPRAYING">시설 농약 살포</option></select>
+<button id="prepare" disabled>시연 공고 새로 만들기</button></section>
+<section><h2>2. 내 공고와 조건 조회</h2><button id="load" disabled>내 공고 · 최신 버전 조회</button>
+<label for="posting">수정할 공고</label><select id="posting" disabled><option value="">공고 선택</option></select>
+<pre id="detail">조회한 공고가 없습니다.</pre></section>
+<section><h2>3. 작업군 수정</h2><p>조회한 모든 일정 ID와 버전을 자동 전송합니다. 확정 근무가 남아 있으면 409입니다. 서로 다른 두 창에서 같은 공고를 조회한 뒤 한 창에서 변경하면, 다른 창의 저장은 409입니다.</p>
+<label for="group">새 작업군</label><select id="group"><option value="">작업군 선택</option><option value="OPEN_FIELD_HARVEST">노지 수확</option><option value="OPEN_FIELD_TRANSPLANTING">노지 정식</option><option value="OPEN_FIELD_PESTICIDE_SPRAYING">노지 농약 살포</option><option value="FACILITY_HARVEST">시설 수확</option><option value="FACILITY_TRANSPLANTING">시설 정식</option><option value="FACILITY_PESTICIDE_SPRAYING">시설 농약 살포</option></select><button id="save" disabled>작업군 수정</button>
+<p>같은 최신 작업군을 다시 저장하면 200이며 버전은 유지됩니다. 실제 변경은 모집 취소 날짜를 제외한 일정 버전을 올립니다. 지원자는 최신 버전을 재확인해야 선정될 수 있습니다.</p></section>
+<section><h2>요청 결과</h2><p id="status" role="status">대기 중</p><pre id="result">아직 요청이 없습니다.</pre></section>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);let member=null,postings=[],selected=null,busy=false;
+function controls(){for(const id of ['prepare','load','posting','save'])$(id).disabled=busy||member?.role!=='EMPLOYER'||(id==='save'&&!selected)}
+function display(path,response,data){$('status').textContent='HTTP '+response.status+' · '+path;$('status').dataset.error=String(!response.ok);$('result').textContent=JSON.stringify(data,null,2)||'(본문 없음)'}
+async function request(path,options={},visible=true){const response=await fetch(path,{...options,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...options.headers}});const text=await response.text();let data;try{data=text?JSON.parse(text):null}catch{data={message:'JSON 응답을 확인할 수 없습니다.'}}if(visible)display(path,response,data);return {response,data}}
+function clear(){selected=null;postings=[];$('posting').replaceChildren(new Option('공고 선택',''));$('detail').textContent='조회한 공고가 없습니다.'}
+async function account(){const {response,data}=await request('/api/auth/me',{},false);if(!response.ok||data?.role!=='EMPLOYER'){member=null;clear();$('account').textContent='고용주 로그인이 필요합니다.';return false}if(member&&member.id!==data.id)clear();member=data;$('account').textContent=data.name+' · 고용주 · 회원 ID '+data.id;return true}
+async function headers(){const {response,data}=await request('/api/auth/csrf',{},false);if(!response.ok||typeof data?.headerName!=='string'||!/^[A-Za-z0-9-]+$/.test(data.headerName)||typeof data?.token!=='string'||!data.token)throw Error('CSRF 토큰을 확인할 수 없습니다. 다시 로그인하세요.');return {'Content-Type':'application/json',[data.headerName]:data.token}}
+async function run(action){if(busy)return;busy=true;controls();try{if(await account())await action()}catch(error){$('status').textContent=error.message;$('status').dataset.error='true'}finally{busy=false;controls()}}
+function choose(id){selected=postings.find(p=>String(p.jobPostingId)===String(id))||null;$('posting').value=selected?String(selected.jobPostingId):'';$('detail').textContent=selected?JSON.stringify(selected,null,2):'공고를 선택하세요.';$('group').value=selected?.workGroupId||'';controls()}
+async function load(id){const result=await request('/api/job-postings/mine');if(!result.response.ok)return;postings=result.data.jobPostings;$('posting').replaceChildren(new Option('공고 선택',''));for(const p of postings)$('posting').append(new Option('#'+p.jobPostingId+' · '+p.title,String(p.jobPostingId)));choose(id)}
+function date(offset,reference){const today=new Date(reference.toLocaleString('en-US',{timeZone:'Asia/Seoul'}));today.setDate(today.getDate()+offset);return today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0')}
+$('prepare').addEventListener('click',()=>run(async()=>{if(!$('initial').value)throw Error('등록할 작업군을 선택해 주세요.');const reference=new Date();const body={title:'[작업군 시연] '+new Date().toISOString(),description:'실제 모집이 아닌 작업군 확인용 가상 공고입니다.',cropCode:'VC03110300110300',workTypeCode:'0058',workGroupId:$('initial').value,workLocation:'충청북도 충주시 시연 농장',latitude:36.991,longitude:127.926,timeZone:'GMT+9',headcount:3,dailyWage:120000,schedules:[7,8].map(n=>{const day=date(n,reference);return {workDate:day,plannedStartAt:day+'T09:00:00',plannedEndAt:day+'T17:00:00',breakStartAt:day+'T12:00:00',breakEndAt:day+'T13:00:00'}})};const result=await request('/api/job-postings',{method:'POST',headers:await headers(),body:JSON.stringify(body)});if(result.response.ok){await load(result.data.jobPostingId);display('/api/job-postings',result.response,result.data)}}));
+$('load').addEventListener('click',()=>run(()=>load(selected?.jobPostingId)));
+$('posting').addEventListener('change',()=>choose($('posting').value));
+$('save').addEventListener('click',()=>run(async()=>{if(!selected)throw Error('먼저 공고를 조회하세요.');const path='/api/job-postings/'+selected.jobPostingId+'/work-group';const result=await request(path,{method:'PUT',headers:await headers(),body:JSON.stringify({workGroupId:$('group').value,expectedSchedules:selected.schedules.map(s=>({workScheduleId:s.workScheduleId,termsVersion:s.termsVersion}))})});if(result.response.ok){await load(selected.jobPostingId);display(path,result.response,result.data)}else if(result.response.status===409){$('detail').textContent+='\n충돌 발생: 내 공고 · 최신 버전 조회 버튼을 누른 뒤 다시 확인하세요.'}}));
+run(async()=>{});
+</script></body></html>

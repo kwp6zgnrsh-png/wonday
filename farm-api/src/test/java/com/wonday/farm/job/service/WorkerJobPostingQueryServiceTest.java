@@ -678,13 +678,13 @@ class WorkerJobPostingQueryServiceTest {
 		void noPersonalInformationFields() {
 			assertThat(componentNames(WorkerJobPostingResponse.class)).containsExactly("jobPostingId", "title", "description",
 				"workLocation", "cropCode", "cropName", "workTypeCode", "workTypeName", "timeZone", "headcount", "dailyWage", "schedules",
-				"latitude", "longitude");
+				"latitude", "longitude", "workGroupId");
 			assertThat(componentNames(WorkerJobPostingResponse.Schedule.class)).containsExactly("workScheduleId", "workDate",
 				"plannedStartAt", "plannedEndAt", "breakStartAt", "breakEndAt", "status", "termsVersion", "confirmedCount",
 				"remainingSlots", "canApply", "unavailableReason");
 			assertThat(componentNames(WorkerJobPostingsResponse.Posting.class)).containsExactly("jobPostingId", "title",
 				"workLocation", "cropCode", "cropName", "workTypeCode", "workTypeName", "headcount", "dailyWage",
-				"recruitingWorkDates", "recruitingSchedules", "latitude", "longitude");
+				"recruitingWorkDates", "recruitingSchedules", "latitude", "longitude", "workGroupId");
 		}
 
 		private List<String> componentNames(Class<?> type) {
@@ -919,7 +919,7 @@ class WorkerJobPostingQueryServiceTest {
 		ReflectionTestUtils.setField(employer, "id", 1000 + id);
 		var request = new CreateJobPostingRequest("공고 " + id, "설명 " + id, "VC02100100100102", "0058", "작업지 " + id,
 			new java.math.BigDecimal("37.123456"), new java.math.BigDecimal("127.123456"), zone,
-			headcount, 120000L, List.of());
+			headcount, 120000L, List.of(), "OPEN_FIELD_HARVEST");
 		var posting = new JobPosting(employer, request);
 		ReflectionTestUtils.setField(posting, "id", id);
 		allPostings.add(posting);

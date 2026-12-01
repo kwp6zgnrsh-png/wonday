@@ -1,0 +1,36 @@
+# cwd: C:\Users\HCB\Desktop\wonday\farm-api (branch job-work-group, HEAD 9f27ed2 + 미커밋 변경)
+# cmd: ./gradlew unitTest --tests *.WorkGroupValidatorTest --tests *.WorkGroupRequestJsonTest --tests *.JobPostingWorkGroupServiceTest --tests *.WorkGroupUpdateServiceTest --tests *.WorkGroupUpdateApiTest --tests *.JobPostingWorkGroupApiTest --tests *.WorkSelectionWorkGroupTest --tests *.ApplicationConditionMapperWorkGroupTest --tests *.WorkAssignmentWorkGroupTest --tests *.JobWorkGroupDemoPageTest --tests *.ApplicationConditionMapperTest --tests *.ConditionConfirmationServiceTest --tests *.ConditionConfirmationApiTest --tests *.ConditionConfirmationMapperTest --tests *.MyApplicationQueryServiceTest --tests *.MyApplicationApiTest --tests *.DemoWorkAssignmentApiTest --tests *.DemoWorkCancellationAllFixtureServiceTest --tests *.DemoWorkCancellationFixtureServiceTest --tests *.DemoWorkApplicantFixtureServiceTest --tests *.DemoJobApplicationServiceTest --tests *.DemoMyApplicationFixtureServiceTest --tests *.DemoWorkChangeReasonFixtureServiceTest --tests *.DemoWorkEarlyEndFixtureServiceTest --tests *.DemoWorkSelectionFixtureServiceTest --tests *.AuthDemoPageTest --tests *.JobLocationDemoPageTest --tests *.MyApplicationsDemoPageTest --tests *.WorkApplicantsDemoPageTest --tests *.WorkSelectionDemoPageTest --tests *.InsuranceIntegrationApiTest --tests *.WorkAssignmentCompletionResponseTest --tests *.WorkAssignmentQueryServiceTest --tests *.WorkAssignmentCoordinatesTest --tests *.JobLocationApiTest --tests *.WorkerJobPostingApiTest --tests *.JobPostingApiTest --tests *.MyJobPostingApiTest --tests *.CreateJobPostingRequestJsonNotationTest --tests *.CreateJobPostingRequestJsonTest --tests *.CreateJobPostingRequestValidationTest --tests *.JobLocationRequestTest --tests *.JobLocationQueryTest --tests *.JobLocationServiceTest --tests *.JobPostingQueryServiceMissingCountsTest --tests *.JobPostingQueryServiceTest --tests *.JobPostingServiceTest --tests *.WorkerJobPostingQueryServiceTest --tests *.WorkLocationTinyExponentTest --tests *.WorkSelectionApiTest --tests *.WorkSelectionServiceTest --tests *.SelectionTermsTest --tests *.WorkApplicantQueryServiceTest --tests *.WorkApplicantApiTest --tests *.WorkSelectionQueryResponsesTest --offline --no-daemon
+# JAVA_HOME=C:\Users\HCB\Desktop\woori-workspace\00.sw\jdk-21.0.12.1+1
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+> Task :unitTest
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :unitTest
+
+WORK-02 선정 API (standalone MockMvc) > 신규 201·재요청 200, no-store, 세션 principal ID와 경로 ID·버전 전달, JSON 표현(+09:00·마이크로초·null) FAILED
+    java.lang.AssertionError at WorkSelectionApiTest.java:100
+
+1243 tests completed, 1 failed
+
+> Task :unitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':unitTest'.
+> There were failing tests. See the report at: file:///C:/Users/HCB/Desktop/wonday/farm-api/build/reports/tests/unitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 27s
+4 actionable tasks: 2 executed, 2 up-to-date
+exit=1

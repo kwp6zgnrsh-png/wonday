@@ -83,7 +83,7 @@ public class DemoWorkEarlyEndFixtureService {
         var conditions=TYPES.stream().map(type->day(dates.get(type),List.of("NORMAL","LATE_ALLOWED").contains(type))).toList();
         var request=new CreateJobPostingRequest(marker,"실제 모집이 아닌 조기 종료 시연용 가상 공고입니다.",
             "FC03030100030103","0003","CHANGE-03 가상 작업지",new BigDecimal("37.000000"),
-            new BigDecimal("127.000000"),"GMT+9",1,120000L,conditions);
+            new BigDecimal("127.000000"),"GMT+9",1,120000L,conditions, "OPEN_FIELD_HARVEST");
         var posting=postings.saveAndFlush(new JobPosting(employer,request));
         var saved=schedules.saveAllAndFlush(conditions.stream().map(value->new WorkSchedule(posting,value)).toList());
         for(int index=0;index<TYPES.size();index++){

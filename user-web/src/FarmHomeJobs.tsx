@@ -13,7 +13,9 @@ const categories = ["전체 일자리", "맞춤 일자리", "지역별 일자리
 const dateLabel = (value: string) => value.slice(5).replace("-", ".");
 const won = new Intl.NumberFormat("ko-KR");
 
-export default function FarmHomeJobs({ employer = false, jobs, preferences, availableDates, onSettings, onOpen, favoriteIds = [], onToggleFavorite }: {
+export default function FarmHomeJobs({ employer = false, jobs, preferences, availableDates, onSettings, onOpen, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+  serverMode?: boolean;
+  serverPending?: boolean;
   employer?: boolean;
 
   jobs: FarmJob[];
@@ -24,6 +26,7 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
   onSettings: () => void;
   onOpen: (job: FarmJob) => void;
 }) {
+  const workerServerMode = serverMode && !employer;
   const [category, setCategory] = useState<(typeof categories)[number]>("전체 일자리");
   const [view, setView] = useState("목록형");
   const [region, setRegion] = useState("");
@@ -33,11 +36,11 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
     return (dates.find((date) => date >= today) ?? dates[0] ?? today).slice(0, 7);
   });
   const [selectedDate, setSelectedDate] = useState("");
-  const needsPreferences = !employer && category === "맞춤 일자리" && !hasFarmFilters(preferences);
+  const needsPreferences = !serverMode && !employer && category === "맞춤 일자리" && !hasFarmFilters(preferences);
   const sourceJobs = employer && category === "맞춤 일자리" ? jobs.filter((job) => availableDates(job).length > 0) : jobs;
-  const filtered = needsPreferences ? [] : searchFarmJobs(sourceJobs, !employer && category === "맞춤 일자리"
+  const filtered = workerServerMode ? jobs : needsPreferences ? [] : searchFarmJobs(sourceJobs, !employer && category === "맞춤 일자리"
     ? preferences : { ...emptyFarmFilters, region: category === "지역별 일자리" ? region : "" });
-  const jobDates = new Map(filtered.map((job) => [job.id, [...new Set(availableDates(job))].sort()]));
+  const jobDates = new Map(filtered.map((job) => [job.id, [...new Set(job.serverEmployerPosting && category !== "맞춤 일자리" ? job.dates : availableDates(job))].sort()]));
   const dayCounts = new Map<string, number>();
   for (const dates of jobDates.values()) {
     for (const date of dates) dayCounts.set(date, (dayCounts.get(date) ?? 0) + 1);
@@ -47,9 +50,9 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
     jobDates.get(job.id)?.some((date) => selectedDate ? date === selectedDate : date.startsWith(month)));
 
   return (
-    <section className="farm-home-jobs" aria-label={employer ? "등록한 공고" : "경기도 일자리"}>
+    <section className="farm-home-jobs" aria-label={employer ? "등록한 공고" : serverMode ? "모집 공고" : "경기도 일자리"}>
       <div className="farm-home-job-tabs" role="group" aria-label="홈 일자리 분류">
-        {categories.map((item) => <button key={item} type="button" aria-pressed={category === item}
+        {categories.map((item) => <button key={item} type="button" disabled={workerServerMode && item !== "전체 일자리"} aria-pressed={category === item}
           onClick={() => { setCategory(item); setSelectedDate(""); }}>{employer ? item === "전체 일자리" ? "전체 공고" : item === "맞춤 일자리" ? "모집 중" : "지역별 공고" : item}</button>)}
       </div>
       <div className="farm-home-job-controls">
@@ -60,22 +63,23 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
             <FarmIcon name={item === "목록형" ? "clipboard" : "calendar"} />{item}
           </button>)}
         </div>
-        <p className="farm-home-results" role="status">{view === "캘린더형" && (selectedDate ? `${dateLabel(selectedDate)} · ` : `${Number(month.slice(5))}월 · `)}{employer ? "등록 공고" : "모집 공고"} <strong>{results.length}건</strong></p>
+        <p className="farm-home-results" role="status">{view === "캘린더형" && (selectedDate ? `${dateLabel(selectedDate)} · ` : `${Number(month.slice(5))}월 · `)}{employer ? "등록 공고" : serverMode ? "조회한 모집 공고" : "모집 공고"} <strong>{serverPending ? "—" : results.length}건</strong></p>
         </div>
 
-        {category === "지역별 일자리" && <FarmRegionMap jobs={jobs} selected={region} onChoose={(value) => {
+        {!workerServerMode && category === "지역별 일자리" && <FarmRegionMap jobs={jobs} selected={region} onChoose={(value) => {
             setRegion(value); setSelectedDate("");
           }} />}
-        {!employer && category === "맞춤 일자리" && !needsPreferences && <div className="farm-home-match-note">
+        {!workerServerMode && !employer && category === "맞춤 일자리" && !needsPreferences && <div className="farm-home-match-note">
           <span>{Object.values(preferences).filter(Boolean).join(" · ")}</span>
           <button type="button" onClick={onSettings}>조건 변경</button>
         </div>}
       </div>
+      {workerServerMode && <p className="farm-query-caption">현재 조회한 공고 기준으로 표시해요. 상세검색과 맞춤·지역별 검색은 준비 중이에요.</p>}
       {needsPreferences ? <div className="farm-empty">
         <p>관심 조건을 설정하면 맞춤 일자리를 볼 수 있어요.</p>
         <button type="button" className="secondary" onClick={onSettings}>맞춤 조건 설정</button>
       </div> : <>
-        {view === "캘린더형" && <div className="farm-home-calendar" aria-label="모집 중인 근무일 달력">
+        {view === "캘린더형" && <div className="farm-home-calendar" aria-label={employer && category !== "맞춤 일자리" ? "등록된 근무일 달력" : "모집 중인 근무일 달력"}>
           <div className="farm-home-calendar-heading">
             <button type="button" aria-label="이전 달" onClick={() => {
               setMonth(shiftWorkMonth(month, -1)); setSelectedDate("");
@@ -106,16 +110,17 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
           {selectedDate && <button type="button" className="farm-calendar-reset" onClick={() => { setSelectedDate(""); }}>이 달 전체 보기</button>}
         </div>}
         <div className="farm-home-job-rows">
-          <FarmCursorList items={results} pageSize={4} queryKey={JSON.stringify([category, view, region, month, selectedDate, preferences])} renderItem={(job) => {
+          <FarmCursorList remote={workerServerMode} items={results} pageSize={4} queryKey={JSON.stringify([category, view, region, month, selectedDate, preferences])} renderItem={(job) => {
             const dates = jobDates.get(job.id) ?? [];
             return <article key={job.id} className="farm-home-job-item">
               <button type="button" className="farm-home-job-row" onClick={() => onOpen(job)}>
               <span className="farm-home-job-place"><FarmIcon name="pin" />{job.place}</span>
               <span className="farm-home-job-title"><strong>{job.title}</strong><FarmIcon name="arrow" /></span>
-              <span className="farm-home-job-badges"><span>{dates.length ? "모집 중" : "모집 마감"}</span>{job.demoPosting && <small>예시 공고</small>}</span>
+              <span className="farm-home-job-badges"><span>{availableDates(job).length ? "모집 중" : job.serverEmployerPosting ? "모집 중인 날짜 없음" : "모집 마감"}</span>{job.demoPosting && <small>예시 공고</small>}</span>
               <span className="farm-home-job-facts"><span>근무일</span><span>{dates.slice(0, 3).map(dateLabel).join(" · ")}{dates.length > 3 && ` 외 ${dates.length - 3}일`}</span></span>
               <span className="farm-home-job-facts"><span>작업품목</span><span>{job.crop} · {job.type}</span></span>
-              <span className="farm-home-job-facts"><span>근무시간</span><span>{job.start}–{job.end} · 하루 {job.count}명</span></span>
+              <span className="farm-home-job-facts"><span>근무시간</span><span>{job.serverPosting ? "상세에서 확인" : job.start + "–" + job.end} · 하루 {job.count}명</span></span>
+              {job.serverEmployerPosting && <span className="farm-home-job-facts"><span>지원 현황</span><span>지원자 {job.applicantCount}명 · 지원 대기 {job.pendingCount}명</span></span>}
               <span className="farm-home-job-wage">일급 <strong>{won.format(job.wage)}원</strong></span>
               </button>
               <div className="farm-job-list-actions">
@@ -125,7 +130,7 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
             </article>;
           }} />
         </div>
-        {!results.length && <p className="farm-empty">{view === "캘린더형" ? "이 달에 모집 중인 근무가 없어요. 다른 달을 확인해 주세요." : employer ? "조건에 맞는 등록 공고가 없어요." : "조건에 맞는 모집 공고가 없어요."}</p>}
+        {!serverPending && !results.length && <p className="farm-empty">{view === "캘린더형" ? employer && category !== "맞춤 일자리" ? "이 달에 등록된 근무가 없어요. 다른 달을 확인해 주세요." : "이 달에 모집 중인 근무가 없어요. 다른 달을 확인해 주세요." : employer ? "조건에 맞는 등록 공고가 없어요." : "조건에 맞는 모집 공고가 없어요."}</p>}
       </>}
     </section>
   );

@@ -96,7 +96,7 @@ class DemoWorkCancellationFixtureServiceTest {
 			long app = invocation.getArgument(3);
 			long id = 7000 + app % 100;
 			return new WorkSelectionService.Result(false, new WorkSelectionResponse(app, invocation.getArgument(2), WORKER, "SELECTED", id, 2,
-				OffsetDateTime.parse("2026-11-28T15:00+09:00"), "CONFIRMED", null));
+				OffsetDateTime.parse("2026-11-28T15:00+09:00"), "CONFIRMED", null, null));
 		});
 		given(assignments.findById(anyLong())).willAnswer(invocation -> Optional.of(assignment(invocation.getArgument(0))));
 		// STARTED 전용 경로: 어제 시작한 대기 지원
@@ -329,7 +329,7 @@ class DemoWorkCancellationFixtureServiceTest {
 	void selectedAssignmentMissing() {
 		prepared(true, P, List.of(item("NORMAL", P, 0, null)));
 		given(selection.select(eq(EMPLOYER), anyLong(), anyLong(), anyLong(), any())).willReturn(new WorkSelectionService.Result(false,
-			new WorkSelectionResponse(1000L, 300L, WORKER, "SELECTED", 7999L, 2, OffsetDateTime.parse("2026-11-28T15:00+09:00"), "CONFIRMED", null)));
+			new WorkSelectionResponse(1000L, 300L, WORKER, "SELECTED", 7999L, 2, OffsetDateTime.parse("2026-11-28T15:00+09:00"), "CONFIRMED", null, null)));
 		given(assignments.findById(7999L)).willReturn(Optional.empty());
 		unavailable();
 	}

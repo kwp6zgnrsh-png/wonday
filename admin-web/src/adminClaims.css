@@ -1,0 +1,55 @@
+.admin-live-claims { display: grid; gap: 22px; }
+.admin-claim-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; padding: 22px; }
+.admin-claim-filters label { display: grid; gap: 8px; flex: 1; min-width: 170px; font-size: 14px; }
+.admin-claim-filters input, .admin-claim-filters select { min-height: 44px; padding: 10px; border: 1px solid #cbd7e1; border-radius: 7px; width: 100%; }
+.admin-claim-filters p { flex-basis: 100%; color: #a12e31; }
+.admin-claim-results .section-head, .admin-claim-history .section-head { padding: 22px; }
+.admin-cell-note { display: block; margin-top: 7px; color: #526174; font-size: 13px; }
+.admin-query-actions { padding: 20px; }
+.admin-query-error, .admin-access-error { padding: 24px; }
+.admin-query-error p, .admin-access-error p { margin-bottom: 16px; }
+.admin-claim-evidence { display: grid; gap: 22px; }
+.admin-claim-evidence > .panel { padding: 24px; }
+.admin-claim-evidence .facts dd, .admin-prewrap, .admin-claim-history p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-claim-history > p, .admin-claim-history > button, .admin-claim-history .timeline { margin: 22px; }
+.admin-claim-evidence details { margin-top: 22px; }
+.admin-claim-evidence summary { cursor: pointer; font-weight: 600; }
+.admin-customer-detail { display: grid; gap: 22px; }
+.admin-customer-detail > .panel { padding: 24px; }
+.admin-customer-results .section-head { padding: 22px; }
+.admin-customer-detail .facts dd { overflow-wrap: anywhere; }
+.admin-contract-detail { display: grid; gap: 22px; }
+.admin-contract-detail > .panel { padding: 24px; }
+.admin-contract-results .section-head { padding: 22px; }
+.admin-contract-detail .facts dd { overflow-wrap: anywhere; }
+.live-dashboard-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.live-dashboard-toolbar p, .live-dashboard-period { font-size: 14px; color: #526174; }
+.live-dashboard-period { display: flex; align-items: center; gap: 12px; }
+.live-dashboard-period select { padding: 10px; border: 1px solid #cbd7e1; border-radius: 7px; background: white; }
+.admin-live-dashboard .overview-card { min-height: 240px; }
+.admin-live-dashboard .overview-card > button { margin-top: 20px; }
+.live-status-counts { display: grid; gap: 8px; }
+.live-status-counts > div { display: flex; justify-content: space-between; gap: 12px; }
+.live-status-counts dt { color: #526174; font-size: 14px; }
+.live-status-counts dd { margin: 0; font-size: 14px; font-weight: 600; }
+.live-daily-claims, .live-recent-claims { padding: 24px; }
+.live-daily-claims details { margin-top: 20px; }
+.live-period-total { margin: 12px 0 24px; }
+.admin-live-dashboard .occurrence-chart { overflow-x: auto; }
+.admin-live-dashboard .occurrence-column { min-width: 34px; }
+.admin-weather-results .section-head { padding: 22px; }
+.admin-weather-evidence { display: grid; gap: 22px; }
+.admin-weather-evidence > .panel, .admin-weather-attempts, .admin-weather-stations { padding: 24px; }
+.admin-weather-evidence p, .admin-weather-attempts p { margin: 12px 0; overflow-wrap: anywhere; }
+.admin-weather-retry .admin-query-actions { padding: 16px 0; display: flex; gap: 12px; }
+.live-station-search { display: grid; gap: 8px; max-width: 440px; margin: 16px 0; }
+.live-station-search input { padding: 10px; border: 1px solid #cbd7e1; border-radius: 7px; }
+.admin-weather-collection { padding: 24px; }
+.admin-weather-collection p { margin: 12px 0; overflow-wrap: anywhere; }
+.admin-weather-collection .admin-claim-filters { padding: 16px 0; }
+.admin-weather-collection .admin-query-actions { display: flex; gap: 12px; padding: 16px 0; }
+.weather-collection-result { display: grid; gap: 12px; margin: 16px 0; }
+.weather-collection-result button { justify-self: start; }
+@media (max-width: 680px) { .admin-claim-filters label { flex-basis: 100%; } .admin-claim-evidence > .panel { padding: 16px; } }
+@media (max-width: 680px) { .admin-customer-detail > .panel { padding: 16px; } }
+@media (max-width: 680px) { .admin-contract-detail > .panel { padding: 16px; } }

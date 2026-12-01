@@ -1,0 +1,417 @@
+{
+  "status": "final_design_evaluated",
+  "algorithm": "FrozenECOD_training_frozen_v1",
+  "rule_version": "plan2_shared_reference_heat88_20_40_70_v1",
+  "work_groups": [
+    "OPEN_FIELD_HARVEST",
+    "OPEN_FIELD_TRANSPLANTING",
+    "OPEN_FIELD_PESTICIDE_SPRAYING",
+    "FACILITY_HARVEST",
+    "FACILITY_TRANSPLANTING",
+    "FACILITY_PESTICIDE_SPRAYING"
+  ],
+  "models": {
+    "A_rain_only": "강수 단독",
+    "D_equal_three": "동일비중 통합·학습 참조 발동규모 보정",
+    "D_equal_three_fixed_cut": "동일비중 통합·기존 가중통합 경계 그대로 적용",
+    "B_unified": "기존 가중 통합·AI 제외",
+    "B_split": "R1·R2 분리·AI 제외",
+    "C_unified_ECOD": "기존 가중 통합·ECOD 추가",
+    "C_split_ECOD": "현재 최종 R1·R2 분리·ECOD 추가"
+  },
+  "comparison_protocol": {
+    "final_split_cuts": {
+      "OPEN_FIELD_HARVEST": {
+        "R1": [
+          61.1,
+          66.4,
+          73.0
+        ],
+        "R2": [
+          88.0,
+          93.3,
+          98.7
+        ],
+        "rates": [
+          0.2,
+          0.4,
+          0.7
+        ]
+      },
+      "OPEN_FIELD_TRANSPLANTING": {
+        "R1": [
+          61.1,
+          66.4,
+          73.0
+        ],
+        "R2": [
+          88.0,
+          93.3,
+          98.7
+        ],
+        "rates": [
+          0.2,
+          0.4,
+          0.7
+        ]
+      },
+      "OPEN_FIELD_PESTICIDE_SPRAYING": {
+        "R1": [
+          61.1,
+          66.4,
+          73.0
+        ],
+        "R2": [
+          88.0,
+          93.3,
+          98.7
+        ],
+        "rates": [
+          0.2,
+          0.4,
+          0.7
+        ]
+      },
+      "FACILITY_HARVEST": {
+        "R1": [
+          61.1,
+          66.4,
+          73.0
+        ],
+        "R2": [
+          88.0,
+          93.3,
+          98.7
+        ],
+        "rates": [
+          0.2,
+          0.4,
+          0.7
+        ]
+      },
+      "FACILITY_TRANSPLANTING": {
+        "R1": [
+          61.1,
+          66.4,
+          73.0
+        ],
+        "R2": [
+          88.0,
+          93.3,
+          98.7
+        ],
+        "rates": [
+          0.2,
+          0.4,
+          0.7
+        ]
+      },
+      "FACILITY_PESTICIDE_SPRAYING": {
+        "R1": [
+          61.1,
+          66.4,
+          73.0
+        ],
+        "R2": [
+          88.0,
+          93.3,
+          98.7
+        ],
+        "rates": [
+          0.2,
+          0.4,
+          0.7
+        ]
+      }
+    },
+    "comparator_cuts": {
+      "OPEN_FIELD_HARVEST": {
+        "A_rain_only": {
+          "work_rain_mm": [
+            28.0,
+            43.0,
+            69.0
+          ]
+        },
+        "B_unified": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            46.601537,
+            49.380952,
+            53.196274
+          ]
+        },
+        "C_unified_ECOD": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            48.354088999999995,
+            51.300193,
+            55.9266565
+          ]
+        },
+        "D_equal_three": {
+          "cuts": [
+            34.68464763203463,
+            36.888242999999996,
+            42.233828688172046
+          ]
+        }
+      },
+      "OPEN_FIELD_TRANSPLANTING": {
+        "A_rain_only": {
+          "work_rain_mm": [
+            28.0,
+            43.0,
+            69.0
+          ]
+        },
+        "B_unified": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            46.964456999999996,
+            49.273132,
+            53.232208500000006
+          ]
+        },
+        "C_unified_ECOD": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            48.552685499999995,
+            51.068245999999995,
+            54.9795535
+          ]
+        },
+        "D_equal_three": {
+          "cuts": [
+            34.68464763203463,
+            36.888242999999996,
+            42.233828688172046
+          ]
+        }
+      },
+      "OPEN_FIELD_PESTICIDE_SPRAYING": {
+        "A_rain_only": {
+          "work_rain_mm": [
+            28.0,
+            43.0,
+            69.0
+          ]
+        },
+        "B_unified": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            48.0136935,
+            49.914708499999996,
+            52.617435
+          ]
+        },
+        "C_unified_ECOD": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            48.885554,
+            50.9826155,
+            53.844949
+          ]
+        },
+        "D_equal_three": {
+          "cuts": [
+            34.68464763203463,
+            36.888242999999996,
+            42.233828688172046
+          ]
+        }
+      },
+      "FACILITY_HARVEST": {
+        "A_rain_only": {
+          "work_rain_mm": [
+            28.0,
+            43.0,
+            69.0
+          ]
+        },
+        "B_unified": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            46.601537,
+            49.380952,
+            53.196274
+          ]
+        },
+        "C_unified_ECOD": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            48.354088999999995,
+            51.300193,
+            55.9266565
+          ]
+        },
+        "D_equal_three": {
+          "cuts": [
+            34.68464763203463,
+            36.888242999999996,
+            42.233828688172046
+          ]
+        }
+      },
+      "FACILITY_TRANSPLANTING": {
+        "A_rain_only": {
+          "work_rain_mm": [
+            28.0,
+            43.0,
+            69.0
+          ]
+        },
+        "B_unified": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            46.601537,
+            49.380952,
+            53.196274
+          ]
+        },
+        "C_unified_ECOD": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            48.354088999999995,
+            51.300193,
+            55.9266565
+          ]
+        },
+        "D_equal_three": {
+          "cuts": [
+            34.68464763203463,
+            36.888242999999996,
+            42.233828688172046
+          ]
+        }
+      },
+      "FACILITY_PESTICIDE_SPRAYING": {
+        "A_rain_only": {
+          "work_rain_mm": [
+            28.0,
+            43.0,
+            69.0
+          ]
+        },
+        "B_unified": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            46.601537,
+            49.380952,
+            53.196274
+          ]
+        },
+        "C_unified_ECOD": {
+          "U": "0.5*R1+0.5*R2",
+          "cuts": [
+            48.354088999999995,
+            51.300193,
+            55.9266565
+          ]
+        },
+        "D_equal_three": {
+          "cuts": [
+            34.68464763203463,
+            36.888242999999996,
+            42.233828688172046
+          ]
+        }
+      }
+    },
+    "comparator_source": "Previously frozen A/unified cuts; facilities use harvest reference where no unified calibration existed.",
+    "equal_three": "(S_R+S_W+S_H)/3; train-only reference-frequency-matched common cuts; fixed-cut ablation also reported.",
+    "equal_three_calibration": {
+      "training_rows": 58105,
+      "reference": "Existing B_unified harvest training trigger fraction at each tier",
+      "target_fractions": [
+        0.00791670252129765,
+        0.003923930814904053,
+        0.001135874709577489
+      ],
+      "cuts": [
+        34.68464763203463,
+        36.888242999999996,
+        42.233828688172046
+      ],
+      "achieved_fractions": [
+        0.00791670252129765,
+        0.003923930814904053,
+        0.001135874709577489
+      ],
+      "method": "Train-only higher quantiles; >= ties retained; no jitter; no validation-label optimization."
+    },
+    "weighted_unified": "0.5*R1+0.5*R2; B removes AI and renormalizes physical weights; C retains frozen ECOD.",
+    "data": "2024-2025 common16110 station-days; observed labels and dates identical across all models and groups.",
+    "proxy_positive": "Independent observed weather grade>=1; payout tier>=1. Stage2/3 also reported.",
+    "warning_positive": "Official heat OR rain warning active at least1min in08:00-17:00; final payout tier>=1.",
+    "no_validation_threshold_search": true,
+    "no_final_policy_change": true,
+    "no_model_retraining": true,
+    "budget_matched": false
+  },
+  "proxy_grade_distribution": {
+    "0": 14444,
+    "1": 1423,
+    "2": 230,
+    "3": 13
+  },
+  "official_warning_positive_days": 1312,
+  "source_files": {
+    "worker/code/step06/shared_payout_rules.json": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
+    "worker/code/step05/weights.json": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+    "worker/code/step07/reference/evaluation_inputs.csv.gz": "e9b0008cc778ba6b6a6c3b63cedb88e7ebb4c80e4b79ee6749b663c774c317ad",
+    "worker/code/step07/reference/input_manifest.json": "035aa42baff486c5192e89b35169b4e0f7f3f5a981a892cbc2c381528c12e4df",
+    "worker/code/step07/comparison_rules.json": "1d561736957e69cbec3064a328686bef9597a33e1a883202c18dc1c0feec034a",
+    "worker/code/step07/ordinal_reference.json": "90f82d4f19786007c7dd1b8a0a01e5a2e6cec2e51c4a6b4748ae5827e59cbcb5"
+  },
+  "original_sources": {
+    "ecod_wide": {
+      "filename": "composite_ecod_recalculated_wide.csv",
+      "sha256": "32fc6b862eb8b60dc918b17a226f0b064a03c957a9b7c99c5ec8ab1103fdbb02"
+    },
+    "training_query_features": {
+      "filename": "weather_ai_features.csv",
+      "sha256": "adb13b71bbe9b2e13f568dea316ce9eb58cb5b92e240f8450417485efd0e70ec"
+    },
+    "original_ecod_implementation": {
+      "filename": "models.py",
+      "sha256": "2de5301b96d4acb1abb69fc2ca4a4e33184b5e49e5d0376f751c5605e1e630e5"
+    },
+    "weather_evaluation_basis.csv.gz": {
+      "filename": "weather_evaluation_basis.csv.gz",
+      "sha256": "a516ca1a090ac5c9eb2d1fd05d7a57429c7ccbf9d5d4071db831b5646eafdb6c"
+    },
+    "ecod_query_features.csv.gz": {
+      "filename": "ecod_query_features.csv.gz",
+      "sha256": "5b652a07a06f4396d05a52b641134f14ec2df5d46c466a2d3289d3516579ed32"
+    },
+    "ecod_rain_calibrations.json": {
+      "filename": "ecod_rain_calibrations.json",
+      "sha256": "2843cd18f44383e60c5c18dae0dfa24a1f92eb60985c00ef922379cdc55e015f"
+    },
+    "ecod_model_manifest": {
+      "filename": "ecod_model_manifest.json",
+      "sha256": "0801d90d4e3b86552f270fee65ae33c9da78fd3e4fba608688ba06e36f903dc0"
+    }
+  },
+  "checks": {
+    "current_daily_design_reproduced": true,
+    "ordinal_reference_reproduced": true,
+    "all_final_premiums_reproduced": true,
+    "grade3_support": 13,
+    "evaluation_rows": 16110,
+    "prediction_rows": 96660,
+    "final_premium_rows": 72
+  },
+  "limitations": [
+    "No actual cancellation/wage-loss labels; these are weather-proxy and warning-agreement metrics.",
+    "Facility metrics reuse outdoor observed-weather labels; not validated indoor work vulnerability.",
+    "2024-2025 repeatedly inspected; not untouched holdout or demonstrated future performance.",
+    "Different policy thresholds/budgets mean this compares complete designs, not causal architecture/AI effects alone.",
+    "Equal-three main comparator matches existing B-unified harvest TRAIN frequency only; validation frequency need not match. Fixed-cut ablation also reported.",
+    "Non-warning-triggered days are not proven overpayments; zero proxy grade is not proven safe.",
+    "Macro4-grade F1 differs from positive-day binary F1; no mixing of these figures.",
+    "High precision at low recall indicates conservative coverage, not adequate protection.",
+    "Expected payout assumes every weather trigger qualifies for payment; expense20% is illustrative."
+  ]
+}

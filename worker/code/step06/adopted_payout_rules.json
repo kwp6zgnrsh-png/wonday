@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "rule_version": "plan2_graded_30_60_90_v1",
+  "status": "selected_design",
+  "weight_profile": "plan2",
+  "scheme": "graded",
+  "rates": [
+    0.3,
+    0.6,
+    0.9
+  ],
+  "thresholds_recalibrated": false,
+  "source_rule_sha256": "0e77c66e01817642cf7a04aecd75d643e7549709c2d54754f83d3a96b60d4b64",
+  "algorithm": "ECOD_training_frozen_v1",
+  "comparison_model_id": "5b189730-97ba-4280-856a-59c326b3e90f",
+  "weights_sha256": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+  "work_start": "08:00",
+  "work_end": "17:00",
+  "claim_policy": {
+    "cancellation_required": true,
+    "unconfirmed_cancellation": "pending",
+    "missing_either_index": "pending",
+    "threshold_comparator": ">=",
+    "simultaneous_hazards": "highest_single_rate",
+    "round_krw": "half_up",
+    "duplicate_claim_key": [
+      "contract_id",
+      "work_date"
+    ],
+    "pin_at_contract": [
+      "station_code",
+      "work_date",
+      "work_start",
+      "work_end",
+      "work_group_id",
+      "weight_profile",
+      "weights_sha256",
+      "comparison_model_id",
+      "component_score_version",
+      "rule_version",
+      "scheme",
+      "daily_wage"
+    ]
+  },
+  "premium_assumptions": {
+    "status": "illustrative_not_an_approved_tariff",
+    "reference_period": "validation",
+    "reference_workdays": 180,
+    "reference_daily_wage_krw": 142300,
+    "each_group_workdays": 30,
+    "eligible_cancellation_given_trigger": 1,
+    "risk_loading": 0.2,
+    "variable_expense_ratio": 0.15,
+    "primary_shared_fixed_expense_krw": 0,
+    "hypothetical_fixed_expense_reference_krw": 1200000,
+    "annual_round_up_krw": 1000,
+    "fixed_expense_note": "Not estimated; omitted from the primary illustration, not assumed to be actually free."
+  },
+  "work_groups": {
+    "OPEN_FIELD_HARVEST": {
+      "R1": [
+        61.1,
+        66.4,
+        73.0
+      ],
+      "R2": [
+        90.0,
+        93.3,
+        98.7
+      ],
+      "training_hazard_counts": {
+        "R1": [
+          304,
+          152,
+          45
+        ],
+        "R2": [
+          343,
+          170,
+          52
+        ]
+      },
+      "rates": [
+        0.3,
+        0.6,
+        0.9
+      ]
+    },
+    "OPEN_FIELD_TRANSPLANTING": {
+      "R1": [
+        54.4,
+        58.9,
+        64.2
+      ],
+      "R2": [
+        90.0,
+        93.3,
+        98.7
+      ],
+      "training_hazard_counts": {
+        "R1": [
+          301,
+          151,
+          46
+        ],
+        "R2": [
+          343,
+          170,
+          52
+        ]
+      },
+      "rates": [
+        0.3,
+        0.6,
+        0.9
+      ]
+    },
+    "OPEN_FIELD_PESTICIDE_SPRAYING": {
+      "R1": [
+        41.5,
+        44.4,
+        48.0
+      ],
+      "R2": [
+        90.0,
+        93.3,
+        98.7
+      ],
+      "training_hazard_counts": {
+        "R1": [
+          305,
+          152,
+          46
+        ],
+        "R2": [
+          343,
+          170,
+          52
+        ]
+      },
+      "rates": [
+        0.3,
+        0.6,
+        0.9
+      ]
+    },
+    "FACILITY_HARVEST": {
+      "R1": [
+        38.5,
+        41.1,
+        44.1
+      ],
+      "R2": [
+        90.0,
+        93.3,
+        98.7
+      ],
+      "training_hazard_counts": {
+        "R1": [
+          303,
+          153,
+          48
+        ],
+        "R2": [
+          343,
+          170,
+          52
+        ]
+      },
+      "rates": [
+        0.3,
+        0.6,
+        0.9
+      ]
+    },
+    "FACILITY_TRANSPLANTING": {
+      "R1": [
+        38.5,
+        41.1,
+        44.1
+      ],
+      "R2": [
+        90.0,
+        93.3,
+        98.7
+      ],
+      "training_hazard_counts": {
+        "R1": [
+          303,
+          153,
+          48
+        ],
+        "R2": [
+          343,
+          170,
+          52
+        ]
+      },
+      "rates": [
+        0.3,
+        0.6,
+        0.9
+      ]
+    },
+    "FACILITY_PESTICIDE_SPRAYING": {
+      "R1": [
+        38.5,
+        41.1,
+        44.1
+      ],
+      "R2": [
+        90.0,
+        93.3,
+        98.7
+      ],
+      "training_hazard_counts": {
+        "R1": [
+          303,
+          153,
+          48
+        ],
+        "R2": [
+          343,
+          170,
+          52
+        ]
+      },
+      "rates": [
+        0.3,
+        0.6,
+        0.9
+      ]
+    }
+  }
+}

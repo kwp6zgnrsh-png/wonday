@@ -68,7 +68,7 @@ const $=id=>document.getElementById(id);
 const statuses={PENDING:'지원 대기',SELECTED:'선정',NOT_SELECTED:'미선정'};
 const workStatuses={PENDING:'지원 대기',CONFIRMED:'확정 근무',NOT_SELECTED:'미선정',CANCELLED:'취소',EARLY_ENDED:'조기 종료',COMPLETED:'근무 완료',UNKNOWN:'상태 확인 필요'};
 const recruiting={OPEN:'모집 중',PAUSED:'일시중단',CLOSED:'마감',REMOVED:'모집 취소'};
-const fields=[['workDate','근무일'],['timeZone','시간대'],['workLocation','작업지'],['latitude','위도'],['longitude','경도'],['cropCode','작목'],['workTypeCode','작업 유형'],['description','작업 내용'],['headcount','정원'],['dailyWage','일급'],['plannedStartAt','예정 시작'],['plannedEndAt','예정 종료'],['breakStartAt','휴게 시작'],['breakEndAt','휴게 종료']];
+const fields=[['workDate','근무일'],['timeZone','시간대'],['workLocation','작업지'],['latitude','위도'],['longitude','경도'],['cropCode','작목'],['workTypeCode','작업 유형'],['workGroupId','작업군'],['description','작업 내용'],['headcount','정원'],['dailyWage','일급'],['plannedStartAt','예정 시작'],['plannedEndAt','예정 종료'],['breakStartAt','휴게 시작'],['breakEndAt','휴게 종료']];
 
 function confirmationLabel(item) {
   const info = item.conditionConfirmation;

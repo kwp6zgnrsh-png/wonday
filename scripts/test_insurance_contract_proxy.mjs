@@ -16,7 +16,21 @@ const link = { linked: true, consentRequired: false, requiredConsentVersion: 'fa
 const acceptedAt = '2026-02-10T00:00:00+09:00'
 const requestKey = 'be7d745b-7632-4272-afc7-dba7f829971e'
 const upstream = createHttpServer((request, response) => {
-  if (request.method === 'POST' && request.url === '/api/contracts') {
+  if (request.method === 'GET' && request.url === '/api/auth/admin-demo-session') {
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ enabled: true, publicPreview: true }))
+  } else if (request.method === 'POST' && request.url === '/api/auth/admin-demo-session') {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    assert.equal(request.headers.origin, 'https://wonday-admin.kwp6zgnrsh.com')
+    assert.equal(request.headers['x-csrf-token'], 'proxy-csrf')
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
+      'Set-Cookie': 'INSURANCESESSION=demo-proxy-session; Path=/; HttpOnly; SameSite=Lax' })
+    response.end(JSON.stringify({ id: 50, name: '시연 관리자', role: 'DEMO_ADMIN' }))
+  } else if (request.method === 'GET' && ['/api/auth/me', '/api/auth/csrf'].includes(request.url)) {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify(request.url.endsWith('/csrf') ? { headerName: 'X-CSRF-TOKEN', token: 'proxy-csrf' } : { id: 1, name: '관리자', role: 'ADMIN' }))
+  } else if (request.method === 'POST' && request.url === '/api/contracts') {
     request.resume()
     response.writeHead(201, {
       'Content-Type': 'application/json',
@@ -32,6 +46,25 @@ const upstream = createHttpServer((request, response) => {
   } else if (request.method === 'GET' && request.url === '/api/claims/99') {
     response.writeHead(200, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify({ claim: { id: 99, status: 'REVIEWING' }, work: { assignmentId: 7001 } }))
+  } else if (request.method === 'GET' && request.url === '/api/admin/dashboard?days=14') {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ dashboardRoute: request.url }))
+  } else if (request.method === 'GET' && request.url.startsWith('/api/admin/contracts')) {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    assert.ok(['/api/admin/contracts?limit=2&name=%EA%B9%80&memberId=3&contractId=42&status=ACTIVE&beforeId=43', '/api/admin/contracts/42'].includes(request.url))
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ contractRoute: request.url }))
+  } else if (request.method === 'GET' && request.url === '/api/admin/claims?limit=2&memberId=3&contractId=42&beforeId=102') {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ contractClaimsRoute: request.url }))
+  } else if (request.method === 'GET' && request.url.startsWith('/api/admin/customers')) {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    const expected = ['/api/admin/customers?limit=2&name=%EA%B9%80&memberId=3&beforeId=4', '/api/admin/customers/3', '/api/admin/customers/3/contracts?limit=2&beforeId=43']
+    assert.ok(expected.includes(request.url), request.url)
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ customerRoute: request.url }))
   } else if (request.method === 'GET' && request.url === '/api/admin/claims?status=REVIEWING&limit=2') {
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
@@ -82,11 +115,21 @@ const upstream = createHttpServer((request, response) => {
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     response.end(JSON.stringify([{ stationCode: '477802A001', coordinatesAvailable: false }]))
   } else if (request.method === 'POST' && request.url === '/api/admin/weather/collections') {
-    request.resume()
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     assert.equal(request.headers['x-csrf-token'], 'proxy-csrf')
+    assert.equal(request.headers['idempotency-key'], requestKey)
+    assert.equal(request.headers['content-type'], 'application/json')
+    let body = ''
+    request.on('data', chunk => { body += chunk })
+    request.on('end', () => {
+      assert.deepEqual(JSON.parse(body), { stationCode: '477802A001', date: '2026-11-25' })
+      response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      response.end(JSON.stringify({ id: 11, stationCode: '477802A001', state: 'RECEIVED' }))
+    })
+  } else if (request.method === 'GET' && ['/api/admin/weather/collection-jobs?limit=20&beforeId=302&state=FAILED&stationCode=477802A001&date=2026-11-30', '/api/admin/weather/collection-jobs/21', '/api/admin/weather/collection-jobs/21/attempts?limit=20&beforeId=34', '/api/admin/weather/collections/11'].includes(request.url)) {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    response.end(JSON.stringify({ id: 11, stationCode: '477802A001', state: 'RECEIVED' }))
+    response.end(JSON.stringify({ weatherRoute: request.url }))
   } else if (request.method === 'GET' && request.url === '/api/admin/weather/collection-jobs?state=FAILED') {
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     response.end(JSON.stringify({ items: [{ id: 21, state: 'FAILED' }], hasMore: false, nextBeforeId: null }))
@@ -124,6 +167,8 @@ try {
           '/api/insurance/contracts': { target },
           '/api/insurance/claims': { target },
           '/api/insurance/admin/claims': { target },
+          '/api/insurance/auth/': { target },
+          ...(web === 'admin-web' ? { '/api/insurance/admin/customers': { target }, '/api/insurance/admin/contracts': { target }, '/api/insurance/admin/dashboard': { target } } : {}),
           '/api/insurance/platform/salary-account': { target },
           '/api/insurance/platform/link': { target },
           '/api/insurance/rewards/': { target },
@@ -169,6 +214,31 @@ try {
       assert.equal(adminHistory.headers.get('cache-control'), 'no-store')
       assert.deepEqual(await adminHistory.json(), { items: [{ id: 201, action: 'AUTO_RECEIVED' }], hasMore: false, nextBeforeId: null })
       console.log('PASS ' + web + ': admin claim list/detail/history routing, query and session forwarding')
+      if (web === 'admin-web') {
+        for (const path of ['/api/admin/customers?limit=2&name=%EA%B9%80&memberId=3&beforeId=4', '/api/admin/customers/3', '/api/admin/customers/3/contracts?limit=2&beforeId=43']) {
+          const customer = await fetch(origin + path.replace('/api/admin/', '/api/insurance/admin/'), { headers: adminHeaders })
+          assert.equal(customer.status, 200)
+          assert.equal(customer.headers.get('cache-control'), 'no-store')
+          assert.deepEqual(await customer.json(), { customerRoute: path })
+        }
+        console.log('PASS admin-web: customer list/detail/contracts routing, encoded search, cursor and session forwarding')
+        for (const path of ['/api/admin/contracts?limit=2&name=%EA%B9%80&memberId=3&contractId=42&status=ACTIVE&beforeId=43', '/api/admin/contracts/42']) {
+          const contract = await fetch(origin + path.replace('/api/admin/', '/api/insurance/admin/'), { headers: adminHeaders })
+          assert.equal(contract.status, 200)
+          assert.equal(contract.headers.get('cache-control'), 'no-store')
+          assert.deepEqual(await contract.json(), { contractRoute: path })
+        }
+        const path = '/api/admin/claims?limit=2&memberId=3&contractId=42&beforeId=102'
+        const contractClaims = await fetch(origin + path.replace('/api/admin/', '/api/insurance/admin/'), { headers: adminHeaders })
+        assert.equal(contractClaims.status, 200)
+        assert.deepEqual(await contractClaims.json(), { contractClaimsRoute: path })
+        console.log('PASS admin-web: contract list/detail and contract-filtered claims routing, search/cursor/session forwarding')
+        const dashboard = await fetch(origin + '/api/insurance/admin/dashboard?days=14', { headers: adminHeaders })
+        assert.equal(dashboard.status, 200)
+        assert.equal(dashboard.headers.get('cache-control'), 'no-store')
+        assert.deepEqual(await dashboard.json(), { dashboardRoute: '/api/admin/dashboard?days=14' })
+        console.log('PASS admin-web: dashboard routing, period and session forwarding')
+      }
       const selectedStation = await fetch(origin + '/api/insurance/admin/claims/101/weather-station', { headers: adminHeaders })
       assert.equal(selectedStation.status, 200)
       assert.deepEqual(await selectedStation.json(), { selected: true, selection: { claimCaseId: 101, stationCode: '477802A001' } })
@@ -220,13 +290,13 @@ try {
       assert.deepEqual(await stations.json(), [{ stationCode: '477802A001', coordinatesAvailable: false }])
       const weather = await fetch(origin + '/api/insurance/admin/weather/collections', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Cookie: 'INSURANCESESSION=proxy-test', 'X-CSRF-TOKEN': 'proxy-csrf' },
+        headers: { 'Content-Type': 'application/json', Cookie: 'INSURANCESESSION=proxy-test', 'X-CSRF-TOKEN': 'proxy-csrf', 'Idempotency-Key': requestKey },
         body: JSON.stringify({ stationCode: '477802A001', date: '2026-11-25' }),
       })
       assert.equal(weather.status, 200)
       assert.equal(weather.headers.get('cache-control'), 'no-store')
       assert.deepEqual(await weather.json(), { id: 11, stationCode: '477802A001', state: 'RECEIVED' })
-      console.log('PASS ' + web + ': weather station lookup and admin collection routing, session and CSRF forwarding')
+      console.log('PASS ' + web + ': weather station lookup and admin collection routing, JSON/session/CSRF/request-key forwarding')
       const failedJobs = await fetch(origin + '/api/insurance/admin/weather/collection-jobs?state=FAILED')
       assert.equal(failedJobs.status, 200)
       assert.equal(failedJobs.headers.get('cache-control'), 'no-store')
@@ -242,6 +312,29 @@ try {
       assert.equal(retried.headers.get('cache-control'), 'no-store')
       assert.deepEqual(await retried.json(), { id: 11, stationCode: '477802A001', state: 'RECEIVED' })
       console.log('PASS ' + web + ': failed weather jobs, attempt history and retry routing, session/CSRF/request-key forwarding')
+      for (const path of ['/api/admin/weather/collection-jobs?limit=20&beforeId=302&state=FAILED&stationCode=477802A001&date=2026-11-30', '/api/admin/weather/collection-jobs/21', '/api/admin/weather/collection-jobs/21/attempts?limit=20&beforeId=34', '/api/admin/weather/collections/11']) {
+        const result = await fetch(origin + path.replace('/api/admin/', '/api/insurance/admin/'), { headers: adminHeaders })
+        assert.equal(result.status, 200)
+        assert.equal(result.headers.get('cache-control'), 'no-store')
+        assert.deepEqual(await result.json(), { weatherRoute: path })
+      }
+      const identity = await fetch(origin + '/api/insurance/auth/me', { headers: adminHeaders })
+      assert.equal(identity.status, 200)
+      assert.equal((await identity.json()).role, 'ADMIN')
+      const csrf = await fetch(origin + '/api/insurance/auth/csrf', { headers: adminHeaders })
+      assert.equal(csrf.status, 200)
+      assert.deepEqual(await csrf.json(), { headerName: 'X-CSRF-TOKEN', token: 'proxy-csrf' })
+      if (web === 'admin-web') {
+        const available = await fetch(origin + '/api/insurance/auth/admin-demo-session')
+        assert.equal(available.status, 200); assert.deepEqual(await available.json(), { enabled: true, publicPreview: true })
+        const demoSession = await fetch(origin + '/api/insurance/auth/admin-demo-session', { method: 'POST',
+          headers: { ...adminHeaders, Origin: 'https://wonday-admin.kwp6zgnrsh.com', 'X-CSRF-TOKEN': 'proxy-csrf' } })
+        assert.equal(demoSession.status, 200); assert.equal((await demoSession.json()).role, 'DEMO_ADMIN')
+        assert.match(demoSession.headers.get('set-cookie'), /INSURANCESESSION=demo-proxy-session; Path=\/; HttpOnly; SameSite=Lax/)
+        assert.equal(demoSession.headers.get('cache-control'), 'no-store')
+        console.log('PASS admin-web: demo session GET/POST, Origin/CSRF forwarding and session cookie response')
+      }
+      console.log('PASS ' + web + ': weather filters/detail/paginated attempts/original metadata, admin identity and CSRF routing')
     } finally {
       await vite.close()
     }

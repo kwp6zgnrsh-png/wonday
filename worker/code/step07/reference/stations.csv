@@ -1,0 +1,25 @@
+﻿station_code,station_name,latitude,longitude,altitude_m,source
+011104F031,포천시 영북면,38.09134,127.28093,129.4,https://weather.rda.go.kr/weather/observationInfo.do
+017414F020,이천시 장호원,37.1147,127.5906,72.0,https://weather.rda.go.kr/weather/observationInfo.do
+017421F029,이천시 진암리,37.12112,127.60956,129.4,https://weather.rda.go.kr/weather/observationInfo.do
+018544F032,화성시 마도면,37.17207,126.75236,283.4,https://weather.rda.go.kr/weather/observationInfo.do
+411801A001,고양시 구산동,37.67453,126.7007,24.0,https://weather.rda.go.kr/weather/observationInfo.do
+412040A002,고양시 덕양구,37.64918,126.87036,39.0,https://weather.rda.go.kr/weather/observationInfo.do
+413813A001,파주시 아동동,37.76469,126.79618,23.0,https://weather.rda.go.kr/weather/observationInfo.do
+415743A001,김포시 월곶면,37.69489,126.55614,43.0,https://weather.rda.go.kr/weather/observationInfo.do
+429843A001,시흥시 하중동,37.40104,126.8079,12.0,https://weather.rda.go.kr/weather/observationInfo.do
+441707D001,수원시 서둔동,37.2736,126.99299,46.0,https://weather.rda.go.kr/weather/observationInfo.do
+445891A001,화성시 장안면,37.0773,126.8738,42.0,https://weather.rda.go.kr/weather/observationInfo.do
+449872A001,용인시 처인구,37.17386,127.2989,149.0,https://weather.rda.go.kr/weather/observationInfo.do
+451873A001,평택시 오성면,37.01257,126.98065,31.0,https://weather.rda.go.kr/weather/observationInfo.do
+456871A001,안성시 보개면,37.02392,127.28776,73.0,https://weather.rda.go.kr/weather/observationInfo.do
+464030A001,광주시 목현동,37.43231,127.23394,91.0,https://weather.rda.go.kr/weather/observationInfo.do
+467800A001,이천시 중리동,37.27261,127.43305,90.0,https://weather.rda.go.kr/weather/observationInfo.do
+469803A001,여주시 상거동,37.25226,127.63796,87.0,https://weather.rda.go.kr/weather/observationInfo.do
+472830A001,남양주 진건읍,37.64977,127.19327,88.0,https://weather.rda.go.kr/weather/observationInfo.do
+476801A001,양평군 양평읍,37.50897,127.51295,191.0,https://weather.rda.go.kr/weather/observationInfo.do
+477802A001,가평군 가평읍,37.84621,127.50063,80.0,https://weather.rda.go.kr/weather/observationInfo.do
+482841A001,양주시 은현면,37.82046,126.97269,107.0,https://weather.rda.go.kr/weather/observationInfo.do
+486803A001,연천군 연천읍,38.08436,127.07843,49.0,https://weather.rda.go.kr/weather/observationInfo.do
+486831E011,연천군 신서면,38.17157,127.10334,126.0,https://weather.rda.go.kr/weather/observationInfo.do
+487915A001,포천시 신북면,37.92364,127.22573,128.0,https://weather.rda.go.kr/weather/observationInfo.do

@@ -289,6 +289,6 @@ class WorkChangePollingTests {
 	static Assignment assignment(long id) {
 		return new Assignment(id,123L,TIME.minusDays(3),LocalDate.of(2026,11,24),"GMT+9",
 			"farm","CABBAGE","HARVEST",TIME.plusHours(1),TIME.plusHours(10),
-			TIME.plusHours(5),TIME.plusHours(6),120000L, new BigDecimal("37.123456"), new BigDecimal("127.654321"));
+			TIME.plusHours(5),TIME.plusHours(6),120000L, new BigDecimal("37.123456"), new BigDecimal("127.654321"), null);
 	}
 }

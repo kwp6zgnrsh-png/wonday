@@ -107,7 +107,7 @@ class DemoJobApplicationHistoryMySqlTests {
 	private JobPosting posting() {
 		var posting = new JobPosting(member(MemberRole.EMPLOYER), new CreateJobPostingRequest(
 			"이력 조회 회귀 검증", "가상 작업", "FC03030100030103", "0003", "가상 작업지",
-			new BigDecimal("37.000000"), new BigDecimal("127.000000"), "GMT+9", 3, 120000L, List.of()));
+			new BigDecimal("37.000000"), new BigDecimal("127.000000"), "GMT+9", 3, 120000L, List.of(), "OPEN_FIELD_HARVEST"));
 		entities.persist(posting);
 		return posting;
 	}

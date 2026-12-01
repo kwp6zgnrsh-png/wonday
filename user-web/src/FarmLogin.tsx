@@ -5,7 +5,8 @@ import type { FarmSessionMember } from "./farmAuthApi";
 import type { FarmAuthController } from "./useFarmAuth";
 
 type FarmRoleChoice = "근로자" | "고용주";
-export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false, onSuccess, onSignup }: {
+export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false, onSuccess, onSignup, initialLoginId = "" }: {
+  initialLoginId?: string;
   auth: FarmAuthController;
   role: string;
   onRoleChange: (role: FarmRoleChoice) => void;
@@ -46,7 +47,7 @@ export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false
         onClick={() => { setRoleError(""); onRoleChange(value); }}>{value}</button>)}
     </div>}
     <form method="post" onSubmit={submit} aria-busy={busy}>
-      <label>아이디<input name="loginId" autoComplete="username" required disabled={busy} /></label>
+      <label>아이디<input name="loginId" autoComplete="username" defaultValue={initialLoginId} required disabled={busy} /></label>
       <label>비밀번호<input name="password" type="password" autoComplete="current-password" required disabled={busy} /></label>
       <button type="submit" className="primary" disabled={busy}>
         {auth.operation === "restore" ? "로그인 상태 확인 중…" : auth.operation === "login" ? "로그인 중…" : "로그인"} <span>↗</span>
@@ -54,8 +55,12 @@ export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false
     </form>
     {auth.status === "checking" && <p className="fine" role="status">서버에서 로그인 상태를 확인하고 있어요.</p>}
     {(roleError || workerMismatch || auth.error) && <p className="farm-auth-error" role="alert">
-      {roleError || (workerMismatch ? "근로자 계정으로 로그인해 주세요." : auth.error)}
+      {auth.error || roleError || (workerMismatch ? "근로자 계정으로 로그인해 주세요." : "")}
     </p>}
+    {workerMismatch && <button className="secondary" type="button" disabled={busy} onClick={async () => {
+      if (busy) return;
+      if (await auth.logout()) setRoleError("");
+    }}>{auth.operation === "logout" ? "로그아웃 중…" : "로그아웃하고 다른 계정으로 로그인"}</button>}
     {auth.status === "error" && <button className="secondary" type="button" disabled={busy}
       onClick={() => { void auth.refresh(); }}>로그인 상태 다시 확인</button>}
     {!workerOnly && <button type="button" className="text-button farm-signup-link" disabled={busy} onClick={onSignup}>

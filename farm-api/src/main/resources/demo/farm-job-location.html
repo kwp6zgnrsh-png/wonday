@@ -67,6 +67,7 @@
             <div><label for="latitude">위도 · -90~90</label><input id="latitude" inputmode="decimal" value="37.1234565" spellcheck="false"></div>
             <div><label for="longitude">경도 · -180~180</label><input id="longitude" inputmode="decimal" value="127.9876544" spellcheck="false"></div>
             <div><label for="crop">작목 코드</label><input id="crop" value="FT01060100060100" maxlength="40"></div>
+            <div><label for="work-group">작업군 · 필수</label><select id="work-group"><option value="">작업군 선택</option><option value="OPEN_FIELD_HARVEST">노지 수확</option><option value="OPEN_FIELD_TRANSPLANTING">노지 정식</option><option value="OPEN_FIELD_PESTICIDE_SPRAYING">노지 농약 살포</option><option value="FACILITY_HARVEST">시설 수확</option><option value="FACILITY_TRANSPLANTING">시설 정식</option><option value="FACILITY_PESTICIDE_SPRAYING">시설 농약 살포</option></select></div>
             <div><label for="work-type">작업 유형 코드</label><input id="work-type" value="0058" maxlength="40"></div>
             <div><label for="headcount">날짜별 정원</label><input id="headcount" inputmode="numeric" value="2"></div>
             <div><label for="wage">일급 · 원</label><input id="wage" inputmode="numeric" value="120000"></div>
@@ -215,7 +216,7 @@
     const day = $('work-date').value;
     function localTime(id) { const time = $(id).value; return day && time ? `${day}T${time.length === 5 ? time + ':00' : time}` : null; }
     const base = { title: $('title').value, description: $('description').value, cropCode: $('crop').value,
-      workTypeCode: $('work-type').value, workLocation: $('location').value, timeZone: 'GMT+9',
+      workGroupId: $('work-group').value, workTypeCode: $('work-type').value, workLocation: $('location').value, timeZone: 'GMT+9',
       schedules: [{ workDate: day || null, plannedStartAt: localTime('start'), plannedEndAt: localTime('end'), breakStartAt: null, breakEndAt: null }] };
     const numeric = [['latitude', 'latitude'], ['longitude', 'longitude'], ['headcount', 'headcount'], ['dailyWage', 'wage']]
       .map(([field, id]) => `${JSON.stringify(field)}:${jsonNumber($(id).value)}`).join(',');

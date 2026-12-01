@@ -1,0 +1,28 @@
+# 1차 실행 실패 1건의 JUnit XML 발췌(build/test-results/unitTest/TEST-com.wonday.farm.work.api.WorkSelectionApiTest.xml, 재실행 전 사본)
+testsuite name="WORK-02 선정 API (standalone MockMvc)" tests="25" skipped="0" failures="1" errors="0"
+    <failure message="java.lang.AssertionError:  Expecting actual:   ["applicationId",     "workScheduleId",     "workerId",     "status",     "assignmentId",     "agreedTermsVersion",     "confirmedAt",     "workStatus",     "completedAt",     "agreedWorkGroupId"] to contain exactly in any order:   ["applicationId",     "workScheduleId",     "workerId",     "status",     "assignmentId",     "agreedTermsVersion",     "confirmedAt",     "workStatus",     "completedAt"] but the following elements were unexpected:   ["agreedWorkGroupId"] " type="java.lang.AssertionError">java.lang.AssertionError:
+Expecting actual:
+  ["applicationId",
+    "workScheduleId",
+    "workerId",
+    "status",
+    "assignmentId",
+    "agreedTermsVersion",
+    "confirmedAt",
+    "workStatus",
+    "completedAt",
+    "agreedWorkGroupId"]
+to contain exactly in any order:
+  ["applicationId",
+    "workScheduleId",
+    "workerId",
+    "status",
+    "assignmentId",
+    "agreedTermsVersion",
+    "confirmedAt",
+    "workStatus",
+    "completedAt"]
+but the following elements were unexpected:
+  ["agreedWorkGroupId"]
+
+	at com.wonday.farm.work.api.WorkSelectionApiTest.success(WorkSelectionApiTest.java:100)

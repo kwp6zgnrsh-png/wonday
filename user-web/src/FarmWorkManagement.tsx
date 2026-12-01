@@ -10,7 +10,8 @@ import FarmCursorList from "./FarmCursorList";
 import { getGyeonggiRegion } from "./gyeonggiRegions";
 import { groupEmployerFarms } from "./farmEmployerJobs";
 
-export default function FarmWorkManagement({ jobs, works, selectedFarmId, onChooseFarm, onOpen, openDays, onCreate, onOpenWorker }: {
+export default function FarmWorkManagement({ jobs, works, selectedFarmId, onChooseFarm, onOpen, openDays, onCreate, onOpenWorker, serverMode = false }: {
+  serverMode?: boolean;
   onOpenWorker: (entry: FarmWork) => void;
   jobs: FarmJob[];
   works: FarmWork[];
@@ -47,8 +48,8 @@ export default function FarmWorkManagement({ jobs, works, selectedFarmId, onChoo
   }
   const controls = <div className="farm-management-controls">
         <div className="farm-segmented farm-management-menu" role="group" aria-label="농장 관리 메뉴">
-          {["등록 공고", "지원 현황"].map((item) => <button type="button" key={item} aria-pressed={view === item} onClick={() => setView(item)}>
-            {item} {item === "등록 공고" ? (selected?.jobs.length ?? 0) : applications.length}건</button>)}
+          {["등록 공고", "지원 현황"].map((item) => <button type="button" key={item} aria-pressed={view === item} disabled={serverMode && item === "지원 현황"} onClick={() => setView(item)}>
+            {item}{item === "등록 공고" ? " " + (selected?.jobs.length ?? 0) + "건" : serverMode ? " · 준비 중" : " " + applications.length + "건"}</button>)}
         </div>
 {view === "지원 현황" && (          <div className="farm-management-status" role="group" aria-label="지원 상태">
             {["전체", "지원 중", "근무 확정"].map((item) => <button type="button" key={item} aria-pressed={status === item} onClick={() => setStatus(item)}>{item === "지원 중" ? "지원 대기" : item}</button>)}
@@ -60,12 +61,12 @@ export default function FarmWorkManagement({ jobs, works, selectedFarmId, onChoo
         <FarmRegionMap jobs={jobs} selected={region} onChoose={(value) => { setRegion(value); onChooseFarm(""); }}
           farms={farms.map((farm) => ({ id: farm.id, label: farm.address, region: getGyeonggiRegion(farm.address) ?? "" }))}
           selectedFarm={selectedFarmId} onChooseFarm={chooseFarm} />
-        <p className="fine">농장 번호는 작업지의 시·군 중심을 기준으로 표시돼요.</p>
+        <p className="fine">농장 번호는 작업지의 시·군 중심을 기준으로 표시돼요.{serverMode && " 지도는 경기도를 표시하며 다른 지역 작업지도 아래 목록에서 확인할 수 있어요."}</p>
       </div>
       <div className="farm-management-farms" role="group" aria-label="내 농장 선택">
         {visibleFarms.map((farm) => <button type="button" key={farm.id} aria-pressed={selectedFarmId === farm.id}
           onClick={() => chooseFarm(farm.id)}><span className="farm-management-number">{farms.indexOf(farm) + 1}</span>
-          <span><strong>{farm.address}</strong><small>등록 공고 {farm.jobs.length}건 · 지원 대기 {works.filter((entry) => entry.status === "지원 중" && farm.jobs.some((job) => job.id === entry.job.id)).length}건</small></span>
+          <span><strong>{farm.address}</strong><small>등록 공고 {farm.jobs.length}건 · {serverMode ? "모집 중 " + farm.jobs.filter(job => openDays(job) > 0).length + "건" : "지원 대기 " + works.filter((entry) => entry.status === "지원 중" && farm.jobs.some((job) => job.id === entry.job.id)).length + "건"}</small></span>
           <FarmIcon name="arrow" /></button>)}
       </div>
       {selected && <section ref={detailRef} className="farm-management-detail" aria-label={`${selected.address} 관리`}>

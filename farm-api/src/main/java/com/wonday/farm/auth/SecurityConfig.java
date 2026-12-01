@@ -29,6 +29,8 @@ public class SecurityConfig {
 				auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
 				// 데모 모드에서는 로그인 전에도 데모 페이지를 열 수 있다.
 				if (environment.matchesProfiles("farm-demo")) {
+                    auth.requestMatchers(HttpMethod.GET, "/demo/farm-job-list").permitAll();
+					auth.requestMatchers(HttpMethod.GET, "/demo/job-work-group").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/login", "/demo/signup", "/demo/jobs", "/demo/worker-jobs", "/demo/job-location", "/demo/salary-account", "/demo/worker-verification", "/demo/insurance-salary-account").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/work-completion").permitAll();
 					auth.requestMatchers(HttpMethod.GET, "/demo/job-apply").permitAll();
@@ -90,6 +92,8 @@ public class SecurityConfig {
 					// 정식 내 지원 조회는 demo 프로필과 무관하게 근로자 본인 세션을 사용한다.
 					.requestMatchers(HttpMethod.GET, "/api/me/applications", "/api/me/applications/*",
 						"/api/me/applications/*/history").hasRole("WORKER")
+					// 보험 가입 상태는 근로자 본인 세션으로만 확인하며 서비스 토큰을 공개하지 않는다.
+					.requestMatchers(HttpMethod.GET, "/api/me/insurance-status").hasRole("WORKER")
 					// 급여 계좌는 근로자 본인만 관리한다. 쓰기 요청의 기존 CSRF 검사는 유지한다.
 					.requestMatchers(HttpMethod.GET, "/api/me/salary-account").hasRole("WORKER")
 					.requestMatchers(HttpMethod.PUT, "/api/me/salary-account").hasRole("WORKER")
@@ -111,6 +115,7 @@ public class SecurityConfig {
 						"/api/job-postings/*/schedules/*/applications/*/contact").hasRole("EMPLOYER")
 					// /mine의 고용주 규칙을 먼저 적용하고 근로자의 목록·상세 조회를 구분한다.
 					.requestMatchers(HttpMethod.GET, "/api/job-postings", "/api/job-postings/*").hasRole("WORKER")
+					.requestMatchers(HttpMethod.PUT, "/api/job-postings/*/work-group").hasRole("EMPLOYER")
 					.requestMatchers(HttpMethod.PUT, "/api/job-postings/*/schedules/*").hasRole("EMPLOYER")
 					.requestMatchers(HttpMethod.POST, "/api/job-postings/*/schedules/*/cancel").hasRole("EMPLOYER")
 					.anyRequest().denyAll();

@@ -59,6 +59,9 @@ public class WorkScheduleRevision {
 	private String cropCode;
 	@Column(name = "work_type_code", nullable = false, length = 40)
 	private String workTypeCode;
+
+	@Column(name = "work_group_id", length = 40)
+	private String workGroupId;
 	@Column(nullable = false)
 	private int headcount;
 	@Column(name = "daily_wage", nullable = false)
@@ -80,6 +83,7 @@ public class WorkScheduleRevision {
 		workLocation = posting.getWorkLocation();
 		cropCode = posting.getCropCode();
 		workTypeCode = posting.getWorkTypeCode();
+		workGroupId = posting.getWorkGroupId();
 		headcount = posting.getHeadcount();
 		dailyWage = posting.getDailyWage();
 	}

@@ -99,4 +99,41 @@ class MyApplicationQueryRepositoryDeclarationTest {
 		}
 		assertThat(value).doesNotContain("planned_end_at", "agreed_end_at", "now()", "utc_timestamp", "'SELECTED'");
 	}
+	// 2026-12-01 APP-04 프런트 연결(검증자 추가). SQL 문자열 검사이며 실제 MySQL의 기간 검색·집계 결과가 아니다.
+	@Test
+	@DisplayName("기간 조회: 현재 회차·본인·상태식·정렬 경계는 findCurrent와 같고, 카드 근무일식으로 양 끝 포함 비교")
+	void currentInRange() {
+		String value = sql("findCurrentInRange");
+		assertThat(value).contains("app.worker_id = :workerId and app.is_current = 1",
+			"(:filter = 'ALL' or (",
+			"coalesce(app.applied_at_utc, app.applied_at) < :beforeAt",
+			"(coalesce(app.applied_at_utc, app.applied_at) = :beforeAt and app.id < :beforeId)",
+			"order by coalesce(app.applied_at_utc, app.applied_at) desc, app.id desc",
+			"limit :fetchLimit");
+		String cardDate = MyApplicationQueryRepository.CARD_WORK_DATE.replaceAll("\\s+", " ").trim();
+		// 텍스트 블록 결합 위치에 따라 "end)"·"end )"가 섞이므로 괄호 앞 공백만 정규화해 비교한다.
+		assertThat(value.replace(" )", ")")).contains("(" + cardDate + ") >= :fromDate", "(" + cardDate + ") <= :toDate");
+		assertThat(value).doesNotContain("is_current = 0");
+		assertThat(value.toLowerCase()).doesNotContain("update ", "delete ", "insert ");
+		String plain = sql("findCurrent");
+		assertThat(value.substring(0, value.indexOf(" where "))).isEqualTo(plain.substring(0, plain.indexOf(" where ")));
+	}
+
+	@Test
+	@DisplayName("카드 근무일식: 약정 존재 여부로 약정일/모집일을 고르고 COALESCE로 누락 약정일을 보완하지 않음")
+	void cardWorkDate() {
+		String value = MyApplicationQueryRepository.CARD_WORK_DATE.replaceAll("\\s+", " ").trim();
+		assertThat(value).isEqualTo("case when assignment.id is not null then assignment.agreed_work_date else schedule.work_date end");
+		assertThat(value.toLowerCase()).doesNotContain("coalesce", "ifnull", "nvl(");
+		assertThat(sql("findCurrentInRange").toLowerCase()).doesNotContain("coalesce(assignment.agreed_work_date",
+			"ifnull(assignment.agreed_work_date");
+	}
+
+	@Test
+	@DisplayName("전체 건수: 본인·현재 회차만 count, 상태·기간·커서·limit 조건 없음, 쓰기 없음")
+	void countCurrent() {
+		String value = sql("countCurrent");
+		assertThat(value).isEqualTo("select count(*) from application where worker_id = :workerId and is_current = 1");
+		assertThat(value).doesNotContain(":filter", ":fromDate", ":toDate", ":beforeId", "limit");
+	}
 }

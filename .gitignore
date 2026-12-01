@@ -85,3 +85,7 @@ htmlcov/
 # Local weather datasets
 /data/
 /worker/data/
+
+# Local analysis outputs and temporary files
+/tmp/
+/output/

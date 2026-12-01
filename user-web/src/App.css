@@ -803,6 +803,22 @@ dd {
   margin: 0 0 6px;
 }
 .product-intro { color: #4e6376; }
+.insurance-product-feedback { padding-block: 12px; }
+.insurance-platform-link { margin-block: 16px; }
+.insurance-platform-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.insurance-enrollment-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.insurance-enrollment dl, .insurance-contract-card dl { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 10px 14px; }
+.insurance-enrollment dd, .insurance-contract-card dd { margin: 0; overflow-wrap: anywhere; }
+.insurance-product-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
+.insurance-contract-list details { margin-block: 12px; }
+.insurance-salary-reward { margin-block: 16px; }
+.salary-reward-result h4 { margin-block: 14px 8px; color: var(--brand); }
+.salary-reward-result dd { overflow-wrap: anywhere; }
+.insurance-platform-form .fine { overflow-wrap: anywhere; }
+.insurance-product-detail p, .product-track .product p { overflow-wrap: anywhere; }
+.insurance-product-detail dl { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 10px 14px; }
+.insurance-product-detail dd { margin: 0; overflow-wrap: anywhere; }
+.insurance-product-detail .insurance-product-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
 .product-carousel { margin-top: 10px; }
 .product-controls {
   display: flex;
@@ -999,6 +1015,14 @@ dd {
 }
 .claim-record summary::-webkit-details-marker { display: none; }
 .claim-record-copy { display: grid; min-width: 0; gap: 4px; text-align: left; }
+.claim-record-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 16px; border: 0; background: #fff; color: inherit; text-align: left; cursor: pointer; }
+.claim-record-summary[aria-expanded="true"] { background: #f2f8fc; }
+.claim-record-summary:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
+.insurance-claim-list > p { margin-block: 14px; }
+.insurance-claim-list .claim-record-detail h4 { margin-top: 22px; }
+.insurance-claim-list .claim-record-detail dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.home-insurance-counts strong small { display: block; font-size: 11px; font-weight: 400; }
+.home-insurance-counts strong { min-width: 0; white-space: normal; text-align: right; }
 .claim-record-copy strong { font-size: 14px; color: #142d40; }
 .claim-record-copy small { color: #52677a; overflow-wrap: anywhere; }
 .claim-record-status { color: var(--brand); font-size: 11px; font-weight: 700; }

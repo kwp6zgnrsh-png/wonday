@@ -1,0 +1,10 @@
+작업 폴더: C:\Users\HCB\Desktop\wonday\user-web
+브랜치: codex/farm-salary-account
+HEAD: 6c41cfcedc2f90febd5b650d93a5a28e88cf4fe4
+MERGE_HEAD: c0f2a0c80474bd5b8cdd658c0feed80199e3c07e (병합 커밋 전, 미해결 index 항목 0)
+Node: v26.13.1
+명령(Bash, 지정 11개 파일과 같은 순서):
+node --test tests/farm-salary-api.test.mjs tests/farm-salary-hook.test.mjs tests/farm-salary-card.test.mjs tests/farm-salary-app.test.mjs tests/farm-signup-api.test.mjs tests/farm-auth-api.test.mjs tests/farm-auth-hook.test.mjs tests/farm-login-app.test.mjs tests/farm-insurance-guide-app.test.mjs tests/farm-app-history-app.test.mjs tests/insurance-auth-app.test.mjs > node-run1-output.txt 2>&1
+종료 코드: 0
+결과: tests 379 / pass 379 / fail 0 / cancelled 0 / skipped 0 / todo 0
+비고: 실행 전 검증자 추가 테스트 21개(hook 3, api 18)를 포함한 상태로 1회 실행

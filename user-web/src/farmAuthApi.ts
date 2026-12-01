@@ -25,7 +25,9 @@ async function request<T>(path: string, read: (response: Response) => Promise<T>
   const abort = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", abort, { once: true });
-  const timer = globalThis.setTimeout(abort, 15_000);
+  let timedOut = false;
+  let responseStatus: number | null = null;
+  const timer = globalThis.setTimeout(() => { timedOut = true; abort(); }, 15_000);
   try {
     const response = await fetch(authBase + path, {
       ...init,
@@ -35,9 +37,20 @@ async function request<T>(path: string, read: (response: Response) => Promise<T>
       signal: controller.signal,
       headers: { Accept: "application/json", ...init.headers },
     });
+    responseStatus = response.status;
     return await read(response);
   } catch (error) {
-    if (signal?.aborted || error instanceof FarmAuthError) throw error;
+    if (signal?.aborted) throw error;
+    if (timedOut) {
+      // 이미 받은 거절 상태나 가입 성공 응답은 본문 시간 초과로 미확정 처리하지 않는다.
+      if (responseStatus !== null && responseStatus >= 400) {
+        if (error instanceof FarmAuthError && error.status === responseStatus) throw error;
+        throw new FarmAuthError("요청이 거절됐어요. 입력 정보와 로그인 상태를 확인해 주세요.", responseStatus);
+      }
+      if (responseStatus === 201 && error instanceof FarmAuthError && error.status === 201) throw error;
+      throw new FarmAuthError("요청 시간이 초과됐어요. 다시 시도해 주세요.");
+    }
+    if (error instanceof FarmAuthError) throw error;
     throw new FarmAuthError("농업 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
   } finally {
     globalThis.clearTimeout(timer);
@@ -115,6 +128,11 @@ async function csrfHeaders(signal?: AbortSignal): Promise<Record<string, string>
   }, {}, signal);
 }
 
+// 공고 지원 등 농업 세션의 쓰기 요청도 같은 CSRF 검증을 재사용한다.
+export async function getFarmCsrfHeaders(signal?: AbortSignal): Promise<Record<string, string>> {
+  return csrfHeaders(signal);
+}
+
 export async function loginFarm(loginId: string, password: string, signal?: AbortSignal): Promise<FarmSessionMember> {
   const headers = await csrfHeaders(signal);
   await request("/login", async response => {
@@ -135,4 +153,60 @@ export async function logoutFarm(signal?: AbortSignal): Promise<void> {
   await request("/logout", async response => {
     if (response.status !== 204) throw failed(response.status, "logout");
   }, { method: "POST", headers }, signal);
+}
+
+export type FarmSignupRequest = {
+  loginId: string;
+  password: string;
+  name: string;
+  phone: string;
+  role: FarmRole;
+  nationalityType: Exclude<FarmNationalityType, null>;
+  identityNumber: string;
+  salaryAccount?: { bankCode: string; accountNumber: string; accountHolderName: string };
+};
+export type FarmSignupResult = FarmSessionMember & {
+  loginId: string;
+  nationalityType: Exclude<FarmNationalityType, null>;
+};
+
+// 가입과 인증은 별도다. 201 이후 자동 로그인하거나 /me를 새 회원으로 대체하지 않는다.
+export async function signupFarm(input: FarmSignupRequest, signal?: AbortSignal): Promise<FarmSignupResult> {
+  const headers = await csrfHeaders(signal);
+  return request("/signup", async response => {
+    if (response.status !== 201) {
+      if (response.status === 400) throw new FarmAuthError("필수 항목과 입력 형식을 확인해 주세요.", 400);
+      if (response.status === 409) {
+        let body: unknown;
+        try { body = await json(response); }
+        catch { throw new FarmAuthError("이미 가입된 정보가 있는지 확인해 주세요.", 409); }
+        if (object(body) && body.code === "LOGIN_ID_ALREADY_EXISTS") {
+          throw new FarmAuthError("이미 사용 중인 아이디예요. 다른 아이디를 입력하거나 로그인해 주세요.", 409);
+        }
+        if (object(body) && body.code === "IDENTITY_ALREADY_EXISTS") {
+          throw new FarmAuthError("이미 가입된 식별정보예요. 기존 계정으로 로그인해 주세요.", 409);
+        }
+        throw new FarmAuthError("이미 가입된 정보가 있는지 확인해 주세요.", 409);
+      }
+      if (response.status === 503) throw new FarmAuthError("현재 회원가입을 처리할 수 없어요. 잠시 후 다시 시도해 주세요.", 503);
+      throw failed(response.status, "session");
+    }
+    // 저장은 성공했을 수 있으므로 응답 이상을 단순 가입 실패로 안내하지 않는다.
+    const uncertain = () => new FarmAuthError("가입 요청은 처리됐지만 결과를 확인하지 못했어요. 입력한 아이디로 로그인을 시도해 주세요.", 201);
+    let body: unknown;
+    try { body = await json(response); } catch { throw uncertain(); }
+    if (!object(body) || !Number.isSafeInteger(body.id) || (body.id as number) <= 0 ||
+        body.loginId !== input.loginId || typeof body.name !== "string" || !body.name.trim() ||
+        body.role !== input.role || body.nationalityType !== input.nationalityType) throw uncertain();
+    return {
+      id: body.id as number, loginId: body.loginId as string, name: body.name,
+      role: input.role, nationalityType: input.nationalityType,
+    };
+  }, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(input) }, signal)
+    .catch(error => {
+      if (error instanceof FarmAuthError && error.status === null) {
+        throw new FarmAuthError("서버의 가입 결과를 확인하지 못했어요. 입력한 아이디로 로그인해 본 뒤 다시 시도해 주세요.");
+      }
+      throw error;
+    });
 }

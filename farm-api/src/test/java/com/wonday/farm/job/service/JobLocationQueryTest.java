@@ -116,9 +116,12 @@ class JobLocationQueryTest {
 			assertThat(postingsJson.get(2).get("longitude").isNull()).isTrue();
 			assertThat(postingsJson.get(0).get("schedules").get(0).get("termsVersion").asInt()).isEqualTo(1);
 			assertThat(postingsJson.get(0).get("schedules").get(0).get("workDate").asString()).isEqualTo("2026-11-30");
+			// 2026-12-01 farm-employer-jobs 갱신: 기존 13개 필드의 이름·순서는 그대로 두고 집계 필드 5개를 뒤에 추가했다.
+			// 이전 기대: 13개 정확히. 바꾼 기대: 기존 13개 순서 유지 + cropName·workTypeName·applicantCount·pendingCount·recruiting.
 			assertThat(Arrays.stream(MyJobPostingsResponse.Posting.class.getRecordComponents()).map(c -> c.getName()))
 				.containsExactly("jobPostingId", "title", "description", "cropCode", "workTypeCode", "workLocation",
-					"timeZone", "headcount", "dailyWage", "schedules", "latitude", "longitude");
+					"timeZone", "headcount", "dailyWage", "schedules", "latitude", "longitude", "workGroupId",
+					"cropName", "workTypeName", "applicantCount", "pendingCount", "recruiting");
 		}
 
 		@Test
@@ -234,7 +237,7 @@ class JobLocationQueryTest {
 
 	private JobPosting posting(long id, String latitude, String longitude) {
 		var request = new CreateJobPostingRequest("공고 " + id, "내용", "VC02100100100102", "0058", "충청북도 충주시 예시농장",
-			new BigDecimal(latitude), new BigDecimal(longitude), "GMT+9", 2, 120000L, List.of(JobPostingFixtures.defaultSchedule()));
+			new BigDecimal(latitude), new BigDecimal(longitude), "GMT+9", 2, 120000L, List.of(JobPostingFixtures.defaultSchedule()), "OPEN_FIELD_HARVEST");
 		var posting = new JobPosting(employer, request);
 		ReflectionTestUtils.setField(posting, "id", id);
 		return posting;

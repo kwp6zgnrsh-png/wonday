@@ -2,6 +2,10 @@
 
 농업 플랫폼과 보험 서비스를 함께 개발하는 저장소다.
 
+새 10분 기상 CSV와 작업일정으로 ECOD·작업군별 위험지수·지급액을 계산하는 [기상 추론 파이프라인](worker/code/pipeline/README.md)을 제공한다. 모델·가중치·지급 기준은 저장된 최종 버전을 적용한다.
+
+성능·금액표 재현과 코드 구성은 [기상 모델 안내](worker/README.md)를 따른다.
+
 로컬에서는 MySQL과 RabbitMQ를 Docker Compose로 띄우고, 두 Spring Boot API와 두 React 웹은 각각 실행한다.
 
 ---
@@ -205,6 +209,14 @@ $env:INSURANCE_IDENTITY_MIGRATION_JDBC_URL = "jdbc:mysql://127.0.0.1:3306/insura
 기본값 false에서는 기존 내국인 API를 유지하고 외국인 농업 연동·상품 가입은 503 `FOREIGN_VERIFICATION_NOT_READY`로 처리한다.
 리워드·은행 앱·송금 기능과 별도로 적용하는 설정이며, 실제 농업 V2 배포·통신 검증 후 활성화한다.
 
+#### 농업 서버용 보험 가입 상태 조회
+
+농업 서버가 지원 완료 시 가입 안내 생략 여부를 확인하는 내부 API는
+`GET /api/internal/farm/workers/{workerId}/insurance-status`다.
+`FARM_TO_INSURANCE_SERVICE_TOKEN`으로 인증하며 `INSURED`·`NOT_INSURED`·`LINK_REQUIRED`만 반환한다.
+기존 연결·계약을 읽기만 하고 동의 버전 비교는 하지 않는다.
+[농업 담당자 전달용 요청·응답·오류 규격](insurance-api/docs/farm-insurance-status-api.md)을 참고한다.
+
 #### 보험 가입 전 농업 계정 연동
 
 | 보험 API | 동작 |
@@ -356,6 +368,12 @@ POST에는 기존 CSRF 헤더가 필요하다. 회원·농업 근로자 ID를 �
   새 스케줄러나 설정은 없고 기존 `FARM_SALARY_ACCOUNT_QUERY_ENABLED=false` 기본값을 유지한다.
   실제 농업 통신 검증은 후속 작업이며 테스트는 모의 응답을 사용한다.
 
+보험 MY에서는 급여계좌 리워드 **대상 여부만** 확인할 수 있다. 사용자가 버튼을 누르면 기존 판정 POST를 호출하고,
+같은 응답의 등록 은행·대상/비대상/확인 불가·GMT+9 확인 시각을 표시한다. 조회 실패를 미등록으로 간주하지 않는다.
+MY 자동 확인·과거 판정 이력 화면·리워드 종류/금액/할인은 적용하지 않는다.
+확인 요청이 미확정이면 같은 UUID로 결과를 복구하고 정상 응답 후 새 확인은 새 UUID를 사용한다.
+UI 상세와 테스트 범위는 [보험 웹 실행 안내](user-web/README.md)를 참고한다.
+
 #### 보험 상품 가입·농업 플랫폼 연동
 
 농업 서버와의 확인 API는 서버용 Bearer 토큰으로 인증한다. 농업 로그인 세션·CSRF를 전달하지 않는다.
@@ -376,6 +394,7 @@ POST에는 기존 CSRF 헤더가 필요하다. 회원·농업 근로자 ID를 �
   "productVersionId": 7,
   "termsAccepted": true,
   "platformConsentAccepted": true,
+  "consentVersion": "farm-platform-v1",
   "identity": {
     "name": "김가상",
     "phone": "010-0000-0000",
@@ -386,7 +405,10 @@ POST에는 기존 CSRF 헤더가 필요하다. 회원·농업 근로자 ID를 �
 ```
 
 위 예시는 V2를 활성화한 외국인 가입 요청이며 가상 번호다. 내국인은 `nationalityType=DOMESTIC`과 주민등록번호를 사용한다.
-두 동의가 모두 있어야 가입할 수 있다. 상품 상세가 제공한 productVersionId를 사용한다.
+두 동의가 모두 있어야 가입할 수 있다. 상품 상세가 제공한 productVersionId와 연동 상태의 requiredConsentVersion을 consentVersion으로 전달한다.
+consentVersion은 필수 문자열(최대 64자)이다. 현재 필수 버전과 다르면 원격 본인 확인 전과 DB 저장 직전에
+409 `CONSENT_VERSION_MISMATCH`로 거절하며 계약·동의·개인정보 변경을 저장하지 않는다.
+클라이언트는 연동 상태를 다시 조회하고 동의 체크를 해제한 뒤 새 버전에 명시적으로 동의받아 요청한다.
 이름 앞뒤 공백, 전화번호·식별번호의 하이픈과 공백을 정리한다. 이름·전화번호·식별번호·구분은 JSON 문자열로만 받고
 전화번호는 10~11자리, 식별번호는 13자리 숫자인지 검사한다. 외국인 이름의 내부 공백·표기를 임의 변경하지 않는다.
 
@@ -399,7 +421,7 @@ POST에는 기존 CSRF 헤더가 필요하다. 회원·농업 근로자 ID를 �
 V2는 응답의 `nationalityType`도 필수이며 요청과 같아야 한다. 잘못된 자료형·번호 범위·누락·불일치는 502로 처리한다.
 연결·응답 시간 제한은 각각 3초다.
 
-확인 성공 후 연락처·식별번호 종류·암호문, 농업 계정 연결, 계약을 하나의 트랜잭션으로 저장한다. 요청 본문에 보험 회원 ID를 받는 대신 로그인 세션의 회원을 사용한다. 연락처는 확인된 농업 서버 전화번호를 저장한다. 연동 동의 버전은 `farm-platform-v1`을 사용한다.
+확인 성공 후 연락처·식별번호 종류·암호문, 농업 계정 연결, 계약을 하나의 트랜잭션으로 저장한다. 요청 본문에 보험 회원 ID를 받는 대신 로그인 세션의 회원을 사용한다. 연락처는 확인된 농업 서버 전화번호를 저장한다. 연동 동의에는 요청에서 확인한 버전을 저장하며 기본 필수 버전은 `farm-platform-v1`이다.
 
 회원가입 때 선택한 내·외국인 구분과 요청이 다르면 원격 호출 전에 409 `NATIONALITY_TYPE_MISMATCH`로 거부한다.
 사전 확인은 JPA 값 프로젝션으로 조회해 회원 엔티티를 캐시에 남기지 않으며, 원격 호출이 끝난 뒤 회원 행을
@@ -482,9 +504,37 @@ V5는 `platform_work_event`에 `intake_processed_at`, `intake_result`, `intake_n
 
 관리자의 전체 접수 목록·상세·처리 이력 조회와 페이지 규격은 [관리자 접수 조회 API](insurance-api/docs/admin-claim-query.md)를 참고한다.
 
+`admin-web`의 기본 보상 접수 화면은 이 API로 목록·상세·이력을 조회한다. 로그인 화면 없이 기존 ADMIN 세션을 확인하며,
+권한이 없으면 접근 재확인을 안내한다. 다른 메뉴는 시연 자료로 구분한다. 실행·테스트·세션 준비 범위는 [관리자 웹 안내](admin-web/README.md)를 참고한다.
+
 세션으로 로그인한 근로자 본인의 내역을 제공한다. 목록은 최신 ID 순 배열이며 결과가 없으면 빈 배열이다. 상세는 `claim`에 계약·상품명·근무 ID·상태·접수 경로·시각, `intakeSource`에 최초 접수 원본 변경·사유·발생 시각, `work`에 확정 근무 JSON을 반환한다. 다른 회원의 상세는 404, 잘못된 ID는 400, 미로그인은 401, 관리자 계정은 403으로 응답한다. 보상 건과 약정의 응답 일시는 GMT+9 `+09:00`이다. DB의 UTC 시각·약정 원문은 유지하며 응답용 약정 객체의 알려진 일시 필드만 변환한다. 약정 날짜·작업지 시간대는 원래 합의한 메타데이터를 보존한다.
 
+고객 상세는 `weatherStation`에 저장된 선정 관측소를 함께 반환한다. 미선정은 명시적인 `null`이다.
+본인 접수 소유권을 먼저 확인하며 GET으로 관측소를 새로 선정하거나 농업·기상 API를 호출하지 않는다.
+목록·상세의 성공 응답은 `Cache-Control: no-store`다.
+
+보험 웹의 청구현황과 홈 진행 중 건수는 이 목록을 사용한다. `REVIEWING`·`APPROVED`를 진행 중으로 세고,
+`PAID`·`REJECTED`와 미지원 상태를 분리한다. 회원·화면 전환 후 재조회하며 브라우저 모의 청구를 사용하지 않는다.
+상세는 선택 시 조회하고 위험지수·지급액은 API가 제공할 때까지 확인 대기로 표시한다.
+직접 접수·보완 제출의 모의 저장을 제거했으며 직접 접수 화면은 준비 안내만 제공한다.
+
 개발 웹 경로 검증은 기존 `node scripts/test_insurance_contract_proxy.mjs`에 보상 목록·상세 검사를 추가했다.
+
+#### 확정 작업군 수신·저장·조회
+
+농업 확정 근무 API의 `agreedWorkGroupId`를 다음 6개 문자열 중 하나로 받는다.
+
+`OPEN_FIELD_HARVEST`, `OPEN_FIELD_TRANSPLANTING`, `OPEN_FIELD_PESTICIDE_SPRAYING`,
+`FACILITY_HARVEST`, `FACILITY_TRANSPLANTING`, `FACILITY_PESTICIDE_SPRAYING`
+
+- 공통 `WorkGroupId` enum으로 수신하며 숫자 enum 순번·빈 문자열·공백·잘못된 대소문자·허용값 외 문자열·배열·객체는 거부한다. 농업 응답 오류는 기존 `502 INVALID_PLATFORM_RESPONSE`로 처리하고 해당 페이지 저장·커서 이동을 롤백한다.
+- 기존 약정은 필드 누락 또는 JSON `null`을 허용한다. `agreedCropCode`, `agreedWorkTypeCode`에서 작업군을 추론하지 않는다.
+- 수신한 값은 기존 경로를 따라 `platform_work_event.work_snapshot`에, 최초 접수 시 `claim_case.work_snapshot`에 JSON으로 보관한다. 별도 컬럼·DB 마이그레이션은 추가하지 않는다.
+- 고객 `GET /api/claims/{claimId}`와 관리자 `GET /api/admin/claims/{claimId}` 상세 응답의 `work.agreedWorkGroupId`에 저장값을 제공한다. 작업군이 없는 과거 기록은 응답에서 명시적 `null`이며, 저장된 JSON은 수정하지 않는다.
+- 같은 변경 ID·버전의 중복 수신이나 이후 변경 버전은 기존 접수의 최초 작업군을 덮어쓰지 않는다. 작업군이 없다는 이유로 접수를 제외하지 않는다.
+- 모델 요청·RabbitMQ 전송·분석 대기 상태 관리는 이번 범위에 포함하지 않는다. 이후 모델 요청을 만들 때 스냅샷의 작업군을 `work_group_id`로 전달하고, 값이 없는 접수는 임의 작업군으로 요청하지 않는 기준을 적용한다.
+
+관련 회귀 검증은 보험 모듈에서 `./gradlew test --tests '*FarmWorkClientTests' --tests '*ClaimIntakeTests' --tests '*AdminClaimQueryTests' --tests '*WorkChangePollingTests' --tests '*ClaimWorkResponseTimeTests'`로 실행한다. HTTP 응답은 모의 처리하며 통합 테스트는 아래의 격리 MySQL 설정을 사용한다.
 
 #### 보험 API 테스트 환경
 
@@ -511,9 +561,91 @@ python scripts/test_insurance_auth_browser.py
 
 `worker/`에는 Python 기상 분석 코드와 로컬 데이터가 있다. STEP03 실행 코드는 `worker/code/step03/`에 있으며, [기상 분석 안내](worker/docs/weather_analysis.md)와 [STEP03 사용법](worker/docs/step03/README.md)을 참고한다.
 
+STEP07의 현재 ECOD 모델·6개 작업군 지급 기준·성능과 Recall 해석은 [최종 보고서](worker/docs/step07/FINAL_REPORT.md), 평균·최대 잠재 보험금과 보험료의 동일 표본 비교는 [2020~2025년·12개 관측소 통합표](worker/docs/step07/COMMON_COHORT_TABLES.md)에 정리했다. [10년 전체 유효 표본의 과거 가격 분석](worker/docs/step07/TEN_YEAR_PRICING.md)도 별도 보존했다. [실행 안내](worker/code/step07/README.md)의 고정 입력으로 같은 결과를 재현할 수 있다. 실제 취소·손실 검증이나 판매 요율의 운영 반영을 뜻하지 않는다.
+
+Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLICY.md)을 따른다. 노션 복사용 문서는 [Step06](worker/docs/step06/NOTION.md), [Step07](worker/docs/step07/NOTION.md)로 분리했다. 작업군별 금액표는 한 작업군으로60일 일하는 시나리오이며, 여러 작업을 하는 개인은 날짜별로 별도 산정해야 한다.
+
 ## **종료와 문제 해결**
 
 - **개발 종료** — 웹·API 터미널에서는 `Ctrl+C`, 저장소 루트에서는 `docker compose stop`을 사용한다. 다음 실행은 `docker compose up -d --wait`로 시작하며 로컬 데이터는 볼륨에 유지된다.
 - **MySQL 포트 충돌** — 루트 `.env`의 `MYSQL_PORT=3307`처럼 비어 있는 포트를 지정하고 `docker compose up -d --wait`를 다시 실행한 뒤 두 API를 재시작한다. 컨테이너 내부 포트는 3306이다.
 - **MySQL 인증 오류(1045)** — `MYSQL_PASSWORD`가 기존 볼륨의 `wonday` 계정 비밀번호와 같은지 확인한다. 이미 초기화한 볼륨에서는 `.env`의 값을 바꿔도 DB 계정 비밀번호가 자동 변경되지 않는다.
 - **웹 포트 충돌** — 두 웹은 지정된 포트가 사용 중이면 오류를 표시한다. 이전에 띄운 같은 앱의 터미널을 종료한 뒤 다시 실행한다.
+
+
+### 관리자 고객 관리 조회
+
+기존 ADMIN 세션으로 보험 근로자 회원(WORKER)을 조회한다. 화면은 `admin-web/#customers`이며 관리자 로그인 화면은 추가하지 않는다.
+
+| API | 조회 내용 |
+| --- | --- |
+| `GET /api/admin/customers?name=김&memberId=3&limit=20&beforeId=10` | 이름 부분 일치·회원 ID 교집합 검색, ID 내림차순 고객 목록 |
+| `GET /api/admin/customers/{memberId}` | 고객 기본 정보·마스킹 연락처·농업 계정 연결·동의 상태 |
+| `GET /api/admin/customers/{memberId}/contracts?limit=20&beforeId=42` | 해당 고객의 현재·과거 가입 계약 |
+| `GET /api/admin/claims?memberId={memberId}&limit=20&beforeId=101` | 기존 관리자 접수 API로 해당 고객 접수 조회 |
+
+- 웹에서는 `/api/insurance/admin/...` 경로를 사용하며 Vite가 보험 서버 경로로 변환한다.
+- 페이지 응답: `{items, hasMore, nextBeforeId}`. `limit` 기본 20, 허용 1~100. `hasMore=true`이면 같은 조건과 `beforeId=nextBeforeId`로 다음 페이지를 조회한다. 표시 건수는 불러온 개수이며 전체 집계가 아니다.
+- 이름은 앞뒤 공백 제거, 최대 100자, 부분 일치다. `%`·`_`도 일반 문자로 취급하며 빈 이름은 전체 조회다. `memberId`·`beforeId`는 양의 64비트 정수다.
+- 고객 항목: `{id, name, nationalityType, phoneMasked}`. 국적·연락처 미확보는 `null`; 연락처 예시는 `***-****-5678`이다. 관리자 계정은 고객 대상에서 제외한다.
+- 상세: `{customer, platformLink:{linked, consentRequired, consentVersion, consentedAt}}`. 현재 철회되지 않은 유효 연결만 표시하고 계정 연결이나 동의를 생성·갱신하지 않는다.
+- 계약 항목: `{id, memberId, productVersionId, productName, productVersionNo, status, acceptedAt, coverageFrom, coverageTo}`. 저장된 ACTIVE 계약의 시작 예정은 PENDING, 종료 시각부터 EXPIRED로 표시하며 DB 상태는 고치지 않는다. 과거·해지 계약도 조회한다.
+- 일시 응답은 GMT+9, DB·서버 내부 UTC 유지. 모든 성공·고정 오류 응답은 `Cache-Control: no-store`다.
+- 실패: 미인증 401, 관리자 권한 없음 403, 잘못된 ID 400 `INVALID_CUSTOMER_ID`, 필터·페이지 형식/범위 오류 400 `INVALID_CUSTOMER_QUERY`, 미존재·관리자 대상 404 `CUSTOMER_NOT_FOUND`. 오류 DTO는 `{code, message}`이며 401·403은 HTTP 상태로 처리한다.
+- 필터 조회와 상세·계약 조회마다 현재 DB의 관리자 역할을 재확인한다. 식별번호·암호문·로그인 정보는 projection에 포함하지 않고 원래 전화번호는 응답하지 않는다. 새 테이블·마이그레이션·외부 농업 API 호출은 없다.
+- 검증: 보험 모듈 `./gradlew test --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 저장소 루트 `node scripts/test_insurance_contract_proxy.mjs`. 서버 테스트는 위 격리 MySQL 설정을 사용한다.
+
+
+### 관리자 전체 계약 조회
+
+기존 ADMIN 세션으로 `GET /api/admin/contracts`, `GET /api/admin/contracts/{contractId}`를 조회한다. 관리자 웹 경로는 `/#contracts`, API 프록시는 `/api/insurance/admin/contracts`다.
+
+- 목록 조건: `name`(고객 이름 부분 일치, 최대 100자), `memberId`, `contractId`, `status`, `beforeId`, `limit`(기본 20, 1~100). 빈 이름은 전체이며 `%`·`_`는 일반 문자다. ID는 양의 64비트 정수, 상태는 영문 대문자·숫자·밑줄의 1~32자 코드다. 여러 조건은 교집합으로 적용한다.
+- 목록 `{items,hasMore,nextBeforeId}`는 계약 ID 내림차순이다. 더보기는 같은 조건과 `beforeId=nextBeforeId`를 전달한다. 표시 건수는 불러온 행 수다.
+- 계약 항목: `{id,memberId,memberName,productVersionId,productCode,productName,productVersionNo,status,acceptedAt,coverageFrom,coverageTo}`. 상세는 `{contract,termsText}`이며 가입한 버전의 약관만 반환한다. 약관은 목록에 싣지 않는다.
+- ACTIVE 저장 상태는 현재 시각과 비교해 시작 전 PENDING, 보장 종료 시각부터 EXPIRED로 응답한다. 상태 검색도 같은 계산을 적용하며 DB 상태는 수정하지 않는다. 시각 응답은 GMT+9, 내부·DB UTC 유지다.
+- 기존 `GET /api/admin/claims`에 선택 조건 `contractId`를 추가했다. 고객과 계약을 함께 지정해 해당 계약의 접수만 조회하며 기존 호출은 동일하게 동작한다.
+- 실패: 미인증 401, 현재 DB 관리자 권한 없음 403, 잘못된 계약 ID 400 `INVALID_CONTRACT_ID`, 검색·페이지 형식/범위 오류 400 `INVALID_CONTRACT_QUERY`, 없는 계약 404 `CONTRACT_NOT_FOUND`. 고정 오류 DTO는 `{code,message}`다. 보상 API의 잘못된 계약 필터는 기존 `INVALID_CLAIM_QUERY`를 사용한다.
+- 계약 조회는 JPA projection·읽기 전용 트랜잭션·`Cache-Control: no-store`를 사용한다. 식별번호·암호문·연락처·로그인 정보는 계약 응답에 포함하지 않는다. 새 DB 테이블·마이그레이션·가입/해지/지급 처리는 없다.
+- 검증: 보험 모듈 `./gradlew test --tests '*AdminContractQueryTests' --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 저장소 루트 `node scripts/test_insurance_contract_proxy.mjs`.
+
+
+### 관리자 대시보드 집계
+
+`GET /api/admin/dashboard?days=7`은 기존 ADMIN 세션과 현재 DB 역할을 확인해 전체 현황을 읽는다. `days`는 기본 7이며 7·14만 허용한다. 웹 경로는 `/#dashboard`, Vite 프록시는 `/api/insurance/admin/dashboard`다.
+
+- 응답: `{generatedAt,timezone,days,fromDate,toDate,customerCount,contracts,claims,dailyClaims,recentClaims}`.
+- `customerCount`: WORKER 회원 전체 수. `contracts`·`claims`: `{total,byStatus:[{status,count}]}`. 계약은 기존 관리자 계약 목록의 현재 시각 상태 기준, 접수는 관리자 보상 목록과 동일한 소유·근무 연결 검사로 집계한다. 상태 코드를 임의 승인·지급 단계로 바꾸지 않는다.
+- `dailyClaims`: `{date,count}` 배열. GMT+9 기준 오늘을 포함한 7일·14일 전체 날짜를 오름차순으로 반환하며 빈 날짜는 0이다. UTC 저장 시각을 GMT+9로 변환해 묶고 시작일 00:00은 포함, 마지막 날 다음 날 00:00은 제외한다. DB 세션 시간대·시간대 테이블에 의존하지 않는다.
+- `recentClaims`: 기존 관리자 접수 요약 DTO 최대 10건, 등록 ID 내림차순. 전체 접수 수와 별개다. 고객·계약·접수 링크는 실제 상세로 연결한다.
+- `generatedAt`은 GMT+9 응답 생성 기준 시각이다. read-only REPEATABLE_READ 트랜잭션에서 집계와 최근 행을 읽어 동일 읽기 스냅샷을 사용하며 DB 상태를 변경하지 않는다. 테이블·마이그레이션·외부 API 호출은 추가하지 않는다.
+- 잘못된 기간은 400 `{code:"INVALID_DASHBOARD_QUERY",message:...}`, 미인증은 401, 관리자 권한 없음은 403이다. 성공·고정 오류 응답은 `Cache-Control: no-store`다.
+- 프론트는 합계·상태 중복·일자 연속성·GMT+9 기준 날짜·최근 접수 ID 순서를 검증한다. 집계 실패를 0으로 처리하지 않으며 이동·기간 변경 취소, 15초 제한, 401·403 우선 처리를 적용한다.
+- 검증: 보험 모듈 `./gradlew test --tests '*AdminDashboardQueryTests' --tests '*AdminContractQueryTests' --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 루트 `node scripts/test_insurance_contract_proxy.mjs`.
+
+최종 AI1·AI2는 동결 ECOD다. 이전 IF 금액·성능은 현재 결과로 사용하지 않는다. [새 기상자료 계산 안내](worker/docs/step07/NEW_WEATHER_INPUT.md)는 전처리 특성 입력과 계산 범위를 설명한다.
+
+### 관리자 기상 운영 화면 연결
+
+관리자 웹의 `/#weather`, `/#weather/{작업ID}`, `/#stations`는 기존 ADMIN 세션으로 보험 서버의 수집 작업·시도·원본 메타데이터·관측소를 조회한다. 기존 API·DB 스키마 변경은 없다.
+
+- 목록: `GET /api/admin/weather/collection-jobs?state=FAILED&stationCode=477802A001&date=2026-11-30&limit=20&beforeId=302`. 필터는 선택이며 ID 커서 페이지를 사용한다. 표시 건수는 불러온 작업 수이고 전체 수집률·결측률을 계산하지 않는다.
+- 상세·시도: `GET /api/admin/weather/collection-jobs/{id}`, `GET /api/admin/weather/collection-jobs/{id}/attempts?limit=20&beforeId=...`. 요청 실패를 정상 빈 결과로 바꾸지 않고 목록·시도 다음 페이지 실패 시 기존 자료·커서를 보존한다.
+- 마지막 저장 원본은 `GET /api/admin/weather/collections/{lastCollectionId}`의 collection 메타데이터만 사용한다. 원본 ID·관측소·관측일을 검증하고 XML pages와 추가 필드는 화면 상태에 보존하지 않는다. 이전 성공의 원본이 남을 수 있으므로 현재 시도 성공으로 간주하지 않는다.
+- 관측소: `GET /api/weather/stations`의 고정 기준정보를 조회·검색하며 편집·동기화하지 않는다. 기준정보 조회 실패는 수집 작업 조회와 구분해 복구한다.
+- 재시도: 사용자가 확인한 뒤 `POST /api/admin/weather/collection-jobs/{id}/retry`. 현재 관리자 ID를 CSRF 조회 전후로 확인하고 CSRF 토큰·UUID 요청 키를 보낸다. 자동 수집 배치는 화면에서 실행하지 않는다.
+- 신규 수집: `/#weather`에서 서버 관측소 1곳·GMT+9 기준 오늘 또는 과거 날짜를 선택하고 실행을 확인하면 `POST /api/admin/weather/collections`에 `{stationCode,date}`와 CSRF·UUID 요청 키를 보낸다. 미확인 요청은 관리자별 앱 메모리에 대상·키를 함께 보존하며 같은 요청으로만 재전송한다. 오류의 작업 ID는 요청 대상과 대조하고, 저장 실패는 해당 시도의 종료 이력을 확인해야 확정한다. 수집 시작 이후 조회 조건 편집·제출이 없을 때만 해당 대상 목록으로 자동 전환하고, 변경이 있으면 최신 입력·목록을 유지하며 결과의 별도 버튼으로 이동한다. 백엔드·DB 스키마 변경은 없다.
+- 요청 키는 관리자별 앱 메모리에 관측소·관측일·작업 ID와 함께 유지한다. 같은 대상의 미확인 재시도가 있으면 신규 수집 대신 기존 상세의 동일 키 확인으로 안내하며 다른 대상은 허용한다. 중복 클릭을 막고, 자기 요청이 진행 중이면 키를 유지한다. 401·403이면 화면 자료를 숨기되 이미 POST를 시작한 미확인 요청은 해당 관리자에게 보존한다. 최초 POST 전 사전 인증에서 거부된 요청만 폐기한다. 접근 복구 후에도 같은 키로 결과를 확인하며, 확정된 실패 뒤 새 시도는 다시 확인한다.
+- 저장 실패 응답은 해당 작업·시도 ID의 종료 이력을 확인해야 확정한다. 진행 중·누락·조회 실패이면 요청 키를 유지하고, 새 요청 시작 시 같은 작업의 이전 결과 안내를 제거한다.
+- 재시도는 서버 `retryable` 판단을 따른다. SUCCEEDED와 정상 RUNNING에는 새 시도를 제공하지 않고 FAILED·만료 RUNNING에서 복구한다. 화면 이동으로 전송을 취소해도 서버 작업이 중단됐다고 간주하지 않는다. 늦은 응답으로 다른 화면·입력을 변경하지 않는다.
+- 원본 RECEIVED/EMPTY와 작업 SUCCEEDED/FAILED를 구분한다. 수집 성공은 분석 완료·결측 해소·모델 입력 적격성을 뜻하지 않는다. UI는 허용된 오류 코드만 고정 문구로 안내하며 원격 오류 원문을 표시하지 않는다.
+- 검증: 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`. 모의 응답·jsdom과 실제 Vite 프록시 기준이며 운영 기상 API·실제 재시도는 별도 검증이다.
+
+### 공개 관리자 시안과 운영 권한 분리
+
+- 실제 ADMIN 세션은 실제 자료를 조회한다. 공개 방문자는 별도 배포 설정 없이 로컬 합성 자료로 된 시안만 보며 운영 조회·변경을 요청하지 않는다. 합성 자료임을 화면에 표시한다.
+- 서버 시연 세션은 기본 비활성이다. 선택적으로 합성 시연 환경에서 활성화해도 역할은 `DEMO_ADMIN`이며 운영 고객·계약·접수 조회, 관측소 선정, 기상 수집·재시도는 서버에서 거부한다. Origin은 인증 수단으로 취급하지 않는다.
+- `INSURANCE_ADMIN_DEMO_ENABLED=false`이면 이미 발급한 시연 세션을 보호 요청에서 폐기하고 기존 일반 ADMIN 세션은 유지한다. 이전 버전의 예약 시연 계정에 남은 ADMIN 세션도 차단한다.
+- `__wonday_demo_admin__`과 DB UNIQUE 비교상 같은 로그인 ID는 가입 단계에서 예약한다. 실제 `member.login_id` 문자셋·콜레이션을 사용해 대소문자·악센트·패딩의 비교 차이를 반영한다. 기존 충돌 회원을 덮어쓰거나 승격하지 않는다. DB 스키마 변경은 없다.
+- 선택적 시연 세션은 세션 ID·CSRF를 회전하고 서버 쿠키로 유지한다. 브라우저 저장소에는 자격증명을 남기지 않으며 동시 준비는 한 번으로 합친다. 공개 시안은 기본 설정에서 서버 시연 세션도 발급하지 않는다.
+- 서버 검증: `AdminDemoSessionTests`, `AdminDemoDisabledTests`, `AdminDemoRevocationTests`, `AdminDemoAccountServiceTests`, `AdminDemoDatabaseTests`. DB 테스트는 `insurance_test_admin_demo_<UUID>`만 사용한다.

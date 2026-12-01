@@ -78,7 +78,7 @@ public class DemoMyApplicationFixtureService {
 			day(today.minusDays(2)), day(today.minusDays(1)), day(today.plusDays(13)));
 		var request = new CreateJobPostingRequest(marker, "실제 모집·계약이 아닌 APP-04 상태별 조회 시연용 가상 데이터입니다.",
 			"FC03030100030103", "0003", "APP-04 가상 작업지 (실제 근무 아님)", new BigDecimal("37.000000"),
-			new BigDecimal("127.000000"), "GMT+9", 3, 120000L, conditions);
+			new BigDecimal("127.000000"), "GMT+9", 3, 120000L, conditions, "OPEN_FIELD_HARVEST");
 		var posting = postings.saveAndFlush(new JobPosting(employer, request));
 		var dates = schedules.saveAllAndFlush(conditions.stream().map(date -> new WorkSchedule(posting, date)).toList());
 		var firstApplied = nowUtc.minusDays(3);

@@ -13,6 +13,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface WorkScheduleRepository extends JpaRepository<WorkSchedule, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select schedule from WorkSchedule schedule where schedule.jobPosting.id = :postingId order by schedule.id")
+    java.util.List<WorkSchedule> findAllForWorkGroupUpdate(@org.springframework.data.repository.query.Param("postingId") long postingId);
+
 	// 근로자 조회용이다. 잠금을 걸거나 다른 고용주의 비공개 회원 정보를 읽지 않는다.
 	@Query("""
 		select schedule from WorkSchedule schedule
@@ -107,4 +111,32 @@ public interface WorkScheduleRepository extends JpaRepository<WorkSchedule, Long
 		long getApplicantCount();
 		long getConfirmedCount();
 	}
+
+    // WORK-01과 같은 표시 상태를 적용한다. SELECTED 표식·취소/완료·과거 회차는 대기가 아니다.
+    String OWNER_APPLICANT_FROM = """
+        from job_posting posting
+        left join work_schedule schedule on schedule.job_posting_id = posting.id
+        left join application app on app.work_schedule_id = schedule.id
+        left join work_assignment assignment on assignment.application_id = app.id
+        left join work_change change_record on change_record.assignment_id = assignment.id
+        where posting.employer_id = :employerId
+        """;
+    String OWNER_APPLICANT_COUNTS = "count(distinct app.worker_id) as applicantCount, count(distinct case when app.is_current = 1 and ("
+        + com.wonday.farm.application.repository.MyApplicationQueryRepository.DISPLAY_STATUS
+        + ") = 'PENDING' then app.worker_id end) as pendingCount ";
+
+    @Query(value = "select posting.id as jobPostingId, " + OWNER_APPLICANT_COUNTS
+        + OWNER_APPLICANT_FROM + " group by posting.id", nativeQuery = true)
+    List<PostingApplicantCounts> countOwnedPostingApplicants(@Param("employerId") long employerId);
+
+    @Query(value = "select " + OWNER_APPLICANT_COUNTS + OWNER_APPLICANT_FROM, nativeQuery = true)
+    ApplicantCounts countOwnedApplicants(@Param("employerId") long employerId);
+
+    @Query(value = "select schedule.id as workScheduleId, " + OWNER_APPLICANT_COUNTS
+        + OWNER_APPLICANT_FROM + " and schedule.id is not null group by schedule.id", nativeQuery = true)
+    List<ScheduleApplicantCounts> countOwnedScheduleApplicants(@Param("employerId") long employerId);
+
+    interface ApplicantCounts { long getApplicantCount(); long getPendingCount(); }
+    interface PostingApplicantCounts extends ApplicantCounts { Long getJobPostingId(); }
+    interface ScheduleApplicantCounts extends ApplicantCounts { Long getWorkScheduleId(); }
 }

@@ -1,0 +1,9 @@
+repo: C:\Users\HCB\Desktop\wonday
+cwd: C:\Users\HCB\Desktop\wonday\user-web
+branch: farm-apply
+HEAD: 41f1f6d306612ee4b1e820499c1f2c3cd7908f65
+node: v26.13.1
+started: 2026-11-30T19:29:48+09:00
+command: node --test tests/farm-job-list-app.test.mjs tests/farm-login-app.test.mjs tests/insurance-auth-app.test.mjs tests/insurance-product-app.test.mjs tests/insurance-platform-app.test.mjs tests/insurance-enrollment-app.test.mjs tests/insurance-claim-app.test.mjs tests/insurance-salary-reward-app.test.mjs
+finished: 2026-11-30T19:30:15+09:00
+exit code: 0
