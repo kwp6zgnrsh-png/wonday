@@ -12,6 +12,10 @@ export type WeatherCollection = { id: number; stationCode: string; observationDa
 export type WeatherStation = { stationCode: string; name: string; coordinatesAvailable: boolean; address: string | null;
   latitude: number | null; longitude: number | null; metadataSyncedAt: string | null };
 export type WeatherFilters = { state: string; stationCode: string; date: string; limit: number };
+export type WeatherCollectionTarget = { stationCode: string; date: string };
+export type PendingWeatherCollection = WeatherCollectionTarget & { requestKey: string };
+// 업무 날짜는 브라우저의 지역 설정과 무관하게 GMT+9로 판단한다.
+export const weatherToday = (now = new Date()) => new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 export const weatherMessages: Record<string, string> = {
   INVALID_WEATHER_JOB_QUERY: "수집 상태·관측소·관측일·표시 개수를 확인해 주세요.", INVALID_WEATHER_DATE: "관측일은 GMT+9 기준 오늘 또는 과거 날짜로 선택해 주세요.",
   INVALID_WEATHER_REQUEST_KEY: "재시도 요청 정보를 확인하지 못했어요.", UNSUPPORTED_WEATHER_STATION: "대상 관측소 코드를 확인해 주세요.",
@@ -113,8 +117,8 @@ export async function getWeatherStations(signal?: AbortSignal) {
     if (new Set(items.map(row => row.stationCode)).size !== items.length) throw invalid(); return items;
   }, signal, weatherMessages);
 }
-export async function retryWeatherJob(expected: WeatherJob, requestKey: string, adminId: number, signal?: AbortSignal) {
-  requireId(expected.id); requireId(adminId);
+async function weatherPost(path: string, expected: Pick<WeatherJob, "stationCode" | "observationDate">, requestKey: string, adminId: number, signal?: AbortSignal, body?: string) {
+  requireId(adminId);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestKey)) throw new AdminApiError(weatherMessages.INVALID_WEATHER_REQUEST_KEY, 400);
   // CSRF 조회 전후에 현재 관리자 ID를 확인해 다른 계정으로 전송되지 않게 한다.
   if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요. 접근 상태를 다시 확인해 주세요.", 403);
@@ -123,11 +127,23 @@ export async function retryWeatherJob(expected: WeatherJob, requestKey: string, 
     return { headerName: value.headerName, token: value.token };
   }, signal);
   if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요. 접근 상태를 다시 확인해 주세요.", 403);
-  return adminRequest(`admin/weather/collection-jobs/${expected.id}/retry`, value => collection(value, expected), signal, weatherMessages, {
-    method: "POST", headers: { [csrf.headerName]: csrf.token, "Idempotency-Key": requestKey },
+  return adminRequest(path, value => collection(value, expected), signal, weatherMessages, {
+    method: "POST", headers: { [csrf.headerName]: csrf.token, "Idempotency-Key": requestKey, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body,
     error: (message, status, code, body) => new WeatherRequestError(message, status, code,
       object(body) && id(body.jobId) ? body.jobId : null, object(body) && id(body.attemptId) ? body.attemptId : null),
   });
+}
+export async function retryWeatherJob(expected: WeatherJob, requestKey: string, adminId: number, signal?: AbortSignal) {
+  requireId(expected.id); return weatherPost(`admin/weather/collection-jobs/${expected.id}/retry`, expected, requestKey, adminId, signal);
+}
+export function validateCollectionTarget(target: WeatherCollectionTarget) {
+  if (!stationCode(target.stationCode)) throw new AdminApiError(weatherMessages.UNSUPPORTED_WEATHER_STATION, 400, "UNSUPPORTED_WEATHER_STATION");
+  if (!date(target.date) || target.date > weatherToday()) throw new AdminApiError(weatherMessages.INVALID_WEATHER_DATE, 400, "INVALID_WEATHER_DATE");
+}
+export async function collectWeather(target: WeatherCollectionTarget, requestKey: string, adminId: number, signal?: AbortSignal) {
+  validateCollectionTarget(target);
+  return weatherPost("admin/weather/collections", { stationCode: target.stationCode, observationDate: target.date }, requestKey, adminId, signal,
+    JSON.stringify({ stationCode: target.stationCode, date: target.date }));
 }
 export function retryResultIsKnown(error: unknown, jobId: number) {
   if (!(error instanceof WeatherRequestError) || !error.code) return false;
@@ -150,4 +166,16 @@ export async function getStoredRetryResult(error: unknown, jobId: number, signal
     beforeId = history.nextBeforeId ?? undefined;
   } while (beforeId !== undefined);
   return null;
+}
+
+export async function getCollectionRequestResult(error: unknown, target: WeatherCollectionTarget, signal?: AbortSignal): Promise<{ known: boolean; jobId: number | null; attempt: WeatherAttempt | null }> {
+  const unknown = { known: false, jobId: null, attempt: null };
+  if (!(error instanceof WeatherRequestError) || !error.code) return unknown;
+  if (error.jobId === null && error.attemptId === null && ["INVALID_WEATHER_REQUEST_KEY", "INVALID_WEATHER_DATE", "UNSUPPORTED_WEATHER_STATION", "WEATHER_IDEMPOTENCY_KEY_REUSED"].includes(error.code)) return { ...unknown, known: true };
+  if (error.jobId === null) return unknown;
+  // 신규 수집은 작업 ID가 미정이므로 응답의 관측소·날짜가 요청 대상인지 먼저 확인한다.
+  const job = await getWeatherJob(error.jobId, signal);
+  if (job.stationCode !== target.stationCode || job.observationDate !== target.date) throw invalid();
+  const stored = await getStoredRetryResult(error, job.id, signal);
+  return { known: stored !== null || retryResultIsKnown(error, job.id), jobId: job.id, attempt: stored };
 }

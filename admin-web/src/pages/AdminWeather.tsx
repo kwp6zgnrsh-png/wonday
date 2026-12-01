@@ -3,13 +3,14 @@ import type { FormEvent } from "react";
 import { AdminApiError } from "../api/adminApi";
 import { getAdminIdentity } from "../api/adminClaimApi";
 import { getStoredRetryResult, getWeatherAttempts, getWeatherCollection, getWeatherJob, getWeatherJobs, getWeatherStations, retryResultIsKnown, retryWeatherJob, validateWeatherFilters, weatherMessages } from "../api/adminWeatherApi";
-import type { WeatherAttempt, WeatherFilters, WeatherJob, WeatherStation } from "../api/adminWeatherApi";
+import type { PendingWeatherCollection, WeatherAttempt, WeatherFilters, WeatherJob, WeatherStation } from "../api/adminWeatherApi";
+import AdminWeatherCollection from "./AdminWeatherCollection";
 import { useAdminCursorQuery, useAdminQuery } from "../hooks/useAdminQuery";
 import { Badge, DetailHeader, Empty, Facts, Notice, SectionHead } from "../components/ui";
 import { claimTime } from "../lib/claimPresentation";
 
 type Denied = (error: AdminApiError) => void;
-type Props = { selectedId: number | null; invalidId: boolean; catalogOnly: boolean; requestKeys: Map<string, string>;
+type Props = { selectedId: number | null; invalidId: boolean; catalogOnly: boolean; requestKeys: Map<string, string>; collectionRequests: Map<number, PendingWeatherCollection>;
   onSelect: (id: number) => void; onBack: () => void; onCatalog: () => void };
 const labels = { RUNNING: "수집 중", SUCCEEDED: "원본 수집 성공", FAILED: "수집 실패" };
 const reason = (code: string | null) => code === null ? "없음" : weatherMessages[code] ?? `원인 확인 필요 (${code})`;
@@ -100,17 +101,21 @@ function RetryAction({ job, adminId, requestKeys, onDenied, onStarted, onSettled
     {message && <p role="alert">{message}</p>}
   </section>;
 }
-function JobEvidence({ jobId, adminId, stations, requestKeys, onDenied, onStarted, onSettled }: { jobId: number; adminId: number; stations: WeatherStation[]; requestKeys: Map<string, string>; onDenied: Denied; onStarted: () => void; onSettled: (message: string) => void }) {
+function JobEvidence({ jobId, adminId, stations, requestKeys, collectionRequests, onBack, onDenied, onStarted, onSettled }: { jobId: number; adminId: number; stations: WeatherStation[]; requestKeys: Map<string, string>; collectionRequests: Map<number, PendingWeatherCollection>; onBack: () => void; onDenied: Denied; onStarted: () => void; onSettled: (message: string) => void }) {
   const load = useCallback((signal: AbortSignal) => getWeatherJob(jobId, signal), [jobId]); const query = useAdminQuery(load, onDenied);
   if (query.status === "loading") return <section className="panel"><p role="status">수집 작업 상세를 불러오는 중이에요.</p></section>;
   if (query.status === "error") return <section className="panel"><QueryError error={query.error} retry={query.refresh} /></section>;
   const job = query.data;
+  const pendingCollection = collectionRequests.get(adminId);
+  const collecting = pendingCollection?.stationCode === job.stationCode && pendingCollection.date === job.observationDate;
   return <div className="admin-weather-evidence"><section className="panel"><SectionHead title={stationName(stations, job.stationCode)} action={<button className="secondary small" onClick={query.refresh}>상세 새로고침</button>} />
     <Facts items={[["수집 작업", `#${job.id}`], ["관측소 코드", job.stationCode], ["관측일", job.observationDate], ["상태", labels[job.state]], ["누적 시도", `${job.attemptCount}회`],
       ["최근 오류", reason(job.lastErrorCode)], ["실행 기한", job.leaseExpiresAt === null ? "해당 없음" : claimTime(job.leaseExpiresAt)], ["최근 갱신", claimTime(job.updatedAt)]]} />
     {job.lastErrorCode && <code>{job.lastErrorCode}</code>}
   </section>
-    <RetryAction job={job} adminId={adminId} requestKeys={requestKeys} onDenied={onDenied} onStarted={onStarted} onSettled={onSettled} />
+    {collecting ? <section className="panel"><Notice>이 관측소·관측일의 수집 요청 결과가 아직 확인되지 않았어요. 목록에서 같은 수집 요청으로 결과를 확인해 주세요.</Notice>
+      <button className="secondary" onClick={onBack}>수집 요청 확인으로</button></section> :
+      <RetryAction job={job} adminId={adminId} requestKeys={requestKeys} onDenied={onDenied} onStarted={onStarted} onSettled={onSettled} />}
     {job.lastCollectionId !== null ? <StoredCollection job={job} onDenied={onDenied} /> : <section className="panel"><p>저장된 원본이 없어요.</p></section>}
   </div>;
 }
@@ -139,14 +144,17 @@ function WeatherWorkspace({ adminId, onDenied, ...props }: Props & { adminId: nu
   if (props.invalidId) return <section className="panel"><p role="alert">수집 작업 번호를 확인해 주세요.</p><button className="secondary" onClick={props.onBack}>목록으로</button></section>;
   if (props.selectedId !== null) return <div className="admin-live-claims"><DetailHeader eyebrow="기상 원본 수집" title={`작업 #${props.selectedId}`} onClose={props.onBack} />{status}
     {notice?.jobId === props.selectedId && <Notice>{notice.message}</Notice>}
-    <JobEvidence key={`detail:${props.selectedId}:${revision}`} jobId={props.selectedId} adminId={adminId} stations={catalog} requestKeys={props.requestKeys} onDenied={onDenied}
+    <JobEvidence key={`detail:${props.selectedId}:${revision}`} jobId={props.selectedId} adminId={adminId} stations={catalog} requestKeys={props.requestKeys} collectionRequests={props.collectionRequests} onBack={props.onBack} onDenied={onDenied}
       onStarted={() => setNotice(previous => previous?.jobId === props.selectedId ? null : previous)}
       onSettled={message => { setNotice({ jobId: props.selectedId!, message }); setRevision(value => value + 1); }} />
     <Attempts key={`attempts:${props.selectedId}:${revision}`} jobId={props.selectedId} onDenied={onDenied} />
     <Notice tone="neutral">원본 수집 성공은 전체 관측 구간 확보나 모델 입력 적격성·분석 완료를 뜻하지 않습니다.</Notice>
   </div>;
   return <div className="admin-live-claims"><div><button className="secondary" onClick={props.onCatalog}>관측소 기준정보 보기</button></div>{status}
-    <form className="panel admin-claim-filters" aria-label="기상 수집 조회 조건" onSubmit={submit}>
+    <AdminWeatherCollection adminId={adminId} stations={catalog} catalogReady={stations.status === "ready"}
+      initial={{ stationCode: filters.stationCode, date: filters.date }} requests={props.collectionRequests} onDenied={onDenied} onSelect={props.onSelect}
+      onSettled={target => { setFilters(previous => ({ ...previous, state: "", stationCode: target.stationCode, date: target.date })); setRevision(value => value + 1); }} />
+    <form key={`${filters.state}:${filters.stationCode}:${filters.date}:${filters.limit}`} className="panel admin-claim-filters" aria-label="기상 수집 조회 조건" onSubmit={submit}>
       <label>수집 상태<select name="state" defaultValue={filters.state}><option value="">전체</option><option value="FAILED">수집 실패</option><option value="RUNNING">수집 중</option><option value="SUCCEEDED">원본 수집 성공</option></select></label>
       <label>관측소 코드<input name="stationCode" list="live-weather-stations" defaultValue={filters.stationCode} placeholder="전체 관측소" maxLength={10} /><datalist id="live-weather-stations">{catalog.map(row => <option key={row.stationCode} value={row.stationCode}>{row.name}</option>)}</datalist></label>
       <label>관측일 (GMT+9)<input type="date" name="date" defaultValue={filters.date} /></label>

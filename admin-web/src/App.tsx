@@ -22,6 +22,7 @@ import AdminCustomers from "./pages/AdminCustomers";
 import AdminContracts from "./pages/AdminContracts";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminWeather from "./pages/AdminWeather";
+import type { PendingWeatherCollection } from "./api/adminWeatherApi";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import OperationsDashboard from "./pages/OperationsDashboard";
@@ -159,6 +160,7 @@ export default function App() {
 
   const top = useRef<HTMLHeadingElement>(null);
   const [weatherRequestKeys] = useState(() => new Map<string, string>());
+  const [weatherCollectionRequests] = useState(() => new Map<number, PendingWeatherCollection>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const handler = () => {
@@ -338,7 +340,7 @@ export default function App() {
             <AdminContracts selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("contracts", id)} onBack={() => navigate("contracts")}
               onCustomerSelect={id => navigate("customers", id, true)} onClaimSelect={id => navigate("claims", id, true)} />
           ) : livePage && (route.page === "weather" || route.page === "stations") ? (
-            <AdminWeather selectedId={route.id} invalidId={route.invalidId} catalogOnly={route.page === "stations"} requestKeys={weatherRequestKeys}
+            <AdminWeather selectedId={route.id} invalidId={route.invalidId} catalogOnly={route.page === "stations"} requestKeys={weatherRequestKeys} collectionRequests={weatherCollectionRequests}
               onSelect={id => navigate("weather", id, true)} onBack={() => navigate("weather")} onCatalog={() => navigate("stations")} />
           ) : previewMode === "empty" ? (
             <section className="panel">

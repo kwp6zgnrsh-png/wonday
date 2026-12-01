@@ -7,7 +7,7 @@ export class AdminApiError extends Error {
   }
 }
 // 관리자 요청은 같은 권한 오류·시간 초과·화면 이동 취소 규칙을 사용한다. POST는 호출부가 CSRF·요청 키를 제공한다.
-type RequestOptions = { method?: "GET" | "POST"; headers?: Record<string, string>;
+type RequestOptions = { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string;
   error?: (message: string, status: number, code: string | null, body: unknown) => AdminApiError };
 export async function adminRequest<T>(path: string, parse: (value: unknown) => T, signal?: AbortSignal, messages: Record<string, string> = {}, options: RequestOptions = {}): Promise<T> {
   const controller = new AbortController(); const abort = () => controller.abort();
@@ -15,7 +15,7 @@ export async function adminRequest<T>(path: string, parse: (value: unknown) => T
   const timer = globalThis.setTimeout(abort, 15_000);
   try {
     const response = await fetch("/api/insurance/" + path, { method: options.method ?? "GET", credentials: "same-origin", cache: "no-store",
-      redirect: "error", headers: { Accept: "application/json", ...options.headers }, signal: controller.signal });
+      redirect: "error", headers: { Accept: "application/json", ...options.headers }, body: options.body, signal: controller.signal });
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     if (response.status === 401 || response.status === 403) {
       // 권한 거부는 헤더만으로 확정한다. 본문 대기·시간 초과가 권한 상태를 덮어쓰지 않게 한다.
