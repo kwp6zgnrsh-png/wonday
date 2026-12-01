@@ -57,7 +57,7 @@ function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onChec
   <h3>{a.name||"이름 미등록"}</h3><p>{labels[a.status]??"상태 확인 필요"} · {a.applicationRound}회차 · 지원 번호 {a.applicationId}</p>
   <p>연락처: {a.maskedPhone??(a.phoneState==="NOT_REGISTERED"?"미등록":"형식 확인 필요")}</p><p>지원일시: {applied(a)}</p>
   <p role="status">{confirmation(a)}</p><p>지원 당시 조건 버전 {a.appliedTermsVersion??"미확인"} · 최신 버전 {a.latestTermsVersion}</p>
-  {a.conditionConfirmation.acknowledgedAt&&<p>최신 조건 확인일시: {at(a.conditionConfirmation.acknowledgedAt)}</p>}
+  {a.conditionConfirmation.acknowledgedAt&&<p>{a.conditionConfirmation.acknowledgedTermsVersion===a.latestTermsVersion?"최신 조건 확인일시":a.conditionConfirmation.acknowledgedTermsVersion!==null?"버전 "+a.conditionConfirmation.acknowledgedTermsVersion+" 조건 확인일시":"과거 조건 확인일시 (버전 미확인)"}: {at(a.conditionConfirmation.acknowledgedAt)}</p>}
   {a.notSelectedReasonCode&&<p>미선정 사유: {reasons[a.notSelectedReasonCode]??"사유 정보 확인 필요"}</p>}
   {!a.comparisonComplete&&<p className="farm-query-caption">확인할 수 없는 기록이 있어 조건이 모두 같다고 판단할 수 없어요.</p>}
   <p>변경 항목: {a.changedFields.length?a.changedFields.map(x=>fieldNames[x]??"기타 조건").join(", "):a.comparisonComplete?"비교 가능한 항목의 변경 없음":"변경 확인이 제한돼요."}</p>
