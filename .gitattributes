@@ -14,3 +14,6 @@
 /worker/code/step07/reference/*.md text eol=lf
 /worker/code/step07/reference/*.gz binary
 /worker/docs/step07/** text eol=lf
+/worker/docs/step07/results/*.gz binary
+/worker/docs/step06/*.md text eol=lf
+/worker/code/step06/README.md text eol=lf

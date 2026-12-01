@@ -204,6 +204,25 @@ python -m unittest discover -s worker/code/step07 -p "test_*.py"
 
 공식 경보는[기상청 과거 특보](https://data.kma.go.kr/data/weatherReport/wsrList.do), 관측소는[농촌진흥청 기상관측 정보](https://weather.rda.go.kr/weather/observationInfo.do)를 출처로 사용했다. 입력 manifest에 원본·IF 모델·공식경보 연결표의SHA256을 보존했다. 스냅샷에는 공개 기상 파생값만 있고 실제 가입자·사용자·취소·지급 개인정보는 없다.
 '''
+    text=text.replace('## 프로젝트에서 말할 수 있는 결론',
+        '## 여러 작업을 하는 사람에게 적용할 때\n\n'
+        '작업군별 금액표는 60일 전부 한 작업군으로 일하는 독립 시나리오다. '
+        '한 사람이 작업을 번갈아 하면 날짜별 작업군·지역·작업시간·일급으로 다시 산정해야 한다. '
+        '6개 보험료나 최대 보험금을 합산하지 않는다. 현재 공개 스크립트는 단독 작업군 시나리오이며 '
+        '혼합 일정의 자동 견적·운영 적용은 구현한 것으로 주장하지 않는다.\n\n'
+        '## 프로젝트에서 말할 수 있는 결론')
+    if (docs/'COMMON_COHORT_TABLES.md').exists():
+        text=text.replace('# 최종 기획·지급 기준·보험료·성능 검증\n',
+            '# 최종 기획·지급 기준·보험료·성능 검증\n\n'
+            '> 금액표 업데이트(2026-12-01): 평균·최대 잠재 보험금과 판매 제안가의 동일 표본 비교는 '
+            '[2020~2025년·12개 관측소 통합표](COMMON_COHORT_TABLES.md)를 따른다. '
+            '이 문서의 2024~2025년 금액표는 과거 평가기간 예시이며 성능 지표는 유지한다.\n', 1)
+    elif (docs/'TEN_YEAR_PRICING.md').exists():
+        text=text.replace('# 최종 기획·지급 기준·보험료·성능 검증\n',
+            '# 최종 기획·지급 기준·보험료·성능 검증\n\n'
+            '> 보험료 산출 업데이트(2026-12-01): 현재 2016~2025년 보험료·판매 제안가는 '
+            '[10년 가격표](TEN_YEAR_PRICING.md)를 기준으로 한다. '
+            '이 문서의 2024~2025년 금액표는 과거 평가기간 예시이며 성능 지표는 그대로 유지한다.\n', 1)
     (docs/'FINAL_REPORT.md').write_text(text,encoding='utf-8')
     print('Final performance and expected-payout report written; '+str(len(metrics))+' metric rows.')
 

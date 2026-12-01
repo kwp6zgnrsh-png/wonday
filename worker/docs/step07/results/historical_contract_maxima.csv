@@ -1,0 +1,145 @@
+﻿work_group,label,station_code,start_year,start_month,end_year,end_month,method,insured_workdays,potential_payout_krw,stage_0_days,stage_1_days,stage_2_days,stage_3_days,claim_status,eligible_windows,ten_year_expected_payout_krw,proposed_sales_premium_krw,theoretical_max_contract_payout_krw,theoretical_max_daily_payout_krw
+OPEN_FIELD_HARVEST,노지 수확,017421F029,2021,1,2021,3,fixed_days_1_to_20,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,62,545,4000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,017421F029,2021,1,2021,3,hindsight_top20_observed_days,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,203,545,4000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,017421F029,2021,2,2021,4,fixed_days_1_to_20,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,67,1012,5000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,017421F029,2021,2,2021,4,hindsight_top20_observed_days,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,207,1012,5000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,011104F031,2021,3,2021,5,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,66,2540,7000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,413813A001,2023,3,2023,5,hindsight_top20_observed_days,60,99610,59,0,0,1,Simulation only; no cancellation or paid-claim records,207,2540,7000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,011104F031,2025,4,2025,6,fixed_days_1_to_20,60,113840,58,0,2,0,Simulation only; no cancellation or paid-claim records,75,6700,13000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,011104F031,2025,4,2025,6,hindsight_top20_observed_days,60,113840,58,0,2,0,Simulation only; no cancellation or paid-claim records,210,6700,13000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,017421F029,2025,5,2025,7,fixed_days_1_to_20,60,156530,58,0,1,1,Simulation only; no cancellation or paid-claim records,62,62630,97000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,413813A001,2018,5,2018,7,hindsight_top20_observed_days,60,853800,50,2,0,8,Simulation only; no cancellation or paid-claim records,206,62630,97000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,413813A001,2019,6,2019,8,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,69,145296,221000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,413813A001,2018,6,2018,8,hindsight_top20_observed_days,60,2063350,34,5,4,17,Simulation only; no cancellation or paid-claim records,205,145296,221000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,413813A001,2019,7,2019,9,fixed_days_1_to_20,60,839570,48,2,5,5,Simulation only; no cancellation or paid-claim records,44,147441,224000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,413813A001,2018,7,2018,9,hindsight_top20_observed_days,60,2063350,34,5,4,17,Simulation only; no cancellation or paid-claim records,199,147441,224000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,413813A001,2018,8,2018,10,fixed_days_1_to_20,60,1152630,45,3,3,9,Simulation only; no cancellation or paid-claim records,75,92523,142000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,413813A001,2018,8,2018,10,hindsight_top20_observed_days,60,1238010,43,4,4,9,Simulation only; no cancellation or paid-claim records,201,92523,142000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,017421F029,2024,9,2024,11,fixed_days_1_to_20,60,56920,58,2,0,0,Simulation only; no cancellation or paid-claim records,61,8606,16000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,017414F020,2024,9,2024,11,hindsight_top20_observed_days,60,113840,56,4,0,0,Simulation only; no cancellation or paid-claim records,199,8606,16000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,445891A001,2021,10,2021,12,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,64,1845,6000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,469803A001,2024,10,2024,12,hindsight_top20_observed_days,60,99610,59,0,0,1,Simulation only; no cancellation or paid-claim records,201,1845,6000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,445891A001,2021,11,2022,1,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,56,366,4000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,445891A001,2021,11,2022,1,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,182,366,4000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,011104F031,2019,12,2020,2,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,55,90,3000,5976600,99610
+OPEN_FIELD_HARVEST,노지 수확,017421F029,2023,12,2024,2,hindsight_top20_observed_days,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,185,90,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2021,1,2021,3,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,62,0,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2020,1,2020,3,hindsight_top20_observed_days,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,203,0,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2021,2,2021,4,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,67,0,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2020,2,2020,4,hindsight_top20_observed_days,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,207,0,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2021,3,2021,5,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,66,270,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,413813A001,2023,3,2023,5,hindsight_top20_observed_days,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,207,270,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2025,4,2025,6,fixed_days_1_to_20,60,56920,58,2,0,0,Simulation only; no cancellation or paid-claim records,75,1823,6000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2025,4,2025,6,hindsight_top20_observed_days,60,56920,58,2,0,0,Simulation only; no cancellation or paid-claim records,210,1823,6000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,017421F029,2025,5,2025,7,fixed_days_1_to_20,60,113840,58,0,2,0,Simulation only; no cancellation or paid-claim records,62,42585,67000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,413813A001,2018,5,2018,7,hindsight_top20_observed_days,60,825340,51,1,0,8,Simulation only; no cancellation or paid-claim records,206,42585,67000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,413813A001,2019,6,2019,8,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,69,107532,164000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,413813A001,2018,6,2018,8,hindsight_top20_observed_days,60,2034890,34,6,3,17,Simulation only; no cancellation or paid-claim records,205,107532,164000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,413813A001,2019,7,2019,9,fixed_days_1_to_20,60,811110,48,3,4,5,Simulation only; no cancellation or paid-claim records,44,107129,164000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,413813A001,2018,7,2018,9,hindsight_top20_observed_days,60,2034890,34,6,3,17,Simulation only; no cancellation or paid-claim records,199,107129,164000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,413813A001,2018,8,2018,10,fixed_days_1_to_20,60,1152630,45,3,3,9,Simulation only; no cancellation or paid-claim records,75,66636,103000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,413813A001,2018,8,2018,10,hindsight_top20_observed_days,60,1209550,43,5,3,9,Simulation only; no cancellation or paid-claim records,201,66636,103000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,412040A002,2024,9,2024,11,fixed_days_1_to_20,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,61,1419,5000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,017414F020,2024,9,2024,11,hindsight_top20_observed_days,60,56920,58,2,0,0,Simulation only; no cancellation or paid-claim records,199,1419,5000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2023,10,2023,12,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,64,269,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,451873A001,2018,10,2018,12,hindsight_top20_observed_days,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,201,269,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2019,11,2020,1,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,56,0,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2019,11,2020,1,hindsight_top20_observed_days,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,182,0,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2019,12,2020,2,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,55,0,3000,5976600,99610
+OPEN_FIELD_TRANSPLANTING,노지 정식,011104F031,2019,12,2020,2,hindsight_top20_observed_days,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,185,0,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,441707D001,2025,1,2025,3,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,62,183,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,441707D001,2025,1,2025,3,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,203,183,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,011104F031,2021,2,2021,4,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,67,187,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,482841A001,2025,2,2025,4,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,207,187,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,011104F031,2021,3,2021,5,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,66,187,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,482841A001,2025,3,2025,5,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,207,187,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,011104F031,2022,4,2022,6,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,75,187,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,482841A001,2025,4,2025,6,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,210,187,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,486803A001,2025,5,2025,7,fixed_days_1_to_20,60,113840,58,0,2,0,Simulation only; no cancellation or paid-claim records,62,36269,57000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,413813A001,2018,5,2018,7,hindsight_top20_observed_days,60,825340,51,1,0,8,Simulation only; no cancellation or paid-claim records,206,36269,57000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,413813A001,2019,6,2019,8,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,69,95236,146000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,413813A001,2018,6,2018,8,hindsight_top20_observed_days,60,2006430,35,5,3,17,Simulation only; no cancellation or paid-claim records,205,95236,146000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,413813A001,2019,7,2019,9,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,44,95523,146000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,413813A001,2018,7,2018,9,hindsight_top20_observed_days,60,2006430,35,5,3,17,Simulation only; no cancellation or paid-claim records,199,95523,146000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,413813A001,2018,8,2018,10,fixed_days_1_to_20,60,1152630,45,3,3,9,Simulation only; no cancellation or paid-claim records,75,59255,92000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,413813A001,2018,8,2018,10,hindsight_top20_observed_days,60,1181090,44,4,3,9,Simulation only; no cancellation or paid-claim records,201,59255,92000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,412040A002,2024,9,2024,11,fixed_days_1_to_20,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,61,287,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,017414F020,2024,9,2024,11,hindsight_top20_observed_days,60,56920,58,2,0,0,Simulation only; no cancellation or paid-claim records,199,287,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,011104F031,2023,10,2023,12,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,64,0,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,011104F031,2019,10,2019,12,hindsight_top20_observed_days,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,201,0,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,441707D001,2024,11,2025,1,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,56,183,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,441707D001,2024,11,2025,1,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,182,183,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,441707D001,2024,12,2025,2,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,55,183,3000,5976600,99610
+OPEN_FIELD_PESTICIDE_SPRAYING,노지 농약 살포,441707D001,2024,12,2025,2,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,185,183,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,441707D001,2025,1,2025,3,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,62,183,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,441707D001,2025,1,2025,3,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,203,183,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,011104F031,2021,2,2021,4,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,67,187,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,482841A001,2025,2,2025,4,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,207,187,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,011104F031,2021,3,2021,5,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,66,187,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,482841A001,2025,3,2025,5,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,207,187,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,011104F031,2022,4,2022,6,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,75,187,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,482841A001,2025,4,2025,6,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,210,187,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,486803A001,2025,5,2025,7,fixed_days_1_to_20,60,113840,58,0,2,0,Simulation only; no cancellation or paid-claim records,62,36269,57000,5976600,99610
+FACILITY_HARVEST,시설 수확,413813A001,2018,5,2018,7,hindsight_top20_observed_days,60,825340,51,1,0,8,Simulation only; no cancellation or paid-claim records,206,36269,57000,5976600,99610
+FACILITY_HARVEST,시설 수확,413813A001,2019,6,2019,8,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,69,95236,146000,5976600,99610
+FACILITY_HARVEST,시설 수확,413813A001,2018,6,2018,8,hindsight_top20_observed_days,60,2006430,35,5,3,17,Simulation only; no cancellation or paid-claim records,205,95236,146000,5976600,99610
+FACILITY_HARVEST,시설 수확,413813A001,2019,7,2019,9,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,44,95523,146000,5976600,99610
+FACILITY_HARVEST,시설 수확,413813A001,2018,7,2018,9,hindsight_top20_observed_days,60,2006430,35,5,3,17,Simulation only; no cancellation or paid-claim records,199,95523,146000,5976600,99610
+FACILITY_HARVEST,시설 수확,413813A001,2018,8,2018,10,fixed_days_1_to_20,60,1152630,45,3,3,9,Simulation only; no cancellation or paid-claim records,75,59255,92000,5976600,99610
+FACILITY_HARVEST,시설 수확,413813A001,2018,8,2018,10,hindsight_top20_observed_days,60,1181090,44,4,3,9,Simulation only; no cancellation or paid-claim records,201,59255,92000,5976600,99610
+FACILITY_HARVEST,시설 수확,412040A002,2024,9,2024,11,fixed_days_1_to_20,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,61,287,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,017414F020,2024,9,2024,11,hindsight_top20_observed_days,60,56920,58,2,0,0,Simulation only; no cancellation or paid-claim records,199,287,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,011104F031,2023,10,2023,12,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,64,0,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,011104F031,2019,10,2019,12,hindsight_top20_observed_days,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,201,0,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,441707D001,2024,11,2025,1,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,56,183,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,441707D001,2024,11,2025,1,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,182,183,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,441707D001,2024,12,2025,2,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,55,183,3000,5976600,99610
+FACILITY_HARVEST,시설 수확,441707D001,2024,12,2025,2,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,185,183,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,441707D001,2025,1,2025,3,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,62,183,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,441707D001,2025,1,2025,3,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,203,183,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,011104F031,2021,2,2021,4,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,67,187,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,482841A001,2025,2,2025,4,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,207,187,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,011104F031,2021,3,2021,5,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,66,187,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,482841A001,2025,3,2025,5,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,207,187,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,011104F031,2022,4,2022,6,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,75,187,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,482841A001,2025,4,2025,6,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,210,187,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,486803A001,2025,5,2025,7,fixed_days_1_to_20,60,113840,58,0,2,0,Simulation only; no cancellation or paid-claim records,62,36269,57000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,413813A001,2018,5,2018,7,hindsight_top20_observed_days,60,825340,51,1,0,8,Simulation only; no cancellation or paid-claim records,206,36269,57000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,413813A001,2019,6,2019,8,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,69,95236,146000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,413813A001,2018,6,2018,8,hindsight_top20_observed_days,60,2006430,35,5,3,17,Simulation only; no cancellation or paid-claim records,205,95236,146000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,413813A001,2019,7,2019,9,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,44,95523,146000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,413813A001,2018,7,2018,9,hindsight_top20_observed_days,60,2006430,35,5,3,17,Simulation only; no cancellation or paid-claim records,199,95523,146000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,413813A001,2018,8,2018,10,fixed_days_1_to_20,60,1152630,45,3,3,9,Simulation only; no cancellation or paid-claim records,75,59255,92000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,413813A001,2018,8,2018,10,hindsight_top20_observed_days,60,1181090,44,4,3,9,Simulation only; no cancellation or paid-claim records,201,59255,92000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,412040A002,2024,9,2024,11,fixed_days_1_to_20,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,61,287,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,017414F020,2024,9,2024,11,hindsight_top20_observed_days,60,56920,58,2,0,0,Simulation only; no cancellation or paid-claim records,199,287,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,011104F031,2023,10,2023,12,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,64,0,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,011104F031,2019,10,2019,12,hindsight_top20_observed_days,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,201,0,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,441707D001,2024,11,2025,1,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,56,183,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,441707D001,2024,11,2025,1,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,182,183,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,441707D001,2024,12,2025,2,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,55,183,3000,5976600,99610
+FACILITY_TRANSPLANTING,시설 정식,441707D001,2024,12,2025,2,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,185,183,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,441707D001,2025,1,2025,3,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,62,183,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,441707D001,2025,1,2025,3,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,203,183,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,011104F031,2021,2,2021,4,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,67,187,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,482841A001,2025,2,2025,4,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,207,187,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,011104F031,2021,3,2021,5,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,66,187,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,482841A001,2025,3,2025,5,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,207,187,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,011104F031,2022,4,2022,6,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,75,187,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,482841A001,2025,4,2025,6,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,210,187,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,486803A001,2025,5,2025,7,fixed_days_1_to_20,60,113840,58,0,2,0,Simulation only; no cancellation or paid-claim records,62,36269,57000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,413813A001,2018,5,2018,7,hindsight_top20_observed_days,60,825340,51,1,0,8,Simulation only; no cancellation or paid-claim records,206,36269,57000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,413813A001,2019,6,2019,8,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,69,95236,146000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,413813A001,2018,6,2018,8,hindsight_top20_observed_days,60,2006430,35,5,3,17,Simulation only; no cancellation or paid-claim records,205,95236,146000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,413813A001,2019,7,2019,9,fixed_days_1_to_20,60,782650,49,2,4,5,Simulation only; no cancellation or paid-claim records,44,95523,146000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,413813A001,2018,7,2018,9,hindsight_top20_observed_days,60,2006430,35,5,3,17,Simulation only; no cancellation or paid-claim records,199,95523,146000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,413813A001,2018,8,2018,10,fixed_days_1_to_20,60,1152630,45,3,3,9,Simulation only; no cancellation or paid-claim records,75,59255,92000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,413813A001,2018,8,2018,10,hindsight_top20_observed_days,60,1181090,44,4,3,9,Simulation only; no cancellation or paid-claim records,201,59255,92000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,412040A002,2024,9,2024,11,fixed_days_1_to_20,60,28460,59,1,0,0,Simulation only; no cancellation or paid-claim records,61,287,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,017414F020,2024,9,2024,11,hindsight_top20_observed_days,60,56920,58,2,0,0,Simulation only; no cancellation or paid-claim records,199,287,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,011104F031,2023,10,2023,12,fixed_days_1_to_20,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,64,0,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,011104F031,2019,10,2019,12,hindsight_top20_observed_days,60,0,60,0,0,0,Simulation only; no cancellation or paid-claim records,201,0,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,441707D001,2024,11,2025,1,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,56,183,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,441707D001,2024,11,2025,1,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,182,183,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,441707D001,2024,12,2025,2,fixed_days_1_to_20,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,55,183,3000,5976600,99610
+FACILITY_PESTICIDE_SPRAYING,시설 농약 살포,441707D001,2024,12,2025,2,hindsight_top20_observed_days,60,56920,59,0,1,0,Simulation only; no cancellation or paid-claim records,185,183,3000,5976600,99610
