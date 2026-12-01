@@ -1,16 +1,18 @@
 package com.wonday.wonbankapi.migration;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 
-import java.util.UUID;
+import java.security.SecureRandom;
 import java.sql.SQLException;
+import java.util.Base64;
+import java.util.UUID;
+
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -25,27 +27,40 @@ class BankSchemaMigrationTest {
 
 	// 개발 DB의 URL·계정을 사용하지 않는다. 테스트 종료 시 컨테이너와 데이터가 함께 폐기된다.
 	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4")
-		.withDatabaseName("wonbank_schema_test");
+	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_schema_test");
 
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry properties) {
 		properties.add("spring.datasource.url", MYSQL::getJdbcUrl);
 		properties.add("spring.datasource.username", MYSQL::getUsername);
 		properties.add("spring.datasource.password", MYSQL::getPassword);
+		properties.add("wonbank.account.encryption-key", () -> ACCOUNT_ENCRYPTION_KEY);
+		properties.add("wonbank.account.hmac-key", () -> ACCOUNT_HMAC_KEY);
 	}
 
-	@Autowired JdbcTemplate jdbc;
-	@Autowired Flyway flyway;
+	@Autowired
+	JdbcTemplate jdbc;
+	@Autowired
+	Flyway flyway;
+
+	private static final String ACCOUNT_ENCRYPTION_KEY = randomKey();
+	private static final String ACCOUNT_HMAC_KEY = randomKey();
+
+	private static String randomKey() {
+		byte[] bytes = new byte[32];
+		new SecureRandom().nextBytes(bytes);
+
+		return Base64.getEncoder().encodeToString(bytes);
+	}
 
 	@Test
 	void flywayCreatesNineTablesAndDoesNotReapplyV1() {
 		assertThat(jdbc.queryForList("""
 			select table_name from information_schema.tables
 			where table_schema = database() and table_name <> 'flyway_schema_history'
-			""", String.class)).containsExactlyInAnyOrder(
-			"bank_customer", "bank_account", "external_member_link", "account_access_grant",
-			"account_verification", "bank_transaction", "bank_entry", "idempotency_request", "outbox_event");
+			""", String.class)).containsExactlyInAnyOrder("bank_customer", "bank_account", "external_member_link",
+			"account_access_grant", "account_verification", "bank_transaction", "bank_entry", "idempotency_request",
+			"outbox_event");
 		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("1");
 		flyway.validate();
 		assertThat(flyway.migrate().migrationsExecuted).isZero();
@@ -59,7 +74,8 @@ class BankSchemaMigrationTest {
 		assertThatThrownBy(() -> jdbc.update("""
 			update bank_account set account_number_hmac = ? where id = 102
 			""", fingerprint(101))).isInstanceOf(DataIntegrityViolationException.class);
-		assertCheck(() -> jdbc.update("update bank_account set bank_code = 'ABC' where id = 101"), "ck_bank_account_code");
+		assertCheck(() -> jdbc.update("update bank_account set bank_code = 'ABC' where id = 101"),
+			"ck_bank_account_code");
 	}
 
 	@Test
@@ -67,13 +83,11 @@ class BankSchemaMigrationTest {
 	void grantsMustUseTheLinkedCustomersAccountAndService() {
 		accounts();
 		link(201, 1, "FARM");
-		assertThatThrownBy(() -> grant(301, 201, 1, "FARM", 102))
-			.isInstanceOf(DataIntegrityViolationException.class);
-		assertThatThrownBy(() -> grant(302, 201, 1, "INSURANCE", 101))
-			.isInstanceOf(DataIntegrityViolationException.class);
+		assertThatThrownBy(() -> grant(301, 201, 1, "FARM", 102)).isInstanceOf(DataIntegrityViolationException.class);
+		assertThatThrownBy(() -> grant(302, 201, 1, "INSURANCE", 101)).isInstanceOf(
+			DataIntegrityViolationException.class);
 		grant(303, 201, 1, "FARM", 101);
-		assertThatThrownBy(() -> grant(304, 201, 1, "FARM", 101))
-			.isInstanceOf(DataIntegrityViolationException.class);
+		assertThatThrownBy(() -> grant(304, 201, 1, "FARM", 101)).isInstanceOf(DataIntegrityViolationException.class);
 		jdbc.update("update account_access_grant set revoked_at = '2026-12-01 01:00:00' where id = 303");
 		grant(305, 201, 1, "FARM", 101);
 	}
@@ -83,8 +97,7 @@ class BankSchemaMigrationTest {
 	void revokedExternalLinksKeepTheirHistoryButActiveOwnersAreUnique() {
 		accounts();
 		link(201, 1, "FARM");
-		assertThatThrownBy(() -> link(202, 2, "FARM"))
-			.isInstanceOf(DataIntegrityViolationException.class);
+		assertThatThrownBy(() -> link(202, 2, "FARM")).isInstanceOf(DataIntegrityViolationException.class);
 		jdbc.update("update external_member_link set revoked_at = '2026-12-01 01:00:00' where id = 201");
 		link(203, 2, "FARM");
 		assertThat(jdbc.queryForObject("select count(*) from external_member_link", Integer.class)).isEqualTo(2);
@@ -95,16 +108,17 @@ class BankSchemaMigrationTest {
 	void businessAndRequestKeysHaveSeparateDuplicateProtection() {
 		accounts();
 		transaction(401, "claim-123", 101, 102);
-		assertThatThrownBy(() -> transaction(402, "claim-123", 101, 102))
-			.isInstanceOf(DataIntegrityViolationException.class);
+		assertThatThrownBy(() -> transaction(402, "claim-123", 101, 102)).isInstanceOf(
+			DataIntegrityViolationException.class);
 		request(501, "INSURANCE", "claim-request-1", 401L);
-		assertThatThrownBy(() -> request(502, "INSURANCE", "claim-request-1", 401L))
-			.isInstanceOf(DataIntegrityViolationException.class);
+		assertThatThrownBy(() -> request(502, "INSURANCE", "claim-request-1", 401L)).isInstanceOf(
+			DataIntegrityViolationException.class);
 		// 새 요청 키는 같은 거래 결과에 연결할 수 있지만, 새 업무 거래를 중복 생성할 수는 없다.
 		request(503, "INSURANCE", "claim-request-2", 401L);
-		assertThatThrownBy(() -> request(504, "FARM", "claim-request-3", 401L))
-			.isInstanceOf(DataIntegrityViolationException.class);
-		assertCheck(() -> jdbc.update("update idempotency_request set status = 'COMPLETED' where id = 501"), "ck_idempotency_state");
+		assertThatThrownBy(() -> request(504, "FARM", "claim-request-3", 401L)).isInstanceOf(
+			DataIntegrityViolationException.class);
+		assertCheck(() -> jdbc.update("update idempotency_request set status = 'COMPLETED' where id = 501"),
+			"ck_idempotency_state");
 		jdbc.update("""
 			update idempotency_request set status = 'COMPLETED', response_status = 200,
 			    response_payload = JSON_OBJECT('transactionRef', 'test'), completed_at = '2026-12-01 01:00:00'
@@ -118,15 +132,16 @@ class BankSchemaMigrationTest {
 		accounts();
 		assertCheck(() -> transaction(401, "same-account", 101, 101), "ck_bank_transaction_amount");
 		transaction(402, "claim-123", 101, 102);
-		assertCheck(() -> jdbc.update("update bank_transaction set amount = 0 where id = 402"), "ck_bank_transaction_amount");
-		assertCheck(() -> jdbc.update("update bank_transaction set status = 'SUCCEEDED' where id = 402"), "ck_bank_transaction_state");
+		assertCheck(() -> jdbc.update("update bank_transaction set amount = 0 where id = 402"),
+			"ck_bank_transaction_amount");
+		assertCheck(() -> jdbc.update("update bank_transaction set status = 'SUCCEEDED' where id = 402"),
+			"ck_bank_transaction_state");
 		assertCheck(() -> entry(402, 1, 101, 0), "ck_bank_entry_amount");
 		entry(402, 1, 101, -72000);
 		entry(402, 2, 102, 72000);
-		assertThatThrownBy(() -> entry(402, 2, 102, 72000))
-			.isInstanceOf(DataIntegrityViolationException.class);
-		assertThat(jdbc.queryForObject("select sum(amount_signed) from bank_entry where transaction_id = 402", Long.class))
-			.isZero();
+		assertThatThrownBy(() -> entry(402, 2, 102, 72000)).isInstanceOf(DataIntegrityViolationException.class);
+		assertThat(jdbc.queryForObject("select sum(amount_signed) from bank_entry where transaction_id = 402",
+			Long.class)).isZero();
 		jdbc.update("""
 			update bank_transaction set status = 'SUCCEEDED', completed_at = '2026-12-01 01:00:00' where id = 402
 			""");
@@ -186,8 +201,8 @@ class BankSchemaMigrationTest {
 			    (event_ref, transaction_id, event_type, payload, next_attempt_at, occurred_at)
 			values (?, 401, 'TRANSACTION_SUCCEEDED', JSON_OBJECT(), '2026-12-01 00:00:00', '2026-12-01 00:00:00')
 			""", ref())).isInstanceOf(DataIntegrityViolationException.class);
-		assertThatThrownBy(() -> jdbc.update("update outbox_event set transaction_id = 999999"))
-			.isInstanceOf(DataIntegrityViolationException.class);
+		assertThatThrownBy(() -> jdbc.update("update outbox_event set transaction_id = 999999")).isInstanceOf(
+			DataIntegrityViolationException.class);
 	}
 
 	private void accounts() {
@@ -245,15 +260,20 @@ class BankSchemaMigrationTest {
 			""", transaction, sequence, account, amount);
 	}
 
-	private static String ref() { return UUID.randomUUID().toString(); }
-	private static String fingerprint(long value) { return String.format("%064x", value); }
+	private static String ref() {
+		return UUID.randomUUID().toString();
+	}
+
+	private static String fingerprint(long value) {
+		return String.format("%064x", value);
+	}
 
 	private static void assertCheck(Runnable statement, String constraint) {
 		// MySQL CHECK 위반은 SQLSTATE HY000/3819여서 일반 UNIQUE/FK 위반과 예외 변환 결과가 다르다.
 		assertThatThrownBy(statement::run).isInstanceOf(DataAccessException.class).satisfies(error -> {
-			Throwable cause = ((DataAccessException) error).getMostSpecificCause();
+			Throwable cause = ((DataAccessException)error).getMostSpecificCause();
 			assertThat(cause).isInstanceOf(SQLException.class);
-			assertThat(((SQLException) cause).getErrorCode()).isEqualTo(3819);
+			assertThat(((SQLException)cause).getErrorCode()).isEqualTo(3819);
 			assertThat(cause.getMessage()).contains(constraint);
 		});
 	}

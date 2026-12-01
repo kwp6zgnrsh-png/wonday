@@ -1,4 +1,4 @@
-package com.wonday.wonbankapi.excption;
+package com.wonday.wonbankapi.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
