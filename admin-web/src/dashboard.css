@@ -365,3 +365,30 @@
 
 .admin-shell .sidebar .brand > span:last-child { text-align:left; min-width:0; }
 .admin-shell .sidebar .brand small { white-space:normal; overflow-wrap:normal; }
+
+/* 운영 집계도 시안과 같은 카드/고객 작업 영역을 사용한다. */
+.admin-live-dashboard .live-dashboard-toolbar { flex-shrink: 0; margin-bottom: 12px; }
+.admin-live-dashboard .live-dashboard-toolbar > div { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.admin-live-dashboard .live-dashboard-toolbar p { font-size: 12px; margin: 0; color: #7b8aa2; }
+.admin-live-dashboard .live-contract-summary { display: flex; flex-direction: column; }
+.admin-live-dashboard .live-customer-total { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 12px; border-radius: 20px; background: #f5f8fe; text-align: left; }
+.live-customer-total > span:nth-child(2) { flex: 1; }
+.live-customer-total small { display: block; font-size: 13px; color: #7b8aa2; }
+.live-customer-total strong { display: block; font-size: 22px; color: #284c7d; }
+.admin-live-dashboard .live-status-details { margin-top: 10px; }
+.admin-live-dashboard .live-period-table { margin-top: 10px; }
+.admin-live-dashboard details > summary { font-size: 12px; color: #70829e; cursor: pointer; }
+.admin-live-dashboard .live-period-table p { font-size: 12px; margin-top: 8px; }
+.admin-live-dashboard .live-recent-claims { padding: 0; }
+.admin-live-dashboard .live-detail-note { margin: 14px 0; font-size: 14px; line-height: 1.6; color: #657fa5; }
+.admin-live-dashboard .live-intake-time { font-size: 14px; white-space: normal; line-height: 1.5; }
+.admin-live-dashboard .customer-row-status { max-width: 120px; white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 1101px) {
+  .dashboard-shell .main-content > .admin-live-dashboard { overflow: hidden; }
+  .admin-live-dashboard .overview-cards { max-height: 49%; overflow-y: auto; }
+  .admin-live-dashboard .live-recent-claims { min-height: 100px; }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .admin-live-dashboard .live-contract-summary { grid-column: 1 / -1; }
+}
+.admin-live-dashboard .review-progress span:nth-child(5) { background: #e2e7ef; }

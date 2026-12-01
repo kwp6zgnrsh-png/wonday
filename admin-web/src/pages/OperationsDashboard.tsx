@@ -1,3 +1,4 @@
+import DashboardLayout, { DashboardSelectionEmpty } from "../components/DashboardLayout";
 import PeriodSelect from "../components/PeriodSelect";
 import { useState } from "react";
 import Icon from "../components/Icon";
@@ -49,8 +50,7 @@ export default function OperationsDashboard({ cases, jobs, navigate, act }: {
   });
   const maxCount = Math.max(1, ...counts.map((item) => item.count));
   return (
-    <div className="overview">
-      <div className="overview-cards">
+    <DashboardLayout cards={<>
         <section className="overview-card review-summary overview-navigation-card" role="link" tabIndex={0} aria-label="보상 심사로 이동" onClick={() => navigate("claims")} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate("claims"); } }}>
           <div className="overview-card-heading"><h2>보상 심사 현황</h2><span>전체 {cases.length}건</span></div>
           <div className="overview-number">{progress}<span>%</span><small>심사 처리율</small></div>
@@ -93,23 +93,19 @@ export default function OperationsDashboard({ cases, jobs, navigate, act }: {
             ))}
           </svg> : <p className="dashboard-empty">시간대별 수집 자료가 없습니다.</p>}
         </section>
-      </div>
-
-      <section className="customer-workspace" aria-label="고객 접수 관리">
-        <header className="customer-workspace-header">
+      </>} heading={
           <div className="customer-list-heading">
             <div className="customer-list-title"><h2>고객 리스트</h2><span>{shown.length}건</span></div>
             <button className="workspace-link" onClick={() => navigate("customers")}>전체 계약 <Icon name="arrow" size={16} /></button>
           </div>
-          <div className="customer-filters" aria-label="접수 상태 필터">{([
+          } filters={<div className="customer-filters" aria-label="접수 상태 필터">{([
           ["all", "전체 접수", cases.length], ["review", "심사 대기", reviewing.length], ["pending", "자료 확인 필요", pending.length], ["payment", "지급 대기", waiting.length],
-        ] as const).map(([value, label, count]) => <button key={value} className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}<span>{count}</span></button>)}</div></header>
-        <div className="customer-workspace-body">
+        ] as const).map(([value, label, count]) => <button key={value} className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}<span>{count}</span></button>)}</div>} list={
           <div className="dashboard-customers"><label className="dashboard-search"><Icon name="search" size={18} /><input aria-label="고객 또는 접수번호 검색" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="고객 이름, 접수번호 검색" /></label><div className="dashboard-customer-list" role="region" aria-label="고객 접수 목록" tabIndex={0}>
             {shown.map((item) => <button key={item.claim.id} className={`dashboard-customer ${selected?.claim.id === item.claim.id ? "selected" : ""}`} aria-pressed={selected?.claim.id === item.claim.id} onClick={() => setSelectedId(item.claim.id)}><span className="customer-row-name"><strong>{item.claim.memberName}<small>#{item.claim.id}</small></strong><small>{item.claim.workDate.replaceAll("-", ".")} · {reasonLabels[item.claim.reason]}</small></span><span className="customer-row-status" data-stage={item.stage}>{item.stage === "APPROVED" ? "지급 대기" : stageLabels[item.stage].label}</span><Icon name="chevron" size={15} /></button>)}
             {!shown.length && <p className="dashboard-empty">검색 조건에 맞는 고객이 없습니다.</p>}
           </div></div>
-          {selected ? <article key={selected.claim.id} className="dashboard-detail" aria-label={`${selected.claim.memberName} 고객 상세`}>
+          } detail={selected ? <article key={selected.claim.id} className="dashboard-detail" aria-label={`${selected.claim.memberName} 고객 상세`}>
             <aside className="customer-profile-summary" aria-label="고객 상세 정보">
               <span className="customer-profile-label">고객 상세 정보</span>
               <div className="customer-profile-identity">
@@ -151,14 +147,7 @@ export default function OperationsDashboard({ cases, jobs, navigate, act }: {
             <div className="detail-payment"><div><small>예시 산정액</small><strong>{selected.assessment ? money(selected.assessment.amount) : "산정 대기"}</strong></div><div className="detail-payment-actions"><button className="detail-review-link" onClick={() => navigate("claims", selected.claim.id)}>심사 상세 <Icon name="arrow" size={16} /></button>{selected.stage === "APPROVED" ? <button className="payment-action-button" onClick={() => act(selected, "PAY")}>모의 지급 진행 <Icon name="arrow" size={18} /></button> : <button className="payment-action-button" onClick={() => navigate("claims", selected.claim.id)}>{canApprove(selected) ? "승인 검토" : "접수 확인"}<Icon name="arrow" size={18} /></button>}</div></div>
             </div>
           </article> : (
-            <div className="dashboard-detail dashboard-selection-empty" role="status">
-              <span className="selection-empty-icon"><Icon name="folder" size={28} /></span>
-              <p>{shown.length ? "좌측 고객 리스트에서 고객을 선택하세요" : "검색 조건에 맞는 고객이 없습니다"}</p>
-              {shown.length > 0 && <span>선택한 고객의 계약과 보상 진행 현황을 확인할 수 있습니다.</span>}
-            </div>
-          )}
-        </div>
-      </section>
-    </div>
+            <DashboardSelectionEmpty hasItems={shown.length > 0} />
+          )} />
   );
 }
