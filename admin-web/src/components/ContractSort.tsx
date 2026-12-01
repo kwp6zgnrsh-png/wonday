@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
-const options = [{value:"name",label:"이름순"},{value:"member",label:"회원번호순"},{value:"contract",label:"계약번호순"}];
+const options = [{value:"contract",label:"계약번호순"},{value:"name",label:"고객 이름순"},{value:"member",label:"회원번호순"}];
 export default function ContractSort({value,onChange}: {value:string;onChange:(value:string)=>void}) {
   const [open,setOpen]=useState(false);
   const root=useRef<HTMLDivElement>(null);

@@ -1,5 +1,4 @@
 import ContractSort from "../components/ContractSort";
-import ClaimCalendar from "../components/ClaimCalendar";
 import { useEffect, useRef, useState } from "react";
 import {
   Badge,
@@ -330,47 +329,28 @@ export function Customers({ cases, selected, navigate }: Props) {
   );
 }
 
+function contractPreviewCases(cases: ReviewCase[]) {
+  const names = ["강지우","고서연","권도윤","김나은","김도현","김민준","김서윤","김지호","남수빈","문하린","박서준","박지안","배유진","서민재","성다인","손지훈","신예린","안도윤","양서진","오하준","유나연","유시우","윤서아","이도윤","이서준","이지안","임수아","장민서","전하은","정시윤","조예준","차수현","최도현","최유나","한지민","홍서준"];
+  const samples = cases.length ? names.map((name,index) => { const source=cases[index % cases.length]; return {...source, claim:{...source.claim,id:1001+index,contractId:2001+index,memberId:501+index,memberName:name}}; }) : [];
+  return [...cases,...samples];
+}
+
 export function Contracts({ cases, selected, navigate }: Props) {
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("name");
-  const [activeId, setActiveId] = useState<number | null>(selected);
-  const contracts = Array.from(new Map(cases.map(item => [item.claim.contractId, item])).values());
-  const shown = contracts.filter(item => (item.claim.contractId + " " + item.claim.memberId + " " + item.claim.memberName).includes(query.trim())).sort((a,b) => sort === "name" ? a.claim.memberName.localeCompare(b.claim.memberName, "ko") || a.claim.contractId - b.claim.contractId : sort === "member" ? a.claim.memberId - b.claim.memberId || a.claim.contractId - b.claim.contractId : a.claim.contractId - b.claim.contractId);
-  const current = contracts.find(item => item.claim.contractId === activeId);
-  const groups = [
-    { label: "심사 대기", count: contracts.filter(item => item.stage === "REVIEWING").length, tone: "blue" },
-    { label: "지급 대기", count: contracts.filter(item => item.stage === "APPROVED").length, tone: "amber" },
-    { label: "지급 완료", count: contracts.filter(item => item.stage === "PAID").length, tone: "green" },
-    { label: "반려", count: contracts.filter(item => item.stage === "REJECTED").length, tone: "red" },
-  ];
-  return <div className="contract-workspace">
-    <div className="contract-workspace-left">
-      <section className="panel contract-overview">
-        <div className="contract-overview-title"><span className="management-total-icon"><Icon name="file" size={22} /></span><span>가입 계약</span><strong>{contracts.length}<small>건</small></strong></div>
-        <div className="management-distribution-bar" aria-hidden="true">{groups.map(group => <i key={group.label} className={"distribution-" + group.tone} style={{flex:group.count}} />)}</div>
-        <div className="management-distribution-labels">{groups.map(group => <span key={group.label}><i className={"distribution-" + group.tone} />{group.label}<strong>{group.count}</strong></span>)}</div>
-        <p>가입 계약에 연결된 보상 진행 현황</p>
-      </section>
-      <section className="panel contract-customer-panel">
-        <SectionHead title="고객 리스트" description="고객을 선택해 계약과 보상 정보를 확인하세요." action={<ContractSort value={sort} onChange={setSort} />} />
-        <div className="table-toolbar"><Search label="계약 검색" value={query} onChange={setQuery} placeholder="고객 이름 또는 계약 번호" /></div>
-        <div className="contract-customer-list">{shown.map(item => <button key={item.claim.contractId} className={activeId === item.claim.contractId ? "active" : ""} aria-pressed={activeId === item.claim.contractId} onClick={() => setActiveId(item.claim.contractId)}><span className="contract-list-name"><strong>{item.claim.memberName}</strong></span><small className="contract-list-identifiers">회원 #{item.claim.memberId} · 계약 #{item.claim.contractId}</small><Icon name="chevron" size={16} /></button>)}{!shown.length && <Empty />}</div>
-        <div className="table-footer">가입 계약 {shown.length}건</div>
-      </section>
-    </div>
-    <section className="panel contract-customer-detail" aria-label="선택 고객 계약 상세">
-      {current ? <>
-        <header className="contract-selected-heading"><div><span>고객 세부 정보</span><h2>{current.claim.memberName}</h2><small>회원 #{current.claim.memberId}</small></div>          <section className="contract-information-card contract-header-history"><h3>보상 접수·지급 이력</h3>{cases.filter(item => item.claim.contractId === current.claim.contractId).map(item => <button className="customer-record contract-claim-record" key={item.claim.id} onClick={() => navigate("claims",item.claim.id)}><div><strong>#{item.claim.id}</strong><small>{item.claim.workDate} · {reasonLabels[item.claim.reason]}</small></div><CaseBadge item={item} /><Icon name="arrow" size={17} /></button>)}</section></header>
-                  
-        <div className="contract-selected-body">
-          <ClaimCalendar key={current.claim.memberId} cases={cases.filter(item => item.claim.memberId === current.claim.memberId)} />
-          <section className="contract-information-card"><div className="review-section-title"><h3>가입 계약</h3><Badge tone="green">보장 중 · 예시</Badge></div><Facts items={[["상품",<span className="contract-product-inline"><span>{current.claim.productName}</span><span className="contract-product-number">#{current.claim.contractId}</span></span>],["보장 기간 · GMT+9","2026.11.01 00:00부터 2027.02.01 00:00 직전"],["약정 버전","v1 · 시연용"]]} /></section>
+  const highlightedRow = useRef<HTMLTableRowElement>(null);
+  useEffect(() => { if(selected !== null) highlightedRow.current?.scrollIntoView({block:"center",inline:"nearest"}); }, [selected]);
+  const [sort, setSort] = useState("contract");
+  const [terminated, setTerminated] = useState<Set<number>>(() => new Set());
 
-<div className="contract-information-card contract-totals"><div><span>가입 계약</span><strong>{contracts.filter(item => item.claim.memberId === current.claim.memberId).length}건</strong></div><div><span>보상 접수</span><strong>{cases.filter(item => item.claim.memberId === current.claim.memberId).length}건</strong></div><div><span>모의 지급 누계</span><strong>{money(cases.filter(item => item.claim.memberId === current.claim.memberId && item.stage === "PAID").reduce((sum,item) => sum + (item.assessment?.amount ?? 0),0))}</strong></div></div>
-        </div>
-      </> : <div className="contract-selection-empty"><span className="selection-empty-icon"><Icon name="folder" size={28} /></span><h3>좌측 고객 리스트에서 고객을 선택하세요</h3><p>선택한 고객의 가입 계약과 보상 진행 현황을 확인할 수 있습니다.</p></div>}
-    </section>
-  </div>;
+  const records = contractPreviewCases(cases);
+  const shown = records.filter(item => (item.claim.contractId + " " + item.claim.memberId + " " + item.claim.memberName + " " + item.claim.location).includes(query.trim())).sort((a,b) => sort === "contract" ? a.claim.contractId - b.claim.contractId : sort === "member" ? a.claim.memberId - b.claim.memberId || a.claim.contractId - b.claim.contractId : a.claim.memberName.localeCompare(b.claim.memberName,"ko") || a.claim.contractId - b.claim.contractId);
+  return <section className="panel contract-sheet">
+
+    <div className="table-toolbar"><Search label="계약 검색" value={query} onChange={setQuery} placeholder="고객 이름, 회원·계약 번호, 근무 주소 검색 (예시 데이터)" /><ContractSort value={sort} onChange={setSort} /></div>
+    <div className="table-scroll contract-sheet-scroll"><table><thead><tr>{["계약 번호","회원 번호","고객","상품","보장 시작","보장 종료 · 직전","약정 버전","근무일","근무 시간 · GMT+9","근무 주소지","작물 / 작업","약정 일당","근무 취소일시","취소 사유","접수 번호","보상 접수일시","보상 진행 상태","예시 산정액","모의 지급액","모의 지급일시","계약 관리"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{shown.map(item => <tr key={item.claim.id} tabIndex={0} aria-label={item.claim.memberName + " 보상 접수 #" + item.claim.id + " 심사 상세 보기"} onClick={() => navigate("claims", item.claim.id)} onKeyDown={event => { if(event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate("claims",item.claim.id); } }} ref={item.claim.contractId === selected ? highlightedRow : undefined} className={item.claim.contractId === selected ? "contract-linked-row" : ""} aria-current={item.claim.contractId === selected ? "true" : undefined}>
+      <td>#{item.claim.contractId}</td><td>#{item.claim.memberId}</td><td><strong>{item.claim.memberName}</strong></td><td>{item.claim.productName}</td><td>2026.11.01 00:00</td><td>2027.02.01 00:00</td><td>v1 · 시연용</td><td>{item.claim.workDate}</td><td>{timeFormatter.format(new Date(item.claim.startAt))} – {timeFormatter.format(new Date(item.claim.endAt))}</td><td><a onClick={event => event.stopPropagation()} className="contract-sheet-address" href={(() => {const url=new URL(window.location.href);url.searchParams.set("weatherDate",item.claim.workDate);if(item.claim.stationCode)url.searchParams.set("weatherStation",item.claim.stationCode);else url.searchParams.delete("weatherStation");url.hash="weather";return url.toString();})()}>{item.claim.location} ↗</a></td><td>{item.claim.crop} / {item.claim.workType}</td><td>{money(item.claim.dailyWage)}</td><td>{dateTime(item.claim.cancelledAt)}</td><td>{item.claim.reasonDetail}</td><td>#{item.claim.id}</td><td>{dateTime(item.claim.openedAt)}</td><td><CaseBadge item={item} /></td><td>{item.assessment ? money(item.assessment.amount) : "산정 대기"}</td><td>{item.stage === "PAID" ? money(item.assessment?.amount ?? 0) : "—"}</td><td>{item.paidAt ? dateTime(item.paidAt) : "—"}</td><td>{terminated.has(item.claim.contractId) ? <Badge tone="neutral">해지 완료 · 예시</Badge> : <button className="contract-terminate-button" onClick={event => { event.stopPropagation(); if(window.confirm(item.claim.memberName + " 고객의 계약 #" + item.claim.contractId + "을 해지 처리할까요?\n미리보기 상태만 변경되며 실제 계약에는 반영되지 않습니다.")) setTerminated(previous => new Set([...previous,item.claim.contractId])); }}>계약 해지</button>}</td>
+    </tr>)}</tbody></table>{!shown.length && <Empty />}</div>
+  </section>;
 }
 
 function Missing({ close }: { close: () => void }) {
@@ -614,7 +594,7 @@ export function Reviews({
         ? filter !== "READY" || canApprove(item)
         : item.stage === filter),
   );
-  const current = cases.find((item) => item.claim.id === selected);
+  const current = contractPreviewCases(cases).find((item) => item.claim.id === selected);
   return (
     <>
       <div className={`workflow-layout ${selected ? "detail-view" : ""}`}>
