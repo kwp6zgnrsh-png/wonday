@@ -93,25 +93,28 @@ test("고객 전환·메뉴 이동 중 늦은 응답은 이전 고객 자료를 
   await go("#customers/4"); reply.resolve(json(200, CUSTOMER_DETAIL)); await settle(); assert.match($(".admin-customer-detail").textContent, /다른 고객/); assert.ok(!$(".admin-customer-detail").textContent.includes("실제 보험 고객"));
   await go("#dashboard"); assert.equal($(".admin-customer-detail"), null);
 });
-test("예시 계약의 고객 이동은 실제 같은 번호의 고객을 열지 않고 목록으로 이동", async () => {
-  await mount("#contracts/208"); await press("button", "고객 상세 보기"); assert.equal(location.hash, "#customers"); assert.ok($(".admin-customer-results"));
-  assert.ok(fx.calls.every(call => !call.url.includes("customers/28")));
+test("예시 지급의 고객 이동은 실제 같은 번호의 고객을 열지 않고 목록으로 이동", async () => {
+  await mount("#payments/104"); await press("button", "고객 이력에서 확인"); assert.equal(location.hash, "#customers"); assert.ok($(".admin-customer-results"));
+  assert.ok(fx.calls.every(call => !call.url.includes("customers/24")));
 });
 test("이전 모의 자료를 무시하고 조회 자료를 브라우저 저장소에 남기지 않음", async () => {
   localStorage.setItem("wonday-admin", "old-demo"); await mount("#customers/3");
   assert.equal(localStorage.getItem("wonday-admin"), "old-demo"); assert.equal(localStorage.length, 1); assert.equal(sessionStorage.length, 0);
 });
 
-test("명시적 UI 미리보기는 고객 카드와 상세 연결을 제공하며 서버 API를 호출하지 않음", async () => {
+test("UI 미리보기 고객 메뉴는 계약 관리로 통합되고 선택한 고객 상세가 같은 화면에 표시됨", async () => {
   await mount("?preview=1#customers");
-  assert.ok($(".customer-insights"));
-  assert.equal($(".customer-list-balanced tbody").children.length, 6);
+  assert.ok($(".contract-workspace"));
+  assert.equal(container.querySelectorAll(".contract-customer-list > button").length, 6);
+  assert.equal($(".preview-banner"), null);
   assert.equal(fx.calls.length, 0);
-  await press(".customer-identity-link", "김하루");
-  assert.equal(location.hash, "#customers/28");
-  assert.equal(container.querySelectorAll(".customer-detail-column").length, 3);
-  await press(".management-total-link", "전체 고객");
+  await press(".contract-customer-list button", "김하루");
   assert.equal(location.hash, "#customers");
+  assert.match($(".contract-selected-heading").textContent, /김하루/);
+  assert.ok($(".calendar-day-details"));
+  assert.equal($(".calendar-entry-heading h4").textContent, "2026-11-28");
+  assert.ok($(".calendar-address-link").href.includes("weatherStation=017421F029"));
+  assert.ok($(".calendar-address-link").href.includes("weatherDate=2026-11-29"));
   assert.equal(fx.calls.length, 0);
 });
 

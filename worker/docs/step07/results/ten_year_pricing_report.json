@@ -1,0 +1,60 @@
+{
+  "period": "2016-2025",
+  "valid_station_days": 74215,
+  "stations": 23,
+  "weighting": "Same month pooled valid station-days, unchanged from previous pricing except expanded period. Equal-year sensitivity also exported.",
+  "years": {
+    "2016": 6095,
+    "2017": 6029,
+    "2018": 6753,
+    "2019": 7474,
+    "2020": 7697,
+    "2021": 8080,
+    "2022": 8013,
+    "2023": 7964,
+    "2024": 8044,
+    "2025": 8066
+  },
+  "policy_version": "plan2_shared_reference_heat88_20_40_70_v1",
+  "assumptions": {
+    "version": "ten_year_pricing_proposal_v1",
+    "status": "planning_proposal_not_validated_sales_tariff",
+    "daily_wage_krw": 142300,
+    "scheduled_workdays_per_month": 20,
+    "contract_months": 3,
+    "risk_loading": "0.20",
+    "variable_expense_ratio": "0.20",
+    "fixed_expense_per_contract_krw": 2000,
+    "round_up_unit_krw": 1000,
+    "all_weather_triggers_are_eligible_cancellations": true,
+    "assumption_provenance": {
+      "risk_loading": "Planning assumption; not estimated from loss volatility or capital requirements.",
+      "variable_expense_ratio": "Existing illustrative 20% assumption; not measured operating expense.",
+      "fixed_expense_per_contract_krw": "New planning assumption for contract administration; not an observed cost or industry standard.",
+      "round_up_unit_krw": "Proposed display/charging unit, not an actuarial estimate."
+    }
+  },
+  "source_hashes": {
+    "inputs": "34a933e4848ed22e3392c93d862490d12b5e2239be83713460a240ac5939ade2",
+    "manifest": "4ab18378ebaee86cd2ca80a602fbc0d8e75e53ee276bc1a540956ff8cc35559f",
+    "weights": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+    "policy": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
+    "assumptions": "67016e7eb23e22fd9b1082090255b1014355196aee78e8284a244cf305cf2ab6"
+  },
+  "proposed_price_formula": "CEILING((expected_payout * 1.20 + 2000) / 0.80, 1000)",
+  "validation": {
+    "all_445290_daily_payments_match_existing_policy": true,
+    "all_72_old_two_year_prices_reproduced": true,
+    "all_72_ten_year_totals_independently_reconciled": true
+  },
+  "zero_payout_contract_rows": 8,
+  "limitations": [
+    "Every weather trigger assumed to be an eligible cancellation; no measured claim frequency.",
+    "2016-2023 scores are in-sample under the frozen model; pricing is not out-of-sample evaluation.",
+    "Station coverage changes over time; missing days excluded, not zero-filled.",
+    "Prices do not cover every Korean region: historical cohort comprises 23 stations.",
+    "Climate trends, adverse selection, correlated catastrophic losses and reinsurance costs not priced.",
+    "Zero historical payout is not zero future risk; fixed charge does not estimate unobserved risk.",
+    "Proposed sales amounts are planning assumptions, not a validated or approved insurance tariff."
+  ]
+}

@@ -15,11 +15,12 @@ import type { FarmSalaryAccount } from "./farmSalaryAccount";
 import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
 import { useFarmAuth } from "./useFarmAuth";
+import { useFarmInsuranceGuide } from "./useFarmInsuranceGuide";
 import { useFarmPostingList } from "./useFarmJobQuery";
 import { postingCard } from "./farmJobPresentation";
 import FarmPostingDetail from "./FarmPostingDetail";
 import { FarmPostingQueryNotice, FarmPostingQueryPages } from "./FarmPostingQueryState";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./App.css";
 import wooriSymbol from "./assets/woori-financial-symbol.ico";
@@ -327,7 +328,16 @@ function App() {
   const [premiumIndex, setPremiumIndex] = useState(0);
   const [registerSalaryAccount, setRegisterSalaryAccount] = useState(false);
   const [availableHoneyMoney, setAvailableHoneyMoney] = useState(12000);
-  const [modal, setModal] = useState("");
+  const [baseModal, setBaseModal] = useState("");
+  const farmInsuranceGuide = useFarmInsuranceGuide(
+    app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null,
+    JSON.stringify([app, tab, detail?.id ?? null, work?.id ?? null, baseModal, farmAuth.operation]));
+  const dismissFarmInsuranceGuide = farmInsuranceGuide.dismiss;
+  const setModal = useCallback((value: string) => {
+    dismissFarmInsuranceGuide();
+    setBaseModal(value);
+  }, [dismissFarmInsuranceGuide]);
+  const modal = baseModal || (farmInsuranceGuide.showGuide ? "지원 완료" : "");
   const [insuranceHandoffEnglish, setInsuranceHandoffEnglish] = useState(false);
   const [toast, setToast] = useState("");
   const [filter, setFilter] = useState("전체");
@@ -900,6 +910,7 @@ function App() {
                 ) : (
                   <>
                     {farmAuth.error && <p className="farm-auth-error" role="alert">{farmAuth.error}</p>}
+                    {farmInsuranceGuide.notice && <p className="fine" role="status">{farmInsuranceGuide.notice}</p>}
                     {isEmployer && work && ["근무 확정", "근무 완료"].includes(work.status) ? (
                       <article className="farm-confirmed-detail">
                         <h2>{work.worker}</h2><p>{work.job.title}</p>
@@ -988,6 +999,7 @@ function App() {
                         onApplied={(result) => {
                           farmPostingQuery.refresh();
                           notify(result.status === 201 ? "지원 접수를 완료했어요." : "최초 접수 결과를 확인했어요.");
+                          farmInsuranceGuide.begin();
                         }} />
                     ) : (
                       <article className="farm-job-detail">

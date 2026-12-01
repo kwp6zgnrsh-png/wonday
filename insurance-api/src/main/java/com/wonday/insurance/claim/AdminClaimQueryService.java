@@ -30,11 +30,11 @@ class AdminClaimQueryService {
 	private final Clock clock;
 	private final ClaimWeatherStationService stations;
 
-	public AdminClaimView.Page<AdminClaimView.Summary> list(long memberId, String status, Long ownerId, Long beforeId, int limit) {
+	public AdminClaimView.Page<AdminClaimView.Summary> list(long memberId, String status, Long ownerId, Long contractId, Long beforeId, int limit) {
 		members.requireAdmin(memberId); validatePage(beforeId,limit);
 		// 저장된 상태 코드로 필터링한다. 조회 단계에서 승인·반려 상태나 전이 규칙을 새로 정의하지 않는다.
-		if ((status != null && !status.matches("[A-Z][A-Z0-9_]{0,39}")) || (ownerId != null && ownerId <= 0)) throw AdminClaimQueryException.invalidQuery();
-		return page(claims.list(status,ownerId,beforeId,PageRequest.of(0,limit+1)),limit,this::summary,AdminClaimRepository.SummaryRow::getId);
+		if ((status != null && !status.matches("[A-Z][A-Z0-9_]{0,39}")) || (ownerId != null && ownerId <= 0) || (contractId != null && contractId <= 0)) throw AdminClaimQueryException.invalidQuery();
+		return page(claims.list(status,ownerId,contractId,beforeId,PageRequest.of(0,limit+1)),limit,this::summary,AdminClaimRepository.SummaryRow::getId);
 	}
 	public AdminClaimView.Detail detail(long memberId, String rawId) {
 		members.requireAdmin(memberId);

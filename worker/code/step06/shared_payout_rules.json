@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "rule_version": "plan2_shared_reference_heat88_20_40_70_v1",
+  "status": "research_design",
+  "weight_profile": "plan2",
+  "scheme": "graded",
+  "rates": [
+    0.2,
+    0.4,
+    0.7
+  ],
+  "work_start": "08:00",
+  "work_end": "17:00",
+  "claim_policy": {
+    "cancellation_required": true,
+    "unconfirmed_cancellation": "pending",
+    "missing_either_index": "pending",
+    "threshold_comparator": ">=",
+    "simultaneous_hazards": "highest_single_rate",
+    "round_krw": "half_up",
+    "duplicate_claim_key": [
+      "contract_id",
+      "work_date"
+    ],
+    "pin_at_contract": [
+      "station_code",
+      "work_date",
+      "work_start",
+      "work_end",
+      "work_group_id",
+      "weight_profile",
+      "weights_sha256",
+      "comparison_model_id",
+      "component_score_version",
+      "rule_version",
+      "scheme",
+      "daily_wage"
+    ]
+  },
+  "weights_sha256": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+  "source_rule_sha256": "c485322908d4263e090aa63a4fd8d5e80e469bed3ca5fe48ae018050fd2313c1",
+  "reference_work_group": "OPEN_FIELD_HARVEST",
+  "threshold_policy": "shared_reference_score_no_group_frequency_matching",
+  "threshold_provenance": {
+    "calibration_period": [
+      "2016-01-01",
+      "2023-12-31"
+    ],
+    "method": "Reuse the existing training-derived open-field harvest R1 boundaries for every work group.",
+    "historical_calibration_algorithm": "ECOD_training_frozen_v1",
+    "note": "No new IF calibration or holdout threshold search. This preserves the existing harvest reference and changes how boundaries are shared."
+  },
+  "work_groups": {
+    "OPEN_FIELD_HARVEST": {
+      "R1": [
+        61.1,
+        66.4,
+        73.0
+      ],
+      "R2": [
+        88.0,
+        93.3,
+        98.7
+      ],
+      "rates": [
+        0.2,
+        0.4,
+        0.7
+      ]
+    },
+    "OPEN_FIELD_TRANSPLANTING": {
+      "R1": [
+        61.1,
+        66.4,
+        73.0
+      ],
+      "R2": [
+        88.0,
+        93.3,
+        98.7
+      ],
+      "rates": [
+        0.2,
+        0.4,
+        0.7
+      ]
+    },
+    "OPEN_FIELD_PESTICIDE_SPRAYING": {
+      "R1": [
+        61.1,
+        66.4,
+        73.0
+      ],
+      "R2": [
+        88.0,
+        93.3,
+        98.7
+      ],
+      "rates": [
+        0.2,
+        0.4,
+        0.7
+      ]
+    },
+    "FACILITY_HARVEST": {
+      "R1": [
+        61.1,
+        66.4,
+        73.0
+      ],
+      "R2": [
+        88.0,
+        93.3,
+        98.7
+      ],
+      "rates": [
+        0.2,
+        0.4,
+        0.7
+      ]
+    },
+    "FACILITY_TRANSPLANTING": {
+      "R1": [
+        61.1,
+        66.4,
+        73.0
+      ],
+      "R2": [
+        88.0,
+        93.3,
+        98.7
+      ],
+      "rates": [
+        0.2,
+        0.4,
+        0.7
+      ]
+    },
+    "FACILITY_PESTICIDE_SPRAYING": {
+      "R1": [
+        61.1,
+        66.4,
+        73.0
+      ],
+      "R2": [
+        88.0,
+        93.3,
+        98.7
+      ],
+      "rates": [
+        0.2,
+        0.4,
+        0.7
+      ]
+    }
+  },
+  "interpretation": [
+    "Weights retain relative rain/wind sensitivity; shared boundaries do not force equal trigger frequency.",
+    "Shared heat score and boundaries do not encode a facility heat discount.",
+    "This is not a loss-calibrated tariff or evidence that facility risk is always lower.",
+    "Pin rule_version and model versions for each new contract. Do not change existing contract snapshots."
+  ]
+}

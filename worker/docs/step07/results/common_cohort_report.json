@@ -1,0 +1,83 @@
+{
+  "version": "common-cohort-2020-2025-v1",
+  "common_first_valid_score_date": "2019-10-14",
+  "period": "2020-2025",
+  "station_codes": [
+    "011104F031",
+    "017414F020",
+    "017421F029",
+    "018544F032",
+    "411801A001",
+    "412040A002",
+    "429843A001",
+    "464030A001",
+    "469803A001",
+    "472830A001",
+    "477802A001",
+    "486803A001"
+  ],
+  "stations": 12,
+  "excluded_stations": [
+    "413813A001",
+    "415743A001",
+    "441707D001",
+    "445891A001",
+    "449872A001",
+    "451873A001",
+    "456871A001",
+    "467800A001",
+    "476801A001",
+    "482841A001",
+    "486831E011"
+  ],
+  "valid_scores_in_selected_station_months": 25610,
+  "selected_station_dates": 17280,
+  "daily_group_predictions": 103680,
+  "contract_rows": 5040,
+  "summary_rows": 72,
+  "schedule": "First 20 valid-score dates in chronological order each month. Availability-selected, not payment-selected. Changed from calendar day 1..20.",
+  "cohort": "Fixed 12 stations with >=20 valid-score days in each of all 72 months; criterion ignores payment magnitude.",
+  "mean": "Arithmetic mean of exact same 60-day contracts used for maximum, per start-month/group.",
+  "boundary": "Jan-Oct starts: 2020-2025, 72 station-year contracts each; Nov-Dec starts: 2020-2024, 60 contracts each. No invented 2026 or seasonal splicing.",
+  "assumptions": {
+    "version": "ten_year_pricing_proposal_v1",
+    "status": "planning_proposal_not_validated_sales_tariff",
+    "daily_wage_krw": 142300,
+    "scheduled_workdays_per_month": 20,
+    "contract_months": 3,
+    "risk_loading": "0.20",
+    "variable_expense_ratio": "0.20",
+    "fixed_expense_per_contract_krw": 2000,
+    "round_up_unit_krw": 1000,
+    "all_weather_triggers_are_eligible_cancellations": true,
+    "assumption_provenance": {
+      "risk_loading": "Planning assumption; not estimated from loss volatility or capital requirements.",
+      "variable_expense_ratio": "Existing illustrative 20% assumption; not measured operating expense.",
+      "fixed_expense_per_contract_krw": "New planning assumption for contract administration; not an observed cost or industry standard.",
+      "round_up_unit_krw": "Proposed display/charging unit, not an actuarial estimate."
+    }
+  },
+  "source_hashes": {
+    "inputs": "34a933e4848ed22e3392c93d862490d12b5e2239be83713460a240ac5939ade2",
+    "policy": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
+    "weights": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e"
+  },
+  "checks": {
+    "monthly_days": 20,
+    "contract_days": 60,
+    "mean_and_max_same_contracts": true,
+    "missing_scheduled_days": 0,
+    "zero_imputation": false,
+    "policy_retrained": false,
+    "all_daily_payments_match_existing_policy": true
+  },
+  "limitations": [
+    "Not all calendar dates are complete: only each selected 20-day schedule is complete.",
+    "Replacing calendar 1..20 with earliest valid dates changes the example work schedule; actual schedules must be registered before weather.",
+    "Availability-based selection may bias weather risk if missingness is weather-dependent.",
+    "Restricted to 12 stations and 2020-2025; cannot claim the full 10-year/23-station maximum or nationwide tariff.",
+    "Every weather trigger assumed eligible cancellation; no actual paid claims.",
+    "Frozen scores include 2020-2023 training-period observations; not a new out-of-sample performance test.",
+    "Proposed sales prices use unvalidated expense/loading assumptions; not an approved tariff."
+  ]
+}

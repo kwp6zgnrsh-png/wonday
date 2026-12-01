@@ -1,0 +1,18 @@
+{
+  "version": "ten_year_pricing_proposal_v1",
+  "status": "planning_proposal_not_validated_sales_tariff",
+  "daily_wage_krw": 142300,
+  "scheduled_workdays_per_month": 20,
+  "contract_months": 3,
+  "risk_loading": "0.20",
+  "variable_expense_ratio": "0.20",
+  "fixed_expense_per_contract_krw": 2000,
+  "round_up_unit_krw": 1000,
+  "all_weather_triggers_are_eligible_cancellations": true,
+  "assumption_provenance": {
+    "risk_loading": "Planning assumption; not estimated from loss volatility or capital requirements.",
+    "variable_expense_ratio": "Existing illustrative 20% assumption; not measured operating expense.",
+    "fixed_expense_per_contract_krw": "New planning assumption for contract administration; not an observed cost or industry standard.",
+    "round_up_unit_krw": "Proposed display/charging unit, not an actuarial estimate."
+  }
+}

@@ -28,9 +28,11 @@ interface AdminClaimRepository extends Repository<ClaimCase, Long> {
 	// 목록에는 무거운 약정/이벤트 JSON을 싣지 않고 필요한 열만 읽는다. 철회·만료된 계약도 과거 기록으로 조회한다.
 	@Query(SUMMARY + RELATIONS + """
 		and (:status is null or c.status=:status) and (:memberId is null or i.memberId=:memberId)
+		and (:contractId is null or c.contractId=:contractId)
 		and (:beforeId is null or c.id<:beforeId) order by c.id desc
 		""")
 	List<SummaryRow> list(@Param("status") String status, @Param("memberId") Long memberId,
+		@Param("contractId") Long contractId,
 		@Param("beforeId") Long beforeId, Pageable page);
 
 	@Query(SUMMARY + """

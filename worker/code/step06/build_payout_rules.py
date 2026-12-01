@@ -1,6 +1,8 @@
-"""Fit payout candidates using 2016-2023 only, then describe frozen-period results.
+"""Fit historical payout candidates, or build shared boundaries with --shared-reference.
 
 Standard library only. Source weather and Step 05 outputs are never modified.
+The shared-reference mode reuses the frozen harvest reference; it does not fit
+each work group to the same frequency. Historical outputs stay reproducible.
 """
 
 import argparse
@@ -430,6 +432,21 @@ if __name__ == "__main__":
     parser.add_argument("--weights", type=Path, default=WEIGHTS)
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--report-only", action="store_true", help="Refresh the report from existing verified results")
+    parser.add_argument("--shared-reference", action="store_true", help="Build the versioned heat88/20-40-70 shared-score policy instead of fitting per-group frequencies")
+    parser.add_argument("--shared-rules", type=Path, default=HERE / "shared_payout_rules.json")
     args = parser.parse_args()
-    result = render_saved_report(args.output) if args.report_only else build(args.source, args.weights, args.output)
+    if args.shared_reference:
+        if args.report_only:
+            parser.error('--shared-reference and --report-only are separate workflows')
+        from build_shared_payout_rules import shared_policy
+        legacy_path = HERE / 'adopted_payout_rules.json'
+        if args.shared_rules.resolve() in {legacy_path.resolve(),args.weights.resolve(),(HERE/'payout_rules.json').resolve()}:
+            parser.error('Use a separate versioned shared-rule file; preserve historical evidence')
+        config = shared_policy(json.loads(legacy_path.read_text(encoding='utf-8-sig')),
+                               json.loads(args.weights.read_text(encoding='utf-8-sig')),
+                               digest(legacy_path),digest(args.weights))
+        args.shared_rules.write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8',newline='\n')
+        result = {'rule_version':config['rule_version'],'shared_rules':str(args.shared_rules)}
+    else:
+        result = render_saved_report(args.output) if args.report_only else build(args.source, args.weights, args.output)
     print(json.dumps(result, ensure_ascii=False, indent=2))

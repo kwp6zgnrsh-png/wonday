@@ -162,7 +162,7 @@ test("목록 빈 결과·장애·시간 초과를 구분하고 자동 재시도�
 test("다른 메뉴로 이동하면 접수 요청을 취소하고 복귀 시 새로 조회", async () => {
   const reply = deferred(); reply.promise.ignoreAbort = true; fx.on("GET", "/api/insurance/admin/claims?limit=20", reply.promise); await mount();
   await press("nav button", "운영 관리"); reply.resolve(json(200, page([CLAIM]))); await settle();
-  assert.equal($(".admin-claim-results"), null); assert.ok($(".preview-banner")); assert.equal(dataCalls()[0].signal.aborted, true);
+  assert.equal($(".admin-claim-results"), null); assert.equal($(".preview-banner"), null); assert.equal(dataCalls()[0].signal.aborted, true);
   await press("nav button", "보상 심사"); assert.ok($(".admin-claim-results"));
 });
 
@@ -173,8 +173,8 @@ test("브라우저 저장소의 시안 자료를 읽거나 서버 접수·인증
 });
 
 test("다른 메뉴의 예시 접수 링크는 실제 서버의 같은 번호를 열지 않고 목록으로 이동", async () => {
-  await mount("#contracts/208"); assert.ok($(".preview-banner")); assert.equal(dataCalls().length, 0);
-  await press("button", "보상 접수 #108"); assert.equal(location.hash, "#claims");
+  await mount("#payments/104"); assert.equal($(".preview-banner"), null); assert.equal(dataCalls().length, 0);
+  await press("button", "심사 근거 보기"); assert.equal(location.hash, "#claims");
   assert.ok($(".admin-claim-results")); assert.ok(dataCalls().every(call => call.url === "/api/insurance/admin/claims?limit=20"));
 });
 
