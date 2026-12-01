@@ -1,4 +1,5 @@
 import { AdminApiError as AdminClaimError, adminRequest } from "./adminApi";
+import { prepareAdminDemoSession, showPublicAdminPreview } from "./adminSessionApi";
 export { AdminApiError as AdminClaimError } from "./adminApi";
 export type AdminIdentity = { id: number; name: string; role: "ADMIN" };
 export type ClaimSummary = { id: number; memberId: number; memberName: string; contractId: number; productName: string;
@@ -91,11 +92,23 @@ export function validateClaimFilters(filters: ClaimFilters) {
     throw new AdminClaimError(messages.INVALID_CLAIM_QUERY, 400, "INVALID_CLAIM_QUERY");
   }
 }
-export function getAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
+function readAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
   return adminRequest("auth/me", value => {
+    if (object(value) && value.role === "DEMO_ADMIN") { showPublicAdminPreview(signal); throw new AdminClaimError("합성 데이터 시연으로 전환합니다.", 403, "ADMIN_DEMO_PREVIEW"); }
     if (!object(value) || value.role !== "ADMIN") throw new AdminClaimError("관리자 조회 권한이 없어요. 계정 권한을 확인해 주세요.", 403);
     return pick<AdminIdentity>(value, { id, name: text, role: value => value === "ADMIN" });
   }, signal, messages);
+}
+export async function getAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
+  try { return await readAdminIdentity(signal); }
+  catch (error) {
+    if (!(error instanceof AdminClaimError) || error.status !== 401 || signal?.aborted) throw error;
+    const prepared = await prepareAdminDemoSession(signal);
+    if (prepared === "PREVIEW") { showPublicAdminPreview(signal); throw error; }
+    if (prepared !== "SESSION") throw error;
+    // 세션 쿠키가 실제로 적용됐는지 다시 읽는다. 일반 회원의 403은 자동 승격하지 않는다.
+    return readAdminIdentity(signal);
+  }
 }
 export async function getAdminClaims(filters: ClaimFilters, beforeId?: number, signal?: AbortSignal): Promise<CursorPage<ClaimSummary>> {
   validateClaimFilters(filters); const query = queryPage(filters.limit, beforeId);
