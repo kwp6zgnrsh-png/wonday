@@ -588,3 +588,17 @@ STEP07의 현재6개 작업군 지급 기준·시작월별3개월 예상 보험�
 - 실패: 미인증 401, 관리자 권한 없음 403, 잘못된 ID 400 `INVALID_CUSTOMER_ID`, 필터·페이지 형식/범위 오류 400 `INVALID_CUSTOMER_QUERY`, 미존재·관리자 대상 404 `CUSTOMER_NOT_FOUND`. 오류 DTO는 `{code, message}`이며 401·403은 HTTP 상태로 처리한다.
 - 필터 조회와 상세·계약 조회마다 현재 DB의 관리자 역할을 재확인한다. 식별번호·암호문·로그인 정보는 projection에 포함하지 않고 원래 전화번호는 응답하지 않는다. 새 테이블·마이그레이션·외부 농업 API 호출은 없다.
 - 검증: 보험 모듈 `./gradlew test --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 저장소 루트 `node scripts/test_insurance_contract_proxy.mjs`. 서버 테스트는 위 격리 MySQL 설정을 사용한다.
+
+
+### 관리자 전체 계약 조회
+
+기존 ADMIN 세션으로 `GET /api/admin/contracts`, `GET /api/admin/contracts/{contractId}`를 조회한다. 관리자 웹 경로는 `/#contracts`, API 프록시는 `/api/insurance/admin/contracts`다.
+
+- 목록 조건: `name`(고객 이름 부분 일치, 최대 100자), `memberId`, `contractId`, `status`, `beforeId`, `limit`(기본 20, 1~100). 빈 이름은 전체이며 `%`·`_`는 일반 문자다. ID는 양의 64비트 정수, 상태는 영문 대문자·숫자·밑줄의 1~32자 코드다. 여러 조건은 교집합으로 적용한다.
+- 목록 `{items,hasMore,nextBeforeId}`는 계약 ID 내림차순이다. 더보기는 같은 조건과 `beforeId=nextBeforeId`를 전달한다. 표시 건수는 불러온 행 수다.
+- 계약 항목: `{id,memberId,memberName,productVersionId,productCode,productName,productVersionNo,status,acceptedAt,coverageFrom,coverageTo}`. 상세는 `{contract,termsText}`이며 가입한 버전의 약관만 반환한다. 약관은 목록에 싣지 않는다.
+- ACTIVE 저장 상태는 현재 시각과 비교해 시작 전 PENDING, 보장 종료 시각부터 EXPIRED로 응답한다. 상태 검색도 같은 계산을 적용하며 DB 상태는 수정하지 않는다. 시각 응답은 GMT+9, 내부·DB UTC 유지다.
+- 기존 `GET /api/admin/claims`에 선택 조건 `contractId`를 추가했다. 고객과 계약을 함께 지정해 해당 계약의 접수만 조회하며 기존 호출은 동일하게 동작한다.
+- 실패: 미인증 401, 현재 DB 관리자 권한 없음 403, 잘못된 계약 ID 400 `INVALID_CONTRACT_ID`, 검색·페이지 형식/범위 오류 400 `INVALID_CONTRACT_QUERY`, 없는 계약 404 `CONTRACT_NOT_FOUND`. 고정 오류 DTO는 `{code,message}`다. 보상 API의 잘못된 계약 필터는 기존 `INVALID_CLAIM_QUERY`를 사용한다.
+- 계약 조회는 JPA projection·읽기 전용 트랜잭션·`Cache-Control: no-store`를 사용한다. 식별번호·암호문·연락처·로그인 정보는 계약 응답에 포함하지 않는다. 새 DB 테이블·마이그레이션·가입/해지/지급 처리는 없다.
+- 검증: 보험 모듈 `./gradlew test --tests '*AdminContractQueryTests' --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 저장소 루트 `node scripts/test_insurance_contract_proxy.mjs`.

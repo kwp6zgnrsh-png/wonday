@@ -93,9 +93,9 @@ test("고객 전환·메뉴 이동 중 늦은 응답은 이전 고객 자료를 
   await go("#customers/4"); reply.resolve(json(200, CUSTOMER_DETAIL)); await settle(); assert.match($(".admin-customer-detail").textContent, /다른 고객/); assert.ok(!$(".admin-customer-detail").textContent.includes("실제 보험 고객"));
   await go("#dashboard"); assert.equal($(".admin-customer-detail"), null);
 });
-test("예시 계약의 고객 이동은 실제 같은 번호의 고객을 열지 않고 목록으로 이동", async () => {
-  await mount("#contracts/208"); await press("button", "고객 상세 보기"); assert.equal(location.hash, "#customers"); assert.ok($(".admin-customer-results"));
-  assert.ok(fx.calls.every(call => !call.url.includes("customers/28")));
+test("예시 지급의 고객 이동은 실제 같은 번호의 고객을 열지 않고 목록으로 이동", async () => {
+  await mount("#payments/104"); await press("button", "고객 이력에서 확인"); assert.equal(location.hash, "#customers"); assert.ok($(".admin-customer-results"));
+  assert.ok(fx.calls.every(call => !call.url.includes("customers/24")));
 });
 test("이전 모의 자료를 무시하고 조회 자료를 브라우저 저장소에 남기지 않음", async () => {
   localStorage.setItem("wonday-admin", "old-demo"); await mount("#customers/3");

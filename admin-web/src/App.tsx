@@ -19,6 +19,7 @@ import type { CaseAction, ReviewCase } from "./demo/workflow";
 
 import AdminClaims from "./pages/AdminClaims";
 import AdminCustomers from "./pages/AdminCustomers";
+import AdminContracts from "./pages/AdminContracts";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import OperationsDashboard from "./pages/OperationsDashboard";
@@ -80,7 +81,7 @@ function readRoute(): Route {
   const [page, rawId] = parts;
   const validPage = navigation.some(item => item.id === page) || page === "stations" ? page as Page : "claims";
   const id = rawId && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;
-  return { page: validPage, id, invalidId: (validPage === "claims" || validPage === "customers") && (parts.length > 2 || rawId !== undefined && id === null) };
+  return { page: validPage, id, invalidId: (validPage === "claims" || validPage === "customers" || validPage === "contracts") && (parts.length > 2 || rawId !== undefined && id === null) };
 }
 
 function RetryDialog({
@@ -175,7 +176,7 @@ export default function App() {
   }, []);
   function navigate(page: Page, id?: number, serverRecord = false) {
     // 시연 메뉴의 고객·접수 ID는 버린다. 실제 조회 결과에서 이동할 때만 서버 ID를 유지한다.
-    if (!designPreview && !serverRecord && (page === "claims" || page === "customers") && route.page !== page) id = undefined;
+    if (!designPreview && !serverRecord && (page === "claims" || page === "customers" || page === "contracts") && route.page !== page) id = undefined;
     if (page === "dashboard") setDashboardVisit((visit) => visit + 1);
     window.location.hash = `${page}${id ? `/${id}` : ""}`;
     setPreviewMode("normal");
@@ -221,7 +222,7 @@ export default function App() {
     );
   }
   const designPreview = new URLSearchParams(window.location.search).get("preview") === "1";
-  const livePage = !designPreview && (route.page === "claims" || route.page === "customers");
+  const livePage = !designPreview && (route.page === "claims" || route.page === "customers" || route.page === "contracts");
   const page = navigation.find((item) => item.id === route.page) ?? {
     title: "관측소 기준정보",
     subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
@@ -393,7 +394,10 @@ export default function App() {
               onSelect={id => navigate("claims", id)} onBack={() => navigate("claims")} />
           ) : livePage && route.page === "customers" ? (
             <AdminCustomers selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("customers", id)}
-              onBack={() => navigate("customers")} onClaimSelect={id => navigate("claims", id, true)} />
+              onBack={() => navigate("customers")} onContractSelect={id => navigate("contracts", id, true)} onClaimSelect={id => navigate("claims", id, true)} />
+          ) : livePage && route.page === "contracts" ? (
+            <AdminContracts selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("contracts", id)} onBack={() => navigate("contracts")}
+              onCustomerSelect={id => navigate("customers", id, true)} onClaimSelect={id => navigate("claims", id, true)} />
           ) : previewMode === "empty" ? (
             <section className="panel">
               <Empty
