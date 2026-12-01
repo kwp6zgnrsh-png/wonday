@@ -6,9 +6,9 @@ export const postingWorkGroups = [
   ["FACILITY_TRANSPLANTING", "시설 정식"], ["FACILITY_PESTICIDE_SPRAYING", "시설 농약 살포"],
 ] as const;
 export type PostingCode = Readonly<{ code: string; name: string }>;
-export type PostingOptions = Readonly<{ crops: readonly PostingCode[]; workTypes: readonly PostingCode[] }>;
+export type PostingOptions = Readonly<{ crops: readonly PostingCode[]; workTypes?: readonly PostingCode[] }>;
 export type PostingDraft = Readonly<{
-  title: string; description: string; cropCode: string; workTypeCode: string; workGroupId: string;
+  title: string; description: string; cropCode: string; workGroupId: string;
   workLocation: string; latitude: number; longitude: number; timeZone: "GMT+9";
   headcount: number; dailyWage: number;
   schedules: readonly Readonly<{ workDate: string; plannedStartAt: string; plannedEndAt: string; breakStartAt: string | null; breakEndAt: string | null }>[];
@@ -25,8 +25,8 @@ export function postingDraft(form: FormData, options: PostingOptions): PostingDr
   const field = (name: string) => String(form.get(name) ?? "").trim();
   const title = field("title"), description = field("description");
   if (!title || title.length > 200 || !description) fail("공고 제목은 200자 이내로, 작업 내용은 필수로 입력해 주세요.");
-  const cropCode = field("cropCode"), workTypeCode = field("workTypeCode"), workGroupId = field("workGroupId");
-  if (!options.crops.some(x => x.code === cropCode) || !options.workTypes.some(x => x.code === workTypeCode)) fail("품목과 작업형태를 목록에서 선택해 주세요.");
+  const cropCode = field("cropCode"), workGroupId = field("workGroupId");
+  if (!options.crops.some(x => x.code === cropCode)) fail("품목을 목록에서 선택해 주세요.");
   if (!postingWorkGroups.some(x => x[0] === workGroupId)) fail("작업군을 직접 선택해 주세요.");
   const workLocation = field("workLocation");
   if (!workLocation || workLocation.length > 500 || field("pinAddress") !== workLocation || field("pinConfirmed") !== "yes") fail("현재 작업지 주소를 검색하고 지도에서 작업장 위치를 확정해 주세요.");
@@ -45,7 +45,7 @@ export function postingDraft(form: FormData, options: PostingOptions): PostingDr
   const experience = field("experience"), benefits = field("benefits");
   const combined = [description, experience ? "[필요 경력]\n" + experience : "", benefits ? "[복리후생·교통 안내]\n" + benefits : ""].filter(Boolean).join("\n\n");
   if (new TextEncoder().encode(combined).length > 65535) fail("작업 내용과 추가 안내의 길이를 줄여 주세요.");
-  return Object.freeze({ title, description: combined, cropCode, workTypeCode, workGroupId, workLocation,
+  return Object.freeze({ title, description: combined, cropCode, workGroupId, workLocation,
     latitude, longitude, timeZone: "GMT+9", headcount: number("count", 2147483647), dailyWage: number("wage", Number.MAX_SAFE_INTEGER),
     schedules: Object.freeze(dates.map(workDate => Object.freeze({ workDate, plannedStartAt: workDate + "T" + start + ":00",
       plannedEndAt: workDate + "T" + end + ":00", breakStartAt: rs ? workDate + "T" + rs + ":00" : null, breakEndAt: re ? workDate + "T" + re + ":00" : null }))) });

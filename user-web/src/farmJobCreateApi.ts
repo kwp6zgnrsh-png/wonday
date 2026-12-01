@@ -47,7 +47,7 @@ export async function getPostingOptions(memberId: number, signal?: AbortSignal):
     if (response.status !== 200) throw new FarmJobCreateError("등록 선택지를 불러오지 못했어요. 다시 조회해 주세요.", response.status, false, [401, 403].includes(response.status));
     const value = await body(response);
     if (!object(value)) invalid();
-    const result = Object.freeze({ crops: codes(value.crops), workTypes: codes(value.workTypes) });
+    const result = Object.freeze({ crops: codes(value.crops) });
     await sameEmployer(memberId, controller.signal);
     if (controller.signal.aborted) invalid();
     return result;
@@ -58,7 +58,7 @@ export async function getPostingOptions(memberId: number, signal?: AbortSignal):
 }
 function snapshot(request: PostingDraft): PostingDraft {
   if (!object(request) || !nonempty(request.title) || request.title.length > 200 || !nonempty(request.description) || new TextEncoder().encode(request.description).length > 65535 ||
-      !nonempty(request.cropCode) || request.cropCode.length > 40 || !nonempty(request.workTypeCode) || request.workTypeCode.length > 40 ||
+      !nonempty(request.cropCode) || request.cropCode.length > 40 ||
       !postingWorkGroups.some(x => x[0] === request.workGroupId) || !nonempty(request.workLocation) || request.workLocation.length > 500 || request.timeZone !== "GMT+9" ||
       typeof request.latitude !== "number" || !Number.isFinite(request.latitude) || Math.abs(request.latitude) > 90 || typeof request.longitude !== "number" || !Number.isFinite(request.longitude) || Math.abs(request.longitude) > 180 ||
       !positive(request.headcount) || request.headcount > 2147483647 || !positive(request.dailyWage) || !Array.isArray(request.schedules) || !request.schedules.length) invalid(400);
@@ -72,7 +72,7 @@ function snapshot(request: PostingDraft): PostingDraft {
     return { workDate: x.workDate, plannedStartAt: x.plannedStartAt, plannedEndAt: x.plannedEndAt, breakStartAt: x.breakStartAt, breakEndAt: x.breakEndAt };
   });
   if (new Set(rows.map(x => x.workDate)).size !== rows.length) invalid(400);
-  return { title: request.title, description: request.description, cropCode: request.cropCode, workTypeCode: request.workTypeCode, workGroupId: request.workGroupId,
+  return { title: request.title, description: request.description, cropCode: request.cropCode, workGroupId: request.workGroupId,
     workLocation: request.workLocation, latitude: request.latitude, longitude: request.longitude, timeZone: "GMT+9", headcount: request.headcount, dailyWage: request.dailyWage, schedules: rows };
 }
 function receipt(value: unknown, request: PostingDraft, memberId: number): PostingReceipt {

@@ -26,11 +26,18 @@ final class AdminClaimView {
 	record Work(@NotNull @Positive Long assignmentId, @NotNull @Positive Long workerId,
 		@NotBlank String confirmedAt, @NotBlank String agreedWorkDate, @NotBlank String agreedTimeZone,
 		@NotBlank @Size(max = 500) String agreedWorkLocation, @NotBlank @Size(max = 40) String agreedCropCode,
-		@NotBlank @Size(max = 40) String agreedWorkTypeCode, @NotBlank String agreedStartAt, @NotBlank String agreedEndAt,
+		@Size(max = 40) String agreedWorkTypeCode, @NotBlank String agreedStartAt, @NotBlank String agreedEndAt,
 		String agreedBreakStartAt, String agreedBreakEndAt, @NotNull @Positive Long agreedDailyWage,
 		@DecimalMin("-90") @DecimalMax("90") BigDecimal agreedLatitude,
 		@DecimalMin("-180") @DecimalMax("180") BigDecimal agreedLongitude,
 		WorkGroupId agreedWorkGroupId) {
+
+		// 작업군만 사용하는 신규 약정은 코드가 null이다. 기존 코드가 있으면 원문을 보존한다.
+		@jakarta.validation.constraints.AssertTrue
+		@com.fasterxml.jackson.annotation.JsonIgnore
+		public boolean isWorkTypeCompatible() {
+			return agreedWorkTypeCode == null ? agreedWorkGroupId != null : !agreedWorkTypeCode.isBlank();
+		}
 		Work responseTime() {
 			return new Work(assignmentId, workerId, ApiTime.fromOffsetString(confirmedAt), agreedWorkDate, agreedTimeZone,
 				agreedWorkLocation, agreedCropCode, agreedWorkTypeCode, ApiTime.fromOffsetString(agreedStartAt),

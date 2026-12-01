@@ -31,6 +31,10 @@ public final class FarmAuthClient implements AutoCloseable {
 		return client.send(request(path).GET().build(), HttpResponse.BodyHandlers.ofString());
 	}
 
+	public HttpResponse<String> get(String path, String headerName, String headerValue) throws IOException, InterruptedException {
+		return client.send(request(path).header(headerName, headerValue).GET().build(), HttpResponse.BodyHandlers.ofString());
+	}
+
 	// 다른 클라이언트가 받은 세션 쿠키를 그대로 재전송해, 서버가 그 세션을 아직 인정하는지 확인한다.
 	public HttpResponse<String> getWithSession(String path, String sessionId) throws IOException, InterruptedException {
 		return client.send(request(path).header("Cookie", SESSION_COOKIE + "=" + sessionId).GET().build(),
