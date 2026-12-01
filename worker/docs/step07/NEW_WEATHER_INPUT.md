@@ -1,5 +1,15 @@
 # 새 기상자료의 ECOD 계산
 
+## 원시 10분 관측부터 계산할 때
+
+새로 연결한 [통합 파이프라인 실행 안내](../../code/pipeline/README.md)를 사용한다.
+
+```powershell
+python worker/code/pipeline/run_weather_pipeline.py --weather input/new_weather.csv --schedule input/work_schedule.csv --official-daily input/official_daily.csv --output-dir output/weather_run_001
+```
+
+정제·작업시간 집계·물리점수·동결 ECOD·작업군별 지수·취소 상태 반영 지급액까지 계산한다. 공식 일강수 입력은 선택이며 근거가 부족한 선행강수는 보류한다. 데이터 API 자동 수집·재학습·보험료 재산정·실제 취소 확인·송금은 실행하지 않는다. 아래 내용은 가공된 특징을 직접 넣는 기존 입력기의 설명이다.
+
 현재 모델: `FrozenECOD_training_frozen_v1`. 입력 날짜나 입력 묶음에 따라 재학습하지 않는다. 2016~2023년 학습 꼬리분포·왜도·점수 백분위를 고정한다. 모델 자산과 해시는 `worker/code/step07/reference/ecod_model_manifest.json`에 보관한다.
 
 ## 자동화된 범위
