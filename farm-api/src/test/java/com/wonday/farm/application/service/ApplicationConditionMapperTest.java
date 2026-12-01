@@ -510,7 +510,9 @@ class ApplicationConditionMapperTest {
 		}
 
 		@ParameterizedTest(name = "{0} 누락")
-		@ValueSource(strings = {"agreedWorkDate", "agreedWorkLocation", "agreedCropCode", "agreedWorkTypeCode", "agreedWorkGroupId",
+		// 갱신(2026-12-01 작업군 단일 선택): 이전 목록의 "agreedWorkTypeCode" 단독 누락(작업군은 있음)은 새 계약에서 의도적 생략이므로 빼고,
+		// 작업군도 없는 과거 누락의 불확실성 유지는 agreedAllMissing과 WorkGroupOnlyConditionMapperTest에서 확인한다.
+		@ValueSource(strings = {"agreedWorkDate", "agreedWorkLocation", "agreedCropCode", "agreedWorkGroupId",
 			"agreedStartAt", "agreedEndAt", "agreedTimeZone"})
 		// agreedDailyWage 누락은 아래 AgreedWageRegression에서 별도 회귀 검증한다.
 		@DisplayName("약정 항목 누락 → 최신 모집 값으로 채우지 않고 null·unavailableFields·PARTIAL")

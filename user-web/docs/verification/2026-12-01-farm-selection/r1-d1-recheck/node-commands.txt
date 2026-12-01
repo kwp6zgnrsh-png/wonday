@@ -1,0 +1,23 @@
+# R1-D1 수정 재검증 실행 명령 (2026-12-01, 검증자)
+# 위치: C:\Users\HCB\.codex\worktrees\farm-selection\wonday\user-web
+# 격리: 셸 VITE_* 제거, viteServer()는 envDir:false(실제 .env·.env.local 미로드), HTTP는 테스트 모의 fetch만 사용.
+# Vite 캐시 경합 방지: 3개 파일 묶음은 --test-concurrency=1 순차 실행. 파일별 실행은 한 파일씩 차례로.
+# node_modules는 기존 링크 그대로, 설치·업데이트 없음. API 테스트·npm test·다른 테스트 파일 미실행.
+
+[기준선] 전달받은 상태의 3개 파일(검증자 보완 전). 보완본을 임시 보관 → 원본 복원 → 실행 → 보완본 복원(cmp로 동일 확인).
+2026-12-01T23:04:46+09:00 ~ 23:04:52  exit=0
+node --test --test-concurrency=1 tests/farm-selection-hook.test.mjs tests/farm-selection-screen.test.mjs tests/farm-selection-app.test.mjs
+-> node-baseline-output.txt : tests 80, pass 80, fail 0, skipped 0, todo 0
+node --test tests/farm-selection-hook.test.mjs    -> node-baseline-hook-output.txt   : 34/34, exit 0
+node --test tests/farm-selection-screen.test.mjs  -> node-baseline-screen-output.txt : 40/40, exit 0
+node --test tests/farm-selection-app.test.mjs     -> node-baseline-app-output.txt    : 6/6,  exit 0
+
+[최종] 검증자 보완 4건 추가 후(훅 +2, 화면 +2)
+2026-12-01T23:04:58+09:00 ~ 23:05:04  exit=0
+node --test --test-concurrency=1 (같은 3개 파일)
+-> node-final-output.txt : tests 84, pass 84, fail 0, skipped 0, todo 0
+node --test tests/farm-selection-hook.test.mjs    -> node-final-hook-output.txt   : 36/36, exit 0
+node --test tests/farm-selection-screen.test.mjs  -> node-final-screen-output.txt : 42/42, exit 0
+node --test tests/farm-selection-app.test.mjs     -> node-final-app-output.txt    : 6/6,  exit 0
+
+# 로그 줄 끝: 모든 로그 CRLF(Node 출력 그대로), 줄 끝 공백 0줄.

@@ -60,7 +60,7 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
       <button type="button" className="primary" onClick={onMyJobs}>내 공고 확인</button>
       <button type="button" className="secondary" onClick={() => { creation.reset(); setCity(""); setPlace(""); setCrop(""); setCropQuery(""); setLocalError(""); }}>다른 공고 등록</button>
     </section> : creation.phase === "blocked" || creation.phase === "unknown" && creation.error?.sessionChanged || optionsError?.sessionChanged ? null : <>
-      {!options && !optionsError && <p role="status">서버의 품목·작업형태를 불러오고 있어요.</p>}
+      {!options && !optionsError && <p role="status">서버의 품목을 불러오고 있어요.</p>}
       {optionsError && !optionsError.sessionChanged && <button type="button" className="secondary" onClick={() => setAttempt(n => n + 1)}>등록 선택지 다시 조회</button>}
       <form key={formVersion} onSubmit={event => {
         event.preventDefault();
@@ -77,13 +77,10 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
               <option value="">품목 선택</option>{shownCrops.map(x => <option value={x.code} key={x.code}>{x.name}</option>)}
             </select></label>
           </div>
-          <label>작업형태<select name="workTypeCode" required defaultValue=""><option value="">작업형태 선택</option>
-            {options?.workTypes.map(x => <option value={x.code} key={x.code}>{x.name}</option>)}
-          </select></label>
           <label>작업군<select name="workGroupId" required defaultValue=""><option value="">작업군 선택</option>
             {postingWorkGroups.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select></label>
-          <p className="fine">작업군은 품목·작업형태와 별도로 선택해 주세요.</p>
+          <p className="fine">작업군은 품목과 별도로 6개 중에서 직접 선택해 주세요.</p>
           <label>작업 내용<textarea name="description" required placeholder="작업 내용과 준비물을 알려주세요" /></label>
           <label>필요 경력 (선택)<select name="experience" defaultValue=""><option value="">경력 조건 미기재</option>{experienceOptions.map(x => <option key={x}>{x}</option>)}</select></label>
           <label>복리후생·교통 안내 (선택)<input name="benefits" placeholder="예: 작업장 집결 장소와 교통편" /></label>

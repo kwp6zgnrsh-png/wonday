@@ -1,0 +1,4 @@
+JobPostingReadContractAdviceTest tests 5 skipped 0 failures 0 errors 0
+JobPostingReadContractMvcTest tests 5 skipped 0 failures 0 errors 0
+MyJobPostingApiTest tests 3 skipped 0 failures 0 errors 0
+WorkerJobPostingApiTest tests 20 skipped 0 failures 0 errors 0

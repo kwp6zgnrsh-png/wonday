@@ -59,7 +59,7 @@ async function fillValid({ confirmPin = true } = {}) {
   await type("title", "[가상] 사과 수확");
   await typeQuery("사과");
   await choose("cropCode", "FT01010100010100");
-  await choose("workTypeCode", "0058");
+  // 갱신(2026-12-01 작업군 단일 선택): 이전에는 choose("workTypeCode", "0058")로 작업형태를 골랐다. 새 화면에는 그 입력이 없다.
   await choose("workGroupId", "OPEN_FIELD_HARVEST");
   await act(async () => { setInput(field("description"), "사과 수확과 선별 작업"); }); await settle(4);
   await choose("experience", "경력 필요");
@@ -96,11 +96,14 @@ afterEach(async () => {
 });
 
 describe("등록 화면 진입·선택지", () => {
-  test("진입 시 서버 선택지 조회(/me 전후 확인), 품목·작업형태는 서버 코드, 작업군은 6개 중 직접 선택(기본값 없음)", async () => {
+  // 갱신(2026-12-01): 이전 이름 "…품목·작업형태는 서버 코드…", 이전 기대 작업형태 선택지 ["", "0058", "0001"].
+  // 새 계약: 작업형태 드롭다운 없음(서버가 workTypes를 보내도 표시하지 않음). 품목·작업군 기대는 그대로 유지한다.
+  test("진입 시 서버 선택지 조회(/me 전후 확인), 품목은 서버 코드, 작업형태 입력 없음, 작업군은 6개 중 직접 선택(기본값 없음)", async () => {
     await openCreate();
     assert.equal(optionCalls(fx).length, 1);
     assert.deepEqual([...field("cropCode").options].map(o => o.value), ["", ...OPTIONS.crops.map(c => c.code)]);
-    assert.deepEqual([...field("workTypeCode").options].map(o => o.value), ["", "0058", "0001"]);
+    assert.equal(form().querySelector('[name="workTypeCode"]'), null, "작업형태 입력 없음");
+    assert.ok(!/작업형태/.test(form().textContent), "작업형태 문구 없음");
     assert.deepEqual([...field("workGroupId").options].map(o => o.value), ["", "OPEN_FIELD_HARVEST", "OPEN_FIELD_TRANSPLANTING",
       "OPEN_FIELD_PESTICIDE_SPRAYING", "FACILITY_HARVEST", "FACILITY_TRANSPLANTING", "FACILITY_PESTICIDE_SPRAYING"]);
     assert.equal(field("workGroupId").value, "");
@@ -109,7 +112,8 @@ describe("등록 화면 진입·선택지", () => {
   test("선택지 조회 중에는 입력 잠금·안내, 실패 시 오류와 다시 조회 → 성공하면 입력 가능", async () => {
     const reply = deferred(); fx.on("GET", OPTIONS_URL, reply.promise);
     await openCreate();
-    assert.match(text(), /서버의 품목·작업형태를 불러오고 있어요/);
+    // 갱신(2026-12-01): 이전 안내 /서버의 품목·작업형태를 불러오고 있어요/ → 품목만 조회한다는 새 안내
+    assert.match(text(), /서버의 품목을 불러오고 있어요/);
     assert.equal(form().querySelector("fieldset").disabled, true);
     reply.resolve(json(500, {})); await settle();
     assert.ok(alerts().some(a => /등록 선택지를 불러오지 못했어요/.test(a)));
@@ -151,7 +155,8 @@ describe("정상 등록", () => {
     const body = JSON.parse(createCalls(fx)[0].init.body);
     assert.deepEqual(body, {
       title: "[가상] 사과 수확", description: "사과 수확과 선별 작업\n\n[필요 경력]\n경력 필요\n\n[복리후생·교통 안내]\n이천역 집결, 왕복 차량",
-      cropCode: "FT01010100010100", workTypeCode: "0058", workGroupId: "OPEN_FIELD_HARVEST", workLocation: ADDRESS,
+      // 갱신(2026-12-01): 이전 기대 본문에 workTypeCode: "0058"이 있었다. 새 계약은 작업형태를 보내지 않는다(본문 전체 일치 검사는 유지).
+      cropCode: "FT01010100010100", workGroupId: "OPEN_FIELD_HARVEST", workLocation: ADDRESS,
       latitude: 37.1311111, longitude: 127.5977777, timeZone: "GMT+9", headcount: 2, dailyWage: 120000,
       schedules: dates.map(d => ({ workDate: d, plannedStartAt: d + "T08:00:00", plannedEndAt: d + "T17:00:00", breakStartAt: d + "T12:00:00", breakEndAt: d + "T13:00:00" })),
     });
@@ -337,7 +342,7 @@ describe("PR #76: 미확정 공고 확인 후 별개 공고 등록", () => {
     await submitForm();
     assert.ok(text().includes("내 공고에서 등록 결과 확인"));
     const original=JSON.parse(posts(fx)[0].init.body);
-    const saved=empPosting(501,{...original,schedules:original.schedules.map((row,i)=>empSchedule(9001+i,row.workDate,{...row,remainingSlots:original.headcount}))});
+    const saved=empPosting(501,{/* 갱신(2026-12-01): 새 요청으로 저장된 공고는 workTypeCode null. 이전 픽스처는 기본값 "0003"(DRAFT가 "0058"로 덮음)이었다. */ ...original,workTypeCode:null,workTypeName:null,schedules:original.schedules.map((row,i)=>empSchedule(9001+i,row.workDate,{...row,remainingSlots:original.headcount}))});
     fx.always("GET",MINE_URL,()=>json(200,mineBody([saved])));
     await press(byText(container,"button","내 공고에서 등록 결과 확인"));
     await nav("공고 등록");
@@ -375,7 +380,7 @@ describe("PR #76 재검증 보완: 화면 연결", () => {
     csrfOk(fx); fx.on("POST", CREATE_URL, () => { throw new TypeError("응답 유실"); });
     await submitForm();
     const original = JSON.parse(posts(fx)[0].init.body);
-    const saved = empPosting(501, { ...original, schedules: original.schedules.map((row, i) => empSchedule(9001 + i, row.workDate, { ...row, remainingSlots: original.headcount })) });
+    const saved = empPosting(501, { /* 갱신(2026-12-01): 새 요청으로 저장된 공고는 workTypeCode null. 이전 픽스처는 기본값 "0003"(DRAFT가 "0058"로 덮음)이었다. */ ...original, workTypeCode: null, workTypeName: null, schedules: original.schedules.map((row, i) => empSchedule(9001 + i, row.workDate, { ...row, remainingSlots: original.headcount })) });
     fx.always("GET", MINE_URL, () => json(200, mineBody([saved])));
     const recovery = () => container.querySelector('[aria-label="미확정 등록 결과 확인"]');
     assert.ok(byText(recovery(), "button", "이 요청 확인 완료").disabled, "번호·확인 체크 전 비활성");

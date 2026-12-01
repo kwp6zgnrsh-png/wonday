@@ -33,7 +33,8 @@ describe("등록 선택지 조회 GET /options", () => {
     assert.deepEqual([call.init.credentials, call.init.cache, call.init.redirect], ["same-origin", "no-store", "error"]);
     assert.equal(headerOf(call, "Accept"), "application/json");
     assert.ok(!headerOf(call, "X-CSRF-TOKEN") && !call.init.body);
-    assert.deepEqual(JSON.parse(JSON.stringify(result)), OPTIONS);
+    // 갱신(2026-12-01 작업군 단일 선택): 이전 기대는 응답 전체(crops+workTypes). 새 화면은 crops만 사용하므로 결과는 crops만이다.
+    assert.deepEqual(JSON.parse(JSON.stringify(result)), { crops: OPTIONS.crops });
     assert.ok(Object.isFrozen(result) && Object.isFrozen(result.crops) && Object.isFrozen(result.crops[0]));
     assert.deepEqual(fx.pending(), []);
   });
@@ -64,14 +65,15 @@ describe("등록 선택지 조회 GET /options", () => {
   test("잘못된 응답 형식은 모두 거절(빈 목록·중복 코드·40자 초과 코드·빈 이름·비JSON·배열 본문 등)", async () => {
     const bad = [
       json(200, { crops: [], workTypes: OPTIONS.workTypes }),
-      json(200, { crops: OPTIONS.crops, workTypes: [] }),
+      // 갱신(2026-12-01): 이전 거절 사례 { crops, workTypes: [] }와 { crops }(workTypes 없음)는 새 계약에서 허용되므로 이 목록에서 뺐다.
+      // 대신 아래 "작업형태 선택지는 검사·사용하지 않음" 테스트에서 허용과 결과 형식을 확인한다.
       json(200, { crops: [OPTIONS.crops[0], { ...OPTIONS.crops[0], name: "다른 이름" }], workTypes: OPTIONS.workTypes }),
       json(200, { crops: [{ code: "X".repeat(41), name: "긴 코드" }], workTypes: OPTIONS.workTypes }),
       json(200, { crops: [{ code: "A1", name: " " }], workTypes: OPTIONS.workTypes }),
       json(200, { crops: [{ code: " ", name: "이름" }], workTypes: OPTIONS.workTypes }),
       json(200, { crops: [{ code: 1, name: "숫자 코드" }], workTypes: OPTIONS.workTypes }),
       json(200, { crops: [null], workTypes: OPTIONS.workTypes }),
-      json(200, { crops: OPTIONS.crops }),
+      json(200, { workTypes: OPTIONS.workTypes }),
       json(200, [OPTIONS]),
       new Response(JSON.stringify(OPTIONS), { status: 200, headers: { "Content-Type": "text/html" } }),
       new Response("{broken", { status: 200, headers: { "Content-Type": "application/json" } }),
@@ -129,6 +131,8 @@ describe("공고 등록 POST: 순서·요청 형식", () => {
     assert.equal(headerOf(post, CSRF.headerName), CSRF.token);
     assert.deepEqual(JSON.parse(post.init.body), JSON.parse(JSON.stringify(DRAFT)));
     assert.deepEqual(Object.keys(JSON.parse(post.init.body)).sort(), Object.keys(DRAFT).sort());
+    // 갱신(2026-12-01): 공용 DRAFT에서 workTypeCode를 뺐으므로 위 두 단언의 기대 본문도 작업형태가 없는 본문으로 바뀌었다. 명시적으로도 확인한다.
+    assert.ok(!("workTypeCode" in JSON.parse(post.init.body)), "작업형태 미전송");
     assert.deepEqual(JSON.parse(JSON.stringify(result)), { jobPostingId: 501, employerId: EMPLOYER.id, headcount: 2,
       schedules: [{ workScheduleId: 9001, workDate: "2026-12-20", status: "OPEN" }, { workScheduleId: 9002, workDate: "2026-12-21", status: "OPEN" }] });
     assert.ok(Object.isFrozen(result));
@@ -318,5 +322,32 @@ describe("공고 등록: 서버 응답 구분", () => {
     assert.equal(error.outcomeUnknown, true);
     assert.doesNotMatch(error.message, /취소/);
     assert.equal(posts(fx).length, 1);
+  });
+});
+
+// 작업군 단일 선택 보완(검증자 추가, 2026-12-01): 선택지 응답의 workTypes 무시, 요청 스냅숏의 작업형태 제거.
+describe("작업군 단일 선택 보완(검증자)", () => {
+  test("작업형태 선택지는 검사·사용하지 않음: workTypes 없음·빈 배열·이상한 값이어도 crops만 반환", async () => {
+    for (const body of [{ crops: OPTIONS.crops }, { crops: OPTIONS.crops, workTypes: [] }, { crops: OPTIONS.crops, workTypes: "깨진 값" }]) {
+      fx = installFetch(); me(EMPLOYER, EMPLOYER); fx.on("GET", OPTIONS_URL, json(200, body));
+      const result = await getPostingOptions(EMPLOYER.id);
+      assert.deepEqual(JSON.parse(JSON.stringify(result)), { crops: OPTIONS.crops });
+      assert.ok(Object.isFrozen(result));
+    }
+  });
+  test("요청 객체에 이전 workTypeCode가 섞여 있어도 POST 본문에는 넣지 않음(숨은 기본값·임의 코드 없음)", async () => {
+    me(EMPLOYER, EMPLOYER, EMPLOYER); csrfOk(fx); fx.on("POST", CREATE_URL, created());
+    await createFarmPosting(EMPLOYER.id, { ...draft(), workTypeCode: "0058" });
+    const body = JSON.parse(createCalls(fx)[0].init.body);
+    assert.ok(!("workTypeCode" in body));
+    assert.equal(body.workGroupId, "OPEN_FIELD_HARVEST");
+  });
+  test("작업군 누락·허용값 외는 작업형태가 있어도 전송 전 거절(POST 없음)", async () => {
+    for (const bad of [{ ...draft(), workGroupId: undefined, workTypeCode: "0058" }, draft({ workGroupId: null }), draft({ workGroupId: "" }), draft({ workGroupId: "harvest" })]) {
+      fx = installFetch(); me(EMPLOYER, EMPLOYER, EMPLOYER); csrfOk(fx);
+      const error = await rejection(createFarmPosting(EMPLOYER.id, bad));
+      assert.ok(error instanceof FarmJobCreateError);
+      assert.deepEqual(posts(fx), []);
+    }
   });
 });

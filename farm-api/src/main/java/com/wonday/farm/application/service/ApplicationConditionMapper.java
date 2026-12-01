@@ -54,7 +54,7 @@ public class ApplicationConditionMapper {
         if (day == null) missing.add("workDate");
         if (location == null) missing.add("workLocation");
         if (crop == null) missing.add("cropCode");
-        if (type == null) missing.add("workTypeCode");
+        if (type == null && !hasWorkGroup(group)) missing.add("workTypeCode");
         if (group == null) missing.add("workGroupId");
         if (wage == null) missing.add("dailyWage");
         var zone = zone(timeZone);
@@ -123,7 +123,7 @@ public class ApplicationConditionMapper {
 		if (longitude == null) unknown.add("longitude");
 		if (workGroupId == null) unknown.add("workGroupId");
 		if (crop == null) unknown.add("cropCode");
-		if (workType == null) unknown.add("workTypeCode");
+		if (workType == null && !hasWorkGroup(workGroupId)) unknown.add("workTypeCode");
 		if (description == null) unknown.add("description");
 		if (headcount == null) unknown.add("headcount");
 		if (wage == null) unknown.add("dailyWage");
@@ -168,6 +168,10 @@ public class ApplicationConditionMapper {
 			utc(row.getRecordedAtUtc()), utc(row.getUpdatedAtUtc()));
 		return new MyApplicationResponses.Assignment(row.getAssignmentId(), utc(row.getConfirmedAtUtc()),
 			utc(row.getCompletedAtUtc()), agreed, change);
+	}
+
+	private static boolean hasWorkGroup(String value) {
+		return com.wonday.farm.job.validation.WorkGroupValidator.VALUES.contains(Objects.toString(value, ""));
 	}
 
 	private static String comparisonStatus(Row row) {

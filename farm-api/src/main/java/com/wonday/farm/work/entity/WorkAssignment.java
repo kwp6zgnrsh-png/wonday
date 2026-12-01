@@ -49,7 +49,8 @@ public class WorkAssignment {
 	private BigDecimal agreedLongitude;
 	@Column(name = "agreed_crop_code", nullable = false, length = 40)
 	private String agreedCropCode;
-	@Column(name = "agreed_work_type_code", nullable = false, length = 40)
+	// 기존 작업형태 값은 보존한다. 작업군만 사용하는 신규 공고·약정은 null이다.
+	@Column(name = "agreed_work_type_code", length = 40)
 	private String agreedWorkTypeCode;
 
 	@Column(name = "agreed_work_group_id", length = 40)

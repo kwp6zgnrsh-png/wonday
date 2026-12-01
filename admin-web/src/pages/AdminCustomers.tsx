@@ -19,11 +19,11 @@ function CustomerResults({ filters, onSelect, onDenied }: { filters: CustomerFil
   const query = useAdminCursorQuery(load, onDenied);
   if (query.status === "loading") return <section className="panel"><p role="status">고객 목록을 불러오는 중이에요.</p></section>;
   if (query.status === "error") return <section className="panel"><QueryError error={query.error} retry={query.refresh} /></section>;
-  return <section className="panel admin-customer-results" aria-label="고객 목록">
+  return <section className="panel contract-sheet admin-customer-results" aria-label="고객 목록">
     <SectionHead title={`조회된 고객 ${query.data.items.length}명`} action={<button className="secondary small" onClick={query.refresh}>목록 새로고침</button>} />
     {!query.data.items.length ? <Empty title="조건에 맞는 고객이 없어요" /> : <div className="table-scroll"><table>
       <thead><tr><th scope="col">고객</th><th scope="col">회원 ID</th><th scope="col">내·외국인</th><th scope="col">연락처</th></tr></thead>
-      <tbody>{query.data.items.map(customer => <tr key={customer.id}><td><button className="table-link" onClick={() => onSelect(customer.id)}>{customer.name}</button></td>
+      <tbody>{query.data.items.map(customer => <tr key={customer.id}><td><button className="table-link customer-identity-link" onClick={() => onSelect(customer.id)}><span className="customer-initial">{customer.name[0]}</span><span><strong>{customer.name}</strong><small className="admin-cell-note">회원 #{customer.id}</small></span></button></td>
         <td>#{customer.id}</td><td>{nationality(customer.nationalityType)}</td><td>{customer.phoneMasked ?? "미등록"}</td></tr>)}</tbody>
     </table></div>}
     {query.moreError && <p role="alert">{query.moreError.message}</p>}
@@ -35,15 +35,15 @@ function CustomerResults({ filters, onSelect, onDenied }: { filters: CustomerFil
 function CustomerContracts({ memberId, onSelect, onDenied }: { memberId: number; onSelect: (id: number) => void; onDenied: Denied }) {
   const load = useCallback((beforeId: number | undefined, signal: AbortSignal) => getAdminCustomerContracts(memberId, beforeId, signal), [memberId]);
   const query = useAdminCursorQuery(load, onDenied);
-  return <section className="panel admin-customer-contracts" aria-label="고객 가입 계약">
+  return <section className="panel customer-detail-column admin-customer-contracts" aria-label="고객 가입 계약">
     <SectionHead title="가입 계약" description="현재 보장 상태와 과거 계약을 함께 확인합니다." action={<button className="secondary small" onClick={query.refresh}>계약 새로고침</button>} />
     {query.status === "loading" ? <p role="status">계약을 불러오는 중이에요.</p> : query.status === "error" ? <QueryError error={query.error} retry={query.refresh} /> : <>
-      {!query.data.items.length ? <Empty title="가입 계약이 없어요" /> : <div className="table-scroll"><table>
-        <thead><tr><th scope="col">계약·상품</th><th scope="col">상태</th><th scope="col">가입 시각</th><th scope="col">보장 기간</th></tr></thead>
-        <tbody>{query.data.items.map(contract => <tr key={contract.id}><td>{contract.productName}<small className="admin-cell-note"><button className="table-link" onClick={() => onSelect(contract.id)}>계약 #{contract.id}</button> · 버전 {contract.productVersionNo}</small></td>
-          <td><Badge>{contractStatus(contract.status)}</Badge></td><td>{claimTime(contract.acceptedAt)}</td>
-          <td>{claimTime(contract.coverageFrom)}<small className="admin-cell-note">~ {claimTime(contract.coverageTo)} 직전까지</small></td></tr>)}</tbody>
-      </table></div>}
+      {!query.data.items.length ? <Empty title="가입 계약이 없어요" /> : <div className="live-customer-records">{query.data.items.map(contract => <article className="customer-record" key={contract.id}>
+        <div><strong>{contract.productName}</strong><Badge>{contractStatus(contract.status)}</Badge></div>
+        <button className="table-link" onClick={() => onSelect(contract.id)}>계약 #{contract.id}</button><small>가입 상품 버전 {contract.productVersionNo}</small>
+        <small>가입 {claimTime(contract.acceptedAt)}</small><small>보장 시작 {claimTime(contract.coverageFrom)}</small><small>보장 종료 {claimTime(contract.coverageTo)} 직전까지</small>
+      </article>)}</div>}
+
       {query.moreError && <p role="alert">{query.moreError.message}</p>}
       {query.data.hasMore && <button className="secondary" disabled={query.loadingMore} onClick={() => { void query.more(); }}>{query.loadingMore ? "불러오는 중…" : query.moreError ? "계약 다음 페이지 다시 조회" : "계약 더 불러오기"}</button>}
     </>}
@@ -52,14 +52,14 @@ function CustomerContracts({ memberId, onSelect, onDenied }: { memberId: number;
 function CustomerClaims({ memberId, onSelect, onDenied }: { memberId: number; onSelect: (id: number) => void; onDenied: Denied }) {
   const load = useCallback((beforeId: number | undefined, signal: AbortSignal) => getAdminCustomerClaims(memberId, beforeId, signal), [memberId]);
   const query = useAdminCursorQuery(load, onDenied);
-  return <section className="panel admin-customer-claims" aria-label="고객 보상 접수">
+  return <section className="panel customer-detail-column admin-customer-claims" aria-label="고객 보상 접수">
     <SectionHead title="보상 접수" description="접수 번호를 선택하면 실제 보상 상세로 이동합니다." action={<button className="secondary small" onClick={query.refresh}>접수 새로고침</button>} />
     {query.status === "loading" ? <p role="status">접수를 불러오는 중이에요.</p> : query.status === "error" ? <QueryError error={query.error} retry={query.refresh} /> : <>
-      {!query.data.items.length ? <Empty title="보상 접수가 없어요" /> : <div className="table-scroll"><table>
-        <thead><tr><th scope="col">접수</th><th scope="col">계약·상품</th><th scope="col">상태</th><th scope="col">접수 시각</th></tr></thead>
-        <tbody>{query.data.items.map(claim => <tr key={claim.id}><td><button className="table-link" onClick={() => onSelect(claim.id)}>접수 #{claim.id}</button></td>
-          <td>{claim.productName}<small className="admin-cell-note">계약 #{claim.contractId}</small></td><td><Badge>{claimStatus(claim.status)}</Badge></td><td>{claimTime(claim.openedAt)}</td></tr>)}</tbody>
-      </table></div>}
+      {!query.data.items.length ? <Empty title="보상 접수가 없어요" /> : <div className="live-customer-records">{query.data.items.map(claim => <article className="customer-record" key={claim.id}>
+        <div><button className="table-link" onClick={() => onSelect(claim.id)}>접수 #{claim.id}</button><Badge>{claimStatus(claim.status)}</Badge></div>
+        <strong>{claim.productName}</strong><small>계약 #{claim.contractId}</small><small>{claimTime(claim.openedAt)}</small>
+      </article>)}</div>}
+
       {query.moreError && <p role="alert">{query.moreError.message}</p>}
       {query.data.hasMore && <button className="secondary" disabled={query.loadingMore} onClick={() => { void query.more(); }}>{query.loadingMore ? "불러오는 중…" : query.moreError ? "접수 다음 페이지 다시 조회" : "접수 더 불러오기"}</button>}
     </>}
@@ -71,8 +71,8 @@ function CustomerEvidence({ memberId, onContractSelect, onClaimSelect, onDenied 
   if (query.status === "loading") return <section className="panel"><p role="status">고객 상세를 불러오는 중이에요.</p></section>;
   if (query.status === "error") return <section className="panel"><QueryError error={query.error} retry={query.refresh} /></section>;
   const { customer, platformLink: link } = query.data;
-  return <div className="admin-customer-detail">
-    <section className="panel"><SectionHead title={customer.name} action={<button className="secondary small" onClick={query.refresh}>상세 새로고침</button>} />
+  return <div className="admin-customer-detail detail-content customer-detail-columns">
+    <section className="panel customer-detail-column live-detail-overview"><SectionHead title={customer.name} action={<button className="secondary small" onClick={query.refresh}>상세 새로고침</button>} />
       <Facts items={[["회원 ID", `#${customer.id}`], ["내·외국인", nationality(customer.nationalityType)], ["연락처", customer.phoneMasked ?? "미등록"],
         ["농업 계정", link.linked ? "연결됨" : "미연결"], ["연동 동의", !link.linked ? "미등록" : link.consentRequired ? "최신 동의 확인 필요" : "현재 동의 유효"],
         ["동의 시각", claimTime(link.consentedAt)]]} />

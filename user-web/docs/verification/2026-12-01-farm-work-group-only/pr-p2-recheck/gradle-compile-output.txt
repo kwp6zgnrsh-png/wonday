@@ -1,0 +1,9 @@
+> Task :compileJava
+> Task :processResources UP-TO-DATE
+> Task :classes
+> Task :compileTestJava
+
+BUILD SUCCESSFUL in 26s
+3 actionable tasks: 2 executed, 1 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
+start=2026-12-01T23:16:00+09:00 end=2026-12-01T23:16:28+09:00 exit=0
