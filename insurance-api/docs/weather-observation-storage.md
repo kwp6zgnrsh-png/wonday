@@ -27,10 +27,15 @@
 
 ## 실행·오류 처리
 
-- 서버의 DB 작업이 60초마다 최근 미처리 원본 최대 20개를 변환한다. 서버 시작 후 첫 실행도 60초 후다.
+- 전용 스케줄러가 60초마다 처리 가능한 원본 최대 20개를 변환한다. 서버 시작 후 첫 실행도 60초 후다.
 - `WEATHER_NORMALIZATION_ENABLED` 기본값 true, `WEATHER_NORMALIZATION_DELAY_MS` 기본값 60000.
-- 동일 원본 행의 JPA 비관적 잠금으로 중복 변환을 직렬화한다. 관측값·완료 상태는 같은 트랜잭션에서 저장한다.
-- DB 오류는 전체 변환을 롤백한다. 원본은 남고 다음 회차에 다시 처리한다.
+- 동일 원본 행의 JPA 비관적 잠금으로 중복 변환을 직렬화한다. 원본 잠금 조회의 JDBC 쿼리 제한은 2초다. 관측값·완료 상태는 같은 트랜잭션에서 저장한다.
+- 정규화는 `weatherNormalizationTaskScheduler`에서 실행한다. 원본 수집·청구 접수·18시 근무 변경 조회와 스레드를 공유하지 않는다.
+- DB 오류는 전체 변환을 롤백한 뒤 별도 트랜잭션으로 `weather_normalization_retry`에 실패 횟수·다음 시각을 저장한다. 저장 오류 원본은 1분 뒤 다시 시도한다.
+- 최초에는 수집 시각, 재시도에는 예정 시각이 오래된 원본부터 처리한다. 최근 20개가 반복 실패하거나 새 원본이 유입돼도 오래 기다린 처리 가능 원본을 순회한다.
+- 처리 선점은 별도 트랜잭션으로 먼저 커밋하며 여러 서버의 중복 선점을 막는다. 실행이 중단되면 2분 뒤 다시 처리할 수 있다. 예약 저장 자체가 실패해도 이미 커밋된 선점 시각이 남는다.
+- 재시도 기록은 원본 FK 잠금을 사용하지 않는다. 원본 잠금 시간 초과 후에도 예약을 저장할 수 있어야 한다. 후보 조회에서는 실제 원본과 연결해 삭제된 원본은 선택하지 않는다.
+- V15가 재시도 테이블을 추가한다. 기존 V14 관측값·원본·완료 상태는 보존한다.
 - 원본 형식 오류는 `FAILED / INVALID_WEATHER_OBSERVATION_SOURCE`, 등록 관측소 없음은 `FAILED / WEATHER_OBSERVATION_STATION_NOT_FOUND`로 기록한다. 다른 원본 처리는 계속한다.
 - 형식 오류는 반복 자동 처리하지 않는다. 관리자 재처리 API를 명시적으로 호출할 수 있다. 성공 원본은 재호출해도 중복 저장하지 않는다.
 - 원본 수집 성공과 정규화 성공은 별개다. 정규화 성공도 모델 입력 완전성·품질 통과·지급 가능을 의미하지 않는다.
@@ -46,11 +51,16 @@
   "state": "SUCCEEDED",
   "rowCount": 144,
   "errorCode": null,
-  "normalizedAt": "2026-12-01T17:31:00+09:00"
+  "normalizedAt": "2026-12-01T17:31:00+09:00",
+  "storageFailureCount": 0,
+  "nextAttemptAt": null,
+  "lastStorageErrorCode": null
 }
 ```
 
 - 미처리는 `PENDING`, 0건, 시각 null. 빈 원본은 `SUCCEEDED`, 0건으로 구분한다.
+- 저장 장애로 대기하면 `storageFailureCount`, GMT+9 `nextAttemptAt`, `lastStorageErrorCode`를 함께 제공한다. 완료 후에는 다음 시각·저장 오류 코드를 비우고 실패 횟수는 보존한다.
 - `POST` 같은 경로: 저장 원본을 재처리한다. ADMIN 세션·CSRF 필요, 외부 API 호출 없음.
+- 원본 잠금 조회 제한을 초과하면 503 `WEATHER_OBSERVATION_LOCK_TIMEOUT`을 반환한다.
 - 조회도 ADMIN만 허용하며 `Cache-Control: no-store`를 반환한다. 존재하지 않는 원본은 404 `WEATHER_COLLECTION_NOT_FOUND`다.
 - 이 PR은 관리자 화면·RabbitMQ·R1/R2 계산·결측 보완·지급 판단을 연결하지 않는다.

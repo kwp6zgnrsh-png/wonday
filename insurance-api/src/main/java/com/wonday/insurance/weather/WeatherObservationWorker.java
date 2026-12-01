@@ -3,7 +3,6 @@ package com.wonday.insurance.weather;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -13,19 +12,21 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @ConditionalOnProperty(name = "insurance.weather.normalization.enabled", havingValue = "true", matchIfMissing = true)
 class WeatherObservationWorker {
-	private final JdbcTemplate jdbc;
+	private final WeatherNormalizationQueue queue;
 	private final WeatherObservationNormalizer normalizer;
-	@Scheduled(fixedDelayString = "${insurance.weather.normalization.delay-ms:60000}", initialDelayString = "${insurance.weather.normalization.delay-ms:60000}")
+	@Scheduled(fixedDelayString = "${insurance.weather.normalization.delay-ms:60000}", initialDelayString = "${insurance.weather.normalization.delay-ms:60000}", scheduler = "weatherNormalizationTaskScheduler")
 	public void run() {
-		// 최근 원본부터 제한된 개수만 처리한다. DB 장애는 상태가 없으므로 다음 회차에 재시도된다.
-		var ids = jdbc.queryForList("""
-			select c.id from weather_collection c where not exists
-			(select 1 from weather_collection_normalization n where n.collection_id=c.id and n.normalization_version=?)
-			order by c.id desc limit 20
-			""", Long.class, WeatherObservationParser.VERSION);
-		for (Long id : ids) {
-			try { normalizer.normalize(id); }
-			catch (RuntimeException error) { log.warn("Weather observation storage failed: collection={}", id); }
+		for (Long id : queue.due()) {
+			WeatherNormalizationQueue.Ticket ticket=null;
+			try {
+				ticket=queue.claim(id);
+				if (ticket!=null) normalizer.normalize(id);
+			} catch (RuntimeException error) {
+				String code=error instanceof WeatherException weather ? weather.getCode() : "WEATHER_OBSERVATION_STORAGE_UNAVAILABLE";
+				try {if(ticket!=null)queue.failed(ticket,code);}
+				catch (RuntimeException unavailable) {log.warn("Could not persist weather normalization retry: collection={}",id);}
+				log.warn("Weather observation storage deferred: collection={}", id);
+			}
 		}
 	}
 }

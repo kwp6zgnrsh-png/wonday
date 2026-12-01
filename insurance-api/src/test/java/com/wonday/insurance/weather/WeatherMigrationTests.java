@@ -56,6 +56,11 @@ class WeatherMigrationTests {
 			assertThat(jdbc.queryForObject("select normalization_version from weather_observation",String.class)).isEqualTo("legacy");
 			assertThat(jdbc.queryForObject("select source_collection_id from weather_observation",Long.class)).isNull();
 			assertThat(jdbc.queryForObject("select count(*) from weather_collection_normalization",Long.class)).isZero();assertThat(next.migrate().migrationsExecuted).isZero();
+			var observations=jdbc.queryForList("select * from weather_observation");
+			var retryMigration=migration(database,"15");assertThat(retryMigration.migrate().migrationsExecuted).isEqualTo(1);
+			assertThat(jdbc.queryForObject("select count(*) from weather_normalization_retry",Long.class)).isZero();
+			assertThat(jdbc.queryForList("select * from weather_observation")).isEqualTo(observations);
+			assertThat(jdbc.queryForMap("select * from weather_collection")).isEqualTo(raw);assertThat(retryMigration.migrate().migrationsExecuted).isZero();
 		} finally {try(var connection=dataSource.getConnection();var statement=connection.createStatement()){statement.execute("drop database if exists `"+schema+"`");}}
 	}
 	@Test void fixedCatalogUpgradeSeedsAll24CoordinatesOnceAndKeepsExistingStationReferences() throws Exception {
