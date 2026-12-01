@@ -1,0 +1,7 @@
+작업 폴더: C:\Users\HCB\Desktop\wonday\user-web
+브랜치: codex/farm-history
+HEAD: f4f22b0c6d0282749e5f7f68cb7e7977887f15ee
+Node: v26.13.1
+명령(Bash): node --test tests/insurance-auth-app.test.mjs > node-run1-output.txt 2>&1
+종료 코드: 0
+결과: tests 22 / pass 22 / fail 0 / cancelled 0 / skipped 0 / todo 0
