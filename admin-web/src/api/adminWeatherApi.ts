@@ -25,7 +25,7 @@ export const weatherMessages: Record<string, string> = {
   WEATHER_COLLECTION_FAILED: "수집에 실패했어요. 시도 이력을 확인해 주세요.", NOT_FOUND: "수집 자료를 찾을 수 없어요.",
 };
 const completedCodes = new Set(["WEATHER_SERVICE_UNAVAILABLE", "WEATHER_PROVIDER_REJECTED", "INVALID_WEATHER_RESPONSE", "WEATHER_API_NOT_CONFIGURED",
-  "WEATHER_COLLECTION_ACCESS_CHANGED", "WEATHER_COLLECTION_STORAGE_UNAVAILABLE", "WEATHER_COLLECTION_RUN_EXPIRED", "WEATHER_COLLECTION_RUN_SUPERSEDED", "WEATHER_COLLECTION_FAILED"]);
+  "WEATHER_COLLECTION_ACCESS_CHANGED", "WEATHER_COLLECTION_RUN_EXPIRED", "WEATHER_COLLECTION_RUN_SUPERSEDED", "WEATHER_COLLECTION_FAILED"]);
 export class WeatherRequestError extends AdminApiError {
   readonly jobId: number | null; readonly attemptId: number | null;
   constructor(message: string, status: number, code: string | null, jobId: number | null, attemptId: number | null) { super(message, status, code); this.jobId = jobId; this.attemptId = attemptId; }
@@ -135,4 +135,19 @@ export function retryResultIsKnown(error: unknown, jobId: number) {
   if (["INVALID_WEATHER_REQUEST_KEY", "WEATHER_COLLECTION_JOB_NOT_FOUND", "WEATHER_COLLECTION_NOT_RETRYABLE", "WEATHER_IDEMPOTENCY_KEY_REUSED"].includes(error.code)) return true;
   if (error.code === "WEATHER_COLLECTION_IN_PROGRESS") return error.jobId === jobId && error.attemptId === null; // 다른 실행에 막혔고 이번 요청은 시작되지 않았다.
   return error.jobId === jobId && error.attemptId !== null && completedCodes.has(error.code);
+}
+
+export async function getStoredRetryResult(error: unknown, jobId: number, signal?: AbortSignal): Promise<WeatherAttempt | null> {
+  // 저장 장애는 실패 기록까지 롤백되어 RUNNING으로 남을 수 있다. 응답 ID만으로 종료를 단정하지 않는다.
+  if (!(error instanceof WeatherRequestError) || error.code !== "WEATHER_COLLECTION_STORAGE_UNAVAILABLE" || error.jobId !== jobId || error.attemptId === null) return null;
+  let beforeId: number | undefined;
+  do {
+    const history = await getWeatherAttempts(jobId, beforeId, signal);
+    const target = history.items.find(item => item.id === error.attemptId);
+    if (target) return target.state === "RUNNING" ? null : target;
+    // 다른 시도의 종료는 근거가 아니다. 해당 ID가 다음 페이지에 있을 때만 계속 조회한다.
+    if (!history.hasMore || history.items.at(-1)!.id < error.attemptId) return null;
+    beforeId = history.nextBeforeId ?? undefined;
+  } while (beforeId !== undefined);
+  return null;
 }

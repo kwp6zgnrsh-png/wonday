@@ -78,6 +78,7 @@ test("재시도 키 오류와 중간 취소는 POST 전에 차단", async () => 
 test("실패 영수증의 허용된 코드·ID만 사용하고 동일 요청 결과 확인 가능 여부 구분", async () => {
   const cases = [
     [503, { code: "WEATHER_SERVICE_UNAVAILABLE", jobId: 301, attemptId: 701 }, true],
+    [503, { code: "WEATHER_COLLECTION_STORAGE_UNAVAILABLE", jobId: 301, attemptId: 701 }, false],
     [409, { code: "WEATHER_COLLECTION_IN_PROGRESS", jobId: 301, attemptId: 701 }, false],
     [409, { code: "WEATHER_COLLECTION_IN_PROGRESS", jobId: 301 }, true],
     [409, { code: "WEATHER_COLLECTION_NOT_RETRYABLE", jobId: 301 }, true],
@@ -88,6 +89,25 @@ test("실패 영수증의 허용된 코드·ID만 사용하고 동일 요청 결
     fx.on("POST", ROOT + "/301/retry", json(status, { ...body, message: "private-provider-url" }));
     await assert.rejects(api.retryWeatherJob(JOB, REQUEST_KEY, 1), error => !error.message.includes("private-provider-url") && api.retryResultIsKnown(error, 301) === known);
   }
+});
+
+test("저장 실패는 같은 작업의 해당 시도 종료 이력을 확인해야 확정", async () => {
+  const receipt = new api.WeatherRequestError("storage", 503, "WEATHER_COLLECTION_STORAGE_UNAVAILABLE", 301, 701);
+  fx.on("GET", ROOT + "/301/attempts?limit=20", json(200, page([{ ...ATTEMPT, state: "RUNNING", finishedAt: null, errorCode: null }])));
+  assert.equal(await api.getStoredRetryResult(receipt, 301), null);
+  // 새 시도가 끝났어도 이전 요청의 해당 시도 ID가 끝나지 않았으면 키를 해제하지 않는다.
+  fx.on("GET", ROOT + "/301/attempts?limit=20", json(200, page([{ ...ATTEMPT, id: 702 }, { ...ATTEMPT, state: "RUNNING", finishedAt: null, errorCode: null }])));
+  assert.equal(await api.getStoredRetryResult(receipt, 301), null);
+  fx.on("GET", ROOT + "/301/attempts?limit=20", json(200, page([{ ...ATTEMPT, id: 702 }], true)));
+  fx.on("GET", ROOT + "/301/attempts?limit=20&beforeId=702", json(200, page([ATTEMPT])));
+  assert.deepEqual(await api.getStoredRetryResult(receipt, 301), ATTEMPT);
+  fx.on("GET", ROOT + "/301/attempts?limit=20", json(200, page([{ ...ATTEMPT, id: 702 }])));
+  assert.equal(await api.getStoredRetryResult(receipt, 301), null);
+  fx.on("GET", ROOT + "/301/attempts?limit=20", empty(500));
+  await assert.rejects(api.getStoredRetryResult(receipt, 301));
+  const calls = fx.calls.length;
+  assert.equal(await api.getStoredRetryResult(receipt, 999), null);
+  assert.equal(fx.calls.length, calls);
 });
 test("재시도 응답이 끊기면 오류를 확정 실패로 분류하지 않음", async () => {
   fx.on("POST", ROOT + "/301/retry", new Error("private-network"));

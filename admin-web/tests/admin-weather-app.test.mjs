@@ -96,6 +96,53 @@ test("종료된 실패 영수증 뒤 새 재시도는 새 확인과 새 요청 �
   assert.ok(byText(container, "button", "재시도 준비")); assert.equal(byText(container, "button", "동일 요청 다시 보내기"), undefined);
   fx.on("POST", ROOT + "/301/retry", json(200, COLLECTION)); fx.on("GET", ROOT + "/301", json(200, SUCCESS_JOB)); await beginRetry(); assert.notEqual(posts()[1].init.headers["Idempotency-Key"], first);
 });
+
+test("실패 이력 저장 장애 뒤 진행 중인 시도는 같은 키를 유지하고 종료 확인 후에만 새 시도 허용", async () => {
+  const running = { ...JOB, state: "RUNNING", attemptCount: 2, leaseExpiresAt: "2026-12-01T09:15:00+09:00", retryable: true, lastErrorCode: null };
+  const attempt = { ...ATTEMPT, id: 702, attemptNumber: 2, triggerType: "RETRY", state: "RUNNING", finishedAt: null, errorCode: null };
+  const storageError = { code: "WEATHER_COLLECTION_STORAGE_UNAVAILABLE", jobId: 301, attemptId: 702 };
+  await mount("#weather/301");
+  fx.always("GET", ROOT + "/301", () => json(200, running));
+  fx.always("GET", ROOT + "/301/attempts?limit=20", () => json(200, page([attempt, ATTEMPT])));
+  fx.on("POST", ROOT + "/301/retry", json(503, storageError)); await beginRetry();
+  const key = posts()[0].init.headers["Idempotency-Key"];
+  assert.ok(byText(container, "button", "동일 요청 다시 보내기")); assert.equal(byText(container, "button", "재시도 준비"), undefined);
+  await go("#contracts"); await go("#weather/301");
+  fx.on("POST", ROOT + "/301/retry", json(409, { code: "WEATHER_COLLECTION_IN_PROGRESS", jobId: 301, attemptId: 702 }));
+  await press("button", "동일 요청 다시 보내기"); assert.equal(posts()[1].init.headers["Idempotency-Key"], key);
+  assert.equal(byText(container, "button", "재시도 준비"), undefined);
+  const finished = { ...attempt, state: "FAILED", finishedAt: JOB.updatedAt, errorCode: storageError.code };
+  fx.always("GET", ROOT + "/301/attempts?limit=20", () => json(200, page([finished, ATTEMPT])));
+  fx.always("GET", ROOT + "/301", () => json(200, { ...JOB, attemptCount: 2, lastErrorCode: storageError.code }));
+  fx.on("POST", ROOT + "/301/retry", json(503, storageError));
+  await press("button", "동일 요청 다시 보내기"); assert.equal(posts()[2].init.headers["Idempotency-Key"], key);
+  assert.ok(byText(container, "button", "재시도 준비")); assert.equal(byText(container, "button", "동일 요청 다시 보내기"), undefined);
+  fx.on("POST", ROOT + "/301/retry", new Error("network")); await beginRetry(); assert.notEqual(posts()[3].init.headers["Idempotency-Key"], key);
+});
+
+test("새 재시도 진행 중과 시간 초과 뒤에는 이전 시도의 결과 안내를 표시하지 않음", async () => {
+  fx.on("POST", ROOT + "/301/retry", json(503, { code: "WEATHER_SERVICE_UNAVAILABLE", jobId: 301, attemptId: 701 }));
+  await mount("#weather/301"); await beginRetry(); assert.match($(".admin-live-claims > .notice-blue").textContent, /기상 제공 서버에 연결하지 못했어요/);
+  const response = deferred(); let signal;
+  fx.on("POST", ROOT + "/301/retry", call => { signal = call.signal; return response.promise; }); await beginRetry();
+  assert.ok(!$(".admin-live-claims > .notice-blue"), "새 요청을 시작하면 이전 결과 안내를 지워야 함");
+  response.resolve(stalledJson(200, signal)); await settle(); await act(async () => timers.fire()); await settle();
+  assert.ok(!$(".admin-live-claims > .notice-blue"), "결과 미확인 상태에도 이전 결과 안내를 표시하면 안 됨"); assert.ok(byText(container, "button", "동일 요청 다시 보내기"));
+});
+
+for (const status of [500, 403]) test(`저장 실패 뒤 종료 이력 조회 ${status}는 키 해제·접근 오류 규칙 유지`, async () => {
+  await mount("#weather/301");
+  fx.on("POST", ROOT + "/301/retry", json(503, { code: "WEATHER_COLLECTION_STORAGE_UNAVAILABLE", jobId: 301, attemptId: 702 }));
+  fx.on("GET", ROOT + "/301/attempts?limit=20", empty(status)); await beginRetry();
+  if (status === 403) {
+    assert.ok($(".admin-access-error")); assert.ok(!$(".admin-weather-evidence"));
+  } else {
+    assert.ok(byText(container, "button", "동일 요청 다시 보내기")); assert.equal(byText(container, "button", "재시도 준비"), undefined);
+    const key = posts()[0].init.headers["Idempotency-Key"];
+    fx.on("POST", ROOT + "/301/retry", new Error("network")); await press("button", "동일 요청 다시 보내기");
+    assert.equal(posts()[1].init.headers["Idempotency-Key"], key);
+  }
+});
 test("자기 요청이 진행 중이면 같은 키를 유지하고 다른 실행에 막혔으면 상태를 새로 조회", async () => {
   fx.on("POST", ROOT + "/301/retry", json(409, { code: "WEATHER_COLLECTION_IN_PROGRESS", jobId: 301, attemptId: 701 })); await mount("#weather/301"); await beginRetry();
   assert.ok(byText(container, "button", "동일 요청 다시 보내기"));

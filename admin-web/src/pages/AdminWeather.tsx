@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminApiError } from "../api/adminApi";
 import { getAdminIdentity } from "../api/adminClaimApi";
-import { getWeatherAttempts, getWeatherCollection, getWeatherJob, getWeatherJobs, getWeatherStations, retryResultIsKnown, retryWeatherJob, validateWeatherFilters, weatherMessages } from "../api/adminWeatherApi";
-import type { WeatherFilters, WeatherJob, WeatherStation } from "../api/adminWeatherApi";
+import { getStoredRetryResult, getWeatherAttempts, getWeatherCollection, getWeatherJob, getWeatherJobs, getWeatherStations, retryResultIsKnown, retryWeatherJob, validateWeatherFilters, weatherMessages } from "../api/adminWeatherApi";
+import type { WeatherAttempt, WeatherFilters, WeatherJob, WeatherStation } from "../api/adminWeatherApi";
 import { useAdminCursorQuery, useAdminQuery } from "../hooks/useAdminQuery";
 import { Badge, DetailHeader, Empty, Facts, Notice, SectionHead } from "../components/ui";
 import { claimTime } from "../lib/claimPresentation";
@@ -59,14 +59,14 @@ function StoredCollection({ job, onDenied }: { job: WeatherJob; onDenied: Denied
     <p className="muted">마지막 저장 원본은 이전 성공 시도의 자료일 수 있어요. 이번 시도 결과는 수집 시도 이력에서 확인해 주세요.</p>
   </section>;
 }
-function RetryAction({ job, adminId, requestKeys, onDenied, onSettled }: { job: WeatherJob; adminId: number; requestKeys: Map<string, string>; onDenied: Denied; onSettled: (message: string) => void }) {
+function RetryAction({ job, adminId, requestKeys, onDenied, onStarted, onSettled }: { job: WeatherJob; adminId: number; requestKeys: Map<string, string>; onDenied: Denied; onStarted: () => void; onSettled: (message: string) => void }) {
   const keyScope = `${adminId}:${job.id}`;
   const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState<string | null>(null);
   const active = useRef(true), running = useRef(false), pending = useRef<AbortController | null>(null);
   useEffect(() => { active.current = true; return () => { active.current = false; pending.current?.abort(); }; }, []);
   async function run() {
     if (running.current) return;
-    const controller = new AbortController(); pending.current = controller; running.current = true; setBusy(true); setMessage(null);
+    const controller = new AbortController(); pending.current = controller; running.current = true; setBusy(true); setMessage(null); onStarted();
     try {
       const key = requestKeys.get(keyScope) ?? crypto.randomUUID(); requestKeys.set(keyScope, key);
       const result = await retryWeatherJob(job, key, adminId, controller.signal);
@@ -74,12 +74,19 @@ function RetryAction({ job, adminId, requestKeys, onDenied, onSettled }: { job: 
       requestKeys.delete(keyScope); onSettled(`수집 결과를 확인했어요. 저장 원본 #${result.id} · ${result.observationCount}건`);
     } catch (error) {
       if (!active.current || controller.signal.aborted) return; // 이동해도 불명확한 요청 키는 앱 메모리에 남긴다.
-      const failed = error instanceof AdminApiError ? error : new AdminApiError("요청 결과를 확인하지 못했어요.");
+      let failed = error instanceof AdminApiError ? error : new AdminApiError("요청 결과를 확인하지 못했어요.");
+      let stored: WeatherAttempt | null = null;
+      try { stored = await getStoredRetryResult(error, job.id, controller.signal); }
+      catch (lookupError) { failed = lookupError instanceof AdminApiError ? lookupError : new AdminApiError("시도 이력을 확인하지 못했어요."); }
+      if (!active.current || controller.signal.aborted) return;
       if (failed.status === 401 || failed.status === 403) {
         // 403으로 끝난 이전 시도를 같은 키로 반복하지 않는다. 재접근 후 상태를 읽고 다시 확인받는다.
         requestKeys.delete(keyScope); onDenied(failed); return;
       }
-      if (retryResultIsKnown(error, job.id)) { requestKeys.delete(keyScope); onSettled(failed.message); }
+      if (stored || retryResultIsKnown(error, job.id)) {
+        requestKeys.delete(keyScope);
+        onSettled(stored ? `시도 #${stored.id} 종료 확인 · ${labels[stored.state]}${stored.errorCode ? ` · ${reason(stored.errorCode)}` : ""}` : failed.message);
+      }
       else { setMessage(failed.message); setConfirm(false); }
     } finally { running.current = false; pending.current = null; if (active.current) setBusy(false); }
   }
@@ -93,7 +100,7 @@ function RetryAction({ job, adminId, requestKeys, onDenied, onSettled }: { job: 
     {message && <p role="alert">{message}</p>}
   </section>;
 }
-function JobEvidence({ jobId, adminId, stations, requestKeys, onDenied, onSettled }: { jobId: number; adminId: number; stations: WeatherStation[]; requestKeys: Map<string, string>; onDenied: Denied; onSettled: (message: string) => void }) {
+function JobEvidence({ jobId, adminId, stations, requestKeys, onDenied, onStarted, onSettled }: { jobId: number; adminId: number; stations: WeatherStation[]; requestKeys: Map<string, string>; onDenied: Denied; onStarted: () => void; onSettled: (message: string) => void }) {
   const load = useCallback((signal: AbortSignal) => getWeatherJob(jobId, signal), [jobId]); const query = useAdminQuery(load, onDenied);
   if (query.status === "loading") return <section className="panel"><p role="status">수집 작업 상세를 불러오는 중이에요.</p></section>;
   if (query.status === "error") return <section className="panel"><QueryError error={query.error} retry={query.refresh} /></section>;
@@ -103,7 +110,7 @@ function JobEvidence({ jobId, adminId, stations, requestKeys, onDenied, onSettle
       ["최근 오류", reason(job.lastErrorCode)], ["실행 기한", job.leaseExpiresAt === null ? "해당 없음" : claimTime(job.leaseExpiresAt)], ["최근 갱신", claimTime(job.updatedAt)]]} />
     {job.lastErrorCode && <code>{job.lastErrorCode}</code>}
   </section>
-    <RetryAction job={job} adminId={adminId} requestKeys={requestKeys} onDenied={onDenied} onSettled={onSettled} />
+    <RetryAction job={job} adminId={adminId} requestKeys={requestKeys} onDenied={onDenied} onStarted={onStarted} onSettled={onSettled} />
     {job.lastCollectionId !== null ? <StoredCollection job={job} onDenied={onDenied} /> : <section className="panel"><p>저장된 원본이 없어요.</p></section>}
   </div>;
 }
@@ -133,6 +140,7 @@ function WeatherWorkspace({ adminId, onDenied, ...props }: Props & { adminId: nu
   if (props.selectedId !== null) return <div className="admin-live-claims"><DetailHeader eyebrow="기상 원본 수집" title={`작업 #${props.selectedId}`} onClose={props.onBack} />{status}
     {notice?.jobId === props.selectedId && <Notice>{notice.message}</Notice>}
     <JobEvidence key={`detail:${props.selectedId}:${revision}`} jobId={props.selectedId} adminId={adminId} stations={catalog} requestKeys={props.requestKeys} onDenied={onDenied}
+      onStarted={() => setNotice(previous => previous?.jobId === props.selectedId ? null : previous)}
       onSettled={message => { setNotice({ jobId: props.selectedId!, message }); setRevision(value => value + 1); }} />
     <Attempts key={`attempts:${props.selectedId}:${revision}`} jobId={props.selectedId} onDenied={onDenied} />
     <Notice tone="neutral">원본 수집 성공은 전체 관측 구간 확보나 모델 입력 적격성·분석 완료를 뜻하지 않습니다.</Notice>
