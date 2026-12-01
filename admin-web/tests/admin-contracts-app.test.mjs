@@ -87,8 +87,8 @@ test("계약 전환 후 늦은 상세 응답이 이전 계약을 되살리지 �
   fx.on("GET", "/api/insurance/admin/claims?limit=20&memberId=3&contractId=43", json(200, page([]))); await go("#contracts/43"); reply.resolve(json(200, CONTRACT_DETAIL)); await settle();
   assert.match($(".admin-contract-detail").textContent, /다음 계약 상품/); assert.ok(!$(".admin-contract-detail").textContent.includes("계약 ID#42"));
 });
-test("대시보드의 예시 계약 링크는 실제 같은 번호를 열지 않고 실제 목록으로 이동", async () => {
-  await mount("#dashboard"); await press(".dashboard-customer", "김하루"); await press("button", "가입 계약"); assert.equal(location.hash, "#contracts"); assert.ok($(".admin-contract-results"));
+test("지급 시안에서 계약 관리 메뉴를 선택하면 실제 계약 목록으로 이동", async () => {
+  await mount("#payments/104"); await press(".sidebar nav button", "계약 관리"); assert.equal(location.hash, "#contracts"); assert.ok($(".admin-contract-results"));
   assert.ok(fx.calls.every(call => !call.url.includes("contracts/208")));
 });
 test("명시적 계약 UI 미리보기는 예시 화면을 유지하고 API를 호출하지 않음", async () => {

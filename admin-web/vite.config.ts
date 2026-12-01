@@ -8,6 +8,10 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     proxy: {
+      '/api/insurance/admin/dashboard': {
+        target: 'http://127.0.0.1:8080',
+        rewrite: (path) => path.replace('/api/insurance/admin/dashboard', '/api/admin/dashboard'),
+      },
       '/api/insurance/admin/contracts': {
         target: 'http://127.0.0.1:8080',
         rewrite: (path) => path.replace('/api/insurance/admin/contracts', '/api/admin/contracts'),
