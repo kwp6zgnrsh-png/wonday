@@ -1,0 +1,95 @@
+package com.wonday.wonbankapi.customer.service;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.wonday.wonbankapi.customer.dto.SignupRequest;
+import com.wonday.wonbankapi.customer.dto.SignupResponse;
+import com.wonday.wonbankapi.customer.entity.BankCustomer;
+import com.wonday.wonbankapi.customer.entity.BankCustomer.IdentityType;
+import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
+import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.support.TestFixtures;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("고객 회원가입 서비스 단위 테스트")
+class CustomerSignupServiceTest {
+
+	@Mock
+	private BankCustomerRepository customers;
+	private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
+	private CustomerSignupService service;
+
+	@BeforeEach
+	void setUp() {
+		service = new CustomerSignupService(customers, encoder, TestFixtures.CLOCK);
+	}
+
+	@ParameterizedTest
+	@EnumSource(NationalityType.class)
+	@DisplayName("비밀번호를 해시하고 이름을 정리하며 국적에 맞는 신분 유형으로 가입한다")
+	void signsUpWithHashedPasswordAndIdentityType(NationalityType nationality) {
+		when(customers.saveAndFlush(any(BankCustomer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		SignupRequest request = new SignupRequest("testuser", "TestPassword123!", "  홍길동  ", null, nationality);
+
+		SignupResponse response = service.signup(request);
+
+		ArgumentCaptor<BankCustomer> captor = ArgumentCaptor.forClass(BankCustomer.class);
+		verify(customers).saveAndFlush(captor.capture());
+		BankCustomer saved = captor.getValue();
+		assertThat(saved.passwordHash()).isNotEqualTo(request.password());
+		assertThat(encoder.matches(request.password(), saved.passwordHash())).isTrue();
+		assertThat(saved.getIdentityType()).isEqualTo(nationality == NationalityType.DOMESTIC
+			? IdentityType.RESIDENT_REGISTRATION_NUMBER : IdentityType.FOREIGN_REGISTRATION_NUMBER);
+		assertThat(response.name()).isEqualTo("홍길동");
+		assertThat(response.customerRef()).isNotBlank();
+		assertThat(ReflectionTestUtils.getField(saved, "createdAt")).isEqualTo(TestFixtures.nowUtc());
+		assertThat(ReflectionTestUtils.getField(saved, "updatedAt")).isEqualTo(TestFixtures.nowUtc());
+	}
+
+	@Test
+	@DisplayName("이미 사용 중인 로그인 ID로 가입하면 409를 반환하고 저장하지 않는다")
+	void rejectsDuplicateLoginId() {
+		when(customers.existsByLoginId("testuser")).thenReturn(true);
+		assertThatThrownBy(() -> service.signup(request("TestPassword123!")))
+			.isInstanceOfSatisfying(ResponseStatusException.class,
+				error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+		verify(customers, never()).saveAndFlush(any());
+	}
+
+	@Test
+	@DisplayName("문자 수가 72 이하여도 UTF-8 기준 72바이트를 초과한 비밀번호는 거부한다")
+	void rejectsPasswordOverByteLimit() {
+		assertThatThrownBy(() -> service.signup(request("가".repeat(25))))
+			.isInstanceOfSatisfying(ResponseStatusException.class,
+				error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+		verifyNoInteractions(customers);
+	}
+
+	@Test
+	@DisplayName("UTF-8 기준 정확히 72바이트인 비밀번호는 가입할 수 있다")
+	void acceptsPasswordAtByteLimit() {
+		when(customers.saveAndFlush(any(BankCustomer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		assertThatCode(() -> service.signup(request("가".repeat(24)))).doesNotThrowAnyException();
+	}
+
+	private SignupRequest request(String password) {
+		return new SignupRequest("testuser", password, "홍길동", null, NationalityType.DOMESTIC);
+	}
+}

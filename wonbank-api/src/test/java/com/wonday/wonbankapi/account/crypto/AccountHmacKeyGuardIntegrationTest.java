@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -29,6 +30,7 @@ import com.wonday.wonbankapi.account.repository.BankCryptoKeyRegistryRepository;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.support.AccountCryptoV1Vectors;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @Testcontainers
@@ -97,6 +99,35 @@ class AccountHmacKeyGuardIntegrationTest {
 		assertThat(registration.getVerificationValue()).isEqualTo(crypto.hmacKeyVerificationValue());
 
 		assertThat(keyRegistry.count()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("기존 v1 검증값과 계좌 HMAC을 저장한 DB에서는 같은 키의 가드 컨텍스트가 시작된다")
+	void startsGuardContextWithPersistedV1Verification() {
+		AccountNumberCrypto v1Crypto = createAccountWithPersistedV1Hmac();
+		keyRegistry.saveAndFlush(new BankCryptoKeyRegistry(KEY_PURPOSE,
+			AccountCryptoV1Vectors.KEY_VERIFICATION, nowUtc()));
+
+		// 실제 빈 초기화 과정에서 afterPropertiesSet이 호출되는지 확인한다.
+		try (AnnotationConfigApplicationContext startup = new AnnotationConfigApplicationContext()) {
+			startup.registerBean(AccountHmacKeyGuard.class, () -> new AccountHmacKeyGuard(
+				keyRegistry, accounts, v1Crypto, clock, transactionManager, false));
+			assertThatCode(startup::refresh).doesNotThrowAnyException();
+		}
+
+		assertThat(keyRegistry.findByPurpose(KEY_PURPOSE).orElseThrow().getVerificationValue())
+			.isEqualTo(AccountCryptoV1Vectors.KEY_VERIFICATION);
+		assertThat(accounts.count()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("기존 v1 계좌 HMAC을 검증하여 독립 계산한 v1 키 검증값으로 최초 등록한다")
+	void initializesFromPersistedV1AccountFingerprint() {
+		AccountNumberCrypto v1Crypto = createAccountWithPersistedV1Hmac();
+		assertThatCode(() -> initializer(v1Crypto).afterPropertiesSet()).doesNotThrowAnyException();
+		assertThat(keyRegistry.findByPurpose(KEY_PURPOSE).orElseThrow().getVerificationValue())
+			.isEqualTo(AccountCryptoV1Vectors.KEY_VERIFICATION);
+		assertThat(accounts.count()).isEqualTo(1L);
 	}
 
 	@Test
@@ -270,6 +301,18 @@ class AccountHmacKeyGuardIntegrationTest {
 
 	private void createAccount() {
 		createAccount("guardtest", ACCOUNT_NUMBER, crypto);
+	}
+
+	private AccountNumberCrypto createAccountWithPersistedV1Hmac() {
+		AccountNumberCrypto v1Crypto = new AccountNumberCrypto(
+			AccountCryptoV1Vectors.ENCRYPTION_KEY, AccountCryptoV1Vectors.HMAC_KEY);
+		BankCustomer customer = customers.saveAndFlush(new BankCustomer("v1customer", "test-password-hash",
+			"기존 v1 고객", null, NationalityType.DOMESTIC, nowUtc()));
+		// 저장된 HMAC은 현재 구현으로 만들지 않고 이전 v1 고정값을 사용한다.
+		accounts.saveAndFlush(BankAccount.openCustomerAccount(customer.getId(), AccountCryptoV1Vectors.BANK_CODE,
+			v1Crypto.encrypt(AccountCryptoV1Vectors.BANK_CODE, AccountCryptoV1Vectors.ACCOUNT_NUMBER),
+			AccountCryptoV1Vectors.ACCOUNT_HMAC, "6789", nowUtc()));
+		return v1Crypto;
 	}
 
 	private void createAccount(String loginId, String accountNumber, AccountNumberCrypto accountCrypto) {

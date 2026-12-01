@@ -1,6 +1,7 @@
 package com.wonday.wonbankapi.account;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -15,6 +16,8 @@ import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,6 +26,8 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.junit.jupiter.Container;
@@ -31,8 +36,11 @@ import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
+import com.wonday.wonbankapi.account.service.AccountNumberGenerator;
+import com.wonday.wonbankapi.account.service.AccountNumberGenerator.DepositType;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
+import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 
 import jakarta.servlet.http.Cookie;
@@ -83,6 +91,9 @@ class AccountSecurityIntegrationTest {
 
 	@Autowired
 	private Clock clock;
+
+	@MockitoSpyBean
+	private AccountNumberGenerator numberGenerator;
 
 	@BeforeEach
 	void prepareCustomer() {
@@ -190,7 +201,97 @@ class AccountSecurityIntegrationTest {
 			.andExpect(status().isForbidden());
 	}
 
+	@Test
+	@DisplayName("계좌가 없는 고객의 목록 조회는 빈 배열을 반환하며 익명 조회는 401로 차단한다")
+	void listsEmptyAccountsAndRejectsAnonymousRead() throws Exception {
+		mockMvc.perform(get("/api/accounts")).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/accounts").session(login()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$").isArray())
+			.andExpect(jsonPath("$.length()").value(0));
+	}
+
+	@Test
+	@DisplayName("두 고객이 각각 계좌를 개설해도 목록에는 본인 계좌만 마스킹하여 반환한다")
+	void isolatesAccountListsByAuthenticatedCustomer() throws Exception {
+		doReturn("1002123456789", "1002987654321").when(numberGenerator).generate(DepositType.SAVINGS_DEPOSIT);
+		MockHttpSession firstSession = login();
+		String firstRef = openAccount(firstSession);
+		BankCustomer secondCustomer = new BankCustomer("otheruser", passwordEncoder.encode(PASSWORD), "다른 고객", null,
+			NationalityType.DOMESTIC, LocalDateTime.now(clock.withZone(ZoneOffset.UTC)).truncatedTo(ChronoUnit.MICROS));
+		customers.saveAndFlush(secondCustomer);
+		MockHttpSession secondSession = login("otheruser");
+		String secondRef = openAccount(secondSession);
+
+		assertAccountList(firstSession, firstRef);
+		assertAccountList(secondSession, secondRef);
+		assertThat(firstRef).isNotEqualTo(secondRef);
+	}
+
+	@Test
+	@DisplayName("본인 계좌 목록은 최근 개설 순서로 반환한다")
+	void listsNewestAccountFirst() throws Exception {
+		doReturn("1002123456789", "1002987654321").when(numberGenerator).generate(DepositType.SAVINGS_DEPOSIT);
+		MockHttpSession session = login();
+		String firstRef = openAccount(session);
+		String secondRef = openAccount(session);
+		mockMvc.perform(get("/api/accounts").session(session)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(2))
+			.andExpect(jsonPath("$[0].accountRef").value(secondRef))
+			.andExpect(jsonPath("$[1].accountRef").value(firstRef));
+	}
+
+	@Test
+	@DisplayName("동일 번호가 다시 생성되면 DB 제약으로 개설을 거부하고 계좌는 한 개만 유지한다")
+	void rejectsDuplicateGeneratedNumber() throws Exception {
+		doReturn("1002123456789").when(numberGenerator).generate(DepositType.SAVINGS_DEPOSIT);
+		MockHttpSession session = login();
+		openAccount(session);
+		CsrfState csrf = csrf(session);
+		mockMvc.perform(post("/api/accounts").session(session).header(csrf.headerName(), csrf.token()))
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_CONFLICT"));
+		assertThat(accounts.count()).isEqualTo(1L);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = CustomerStatus.class, names = {"SUSPENDED", "CLOSED"})
+	@DisplayName("로그인 후 고객이 정지 또는 탈퇴하면 기존 세션으로 계좌 개설 및 조회를 할 수 없다")
+	void rejectsInactiveCustomerWithExistingSession(CustomerStatus status) throws Exception {
+		MockHttpSession session = login();
+		CsrfState csrf = csrf(session);
+		BankCustomer customer = customers.findByLoginId(LOGIN_ID).orElseThrow();
+		ReflectionTestUtils.setField(customer, "status", status);
+		customers.saveAndFlush(customer);
+		mockMvc.perform(post("/api/accounts").session(session).header(csrf.headerName(), csrf.token()))
+			.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+		mockMvc.perform(get("/api/accounts").session(session)).andExpect(status().isForbidden());
+		assertThat(accounts.count()).isZero();
+	}
+
+	private String openAccount(MockHttpSession session) throws Exception {
+		CsrfState csrf = csrf(session);
+		MvcResult result = mockMvc.perform(post("/api/accounts").session(session)
+			.header(csrf.headerName(), csrf.token())).andExpect(status().isCreated()).andReturn();
+		return JsonPath.read(result.getResponse().getContentAsString(), "$.accountRef");
+	}
+
+	private void assertAccountList(MockHttpSession session, String accountRef) throws Exception {
+		MvcResult result = mockMvc.perform(get("/api/accounts").session(session)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].accountRef").value(accountRef))
+			.andExpect(jsonPath("$[0].balance").value(0))
+			.andExpect(jsonPath("$[0].accountNumber").doesNotExist())
+			.andExpect(jsonPath("$[0].accountNumberCiphertext").doesNotExist())
+			.andExpect(jsonPath("$[0].accountNumberHmac").doesNotExist()).andReturn();
+		String maskedNumber = JsonPath.read(result.getResponse().getContentAsString(), "$[0].maskedAccountNumber");
+		assertThat(maskedNumber).matches("\\*{4}-\\*{3}-\\*{2}[0-9]{4}");
+	}
+
 	private MockHttpSession login() throws Exception {
+		return login(LOGIN_ID);
+	}
+
+	private MockHttpSession login(String loginId) throws Exception {
 		CsrfState csrf = csrf();
 
 		MvcResult result = mockMvc.perform(post("/api/auth/login").session(csrf.session())
@@ -201,14 +302,14 @@ class AccountSecurityIntegrationTest {
 				  "loginId": "%s",
 				  "password": "%s"
 				}
-				""".formatted(LOGIN_ID, PASSWORD))).andExpect(status().isNoContent()).andReturn();
+				""".formatted(loginId, PASSWORD))).andExpect(status().isNoContent()).andReturn();
 
 		MockHttpSession session = Objects.requireNonNull((MockHttpSession)result.getRequest().getSession(false));
 
 		// 별도 요청에서 인증 정보가 복원되는지 확인한다.
 		mockMvc.perform(get("/api/auth/me").session(session))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.loginId").value(LOGIN_ID));
+			.andExpect(jsonPath("$.loginId").value(loginId));
 
 		return session;
 	}
