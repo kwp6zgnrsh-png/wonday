@@ -13,7 +13,8 @@ export type WeatherStation = { stationCode: string; name: string; coordinatesAva
   latitude: number | null; longitude: number | null; metadataSyncedAt: string | null };
 export type WeatherFilters = { state: string; stationCode: string; date: string; limit: number };
 export type WeatherCollectionTarget = { stationCode: string; date: string };
-export type PendingWeatherCollection = WeatherCollectionTarget & { requestKey: string };
+export type PendingWeatherCollection = WeatherCollectionTarget & { requestKey: string; postStarted: boolean };
+export type PendingWeatherRetry = PendingWeatherCollection & { jobId: number };
 // 업무 날짜는 브라우저의 지역 설정과 무관하게 GMT+9로 판단한다.
 export const weatherToday = (now = new Date()) => new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 export const weatherMessages: Record<string, string> = {
@@ -117,7 +118,7 @@ export async function getWeatherStations(signal?: AbortSignal) {
     if (new Set(items.map(row => row.stationCode)).size !== items.length) throw invalid(); return items;
   }, signal, weatherMessages);
 }
-async function weatherPost(path: string, expected: Pick<WeatherJob, "stationCode" | "observationDate">, requestKey: string, adminId: number, signal?: AbortSignal, body?: string) {
+async function weatherPost(path: string, expected: Pick<WeatherJob, "stationCode" | "observationDate">, requestKey: string, adminId: number, signal?: AbortSignal, body?: string, onPostStart?: () => void) {
   requireId(adminId);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestKey)) throw new AdminApiError(weatherMessages.INVALID_WEATHER_REQUEST_KEY, 400);
   // CSRF 조회 전후에 현재 관리자 ID를 확인해 다른 계정으로 전송되지 않게 한다.
@@ -127,23 +128,25 @@ async function weatherPost(path: string, expected: Pick<WeatherJob, "stationCode
     return { headerName: value.headerName, token: value.token };
   }, signal);
   if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요. 접근 상태를 다시 확인해 주세요.", 403);
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  onPostStart?.(); // 사전 인증 확인과 실제 POST 이후의 결과 미확인을 구분한다.
   return adminRequest(path, value => collection(value, expected), signal, weatherMessages, {
     method: "POST", headers: { [csrf.headerName]: csrf.token, "Idempotency-Key": requestKey, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body,
     error: (message, status, code, body) => new WeatherRequestError(message, status, code,
       object(body) && id(body.jobId) ? body.jobId : null, object(body) && id(body.attemptId) ? body.attemptId : null),
   });
 }
-export async function retryWeatherJob(expected: WeatherJob, requestKey: string, adminId: number, signal?: AbortSignal) {
-  requireId(expected.id); return weatherPost(`admin/weather/collection-jobs/${expected.id}/retry`, expected, requestKey, adminId, signal);
+export async function retryWeatherJob(expected: WeatherJob, requestKey: string, adminId: number, signal?: AbortSignal, onPostStart?: () => void) {
+  requireId(expected.id); return weatherPost(`admin/weather/collection-jobs/${expected.id}/retry`, expected, requestKey, adminId, signal, undefined, onPostStart);
 }
 export function validateCollectionTarget(target: WeatherCollectionTarget) {
   if (!stationCode(target.stationCode)) throw new AdminApiError(weatherMessages.UNSUPPORTED_WEATHER_STATION, 400, "UNSUPPORTED_WEATHER_STATION");
   if (!date(target.date) || target.date > weatherToday()) throw new AdminApiError(weatherMessages.INVALID_WEATHER_DATE, 400, "INVALID_WEATHER_DATE");
 }
-export async function collectWeather(target: WeatherCollectionTarget, requestKey: string, adminId: number, signal?: AbortSignal) {
+export async function collectWeather(target: WeatherCollectionTarget, requestKey: string, adminId: number, signal?: AbortSignal, onPostStart?: () => void) {
   validateCollectionTarget(target);
   return weatherPost("admin/weather/collections", { stationCode: target.stationCode, observationDate: target.date }, requestKey, adminId, signal,
-    JSON.stringify({ stationCode: target.stationCode, date: target.date }));
+    JSON.stringify({ stationCode: target.stationCode, date: target.date }), onPostStart);
 }
 export function retryResultIsKnown(error: unknown, jobId: number) {
   if (!(error instanceof WeatherRequestError) || !error.code) return false;

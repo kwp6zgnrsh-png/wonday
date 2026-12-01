@@ -162,7 +162,15 @@ test("늦은 재시도 응답은 다른 메뉴의 입력과 화면을 변경하�
 });
 for (const status of [401, 403]) test(`${status} 재시도 권한 오류는 자료를 제거하고 새 접근 확인 전 다시 실행하지 않음`, async () => {
   fx.on("POST", ROOT + "/301/retry", call => stalledJson(status, call.signal)); await mount("#weather/301"); await beginRetry(); assert.ok($(".admin-access-error")); assert.equal($(".admin-weather-evidence"), null);
-  await press("button", "접근 상태 다시 확인"); assert.ok(byText(container, "button", "재시도 준비")); assert.equal(posts().length, 1);
+  await press("button", "접근 상태 다시 확인"); assert.ok(byText(container, "button", "동일 요청 다시 보내기")); assert.equal(posts().length, 1);
+});
+
+test("미확인 재시도 뒤 사전 인증 401도 기존 대상·키를 보존하고 같은 관리자 복구 후 재사용", async () => {
+  fx.on("POST", ROOT + "/301/retry", new Error("lost-response")); await mount("#weather/301"); await beginRetry();
+  const key = posts()[0].init.headers["Idempotency-Key"];
+  fx.on("GET", "/api/insurance/auth/me", empty(401)); await press("button", "동일 요청 다시 보내기"); assert.ok($(".admin-access-error")); assert.equal(posts().length, 1);
+  await press("button", "접근 상태 다시 확인"); fx.on("POST", ROOT + "/301/retry", json(200, COLLECTION)); await press("button", "동일 요청 다시 보내기");
+  assert.equal(posts()[1].init.headers["Idempotency-Key"], key);
 });
 test("목록·이력 권한 상실은 기존 상세도 제거하고 안전한 접근 오류 표시", async () => {
   const reply = deferred(); let signal; fx.on("GET", ROOT + "/301/attempts?limit=20", call => { signal = call.signal; return reply.promise; });

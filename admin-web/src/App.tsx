@@ -22,7 +22,7 @@ import AdminCustomers from "./pages/AdminCustomers";
 import AdminContracts from "./pages/AdminContracts";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminWeather from "./pages/AdminWeather";
-import type { PendingWeatherCollection } from "./api/adminWeatherApi";
+import type { PendingWeatherCollection, PendingWeatherRetry } from "./api/adminWeatherApi";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import OperationsDashboard from "./pages/OperationsDashboard";
@@ -159,7 +159,7 @@ export default function App() {
   const [toast, setToast] = useState("");
 
   const top = useRef<HTMLHeadingElement>(null);
-  const [weatherRequestKeys] = useState(() => new Map<string, string>());
+  const [weatherRequestKeys] = useState(() => new Map<string, PendingWeatherRetry>());
   const [weatherCollectionRequests] = useState(() => new Map<number, PendingWeatherCollection>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {

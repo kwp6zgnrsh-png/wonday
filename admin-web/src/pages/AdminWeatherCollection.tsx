@@ -2,44 +2,55 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminApiError } from "../api/adminApi";
 import { collectWeather, getCollectionRequestResult, validateCollectionTarget, weatherMessages, weatherToday } from "../api/adminWeatherApi";
-import type { PendingWeatherCollection, WeatherCollectionTarget, WeatherStation } from "../api/adminWeatherApi";
+import type { PendingWeatherCollection, PendingWeatherRetry, WeatherCollectionTarget, WeatherStation } from "../api/adminWeatherApi";
 import { Notice, SectionHead } from "../components/ui";
 
 type Props = { adminId: number; stations: WeatherStation[]; catalogReady: boolean; initial: WeatherCollectionTarget;
-  requests: Map<number, PendingWeatherCollection>; onDenied: (error: AdminApiError) => void;
-  onSettled: (target: WeatherCollectionTarget) => void; onSelect: (jobId: number) => void };
-type Result = { message: string; failed: boolean; jobId: number | null };
+  requests: Map<number, PendingWeatherCollection>; retryRequests: Map<string, PendingWeatherRetry>; onDenied: (error: AdminApiError) => void;
+  onStarted: () => number; onSettled: (target: WeatherCollectionTarget, startedGeneration: number) => void;
+  onShowTarget: (target: WeatherCollectionTarget) => void; onSelect: (jobId: number) => void };
+type Result = { message: string; failed: boolean; jobId: number | null; target: WeatherCollectionTarget };
 
-export default function AdminWeatherCollection({ adminId, stations, catalogReady, initial, requests, onDenied, onSettled, onSelect }: Props) {
+export default function AdminWeatherCollection({ adminId, stations, catalogReady, initial, requests, retryRequests, onDenied, onStarted, onSettled, onShowTarget, onSelect }: Props) {
   const [pending, setPending] = useState<PendingWeatherCollection | null>(() => requests.get(adminId) ?? null);
   const [prepared, setPrepared] = useState<WeatherCollectionTarget | null>(null);
+  const [blockedRetry, setBlockedRetry] = useState<PendingWeatherRetry | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [result, setResult] = useState<Result | null>(null);
   const active = useRef(false), running = useRef(false), controller = useRef<AbortController | null>(null);
   useEffect(() => { active.current = true; return () => { active.current = false; controller.current?.abort(); }; }, []);
+  const findRetry = (target: WeatherCollectionTarget) => [...retryRequests].find(([scope, request]) =>
+    scope.startsWith(`${adminId}:`) && request.stationCode === target.stationCode && request.date === target.date)?.[1];
   function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = new FormData(event.currentTarget);
     const target = { stationCode: String(form.get("stationCode") ?? ""), date: String(form.get("date") ?? "") };
     try {
       validateCollectionTarget(target);
       if (!catalogReady || !stations.some(station => station.stationCode === target.stationCode)) throw new AdminApiError(weatherMessages.UNSUPPORTED_WEATHER_STATION);
+      const retry = findRetry(target);
+      if (retry) { setBlockedRetry(retry); setPrepared(null); setError(null); setResult(null); return; }
+      setBlockedRetry(null);
       setPrepared(target); setError(null); setResult(null);
     } catch (reason) { setError(reason instanceof AdminApiError ? reason.message : "관측소와 관측일을 확인해 주세요."); }
   }
-  function finish(target: WeatherCollectionTarget, outcome: Result) {
-    requests.delete(adminId); setPending(null); setPrepared(null); setResult(outcome); onSettled(target);
+  function finish(target: WeatherCollectionTarget, outcome: Omit<Result, "target">, startedGeneration: number) {
+    requests.delete(adminId); setPending(null); setPrepared(null);
+    setResult({ ...outcome, target: { stationCode: target.stationCode, date: target.date } }); onSettled(target, startedGeneration);
   }
   async function run() {
     if (running.current || !pending && !prepared) return;
     const target = pending ?? prepared!;
+    const retry = findRetry(target);
+    if (!pending && retry) { setBlockedRetry(retry); setPrepared(null); return; }
+    const startedGeneration = onStarted();
     const abort = new AbortController(); controller.current = abort; running.current = true;
     setBusy(true); setError(null); setResult(null);
     try {
       // 대상과 키를 한 묶음으로 앱 메모리에 보존한다. 미확인 요청은 다른 대상으로 바꿔 보내지 않는다.
-      const request = pending ?? { ...target, requestKey: crypto.randomUUID() };
+      const request = pending ?? { ...target, requestKey: crypto.randomUUID(), postStarted: false };
       requests.set(adminId, request); setPending(request);
-      const saved = await collectWeather(request, request.requestKey, adminId, abort.signal);
+      const saved = await collectWeather(request, request.requestKey, adminId, abort.signal, () => { request.postStarted = true; });
       if (!active.current || abort.signal.aborted) return;
-      finish(target, { message: `${target.stationCode} · ${target.date} 수집 결과 확인 · 저장 원본 #${saved.id} · ${saved.observationCount}건${saved.state === "EMPTY" ? " (빈 응답)" : ""}`, failed: false, jobId: null });
+      finish(target, { message: `${target.stationCode} · ${target.date} 수집 결과 확인 · 저장 원본 #${saved.id} · ${saved.observationCount}건${saved.state === "EMPTY" ? " (빈 응답)" : ""}`, failed: false, jobId: null }, startedGeneration);
     } catch (reason) {
       if (!active.current || abort.signal.aborted) return;
       let failure = reason instanceof AdminApiError ? reason : new AdminApiError("수집 요청 결과를 확인하지 못했어요.");
@@ -47,18 +58,25 @@ export default function AdminWeatherCollection({ adminId, stations, catalogReady
       try { outcome = await getCollectionRequestResult(reason, target, abort.signal); }
       catch (lookupError) { failure = lookupError instanceof AdminApiError ? lookupError : new AdminApiError("수집 이력을 확인하지 못했어요."); }
       if (!active.current || abort.signal.aborted) return;
-      if (failure.status === 401 || failure.status === 403) { requests.delete(adminId); onDenied(failure); return; }
+      if (failure.status === 401 || failure.status === 403) {
+        // 이번 인증 확인이 실패해도 이전 POST의 결과는 미확인일 수 있다. 한 번도 POST하지 않은 요청만 폐기한다.
+        if (!requests.get(adminId)?.postStarted) requests.delete(adminId);
+        onDenied(failure); return;
+      }
       if (outcome?.known) {
         const attempt = outcome.attempt;
         finish(target, { message: attempt ? `시도 #${attempt.id} 종료 확인 · ${attempt.state === "SUCCEEDED" ? "원본 수집 성공" : weatherMessages[attempt.errorCode ?? ""] ?? "수집 실패"}` : failure.message,
-          failed: attempt?.state !== "SUCCEEDED", jobId: outcome.jobId });
+          failed: attempt?.state !== "SUCCEEDED", jobId: outcome.jobId }, startedGeneration);
       } else setError(failure.message);
     } finally { running.current = false; controller.current = null; if (active.current) setBusy(false); }
   }
   const target = pending ?? prepared;
   return <section className="panel admin-weather-collection"><SectionHead title="기상자료 수집" description="관측소 1곳의 하루 원본을 수집합니다." />
     {result && <div className="weather-collection-result"><Notice tone={result.failed ? "amber" : "green"}>{result.message}</Notice>
+      <button className="secondary small" onClick={() => onShowTarget(result.target)}>수집 대상 목록 보기</button>
       {result.jobId !== null && <button className="secondary small" onClick={() => onSelect(result.jobId!)}>수집 작업 #{result.jobId} 보기</button>}</div>}
+    {blockedRetry && <div className="weather-collection-blocked"><Notice tone="amber">같은 관측소·관측일에 결과 미확인 재시도가 있어요. 기존 작업에서 같은 요청 키로 결과를 먼저 확인해 주세요.</Notice>
+      <button className="secondary" onClick={() => onSelect(blockedRetry.jobId)}>미확인 재시도 작업 #{blockedRetry.jobId} 확인</button></div>}
     {target ? <>
       <p><strong>{stations.find(station => station.stationCode === target.stationCode)?.name ?? target.stationCode}</strong> · {target.stationCode} · {target.date} (GMT+9)</p>
       {pending ? <><p role="status">이 요청의 최종 결과를 확인해야 해요. 같은 관측소·관측일·요청 키로 다시 보냅니다. 서버에 도착하지 않았다면 수집이 시작될 수 있어요.</p>

@@ -45,6 +45,18 @@ test("관리자 변경이나 잘못된 CSRF는 수집 POST를 실행하지 않�
   assert.ok(fx.calls.every(call => call.method === "GET"));
 });
 
+test("POST 시작 표시는 사전 인증·CSRF·취소를 통과한 후에만 기록", async () => {
+  let started = 0; const markStarted = () => { started++; };
+  fx.on("GET", "/api/insurance/auth/me", empty(401));
+  await assert.rejects(api.collectWeather(TARGET, REQUEST_KEY, 1, undefined, markStarted)); assert.equal(started, 0);
+  fx.on("GET", "/api/insurance/auth/csrf", empty(403));
+  await assert.rejects(api.collectWeather(TARGET, REQUEST_KEY, 1, undefined, markStarted)); assert.equal(started, 0);
+  const abort = new AbortController(); abort.abort();
+  await assert.rejects(api.collectWeather(TARGET, REQUEST_KEY, 1, abort.signal, markStarted)); assert.equal(started, 0);
+  fx.on("POST", ROOT, new Error("response-lost"));
+  await assert.rejects(api.collectWeather(TARGET, REQUEST_KEY, 1, undefined, markStarted)); assert.equal(started, 1);
+});
+
 test("수집 실패 영수증은 요청한 관측소·날짜의 작업인지 확인한 뒤 확정", async () => {
   const receipt = new api.WeatherRequestError("failed", 503, "WEATHER_SERVICE_UNAVAILABLE", 301, 701);
   fx.on("GET", JOB_ROOT + "/301", json(200, JOB));

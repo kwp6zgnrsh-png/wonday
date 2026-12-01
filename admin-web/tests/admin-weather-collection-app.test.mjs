@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
 import { byText, click, deferred, empty, flush, installDom, installFetch, installTimers, json, setInput, stalledJson, viteServer } from "./support.mjs";
 import { ADMIN, page } from "./fixtures.mjs";
-import { ATTEMPT, COLLECTION, JOB, STATION } from "./weather-fixtures.mjs";
+import { ATTEMPT, COLLECTION, JOB, STATION, SUCCESS_JOB } from "./weather-fixtures.mjs";
 installDom(); const React = await import("react"); const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React; const vite = await viteServer(); after(() => vite.close());
 const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
@@ -112,7 +112,7 @@ test("늦은 수집 응답은 이동한 화면의 입력·알림을 바꾸지 �
 for (const status of [401, 403]) test(`${status} 수집 응답은 실제 자료를 지우고 접근 재확인 전 전송하지 않음`, async () => {
   fx.on("POST", ROOT, call => stalledJson(status, call.signal)); await mount(); await start();
   assert.ok($(".admin-access-error")); assert.ok(!$(".admin-weather-collection")); assert.ok(!$(".admin-weather-results"));
-  await press("접근 상태 다시 확인"); assert.ok($('[aria-label="기상자료 수집 요청"]')); assert.equal(posts().length, 1);
+  await press("접근 상태 다시 확인"); assert.ok(byText(container, "button", "같은 수집 요청 다시 보내기")); assert.equal(posts().length, 1);
 });
 
 test("계정 변경 시 이전 관리자의 미확인 수집 요청을 새 관리자에게 표시하지 않음", async () => {
@@ -127,4 +127,72 @@ test("미확인 수집과 같은 관측소·날짜의 상세에서는 별도 재
   await go("#weather/301"); assert.equal(byText(container, "button", "재시도 준비"), undefined); assert.ok(byText(container, "button", "수집 요청 확인으로"));
   await act(async () => { click(byText(container, "button", "수집 요청 확인으로")); window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
   fx.on("POST", ROOT, json(200, COLLECTION)); await press("같은 수집 요청 다시 보내기"); assert.equal(posts()[1].init.headers["Idempotency-Key"], key);
+});
+
+test("성공 응답이 유실된 재시도는 같은 대상의 신규 수집을 막고 기존 키 확인으로 안내", async () => {
+  await mount(); await go("#weather/301");
+  fx.on("POST", JOB_ROOT + "/301/retry", new Error("lost-success-response")); await press("재시도 준비"); await press("재시도 실행");
+  const key = posts()[0].init.headers["Idempotency-Key"];
+  fx.always("GET", JOB_ROOT + "/301", () => json(200, SUCCESS_JOB));
+  fx.always("GET", "/api/insurance/admin/weather/collections/501", () => json(200, { collection: COLLECTION, pages: [] }));
+  await go("#weather"); await prepare();
+  assert.equal(posts().length, 1); assert.ok(byText(container, "button", "미확인 재시도 작업 #301 확인"));
+  assert.equal(byText(container, "button", "수집 실행"), undefined);
+  await act(async () => { click(byText(container, "button", "미확인 재시도 작업 #301 확인")); window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
+  fx.on("POST", JOB_ROOT + "/301/retry", json(200, COLLECTION)); await press("동일 요청 다시 보내기");
+  assert.equal(posts().length, 2); assert.equal(posts()[1].url, JOB_ROOT + "/301/retry"); assert.equal(posts()[1].init.headers["Idempotency-Key"], key);
+});
+
+test("다른 대상에 미확인 재시도가 있어도 새 날짜의 수집은 계속 허용", async () => {
+  await mount(); await go("#weather/301");
+  fx.on("POST", JOB_ROOT + "/301/retry", new Error("lost-response")); await press("재시도 준비"); await press("재시도 실행"); await go("#weather");
+  await prepare({ date: "2026-11-29" }); fx.on("POST", ROOT, json(200, { ...COLLECTION, observationDate: "2026-11-29" }));
+  await press("수집 실행"); assert.equal(posts().length, 2); assert.equal(posts()[1].url, ROOT);
+  assert.equal(JSON.parse(posts()[1].init.body).date, "2026-11-29");
+});
+
+test("첫 수집 응답 유실 뒤 인증 확인 401은 기존 키를 보존하고 동일 계정 복구 후 같은 본문으로 재전송", async () => {
+  fx.on("POST", ROOT, new Error("lost-success-response")); await mount(); await start(); const first = posts()[0];
+  fx.on("GET", "/api/insurance/auth/me", empty(401)); await press("같은 수집 요청 다시 보내기");
+  assert.ok($(".admin-access-error")); assert.equal(posts().length, 1);
+  await press("접근 상태 다시 확인"); assert.ok(byText(container, "button", "같은 수집 요청 다시 보내기"));
+  fx.on("POST", ROOT, json(200, COLLECTION)); await press("같은 수집 요청 다시 보내기");
+  assert.equal(posts()[1].init.headers["Idempotency-Key"], first.init.headers["Idempotency-Key"]); assert.equal(posts()[1].init.body, first.init.body);
+});
+
+test("저장 장애 후 시도 이력 403도 원래 수집 키를 보존하며 다른 계정에는 복구하지 않음", async () => {
+  fx.on("POST", ROOT, json(503, { code: "WEATHER_COLLECTION_STORAGE_UNAVAILABLE", jobId: 301, attemptId: 701 }));
+  fx.on("GET", JOB_ROOT + "/301/attempts?limit=20", empty(403)); await mount(); await start(); const first = posts()[0];
+  assert.ok($(".admin-access-error"));
+  fx.always("GET", "/api/insurance/auth/me", () => json(200, { ...ADMIN, id: 2 })); await press("접근 상태 다시 확인");
+  assert.ok($('[aria-label="기상자료 수집 요청"]')); assert.equal(byText(container, "button", "같은 수집 요청 다시 보내기"), undefined);
+  await go("#contracts"); fx.always("GET", "/api/insurance/auth/me", () => json(200, ADMIN)); await go("#weather");
+  assert.ok(byText(container, "button", "같은 수집 요청 다시 보내기")); assert.equal(posts().length, 1);
+  fx.on("POST", ROOT, json(503, { code: "WEATHER_COLLECTION_STORAGE_UNAVAILABLE", jobId: 301, attemptId: 701 }));
+  await press("같은 수집 요청 다시 보내기"); assert.equal(posts()[1].init.headers["Idempotency-Key"], first.init.headers["Idempotency-Key"]); assert.equal(posts()[1].init.body, first.init.body);
+  assert.match($(".weather-collection-result").textContent, /시도 #701 종료 확인/);
+});
+
+for (const status of [401, 403]) test(`최초 수집 POST 전 인증 ${status}는 전송하지 않은 키만 정리`, async () => {
+  await mount(); fx.on("GET", "/api/insurance/auth/me", empty(status)); await start();
+  assert.ok($(".admin-access-error")); assert.equal(posts().length, 0);
+  await press("접근 상태 다시 확인"); assert.ok($('[aria-label="기상자료 수집 요청"]')); assert.equal(byText(container, "button", "같은 수집 요청 다시 보내기"), undefined);
+});
+
+for (const submit of [false, true]) test(`수집 응답 대기 중 ${submit ? "제출한 최신 조회" : "제출 전 편집"} 조건은 결과 도착 후에도 유지`, async () => {
+  const response = deferred(); fx.on("POST", ROOT, response.promise); await mount(); await start();
+  const query = $('[aria-label="기상 수집 조회 조건"]');
+  setInput(query.querySelector('[name=stationCode]'), "477801A001"); setInput(query.querySelector('[name=date]'), "2026-11-29");
+  if (submit) {
+    fx.on("GET", JOB_ROOT + "?limit=20&stationCode=477801A001&date=2026-11-29", json(200, page([{ ...JOB, id: 302, stationCode: "477801A001", observationDate: "2026-11-29" }])));
+    await act(async () => query.requestSubmit()); await settle();
+  }
+  const before = fx.calls.filter(call => call.url.startsWith(JOB_ROOT + "?")).length;
+  response.resolve(json(200, COLLECTION)); await settle();
+  const current = $('[aria-label="기상 수집 조회 조건"]');
+  assert.equal(current.querySelector('[name=stationCode]').value, "477801A001"); assert.equal(current.querySelector('[name=date]').value, "2026-11-29");
+  assert.equal(fx.calls.filter(call => call.url.startsWith(JOB_ROOT + "?")).length, before);
+  assert.match($(".admin-weather-results").textContent, submit ? /작업 #302/ : /작업 #301/); assert.match($(".weather-collection-result").textContent, /144건/);
+  await press("수집 대상 목록 보기"); assert.equal($('[aria-label="기상 수집 조회 조건"] [name=stationCode]').value, STATION.stationCode);
+  assert.equal($('[aria-label="기상 수집 조회 조건"] [name=date]').value, JOB.observationDate);
 });
