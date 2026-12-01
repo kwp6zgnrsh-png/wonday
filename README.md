@@ -4,6 +4,8 @@
 
 새 10분 기상 CSV와 작업일정으로 ECOD·작업군별 위험지수·지급액을 계산하는 [기상 추론 파이프라인](worker/code/pipeline/README.md)을 제공한다. 모델·가중치·지급 기준은 저장된 최종 버전을 적용한다.
 
+성능·금액표 재현과 코드 구성은 [기상 모델 안내](worker/README.md)를 따른다.
+
 로컬에서는 MySQL과 RabbitMQ를 Docker Compose로 띄우고, 두 Spring Boot API와 두 React 웹은 각각 실행한다.
 
 ---

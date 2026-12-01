@@ -1,0 +1,284 @@
+{
+  "baseline_commit": "f98572dbd837bee4e0ebb95e54a87f32392522f6",
+  "date": "2026-12-01",
+  "removed_files": [
+    {
+      "path": "worker/code/gyeonggi_weather.ipynb",
+      "bytes": 18947,
+      "sha256": "621a1cff637521447a1e2a39a9fcb7a09fe2e04ea5767706c0246c5c4c698a17"
+    },
+    {
+      "path": "worker/code/insurance_payout/README.md",
+      "bytes": 6886,
+      "sha256": "da4a0875577d36633855335f1494014f742606edbec327f8a3b2180ab13dbdc6"
+    },
+    {
+      "path": "worker/code/insurance_payout/build_if_payout.py",
+      "bytes": 17253,
+      "sha256": "ba2bb354e7c221396a7d5396717a56db918a65e50c37965df96f37a2ca538b39"
+    },
+    {
+      "path": "worker/code/insurance_payout/requirements.txt",
+      "bytes": 16,
+      "sha256": "9969330e0d31eb05ea926b3fd57a3c12adb9435b2a49cb6050cf62983f420704"
+    },
+    {
+      "path": "worker/code/insurance_payout/run.ps1",
+      "bytes": 1812,
+      "sha256": "72103130599339b7b8abfcea7ffd772eefd67a75f310b2807b118a7ce07c0d56"
+    },
+    {
+      "path": "worker/code/insurance_payout/test_latest_payout.py",
+      "bytes": 2462,
+      "sha256": "8d42bf915ef7f222a9583368629536dc3a9314a304090e59f14da25ee9e40f47"
+    },
+    {
+      "path": "worker/code/preprocess_weather.py",
+      "bytes": 12268,
+      "sha256": "5292f2d5708551e819a256b480576fd60dac3ac6902e1559d77aace59ece4f7e"
+    },
+    {
+      "path": "worker/code/step04/benchmark_if_trees.py",
+      "bytes": 19540,
+      "sha256": "4209340187c520827b05bf2c0261b5d16c54b8e81856977a73c2eebdcf7465b5"
+    },
+    {
+      "path": "worker/code/step04/isolation_forest_scores.py",
+      "bytes": 23734,
+      "sha256": "697246d936cf167e0c0d4a1dbc554139585e6cabf02ec9adb3217db0a2407f81"
+    },
+    {
+      "path": "worker/code/step04/plot_tree_benchmark.py",
+      "bytes": 5738,
+      "sha256": "b4cc0d9aeade85000a04a14c2e696e7ad27fb8fe4ed5205cc634e60a66032820"
+    },
+    {
+      "path": "worker/code/step04/requirements.txt",
+      "bytes": 107,
+      "sha256": "bdb9d256c6bdba8bfdcb98475b5adc05a956666d6fa3466b118d7d1727355223"
+    },
+    {
+      "path": "worker/code/step04/retrain_with_daily_rain.py",
+      "bytes": 28859,
+      "sha256": "f31f0adc2aae816379072184a09d4bbe92b58fe381682bf655e6de3ea46e1428"
+    },
+    {
+      "path": "worker/code/step04/test_benchmark_if_trees.py",
+      "bytes": 4756,
+      "sha256": "0134cb76533b5fa950bcb755a003e5fc37d4f68e9f1a68621c3cc4a4dd09a1ef"
+    },
+    {
+      "path": "worker/code/step04/test_isolation_forest_scores.py",
+      "bytes": 12081,
+      "sha256": "f41ea03306f4a971fc598cf3c4f391df7668d03a355079bb63a112358fab6dc1"
+    },
+    {
+      "path": "worker/code/step04/test_retrain_with_daily_rain.py",
+      "bytes": 14374,
+      "sha256": "5a245e118f19e02db6cc6f49378fa9103bf799c15dc467bbf70e282fc946c318"
+    },
+    {
+      "path": "worker/code/step04/validate_daily_recovery_results.py",
+      "bytes": 8922,
+      "sha256": "bb6f48a2d57dacf46d938508131e59468fcd0d5b485a8a6d7be5836e926111ba"
+    },
+    {
+      "path": "worker/code/step04/validate_saved_results.py",
+      "bytes": 4657,
+      "sha256": "3070d957d2eb2383698191e7eb69fcde4ebcf85c970c001486e65179b8ccf32b"
+    },
+    {
+      "path": "worker/code/step05/complete_2026_rain.py",
+      "bytes": 7096,
+      "sha256": "57d0f52c933a2faa36123a560aebada9f84f603bf9178964cdbc1f4e523a0cc3"
+    },
+    {
+      "path": "worker/code/step06/build_payout_rules.py",
+      "bytes": 35120,
+      "sha256": "2dd78c72fac9083328ce1af49aeaa190df420efe134cd43ef7b2fbb9ecc3418f"
+    },
+    {
+      "path": "worker/code/step06/finalize_plan2.py",
+      "bytes": 17988,
+      "sha256": "b6d6947ca7c3ec746fbef8a84aef8e6122eab04385502616251f1dab7f1f0b27"
+    },
+    {
+      "path": "worker/code/step06/payout_rules.json",
+      "bytes": 10810,
+      "sha256": "9a0894e5d807c98613d9568ef49209362ced040f53dd9c6a645c5307677dd7fe"
+    },
+    {
+      "path": "worker/code/step06/premium_assumptions.json",
+      "bytes": 1585,
+      "sha256": "b3f6c63fce838ec68240a370e8c6f5bc20eb13b733ea4fd3d7574211b184066c"
+    },
+    {
+      "path": "worker/code/step06/premium_simulation.py",
+      "bytes": 14558,
+      "sha256": "6c05f359808dd5a7c17c80ae0eb3c9dad52c96168b50dd5722b41078707fb136"
+    },
+    {
+      "path": "worker/code/step06/quarterly_frequency.py",
+      "bytes": 13835,
+      "sha256": "de5a831b815bb8f5335ef7fff5dc5bc8fe92815d018f42e67dc1ac04662f3de4"
+    },
+    {
+      "path": "worker/code/step06/quarterly_payouts.py",
+      "bytes": 11342,
+      "sha256": "5a50efb09094b6e4e0dbf5f63423c7b44ea6857275f43d09eacaa184c5714f57"
+    },
+    {
+      "path": "worker/code/step06/test_premium_simulation.py",
+      "bytes": 2994,
+      "sha256": "627db3937890b17f015f82f4ff95e30919bcee075d6030ee7266e56486f39d5b"
+    },
+    {
+      "path": "worker/code/step06/test_quarterly_frequency.py",
+      "bytes": 1338,
+      "sha256": "5cede8c2f9f2363bf5a1cf6593d128fbfc8a6ee87d454656c010186b5ec7cbb6"
+    },
+    {
+      "path": "worker/code/step06/test_quarterly_payouts.py",
+      "bytes": 1622,
+      "sha256": "adce8cc7291335273287ba2356d7b309fbc1beffdfa3d1c1168e26577a580e4f"
+    },
+    {
+      "path": "worker/code/step06/weather_examples.py",
+      "bytes": 9456,
+      "sha256": "24ca0bf7bafefd27e28e1eb722e01a15c8987d26d44d7ba81a2cd272d85f6b38"
+    },
+    {
+      "path": "worker/docs/README_weather_component_scores.md",
+      "bytes": 15073,
+      "sha256": "f4b9c08e84aacd16db4bf96f98cf10bd0ed8b59764ed607a6a97c44d2687b7d5"
+    },
+    {
+      "path": "worker/docs/REQUIREMENTS_20261125.md",
+      "bytes": 16689,
+      "sha256": "6426e818d8406c0a28f17a6d866402394347985218553c4f5d0772bd93ea54cb"
+    },
+    {
+      "path": "worker/docs/step04/CODE_REVIEW.md",
+      "bytes": 7878,
+      "sha256": "0d8d7576e3a5d0a0368bb81598a10d799f4870dd1d23350cc91ac8bde3972967"
+    },
+    {
+      "path": "worker/docs/step04/RESULTS_AND_COMMANDS.md",
+      "bytes": 8549,
+      "sha256": "3ff9913a5d8d7c87ede971bdc52bd2199aeeb32cb272b1a5cbd42dbbf723339b"
+    },
+    {
+      "path": "worker/docs/step04/RUN_RESULTS.md",
+      "bytes": 4287,
+      "sha256": "8151006483f7ce0fabaaca02835d3c8290a04dbb5f48c5d75e11f1748e7bd97e"
+    },
+    {
+      "path": "worker/docs/step04/STATUS.md",
+      "bytes": 5003,
+      "sha256": "a18964e43f58e3aa9cff9f2bd2c1b3ffa74ce0d55df3052c4388e04893a8c0da"
+    },
+    {
+      "path": "worker/docs/step04/standalone_workflow.md",
+      "bytes": 12577,
+      "sha256": "0d982efb088c656088e0287075806e957946ea961803a1141a6f7400898dddcf"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/README.md",
+      "bytes": 10372,
+      "sha256": "37f3e71eb83db16471c3e9679d87e184684e670e9ebee6ab87d32afcfa59bb29"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/individual_results.csv",
+      "bytes": 51869,
+      "sha256": "96353aef47399cf5007d48a7bf4bce41696f80bf0d95bf7cbda71b223e7e781e"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/protocol.json",
+      "bytes": 1749,
+      "sha256": "eb45dcaf8ebe1a12c3ba9a153b1e94a221f6044851bf2f01bf761672233fb6e5"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/reference_checks.csv",
+      "bytes": 687,
+      "sha256": "c3bba3f45ffc9729708fa5b4d856b21aba8b94fde855b535b307e06d6fc2367b"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/run_metadata.json",
+      "bytes": 5291,
+      "sha256": "3c484a238b5316eb849b742f36ad868c396003ecfe90b4823ba0ee7b02ddd14d"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/summary.csv",
+      "bytes": 9037,
+      "sha256": "2e1f7ccdc5a5f3496e2a8e7494fc685e70cf75b7852d8963c271c647de822910"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/tree_count_cost_and_flags.png",
+      "bytes": 279666,
+      "sha256": "59e791dbb380d25fc451f975766fcca390f7595c8d5ffa02888c83aef5258c03"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/tree_count_evidence.pdf",
+      "bytes": 53816,
+      "sha256": "f1a54e633973710da2da0ff6f7e5e2c6e48e34b970f8350e7d45c2322b6884cd"
+    },
+    {
+      "path": "worker/docs/step04/tree_count_study/tree_count_stability.png",
+      "bytes": 340067,
+      "sha256": "613b854a0c7d5abfe8f8b6bec5419f206e94bffdc4fcca2f8098e7915687bc09"
+    },
+    {
+      "path": "worker/docs/step06/adopted_plan2_30_60_90.md",
+      "bytes": 10721,
+      "sha256": "a2d89fb321a03fd2e4e9f7686158d5859f833112bb5e5df3cb2ae96636631edd"
+    },
+    {
+      "path": "worker/docs/step06/premium_simulation.md",
+      "bytes": 6842,
+      "sha256": "5600527857a7d46004b83e23ba1fe4e1aaa4185bf822a3bf9814be6e6d5eff5a"
+    },
+    {
+      "path": "worker/docs/step06/quarterly_frequency.md",
+      "bytes": 5163,
+      "sha256": "15b051ced22e4dd5082daec14eb6e9800fd392ec712aa7fb41b9e4149bf8f889"
+    },
+    {
+      "path": "worker/docs/step06/quarterly_payouts.md",
+      "bytes": 4322,
+      "sha256": "0d8e9fbcf7f5d2235aa8cec0bcf22c63589ffe1f4dfd9996f8da869b1db2931e"
+    },
+    {
+      "path": "worker/docs/step06/weather_examples.md",
+      "bytes": 9713,
+      "sha256": "8c78ba5ea3709b8fd452b285fe5e687cdd7dd52af2d61942d9ac536d115a74c3"
+    },
+    {
+      "path": "worker/docs/weather_quantile_review.md",
+      "bytes": 13905,
+      "sha256": "ba9ab802177514d13fcdf03ed22b5210f8f1bacf45fd286a3bc585a222c93157"
+    }
+  ],
+  "removed_count": 51,
+  "removed_bytes": 1183432,
+  "validation": {
+    "test_suites": {
+      "pipeline": 10,
+      "step03": 31,
+      "step04": 33,
+      "step04_comparison": 13,
+      "step05": 6,
+      "step06": 11,
+      "step07": 41
+    },
+    "total_tests_passed": 145,
+    "rebuilt_snapshot_rows": 74215,
+    "rebuilt_snapshot_byte_identical": true,
+    "policy_reproduced": true,
+    "evaluation_daily_rows": 96660,
+    "metric_rows": 252,
+    "stage_metric_rows": 378,
+    "executed_notebook_cells": 4,
+    "evaluation_csvs_byte_identical": 6,
+    "published_common_cohort_tables_unchanged": true
+  }
+}

@@ -2,7 +2,7 @@
 
 현재 기획·6개 작업군 점수와 공통 지급 기준·시작월1~12월의3개월 예상 보험금/보험료·성능과 Recall 해석은 [최종 보고서](FINAL_REPORT.md)를 따른다.
 
-- [예상 보험금·보험료72개](results/expected_payouts_and_premiums.csv)
+- [현재 평균·최대·보험료 72개 통합표](COMMON_COHORT_TABLES.md)
 - [단일·통합·분리·AI 모델 비교](results/model_comparison.csv)
 - [단계별 지표](results/stage_metrics.csv)
 - [실행된 평가 노트북](results/evaluation_report.ipynb)
