@@ -505,7 +505,7 @@ V5는 `platform_work_event`에 `intake_processed_at`, `intake_result`, `intake_n
 관리자의 전체 접수 목록·상세·처리 이력 조회와 페이지 규격은 [관리자 접수 조회 API](insurance-api/docs/admin-claim-query.md)를 참고한다.
 
 `admin-web`의 기본 보상 접수 화면은 이 API로 목록·상세·이력을 조회한다. 로그인 화면 없이 기존 ADMIN 세션을 확인하며,
-권한이 없으면 접근 재확인을 안내한다. 다른 메뉴는 시연 자료로 구분한다. 실행·테스트·세션 준비 범위는 [관리자 웹 안내](admin-web/README.md)를 참고한다.
+권한이 없으면 접근 재확인을 안내한다. 확정 퍼블리싱 화면은 기본 주소에서 계약·고객·보상·기상 자료를 실제 API로 조회한다. 이전 `?preview=1` 링크는 해당 파라미터만 제거하고 같은 화면을 연다. 실행·테스트·세션 준비 범위는 [관리자 웹 안내](admin-web/README.md)를 참고한다.
 
 세션으로 로그인한 근로자 본인의 내역을 제공한다. 목록은 최신 ID 순 배열이며 결과가 없으면 빈 배열이다. 상세는 `claim`에 계약·상품명·근무 ID·상태·접수 경로·시각, `intakeSource`에 최초 접수 원본 변경·사유·발생 시각, `work`에 확정 근무 JSON을 반환한다. 다른 회원의 상세는 404, 잘못된 ID는 400, 미로그인은 401, 관리자 계정은 403으로 응답한다. 보상 건과 약정의 응답 일시는 GMT+9 `+09:00`이다. DB의 UTC 시각·약정 원문은 유지하며 응답용 약정 객체의 알려진 일시 필드만 변환한다. 약정 날짜·작업지 시간대는 원래 합의한 메타데이터를 보존한다.
 
@@ -651,9 +651,9 @@ Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLIC
 - 공개 접근을 끄려면 `INSURANCE_ADMIN_PUBLIC_ENABLED=false`를 적용한다. 기존 공용 관리자 세션도 보호된 요청에서 폐기하고 현재 DB 권한 검사에서 차단한다. 별도 일반 ADMIN 세션과 기존 근로자 로그인은 유지한다. 기본 true이므로 이번 공개 운영에는 추가 배포 설정이 필요 없다. DB 스키마 변경은 없다.
 - 검증: 보험 모듈 `./gradlew test --tests '*PublicAdminSessionTests' --tests '*AdminDemo*' --tests '*MemberAuthApiTests' bootJar`, 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`.
 
-### 공개 관리자 모드를 끈 경우의 합성 시안
+### 공개 관리자 모드를 끈 경우의 접근 처리
 
-- 실제 ADMIN 세션은 실제 자료를 조회한다. 공개 관리자 모드를 끄면 익명 방문자는 로컬 합성 자료로 된 시안만 보며 운영 조회·변경을 요청하지 않는다. 명시적 `?preview=1`도 합성 자료임을 표시한다.
+- 실제 ADMIN 세션은 실제 자료를 조회한다. 공개 관리자 모드를 끄면 익명 방문자의 조회는 거부되며 화면에 접근 오류를 표시한다. 이전 `?preview=1` 링크도 기본 주소로 정리하며 관리자 세션 확인과 실제 조회를 동일하게 적용한다.
 - 서버 시연 세션은 기본 비활성이다. 선택적으로 합성 시연 환경에서 활성화해도 역할은 `DEMO_ADMIN`이며 운영 고객·계약·접수 조회, 관측소 선정, 기상 수집·재시도는 서버에서 거부한다. Origin은 인증 수단으로 취급하지 않는다.
 - `INSURANCE_ADMIN_DEMO_ENABLED=false`이면 이미 발급한 시연 세션을 보호 요청에서 폐기하고 기존 일반 ADMIN 세션은 유지한다. 이전 버전의 예약 시연 계정에 남은 ADMIN 세션도 차단한다.
 - `__wonday_demo_admin__`과 DB UNIQUE 비교상 같은 로그인 ID는 가입 단계에서 예약한다. 실제 `member.login_id` 문자셋·콜레이션을 사용해 대소문자·악센트·패딩의 비교 차이를 반영한다. 기존 충돌 회원을 덮어쓰거나 승격하지 않는다. DB 스키마 변경은 없다.

@@ -1,3 +1,4 @@
+import {contractsFromCases} from "./preview-presenter-fixtures.mjs";
 import assert from "node:assert/strict";
 import {test,after} from "node:test";
 import {createElement} from "react";
@@ -5,10 +6,10 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {createServer} from "vite";
 globalThis.window={location:new URL("http://localhost:5174/?preview=1#contracts")};
 const vite=await createServer({server:{middlewareMode:true,ws:false},appType:"custom",logLevel:"error"});after(()=>vite.close());
-const {initialCases,transitionCases,receiptNumber,canApprove}=await vite.ssrLoadModule("/src/demo/workflow.ts");
+const {initialCases,transitionCases,receiptNumber,canApprove}=await vite.ssrLoadModule("/tests/legacy-workflow-fixtures.ts");
 const {Contracts,Reviews}=await vite.ssrLoadModule("/src/pages/CustomerOperations.tsx");
 const reject=(cases)=>transitionCases(cases,107,"REJECT","서류 보완 필요","2026-12-01T01:00:00Z");
 const resubmit=(cases)=>transitionCases(cases,107,"RESUBMIT","취소 확인서 보완","2026-12-01T02:00:00Z");
 test("반려 후 재접수는 같은 ID와 고객·계약을 유지하고 107-1로 표시",()=>{const original=initialCases();const rejected=reject(original);const next=resubmit(rejected);const item=next.find(i=>i.claim.id===107);assert.equal(next.length,original.length);assert.equal(receiptNumber(item),"107-1");assert.equal(item.stage,"REVIEWING");assert.equal(item.claim.contractId,207);assert.equal(item.assessment,null);assert.equal(canApprove(item),false);assert.ok(item.history.some(h=>h.action==="반려"&&h.reason==="서류 보완 필요"));assert.equal(resubmit(next).find(i=>i.claim.id===107).revision,1);});
 test("다시 반려 후 재접수하면 107-2이며 빈 사유나 미반려 접수는 변경하지 않음",()=>{assert.equal(resubmit(initialCases()).find(i=>i.claim.id===107).revision,undefined);const next=resubmit(reject(resubmit(reject(initialCases()))));assert.equal(receiptNumber(next.find(i=>i.claim.id===107)),"107-2");const empty=transitionCases(reject(initialCases()),107,"RESUBMIT"," ","2026-12-01T02:00:00Z");assert.equal(empty.find(i=>i.claim.id===107).stage,"REJECTED");});
-test("계약 표와 보상 심사 모두 재접수 번호와 기존 반려 사유를 표시",()=>{const cases=resubmit(reject(initialCases()));for(const element of [createElement(Contracts,{cases,selected:null,navigate:()=>{}}),createElement(Reviews,{cases,selected:107,navigate:()=>{},act:()=>{}})]){const html=renderToStaticMarkup(element);assert.ok(html.includes("107-1"));assert.ok(html.includes("서류 보완 필요"));}});
+test("계약 표와 보상 심사 모두 재접수 번호와 기존 반려 사유를 표시",()=>{const cases=resubmit(reject(initialCases()));for(const element of [createElement(Contracts,{contracts:contractsFromCases(cases),cases,selected:null,navigate:()=>{}}),createElement(Reviews,{cases,selected:107,navigate:()=>{},act:()=>{}})]){const html=renderToStaticMarkup(element);assert.ok(html.includes("107-1"));assert.ok(html.includes("서류 보완 필요"));}});

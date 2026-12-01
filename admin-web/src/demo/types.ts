@@ -8,7 +8,7 @@ export type Page =
   | "stations";
 export type Tone = "blue" | "green" | "amber" | "red" | "neutral";
 export type Preparation =
-  "READY" | "MISSING_WEATHER" | "MISSING_COORDINATES" | "MISSING_VALUES";
+  "CHECKING" | "READY" | "MISSING_WEATHER" | "MISSING_COORDINATES" | "MISSING_VALUES";
 
 export interface Station {
   code: string;
@@ -25,7 +25,7 @@ export interface Claim {
   contractId: number;
   assignmentId: number;
   productName: string;
-  status: "REVIEWING";
+  status: string;
   openedAt: string;
   workDate: string;
   startAt: string;
@@ -37,7 +37,7 @@ export interface Claim {
   latitude: number | null;
   longitude: number | null;
   cancelledAt: string;
-  reason: "RAIN" | "WIND" | "HEAT";
+  reason: "RAIN" | "WIND" | "HEAT" | "OTHER";
   reasonDetail: string;
   stationCode: string | null;
   distanceMeters: number | null;
@@ -46,6 +46,7 @@ export interface Claim {
 
 export type JobState = "FAILED" | "RUNNING" | "SUCCEEDED";
 export interface CollectionAttempt {
+  systemRequest?: boolean;
   number: number;
   trigger: "MANUAL" | "RETRY";
   state: JobState;
@@ -53,6 +54,13 @@ export interface CollectionAttempt {
   errorCode: string | null;
 }
 export interface CollectionJob {
+  attemptsLoading?: boolean;
+  collectionLoading?: boolean;
+  attemptsError?: string;
+  collectionError?: string;
+  source?: import("../api/adminWeatherApi").WeatherJob;
+  attemptCount?: number;
+  stationName?: string;
   id: number;
   stationCode: string;
   date: string;

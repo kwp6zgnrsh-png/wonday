@@ -1,3 +1,4 @@
+import {contractsFromCases} from "./preview-presenter-fixtures.mjs";
 import assert from "node:assert/strict";
 import {test,after} from "node:test";
 import {createElement} from "react";
@@ -5,9 +6,9 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {createServer} from "vite";
 globalThis.window={location:new URL("http://localhost:5174/?preview=1&multipleClaims=1&contractSearch=김하루#contracts")};
 const vite=await createServer({server:{middlewareMode:true,ws:false},appType:"custom",logLevel:"error"});after(()=>vite.close());
-const {initialCases,transitionCases}=await vite.ssrLoadModule("/src/demo/workflow.ts");
+const {initialCases,transitionCases}=await vite.ssrLoadModule("/tests/legacy-workflow-fixtures.ts");
 const {Contracts,Reviews}=await vite.ssrLoadModule("/src/pages/CustomerOperations.tsx");
 const reason="약정 조건 불일치\n근무 취소 근거를 다시 확인해 주세요.";
 const cases=transitionCases(initialCases(true),108,"REJECT",reason,"2026-12-01T12:00:00+09:00");
-test("계약 표는 접수별 입력한 반려 사유를 표시",()=>{const html=renderToStaticMarkup(createElement(Contracts,{cases,selected:null,navigate:()=>{}}));assert.match(html,/<th[^>]*>반려 사유<\/th>/);assert.ok(html.includes(reason));assert.match(html,/contract-rejection-reason/);assert.equal(cases.find(item=>item.claim.id===109).stage,"APPROVED");});
+test("계약 표는 접수별 입력한 반려 사유를 표시",()=>{const html=renderToStaticMarkup(createElement(Contracts,{contracts:contractsFromCases(cases),cases,selected:null,navigate:()=>{}}));assert.match(html,/<th[^>]*>반려 사유<\/th>/);assert.ok(html.includes(reason));assert.match(html,/contract-rejection-reason/);assert.equal(cases.find(item=>item.claim.id===109).stage,"APPROVED");});
 test("보상 심사 결정 아래에 실제 반려 사유를 바로 표시",()=>{const html=renderToStaticMarkup(createElement(Reviews,{cases,selected:108,navigate:()=>{},act:()=>{}}));assert.ok(html.includes("반려 사유: "+reason));assert.ok(!html.includes("반려 사유는 처리 이력에서"));});

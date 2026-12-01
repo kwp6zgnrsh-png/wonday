@@ -8,7 +8,7 @@ import { dateTime, money } from "../lib/presentation";
 export default function ReviewProgress({ item, open }: { item: ReviewCase; open: () => void }) {
   const { claim, stage, assessment } = item;
   const prepared = claim.preparation === "READY" && claim.stationCode !== null;
-  const decided = stage !== "REVIEWING";
+  const decided = stage !== "REVIEWING" && stage !== "UNKNOWN";
   const rejected = stage === "REJECTED";
   const active = decided ? (rejected ? 3 : 4) : !prepared ? 1 : !assessment ? 2 : 3;
   const cycleStart = item.history.findLastIndex(event => event.action === "서류 보완 재접수");

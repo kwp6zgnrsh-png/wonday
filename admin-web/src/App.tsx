@@ -1,31 +1,12 @@
-import LiveClaims from "./pages/LiveClaims";
-import CustomerInsights from "./components/CustomerInsights";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./components/Icon";
 import wooriSymbol from "./assets/woori-financial-symbol.ico";
 import type { IconName } from "./components/Icon";
-import { Notice, Empty } from "./components/ui";
-import { demoJobs } from "./demo/fixtures";
-import type { CollectionJob, Page } from "./demo/types";
-import { stationName } from "./lib/presentation";
-import {
-  Customers,
-  Reviews,
-  Contracts,
-  Payments,
-  DecisionDialog,
-} from "./pages/CustomerOperations";
-import { initialCases, transitionCases } from "./demo/workflow";
-import type { CaseAction, ReviewCase } from "./demo/workflow";
+import type { Page } from "./demo/types";
+import AdminWorkspace from "./pages/AdminWorkspace";
 
-import AdminCustomers from "./pages/AdminCustomers";
-import AdminContracts from "./pages/AdminContracts";
 import AdminDashboard from "./pages/AdminDashboard";
-import AdminWeather from "./pages/AdminWeather";
-import type { PendingWeatherCollection, PendingWeatherRetry } from "./api/adminWeatherApi";
-import Weather from "./pages/Weather";
-import Stations from "./pages/Stations";
-import ManagementSummary from "./components/ManagementSummary";
+import type { PendingWeatherRetry } from "./api/adminWeatherApi";
 import "./App.css";
 import "./workflow.css";
 import "./dashboard.css";
@@ -72,13 +53,13 @@ const navigation: {
   },
 ];
 type Route = { page: Page; id: number | null; invalidId: boolean };
-type PreviewMode = "normal" | "empty" | "error" | "loading";
 // URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
 function readRoute(): Route {
-  const legacyCustomer = window.location.hash.match(/^#\/?customers(?:\/(\d+))?$/);
-  if (legacyCustomer && new URLSearchParams(window.location.search).get("preview") === "1") {
-    const contract = initialCases().find(item => item.claim.memberId === Number(legacyCustomer[1]));
-    return { page: "contracts", id: contract?.claim.contractId ?? null, invalidId: false };
+  // 이전 preview 링크도 같은 기본 화면으로 연다. 날짜·관측소 등 다른 조건과 해시는 보존한다.
+  const current = new URL(window.location.href);
+  if (current.searchParams.has("preview")) {
+    current.searchParams.delete("preview");
+    window.history.replaceState(window.history.state, "", current.pathname + current.search + current.hash);
   }
   const parts = window.location.hash.replace(/^#\/?/, "").split("/");
   const [page, rawId] = parts;
@@ -87,158 +68,25 @@ function readRoute(): Route {
   return { page: validPage, id, invalidId: (validPage === "claims" || validPage === "customers" || validPage === "contracts" || validPage === "weather") && (parts.length > 2 || rawId !== undefined && id === null) };
 }
 
-function RetryDialog({
-  job,
-  close,
-  confirm,
-}: {
-  job: CollectionJob;
-  close: () => void;
-  confirm: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
-  return (
-    <dialog
-      ref={dialog}
-      className="confirm-dialog"
-      aria-labelledby="retry-title"
-      onCancel={close}
-    >
-      <div className="dialog-heading">
-        <span className="dialog-icon">
-          <Icon name="refresh" size={24} />
-        </span>
-        <button
-          className="icon-button"
-          aria-label="재시도 확인 닫기"
-          onClick={close}
-        >
-          <Icon name="close" />
-        </button>
-      </div>
-      <h2 id="retry-title">재시도 흐름을 확인할까요?</h2>
-      <p>
-        {stationName(job.stationCode)} · {job.date}
-      </p>
-      <Notice>
-        확인하면 화면의 예시 작업만 ‘수집 중’으로 바뀝니다. 실제 API 호출이나 DB
-        저장은 발생하지 않습니다.
-      </Notice>
-      <div className="dialog-actions">
-        <button className="secondary" onClick={close}>
-          취소
-        </button>
-        <button className="primary" onClick={confirm}>
-          예시 재시도
-        </button>
-      </div>
-    </dialog>
-  );
-}
-
 export default function App() {
-  const [publicPreview, setPublicPreview] = useState(false);
-  const [route, setRoute] = useState<Route>(readRoute);
-  const [dashboardVisit, setDashboardVisit] = useState(0);
-  const [weatherVisit, setWeatherVisit] = useState(0);
-  const [menuVisit, setMenuVisit] = useState(0);
-  const [jobs, setJobs] = useState(demoJobs);
-  const [cases, setCases] = useState(() => { const params = new URLSearchParams(window.location.search); return initialCases(params.get("preview") === "1" && params.get("multipleClaims") === "1"); });
-  const [decision, setDecision] = useState<{
-    id: number;
-    action: CaseAction;
-  } | null>(null);
-  const activeDecision = cases.find((item) => item.claim.id === decision?.id);
-  const act = (item: ReviewCase, action: CaseAction) =>
-    setDecision({ id: item.claim.id, action });
-  const [retryJob, setRetryJob] = useState<CollectionJob | null>(null);
-  const [previewMode, setPreviewMode] = useState<PreviewMode>("normal");
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [toast, setToast] = useState("");
-
+  const [route,setRoute] = useState<Route>(readRoute);
+  const [dashboardVisit,setDashboardVisit] = useState(0);
+  const [menuVisit,setMenuVisit] = useState(0);
+  const [mobileMenu,setMobileMenu] = useState(false);
   const top = useRef<HTMLHeadingElement>(null);
-  const [weatherRequestKeys] = useState(() => new Map<string, PendingWeatherRetry>());
-  const [weatherCollectionRequests] = useState(() => new Map<number, PendingWeatherCollection>());
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    const usePublicPreview = () => setPublicPreview(true);
-    window.addEventListener("wonday-admin-public-preview", usePublicPreview);
-    const handler = () => {
-      setRoute(readRoute());
-      setPreviewMode("normal");
-      setMobileMenu(false);
-    };
-    const closeMenu = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileMenu(false);
-    };
-    window.addEventListener("hashchange", handler);
-    window.addEventListener("keydown", closeMenu);
-    return () => {
-      window.removeEventListener("wonday-admin-public-preview", usePublicPreview);
-      window.removeEventListener("hashchange", handler);
-      window.removeEventListener("keydown", closeMenu);
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
-  }, []);
-  function navigate(page: Page, id?: number, serverRecord = false) {
-    if (page === "customers" && designPreview) {
-      id = id === undefined ? undefined : cases.find(item => item.claim.memberId === id)?.claim.contractId;
-      page = "contracts";
-    }
-
-    // 시연 메뉴의 고객·접수 ID는 버린다. 실제 조회 결과에서 이동할 때만 서버 ID를 유지한다.
-    if (!designPreview && !serverRecord && (page === "claims" || page === "customers" || page === "contracts" || page === "weather") && route.page !== page) id = undefined;
-    if (page === "dashboard") setDashboardVisit((visit) => visit + 1);
-    window.location.hash = `${page}${id ? `/${id}` : ""}`;
-    setPreviewMode("normal");
-    setMobileMenu(false);
-    if (route.page !== page || (route.id !== null && id === undefined)) {
-      window.scrollTo({ top: 0 });
-      top.current?.focus({ preventScroll: true });
-    }
+  const [weatherRequestKeys] = useState(()=>new Map<string,PendingWeatherRetry>());
+  useEffect(()=>{
+    const handler=()=>{setRoute(readRoute());setMobileMenu(false);};
+    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")setMobileMenu(false);};
+    window.addEventListener("hashchange",handler);window.addEventListener("keydown",escape);
+    return ()=>{window.removeEventListener("hashchange",handler);window.removeEventListener("keydown",escape);};
+  },[]);
+  function navigate(page:Page,id?:number){
+    if(page==="dashboard")setDashboardVisit(value=>value+1);
+    window.location.hash=`${page}${id?`/${id}`:""}`;
+    setRoute(readRoute());setMobileMenu(false);
+    if(route.page!==page || route.id!==id){window.scrollTo({top:0});top.current?.focus({preventScroll:true});}
   }
-  function notify(message: string) {
-    setToast(message);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 5500);
-  }
-  // 시연은 메모리에서만 실행한다. 성공을 임의 생성하거나 서버 호출처럼 보이지 않게 한다.
-  function confirmRetry() {
-    if (!retryJob) return;
-    setJobs((current) =>
-      current.map((job) =>
-        job.id !== retryJob.id || job.state !== "FAILED"
-          ? job
-          : {
-              ...job,
-              state: "RUNNING",
-              errorCode: null,
-              updatedAt: "2026-11-28T18:12:00+09:00",
-              attempts: [
-                ...job.attempts,
-                {
-                  number: job.attempts.length + 1,
-                  trigger: "RETRY",
-                  state: "RUNNING",
-                  startedAt: "2026-11-28T18:12:00+09:00",
-                  errorCode: null,
-                },
-              ],
-            },
-      ),
-    );
-    setRetryJob(null);
-    notify(
-      "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
-    );
-  }
-  const designPreview = route.page !== "dashboard" && (publicPreview || new URLSearchParams(window.location.search).get("preview") === "1");
-  const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts" || route.page === "weather" || route.page === "stations");
   const page = navigation.find((item) => item.id === route.page) ?? (route.page === "customers" ? {
     title: "고객 관리",
     subtitle: "고객 정보와 가입 계약·보상 접수 이력을 확인하세요.",
@@ -298,7 +146,6 @@ export default function App() {
                   const url = new URL(window.location.href);
                   for (const key of ["weatherStation", "weatherDate", "weatherLocation"]) url.searchParams.delete(key);
                   window.history.replaceState(null, "", url);
-                  setWeatherVisit(visit => visit + 1);
                 }
                 navigate(item.id);
                 setRoute(readRoute());
@@ -314,8 +161,8 @@ export default function App() {
           <div className="admin-profile">
             <span className="avatar profile-avatar">관</span>
             <div>
-              <strong>{livePage ? "관리자 조회" : "시연 관리자"}</strong>
-              <small>{livePage ? "서버 고객·접수 조회" : "퍼블리싱 미리보기"}</small>
+              <strong>관리자 조회</strong>
+              <small>서버 고객·접수 조회</small>
             </div>
 
           </div>
@@ -323,8 +170,7 @@ export default function App() {
       </aside>
       <div className="admin-main">
 
-        <main key={menuVisit} id="main-content" className={`main-content ${livePage && route.page !== "dashboard" ? `operations-design live-${route.page}-design` : ""} ${(route.page === "contracts" || (!livePage && route.page === "stations")) ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
-          {designPreview && <Notice tone="amber">합성 데이터 시연 · 실제 고객·계약·접수 데이터가 아닙니다. 화면의 처리는 서버에 저장되지 않습니다.</Notice>}
+        <main key={menuVisit} id="main-content" className={`main-content ${route.page === "contracts" || route.page === "stations" ? "contract-page" : ""} ${route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
           <div className="page-heading">
             <div>
               {route.page === "dashboard" && (
@@ -342,148 +188,17 @@ export default function App() {
               </h1>
               {route.page !== "dashboard" && <p>{page.subtitle}</p>}
             </div>
-            {route.page !== "dashboard" && !livePage && <span className="reference-date">
-              <Icon name="clock" size={15} /> 시연 기준 2026.11.29
-            </span>}
           </div>
-          {!livePage && route.page !== "dashboard" && route.page !== "contracts" && route.page !== "claims" && route.page !== "payments" && route.page !== "weather" && route.page !== "stations" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
-          {!livePage && route.page === "customers" && route.id === null && <CustomerInsights cases={cases} navigate={navigate} />}
-          {livePage && route.page === "dashboard" ? (
-            <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id, true)} />
-          ) : livePage && route.page === "claims" ? (
-            <LiveClaims selected={route.id} select={(id) => navigate("claims", id)} />
-          ) : livePage && route.page === "customers" ? (
-            <AdminCustomers selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("customers", id)}
-              onBack={() => navigate("customers")} onContractSelect={id => navigate("contracts", id, true)} onClaimSelect={id => navigate("claims", id, true)} />
-          ) : livePage && route.page === "contracts" ? (
-            <AdminContracts selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("contracts", id)} onBack={() => navigate("contracts")}
-              onCustomerSelect={id => navigate("customers", id, true)} onClaimSelect={id => navigate("claims", id, true)} />
-          ) : livePage && (route.page === "weather" || route.page === "stations") ? (
-            <AdminWeather key={weatherVisit} selectedId={route.id} invalidId={route.invalidId} catalogOnly={route.page === "stations"} requestKeys={weatherRequestKeys} collectionRequests={weatherCollectionRequests}
-              onSelect={id => navigate("weather", id, true)} onBack={() => navigate("weather")} onCatalog={() => navigate("stations")} />
-          ) : previewMode === "empty" ? (
-            <section className="panel">
-              <Empty
-                title="표시할 자료가 없어요"
-                description="아직 자료가 없는 상황의 화면 시안입니다."
-                action={
-                  <button
-                    className="secondary"
-                    onClick={() => setPreviewMode("normal")}
-                  >
-                    예시 데이터 보기
-                  </button>
-                }
-              />
-            </section>
-          ) : previewMode === "error" ? (
-            <section className="panel error-state" role="alert">
-              <span className="empty-icon icon-red">
-                <Icon name="alert" size={29} />
-              </span>
-              <h2>자료를 불러오지 못했어요</h2>
-              <p>
-                잠시 후 다시 시도해 주세요. 화면 오류를 확인하기 위한
-                예시입니다.
-              </p>
-              <button
-                className="secondary"
-                onClick={() => setPreviewMode("normal")}
-              >
-                <Icon name="refresh" size={16} /> 다시 보기
-              </button>
-            </section>
-          ) : previewMode === "loading" ? (
-            <section
-              className="panel loading-state"
-              role="status"
-              aria-label="자료 불러오는 중"
-            >
-              <div className="skeleton skeleton-title" />
-              {[0, 1, 2, 3].map((item) => (
-                <div className="skeleton skeleton-row" key={item} />
-              ))}
-              <p>자료를 불러오는 중이에요.</p>
-            </section>
+          {route.page === "dashboard" ? (
+            <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id)} />
           ) : (
-            <>
-              {route.page === "customers" && <Customers cases={cases} selected={route.id} navigate={navigate} />}
-              {route.page === "claims" && <Reviews cases={cases} selected={route.id} navigate={navigate} act={act} />}
-              {route.page === "contracts" && (
-                <Contracts key={route.id ?? "contract-list"}
-                  cases={cases}
-                  selected={route.id}
-                  navigate={navigate}
-                />
-              )}
-              {route.page === "payments" && (
-                <Payments
-                  cases={cases}
-                  selected={route.id}
-                  navigate={navigate}
-                  act={act}
-                />
-              )}
-              {route.page === "weather" && (
-                <>
-                  <Weather
-                    jobs={jobs}
-                    selected={route.id}
-                    navigate={navigate}
-                    retry={setRetryJob}
-                  />
-                </>
-              )}
-              {route.page === "stations" && <Stations />}
-            </>
+            <AdminWorkspace key={route.page} page={route.page} selected={route.id} invalidId={route.invalidId} navigate={navigate} requestKeys={weatherRequestKeys}/>
           )}
           <footer className="content-footer">
             <span>© 2026 WONDAY · 보험 운영</span>
-            <span>{livePage ? "보험 운영 자료 조회" : "예시 데이터 · 서버 API 연결 전"}</span>
+            <span>보험 운영 자료 조회</span>
           </footer>
         </main>
-      </div>
-      {!livePage && decision && activeDecision && (
-        <DecisionDialog
-          key={`${decision.id}-${decision.action}`}
-          item={activeDecision}
-          action={decision.action}
-          close={() => setDecision(null)}
-          confirm={(reason) => {
-            setCases((items) =>
-              transitionCases(
-                items,
-                decision.id,
-                decision.action,
-                reason,
-                new Date().toISOString(),
-              ),
-            );
-            notify(
-              decision.action === "APPROVE"
-                ? "예시 접수가 승인되어 지급 대기로 이동했어요."
-                : decision.action === "REJECT"
-                  ? "예시 접수를 반려하고 사유를 기록했어요."
-                  : decision.action === "ANALYZE" ? "새 차수의 예시 분석 결과를 준비했어요. 근거와 금액을 확인한 뒤 승인할 수 있습니다." : decision.action === "RESUBMIT" ? "서류 보완 건을 원래 접수번호의 다음 차수로 재접수했어요." : "모의 지급을 완료했어요. 실제 송금은 발생하지 않았습니다.",
-            );
-            setDecision(null);
-          }}
-        />
-      )}
-      {!livePage && retryJob && (
-        <RetryDialog
-          job={retryJob}
-          close={() => setRetryJob(null)}
-          confirm={confirmRetry}
-        />
-      )}
-      <div className={`toast ${toast ? "toast-visible" : ""}`} role="status">
-        {toast && (
-          <>
-            <Icon name="info" size={18} />
-            {toast}
-          </>
-        )}
       </div>
     </div>
   );
