@@ -57,3 +57,20 @@ test("실제 관리자 세션은 기존 운영 대시보드·API를 계속 사�
   await mount(); assert.ok($(".admin-live-dashboard")); assert.ok(!$("#main-content").textContent.includes("합성 데이터 시연"));
   assert.equal(fx.calls.filter(call => call.method === "POST").length, 0);
 });
+
+test("공개 관리자 기본 진입은 ID·비밀번호 입력 없이 실제 대시보드를 표시", async () => {
+  fx.on("GET", ME, empty(401)).on("GET", DEMO, json(200, { enabled: false, publicPreview: true, publicAdmin: true }))
+    .on("POST", DEMO, json(200, ADMIN));
+  await mount(); assert.ok($(".admin-live-dashboard")); assert.ok(!$('[name=password]')); assert.ok(!$('[name=loginId]'));
+  assert.equal(fx.calls.filter(call => call.method === "POST").length, 1);
+  assert.equal(localStorage.length, 0); assert.equal(sessionStorage.length, 0);
+});
+
+test("공개 관리자 준비 실패는 가짜 데이터로 대체하지 않고 재확인 후 실제 대시보드 복구", async () => {
+  fx.always("GET", DEMO, () => json(200, { enabled: false, publicAdmin: true }))
+    .always("POST", DEMO, () => json(200, ADMIN));
+  fx.on("GET", ME, empty(401)).on("POST", DEMO, json(503, { code: "ADMIN_DEMO_UNAVAILABLE" }));
+  await mount(); assert.ok($(".admin-access-error")); assert.ok(!$(".admin-live-dashboard"));
+  fx.on("GET", ME, empty(401)); await act(async () => click(byText(container, "button", "접근 상태 다시 확인"))); await settle();
+  assert.ok($(".admin-live-dashboard")); assert.ok(!$('[name=password]'));
+});

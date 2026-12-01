@@ -641,27 +641,19 @@ Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLIC
 - 원본 RECEIVED/EMPTY와 작업 SUCCEEDED/FAILED를 구분한다. 수집 성공은 분석 완료·결측 해소·모델 입력 적격성을 뜻하지 않는다. UI는 허용된 오류 코드만 고정 문구로 안내하며 원격 오류 원문을 표시하지 않는다.
 - 검증: 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`. 모의 응답·jsdom과 실제 Vite 프록시 기준이며 운영 기상 API·실제 재시도는 별도 검증이다.
 
-### 실제 관리자 접속과 최초 계정 생성
+### 로그인 없는 공개 관리자 접속
 
-- 관리자 웹 상단의 **관리자 계정으로 접속** 창에서 기존 ADMIN 계정으로 로그인한다. 별도 로그인 페이지는 없다. 공개 합성 시안은 그대로 유지하며 인증 후 실제 고객 목록으로 전환한다. 보험 미가입 WORKER 회원도 실제 고객 목록에 포함된다.
-- 인증은 CSRF 조회 → `POST /api/auth/admin-login`의 JSON `{loginId,password}` → `GET /api/auth/me` 재확인 순서다. 프록시 경로는 `/api/insurance/auth/`이다. 서버는 기존 BCrypt 인증·현재 DB ADMIN 권한을 확인한 뒤 세션 ID와 CSRF를 회전한다. WORKER·DEMO_ADMIN은 이 경로로 관리자 권한을 얻지 못한다.
-- 로그아웃은 CSRF를 포함한 기존 POST `/api/auth/logout`의 204와 이후 `/api/auth/me`의 401로 확인한다. 접속 변경·확인 중에는 실제 자료를 숨기고 결과 미확인 시 재확인 안내를 유지한다. 비밀번호는 URL·브라우저 저장소에 남기지 않으며 제출 즉시 입력창에서 제거한다.
-- **배포 DB에 처음 사용할 ADMIN이 없다면**, 배포된 보험 서버가 읽는 비밀 환경 설정에 아래 값을 지정한다. 로컬 DB를 복사하거나 CI/CD 코드에 비밀번호를 넣지 않는다. 기존 배포 환경 파일·서비스 환경에 적용하고 보험 서버를 재시작하면 그 서버가 연결한 DB에 생성된다.
+- 팀 합의에 따라 관리자 사이트는 **기본적으로 로그인 입력 없이 실제 관리자 기능**을 제공한다. 추가 관리자 아이디·비밀번호 환경 설정이나 DB 수동 등록이 필요 없다. 배포된 보험 서버가 연결한 DB에 최초 방문 시 공용 ADMIN을 자동 생성한다.
+- 공개 주소를 아는 방문자도 실제 고객·계약·접수 조회와 이미 구현된 관측소 선정·기상 수집·재시도를 사용할 수 있다. 이는 공개 프로젝트 운영 정책이며 개별 운영자 인증·접근 통제를 제공하지 않는다. 승인·지급 등 기존 시연 기능을 새 실제 기능으로 바꾸는 작업은 아니다.
+- 화면의 `GET /api/auth/me` 확인 → `GET /api/auth/admin-demo-session`의 `publicAdmin:true` 확인 → CSRF 조회 → 동일 경로 POST → `/auth/me` 재확인이 자동 실행된다. 기존 경로를 유지하며 별도 로그인 페이지·접속창·비밀번호 입력은 없다. 세션 발급만으로 기상 수집을 실행하지는 않는다.
+- 공용 계정 `__wonday_public_admin__`은 비밀번호 로그인 불가능한 내부 표식으로 저장하고 UNIQUE 키로 원자적으로 생성·재사용한다. 일반 가입에서는 실제 DB 콜레이션으로 예약 ID를 차단한다. 기존 계정과 충돌하면 행을 덮어쓰거나 승격하지 않고 세션 준비를 503으로 실패시킨다. 기존 일반 회원 세션을 공용 관리자 세션으로 바꿔도 회원의 DB 역할·비밀번호는 유지한다.
+- 세션 ID·CSRF를 교체하고 서버 쿠키로 인증을 유지한다. 브라우저 저장소에 자격증명을 저장하지 않는다. 동시 준비는 합치고 실패 시 실제 자료를 임의 생성하지 않으며 화면의 접근 재확인으로 재시도한다. 같은 계정의 미확인 기상 요청 키는 기존 메모리 상태에서 유지한다.
+- 공개 접근을 끄려면 `INSURANCE_ADMIN_PUBLIC_ENABLED=false`를 적용한다. 기존 공용 관리자 세션도 보호된 요청에서 폐기하고 현재 DB 권한 검사에서 차단한다. 별도 일반 ADMIN 세션과 기존 근로자 로그인은 유지한다. 기본 true이므로 이번 공개 운영에는 추가 배포 설정이 필요 없다. DB 스키마 변경은 없다.
+- 검증: 보험 모듈 `./gradlew test --tests '*PublicAdminSessionTests' --tests '*AdminDemo*' --tests '*MemberAuthApiTests' bootJar`, 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`.
 
-| 환경변수 | 값 |
-| --- | --- |
-| `INSURANCE_INITIAL_ADMIN_LOGIN_ID` | 초기 관리자 로그인 ID(공백 제거 후 사용, 최대 100자) |
-| `INSURANCE_INITIAL_ADMIN_PASSWORD` | 배포 환경에만 지정하는 비밀번호(12자 이상, UTF-8 72바이트 이하) |
-| `INSURANCE_INITIAL_ADMIN_NAME` | 표시 이름, 기본 `보험 관리자` |
+### 공개 관리자 모드를 끈 경우의 합성 시안
 
-- ID·비밀번호가 모두 비어 있으면 계정을 생성하지 않는다. 한쪽만 설정하거나 형식이 잘못되면 원문을 출력하지 않고 시작을 실패시킨다. 공용 기본 계정이나 비밀번호는 제공하지 않는다.
-- UNIQUE 키를 기준으로 원자적으로 생성해 동시 시작·재시작에도 계정이 중복되지 않는다. 기존 ADMIN은 ID·이름·비밀번호를 바꾸지 않는다. 같은 ID의 WORKER·DEMO_ADMIN은 승격하지 않고 시작 오류로 알리며, 기존 시연·배치 예약 ID는 사용할 수 없다. 설정의 비밀번호를 바꾸어도 기존 계정의 비밀번호 재설정으로 사용되지 않는다.
-- 최초 생성 후 초기 ID·비밀번호 설정을 둘 다 제거해도 기존 계정은 유지된다. 기존 계정·DB 스키마를 변경하는 마이그레이션은 추가하지 않는다. 배포 DB에 대한 실제 계정 생성은 PR 머지·배포와 위 비밀 설정 적용 후에 수행된다.
-- 검증: `./gradlew test --tests '*InitialAdmin*' --tests '*AdminSessionApiTests' --tests '*MemberAuthApiTests' --tests '*AdminDemo*' bootJar`, 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`.
-
-### 공개 관리자 시안과 운영 권한 분리
-
-- 실제 ADMIN 세션은 실제 자료를 조회한다. 공개 방문자는 별도 배포 설정 없이 로컬 합성 자료로 된 시안만 보며 운영 조회·변경을 요청하지 않는다. 합성 자료임을 화면에 표시한다.
+- 실제 ADMIN 세션은 실제 자료를 조회한다. 공개 관리자 모드를 끄면 익명 방문자는 로컬 합성 자료로 된 시안만 보며 운영 조회·변경을 요청하지 않는다. 명시적 `?preview=1`도 합성 자료임을 표시한다.
 - 서버 시연 세션은 기본 비활성이다. 선택적으로 합성 시연 환경에서 활성화해도 역할은 `DEMO_ADMIN`이며 운영 고객·계약·접수 조회, 관측소 선정, 기상 수집·재시도는 서버에서 거부한다. Origin은 인증 수단으로 취급하지 않는다.
 - `INSURANCE_ADMIN_DEMO_ENABLED=false`이면 이미 발급한 시연 세션을 보호 요청에서 폐기하고 기존 일반 ADMIN 세션은 유지한다. 이전 버전의 예약 시연 계정에 남은 ADMIN 세션도 차단한다.
 - `__wonday_demo_admin__`과 DB UNIQUE 비교상 같은 로그인 ID는 가입 단계에서 예약한다. 실제 `member.login_id` 문자셋·콜레이션을 사용해 대소문자·악센트·패딩의 비교 차이를 반영한다. 기존 충돌 회원을 덮어쓰거나 승격하지 않는다. DB 스키마 변경은 없다.

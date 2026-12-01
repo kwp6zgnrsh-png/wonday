@@ -49,8 +49,6 @@ export function installDom() {
   }
   Object.defineProperty(globalThis, "navigator", { value: window.navigator, configurable: true });
   window.scrollTo = () => {}; window.HTMLElement.prototype.scrollIntoView = () => {};
-  window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
-  window.HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   class Observer { observe() {} unobserve() {} disconnect() {} }
   globalThis.ResizeObserver = Observer; globalThis.IntersectionObserver = Observer;

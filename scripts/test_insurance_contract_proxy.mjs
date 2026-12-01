@@ -15,34 +15,18 @@ const link = { linked: true, consentRequired: false, requiredConsentVersion: 'fa
   consentVersion: 'farm-platform-v1', consentedAt: '2026-11-27T18:00:00.123456+09:00' }
 const acceptedAt = '2026-02-10T00:00:00+09:00'
 const requestKey = 'be7d745b-7632-4272-afc7-dba7f829971e'
+let publicAdmin = false
 const upstream = createHttpServer((request, response) => {
   if (request.method === 'GET' && request.url === '/api/auth/admin-demo-session') {
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    response.end(JSON.stringify({ enabled: true, publicPreview: true }))
+    response.end(JSON.stringify({ enabled: true, publicPreview: true, publicAdmin }))
   } else if (request.method === 'POST' && request.url === '/api/auth/admin-demo-session') {
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     assert.equal(request.headers.origin, 'https://wonday-admin.kwp6zgnrsh.com')
     assert.equal(request.headers['x-csrf-token'], 'proxy-csrf')
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
       'Set-Cookie': 'INSURANCESESSION=demo-proxy-session; Path=/; HttpOnly; SameSite=Lax' })
-    response.end(JSON.stringify({ id: 50, name: '시연 관리자', role: 'DEMO_ADMIN' }))
-  } else if (request.method === 'POST' && request.url === '/api/auth/admin-login') {
-    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
-    assert.equal(request.headers['x-csrf-token'], 'proxy-csrf')
-    assert.match(request.headers['content-type'], /application\/json/)
-    let body = ''
-    request.on('data', chunk => { body += chunk })
-    request.on('end', () => {
-      assert.deepEqual(JSON.parse(body), { loginId: 'proxy-admin', password: 'proxy-only-password' })
-      response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
-        'Set-Cookie': 'INSURANCESESSION=admin-proxy-session; Path=/; HttpOnly; SameSite=Lax' })
-      response.end(JSON.stringify({ id: 1, name: '관리자', role: 'ADMIN' }))
-    })
-  } else if (request.method === 'POST' && request.url === '/api/auth/logout') {
-    assert.equal(request.headers.cookie, 'INSURANCESESSION=admin-proxy-session')
-    assert.equal(request.headers['x-csrf-token'], 'proxy-csrf')
-    response.writeHead(204, { 'Set-Cookie': 'INSURANCESESSION=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax' })
-    response.end()
+    response.end(JSON.stringify({ id: 50, name: '관리자', role: publicAdmin ? 'ADMIN' : 'DEMO_ADMIN' }))
   } else if (request.method === 'GET' && ['/api/auth/me', '/api/auth/csrf'].includes(request.url)) {
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
@@ -219,23 +203,6 @@ try {
       assert.deepEqual(await claimDetail.json(), { claim: { id: 99, status: 'REVIEWING' }, work: { assignmentId: 7001 } })
       console.log('PASS ' + web + ': GET claim list and detail JSON')
       const adminHeaders = { Cookie: 'INSURANCESESSION=proxy-test' }
-      if (web === 'admin-web') {
-        const login = await fetch(origin + '/api/insurance/auth/admin-login', {
-          method: 'POST', headers: { ...adminHeaders, 'X-CSRF-TOKEN': 'proxy-csrf', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ loginId: 'proxy-admin', password: 'proxy-only-password' }),
-        })
-        assert.equal(login.status, 200)
-        assert.equal(login.headers.get('cache-control'), 'no-store')
-        assert.equal(login.headers.get('set-cookie'), 'INSURANCESESSION=admin-proxy-session; Path=/; HttpOnly; SameSite=Lax')
-        assert.deepEqual(await login.json(), { id: 1, name: '관리자', role: 'ADMIN' })
-        const logout = await fetch(origin + '/api/insurance/auth/logout', {
-          method: 'POST', headers: { Cookie: 'INSURANCESESSION=admin-proxy-session', 'X-CSRF-TOKEN': 'proxy-csrf' },
-        })
-        assert.equal(logout.status, 204)
-        assert.equal(await logout.text(), '')
-        assert.match(logout.headers.get('set-cookie'), /Max-Age=0/)
-        console.log('PASS admin-web: real administrator JSON sign-in/logout, CSRF and HttpOnly session cookie forwarding')
-      }
       const adminClaims = await fetch(origin + '/api/insurance/admin/claims?status=REVIEWING&limit=2', { headers: adminHeaders })
       assert.equal(adminClaims.status, 200)
       assert.equal(adminClaims.headers.get('cache-control'), 'no-store')
@@ -360,13 +327,22 @@ try {
       assert.deepEqual(await csrf.json(), { headerName: 'X-CSRF-TOKEN', token: 'proxy-csrf' })
       if (web === 'admin-web') {
         const available = await fetch(origin + '/api/insurance/auth/admin-demo-session')
-        assert.equal(available.status, 200); assert.deepEqual(await available.json(), { enabled: true, publicPreview: true })
+        assert.equal(available.status, 200); assert.deepEqual(await available.json(), { enabled: true, publicPreview: true, publicAdmin: false })
         const demoSession = await fetch(origin + '/api/insurance/auth/admin-demo-session', { method: 'POST',
           headers: { ...adminHeaders, Origin: 'https://wonday-admin.kwp6zgnrsh.com', 'X-CSRF-TOKEN': 'proxy-csrf' } })
         assert.equal(demoSession.status, 200); assert.equal((await demoSession.json()).role, 'DEMO_ADMIN')
         assert.match(demoSession.headers.get('set-cookie'), /INSURANCESESSION=demo-proxy-session; Path=\/; HttpOnly; SameSite=Lax/)
         assert.equal(demoSession.headers.get('cache-control'), 'no-store')
         console.log('PASS admin-web: demo session GET/POST, Origin/CSRF forwarding and session cookie response')
+        publicAdmin = true
+        const publicSettings = await fetch(origin + '/api/insurance/auth/admin-demo-session')
+        assert.equal((await publicSettings.json()).publicAdmin, true)
+        const publicSession = await fetch(origin + '/api/insurance/auth/admin-demo-session', { method: 'POST',
+          headers: { ...adminHeaders, Origin: 'https://wonday-admin.kwp6zgnrsh.com', 'X-CSRF-TOKEN': 'proxy-csrf' } })
+        assert.equal(publicSession.status, 200); assert.equal((await publicSession.json()).role, 'ADMIN')
+        assert.match(publicSession.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/)
+        publicAdmin = false
+        console.log('PASS admin-web: public administrator automatic session capability, CSRF and session cookie forwarding')
       }
       console.log('PASS ' + web + ': weather filters/detail/paginated attempts/original metadata, admin identity and CSRF routing')
     } finally {

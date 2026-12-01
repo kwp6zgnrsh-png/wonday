@@ -1,6 +1,5 @@
 import { AdminApiError as AdminClaimError, adminRequest } from "./adminApi";
 import { prepareAdminDemoSession, showPublicAdminPreview } from "./adminSessionApi";
-import { announceAdminDenied, announceAdminIdentity } from "./adminSessionEvents";
 export { AdminApiError as AdminClaimError } from "./adminApi";
 export type AdminIdentity = { id: number; name: string; role: "ADMIN" };
 export type ClaimSummary = { id: number; memberId: number; memberName: string; contractId: number; productName: string;
@@ -95,21 +94,24 @@ export function validateClaimFilters(filters: ClaimFilters) {
 }
 function readAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
   return adminRequest("auth/me", value => {
-    if (object(value) && value.role === "DEMO_ADMIN") { showPublicAdminPreview(signal); throw new AdminClaimError("합성 데이터 시연으로 전환합니다.", 403, "ADMIN_DEMO_PREVIEW"); }
-    if (!object(value) || value.role !== "ADMIN") { announceAdminDenied(); throw new AdminClaimError("관리자 조회 권한이 없어요. 계정 권한을 확인해 주세요.", 403); }
-    const member = pick<AdminIdentity>(value, { id, name: text, role: value => value === "ADMIN" });
-    announceAdminIdentity(member); return member;
+    if (object(value) && value.role === "DEMO_ADMIN") throw new AdminClaimError("합성 데이터 시연으로 전환합니다.", 403, "ADMIN_DEMO_PREVIEW");
+    if (!object(value) || value.role !== "ADMIN") throw new AdminClaimError("관리자 조회 권한이 없어요. 접근 상태를 다시 확인해 주세요.", 403);
+    return pick<AdminIdentity>(value, { id, name: text, role: value => value === "ADMIN" });
   }, signal, messages);
 }
 export async function getAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
   try { return await readAdminIdentity(signal); }
   catch (error) {
-    if (!(error instanceof AdminClaimError) || error.status !== 401 || signal?.aborted) throw error;
-    const prepared = await prepareAdminDemoSession(signal);
-    if (prepared === "PREVIEW") { showPublicAdminPreview(signal); throw error; }
+    if (!(error instanceof AdminClaimError) || ![401, 403].includes(error.status ?? 0) || signal?.aborted) throw error;
+    // 기존 일반·시연 세션은 서버가 공개 ADMIN 모드를 명시할 때만 공유 관리자 세션으로 교체한다.
+    const prepared = await prepareAdminDemoSession(signal, error.status === 403);
+    if (prepared === "PREVIEW" || prepared !== "SESSION" && error.code === "ADMIN_DEMO_PREVIEW") { showPublicAdminPreview(signal); throw error; }
     if (prepared !== "SESSION") throw error;
-    // 세션 쿠키가 실제로 적용됐는지 다시 읽는다. 일반 회원의 403은 자동 승격하지 않는다.
-    return readAdminIdentity(signal);
+    // 세션 발급 응답만 믿지 않고 실제 쿠키가 적용됐는지 다시 확인한다.
+    return readAdminIdentity(signal).catch(failure => {
+      if (failure instanceof AdminClaimError && failure.code === "ADMIN_DEMO_PREVIEW") showPublicAdminPreview(signal);
+      throw failure;
+    });
   }
 }
 export async function getAdminClaims(filters: ClaimFilters, beforeId?: number, signal?: AbortSignal): Promise<CursorPage<ClaimSummary>> {

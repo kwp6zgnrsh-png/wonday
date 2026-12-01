@@ -48,7 +48,7 @@ test("관리자 접근 확인 중에는 접수 API를 호출하지 않음", asyn
   reply.resolve(json(200, ADMIN)); await settle(); assert.ok($(".admin-claim-results"));
 });
 
-for (const [response, text] of [[empty(401), "관리자 세션이 필요"], [empty(403), "권한이 없어요"], [json(200, { ...ADMIN, role: "WORKER" }), "권한이 없어요"]]) {
+for (const [response, text] of [[empty(401), "관리자 자동 접속을 확인하지 못"], [empty(403), "권한이 없어요"], [json(200, { ...ADMIN, role: "WORKER" }), "권한이 없어요"]]) {
   test(`${text}: 권한 없는 상태에서 로그인 폼·예시 접수를 표시하거나 자동 로그인하지 않음`, async () => {
     fx.on("GET", "/api/insurance/auth/me", response); await mount();
     assert.match($(".admin-access-error").textContent, new RegExp(text)); assert.equal(dataCalls().length, 0);

@@ -22,8 +22,6 @@ import AdminCustomers from "./pages/AdminCustomers";
 import AdminContracts from "./pages/AdminContracts";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminWeather from "./pages/AdminWeather";
-import AdminAccess from "./components/AdminAccess";
-import type { AdminIdentity } from "./api/adminClaimApi";
 import type { PendingWeatherCollection, PendingWeatherRetry } from "./api/adminWeatherApi";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
@@ -34,7 +32,6 @@ import "./workflow.css";
 import "./dashboard.css";
 import "./adminClaims.css";
 import "./management.css";
-import "./adminAccess.css";
 
 const navigation: {
   id: Page;
@@ -76,7 +73,6 @@ const navigation: {
 ];
 type Route = { page: Page; id: number | null; invalidId: boolean };
 type PreviewMode = "normal" | "empty" | "error" | "loading";
-type AccessGate = "ready" | "checking" | "unverified";
 // URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
 function readRoute(): Route {
   const legacyCustomer = window.location.hash.match(/^#\/?customers(?:\/(\d+))?$/);
@@ -147,11 +143,6 @@ function RetryDialog({
 
 export default function App() {
   const [publicPreview, setPublicPreview] = useState(false);
-  const [adminMember, setAdminMember] = useState<AdminIdentity | null>(null);
-  const memberRef = useRef<AdminIdentity | null>(null);
-  const [accessGate, setAccessGate] = useState<AccessGate>("ready");
-  const gateRef = useRef<AccessGate>("ready");
-  const [sessionVisit, setSessionVisit] = useState(0);
   const [route, setRoute] = useState<Route>(readRoute);
   const [dashboardVisit, setDashboardVisit] = useState(0);
   const [weatherVisit, setWeatherVisit] = useState(0);
@@ -175,20 +166,8 @@ export default function App() {
   const [weatherCollectionRequests] = useState(() => new Map<number, PendingWeatherCollection>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    const usePublicPreview = () => { if (gateRef.current !== "ready") return; memberRef.current = null; setAdminMember(null); setPublicPreview(true); };
-    const observeIdentity = (event: Event) => {
-      if (gateRef.current !== "ready") return;
-      const member = (event as CustomEvent<AdminIdentity>).detail;
-      if (!member || member.role !== "ADMIN" || !Number.isSafeInteger(member.id) || member.id <= 0 || typeof member.name !== "string") return;
-      if (memberRef.current && memberRef.current.id !== member.id) {
-        setSessionVisit(visit => visit + 1); setDecision(null); setRetryJob(null); setToast("");
-      }
-      memberRef.current = member; setAdminMember(member);
-    };
-    const forgetIdentity = () => { if (gateRef.current === "ready") { memberRef.current = null; setAdminMember(null); } };
+    const usePublicPreview = () => setPublicPreview(true);
     window.addEventListener("wonday-admin-public-preview", usePublicPreview);
-    window.addEventListener("wonday-admin-identity", observeIdentity);
-    window.addEventListener("wonday-admin-denied", forgetIdentity);
     const handler = () => {
       setRoute(readRoute());
       setPreviewMode("normal");
@@ -201,8 +180,6 @@ export default function App() {
     window.addEventListener("keydown", closeMenu);
     return () => {
       window.removeEventListener("wonday-admin-public-preview", usePublicPreview);
-      window.removeEventListener("wonday-admin-identity", observeIdentity);
-      window.removeEventListener("wonday-admin-denied", forgetIdentity);
       window.removeEventListener("hashchange", handler);
       window.removeEventListener("keydown", closeMenu);
       if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -230,26 +207,6 @@ export default function App() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 5500);
   }
-  function startAdminAccess() {
-    gateRef.current = "checking"; setAccessGate("checking"); memberRef.current = null; setAdminMember(null);
-    setSessionVisit(visit => visit + 1); setDecision(null); setRetryJob(null); setToast("");
-    // 미확인 기상 요청 키는 관리자 ID별로 유지한다. 인증 실패로 새 키를 발급하지 않는다.
-  }
-  function showAdminPreview() {
-    const url = new URL(window.location.href); url.searchParams.set("preview", "1"); url.hash = "dashboard";
-    window.history.replaceState(null, "", url); setRoute(readRoute()); setPublicPreview(true);
-    gateRef.current = "ready"; setAccessGate("ready"); setSessionVisit(visit => visit + 1);
-    setDecision(null); setRetryJob(null); setToast("");
-  }
-  function connectedAdmin(member: AdminIdentity, sameContext: boolean) {
-    const url = new URL(window.location.href); url.searchParams.delete("preview");
-    for (const key of ["weatherStation", "weatherDate", "weatherLocation"]) url.searchParams.delete(key);
-    url.hash = sameContext ? "customers" : readRoute().page;
-    window.history.replaceState(null, "", url); setRoute(readRoute()); setPublicPreview(false);
-    memberRef.current = member; setAdminMember(member); gateRef.current = "ready"; setAccessGate("ready");
-    setSessionVisit(visit => visit + 1);
-  }
-  function unknownAdmin() { memberRef.current = null; setAdminMember(null); gateRef.current = "unverified"; setAccessGate("unverified"); }
   // 시연은 메모리에서만 실행한다. 성공을 임의 생성하거나 서버 호출처럼 보이지 않게 한다.
   function confirmRetry() {
     if (!retryJob) return;
@@ -281,13 +238,11 @@ export default function App() {
     );
   }
   const designPreview = publicPreview || new URLSearchParams(window.location.search).get("preview") === "1";
-  const livePage = accessGate === "ready" && !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts" || route.page === "weather" || route.page === "stations");
-  const page = navigation.find((item) => item.id === route.page) ?? (route.page === "customers" ? {
-    title: "고객 관리", subtitle: "보험 가입 전 회원까지 검색하고 계약·접수 내역을 확인하세요.",
-  } : {
+  const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts" || route.page === "weather" || route.page === "stations");
+  const page = navigation.find((item) => item.id === route.page) ?? {
     title: "관측소 기준정보",
     subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
-  });
+  };
   return (
     <div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : "management-shell"}`}>
       <a
@@ -356,7 +311,7 @@ export default function App() {
           <div className="admin-profile">
             <span className="avatar profile-avatar">관</span>
             <div>
-              <strong>{accessGate !== "ready" ? "접속 확인 필요" : livePage ? "관리자 조회" : "시연 관리자"}</strong>
+              <strong>{livePage ? "관리자 조회" : "시연 관리자"}</strong>
               <small>{livePage ? "서버 고객·접수 조회" : "퍼블리싱 미리보기"}</small>
             </div>
 
@@ -364,13 +319,9 @@ export default function App() {
         </div>
       </aside>
       <div className="admin-main">
-        <AdminAccess member={adminMember} contextKey={`${route.page}/${route.id ?? ""}`} preview={!livePage}
-          onStart={startAdminAccess} onConnected={connectedAdmin} onUnknown={unknownAdmin} onPreview={showAdminPreview}
-          onDisconnected={() => { memberRef.current = null; setAdminMember(null); showAdminPreview(); }} />
 
-        <main key={`${sessionVisit}:${menuVisit}`} id="main-content" className={`main-content ${(route.page === "contracts" || (!livePage && route.page === "stations")) ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
-          {accessGate !== "ready" ? <section className="panel admin-session-gate"><p role="status">{accessGate === "checking" ? "관리자 접속 상태를 확인하고 있어요." : "관리자 접속 결과를 확인해야 해요. 상단에서 접속 상태를 확인하거나 다시 접속해 주세요."}</p></section> : <>
-          {!livePage && <Notice tone="amber">합성 데이터 시연 · 실제 고객·계약·접수 데이터가 아닙니다. 화면의 처리는 서버에 저장되지 않습니다.</Notice>}
+        <main key={menuVisit} id="main-content" className={`main-content ${(route.page === "contracts" || (!livePage && route.page === "stations")) ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
+          {designPreview && <Notice tone="amber">합성 데이터 시연 · 실제 고객·계약·접수 데이터가 아닙니다. 화면의 처리는 서버에 저장되지 않습니다.</Notice>}
           <div className="page-heading">
             <div>
               {route.page === "dashboard" && (
@@ -491,7 +442,6 @@ export default function App() {
             <span>© 2026 WONDAY · 보험 운영</span>
             <span>{livePage ? "보험 운영 자료 조회" : "예시 데이터 · 서버 API 연결 전"}</span>
           </footer>
-          </>}
         </main>
       </div>
       {!livePage && decision && activeDecision && (
