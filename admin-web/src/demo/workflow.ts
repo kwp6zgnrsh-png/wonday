@@ -14,6 +14,7 @@ export interface ReviewCase {
   serverRecord?: boolean;
   serverStatus?: string;
   historyError?: string;
+  detailError?: string;
   source?: ClaimDetail;
   claim: Claim;
   stage: CaseStage;

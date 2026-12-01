@@ -54,6 +54,10 @@ export interface CollectionAttempt {
   errorCode: string | null;
 }
 export interface CollectionJob {
+  attemptsLoading?: boolean;
+  collectionLoading?: boolean;
+  attemptsError?: string;
+  collectionError?: string;
   source?: import("../api/adminWeatherApi").WeatherJob;
   attemptCount?: number;
   stationName?: string;

@@ -24,7 +24,7 @@ try {
   const profile=await api.loadSelection("customers",signupOnly.id,signal);assert.equal(profile.contracts.length,0);assert.equal(profile.related.length,0);
   const stations=await weather.getWeatherStations(signal),jobs=await api.loadAdminPage("weather",undefined,signal);
   assert.equal(stations.length,24);assert.equal(jobs.items.length,1);
-  const job=await api.loadSelection("weather",jobs.items[0].id,signal);assert.equal(job.job.attempts.length,1);
+  const job=await api.loadSelection("weather",jobs.items[0].id,signal);assert.equal((await api.loadWeatherEvidence(job.job.source,signal)).attempts.length,1);
   const selected=claims.items.find(row=>row.item.stage==="REVIEWING");assert.ok(selected,"반려 저장 검증 대상");
   const before=await api.loadSelection("claims",selected.id,signal);assert.ok(before.item.source.work.agreedWorkGroupId);assert.ok(before.item.source.weatherStation);
   const reason="로컬 실제 연결 검증: 취소 확인서 보완 필요";

@@ -4,12 +4,13 @@ import { AdminApiError } from "../api/adminApi";
 import { getAdminIdentity } from "../api/adminClaimApi";
 import { getWeatherStations } from "../api/adminWeatherApi";
 import type { PendingWeatherRetry } from "../api/adminWeatherApi";
-import { loadAdminPage, loadSelection, rejectAdminClaim } from "../api/adminWorkspaceApi";
+import { loadAdminPage, loadSelection, loadWeatherAttempts, loadWeatherOriginal, rejectAdminClaim } from "../api/adminWorkspaceApi";
 import type { WorkspaceRow, Selection } from "../api/adminWorkspaceApi";
 import { useAdminCursorQuery, useAdminQuery } from "../hooks/useAdminQuery";
 import { Contracts, Customers, Reviews, Payments, DecisionDialog } from "./CustomerOperations";
 import WeatherRetryAction from "../components/WeatherRetryAction";
 import Weather from "./Weather";
+import type { WeatherViewFilters } from "./Weather";
 import Stations from "./Stations";
 import type { Page } from "../demo/types";
 import type { CaseAction, ReviewCase } from "../demo/workflow";
@@ -53,10 +54,12 @@ function RejectDialog({ item, adminId, onDenied, close, saved }: { item: ReviewC
   }
   return <DecisionDialog item={item} action="REJECT" close={close} confirm={reason => { void confirm(reason); }} busy={busy} error={error} live/>;
 }
-function RecordView({ records, selection, selectionMessage, onNotice, adminId, onDenied, refresh, ...props }: Props & { records: WorkspaceRow[]; selection: Selection; selectionMessage?: ReactNode; onNotice: (message:string)=>void; adminId: number; onDenied: Denied; refresh: () => void }) {
+function RecordView({ records, selection, selectionMessage, onNotice, adminId, onDenied, refresh, weatherFilters, weatherStationCode, onWeatherFiltersChange, listLoading, ...props }: Props & { records: WorkspaceRow[]; selection: Selection; selectionMessage?: ReactNode; weatherFilters: WeatherViewFilters; weatherStationCode: string; onWeatherFiltersChange: (value: WeatherViewFilters, stationCode: string) => void; listLoading: boolean; onNotice: (message:string)=>void; adminId: number; onDenied: Denied; refresh: () => void }) {
   const [decision, setDecision] = useState<ReviewCase | null>(null);
-  const cases = selection.related ?? records.flatMap(row => row.item ? [row.item] : row.related ?? []);
-  const items = selection.item ? [...cases.filter(item => item.claim.id !== selection.item!.claim.id), selection.item].sort((a,b) => b.claim.id-a.claim.id) : cases;
+  const rows = selection.contractRow ? [...records.filter(row=>row.id!==selection.contractRow!.id), selection.contractRow] : records;
+  const cases = [...rows.flatMap(row => row.item ? [row.item] : row.related ?? []), ...(selection.related ?? [])];
+  const uniqueCases = [...new Map(cases.map(item=>[item.claim.id,item])).values()];
+  const items = selection.item ? [...uniqueCases.filter(item => item.claim.id !== selection.item!.claim.id), selection.item].sort((a,b) => b.claim.id-a.claim.id) : uniqueCases;
   const act = (item: ReviewCase, action: CaseAction) => {
     if (action === "REJECT" && item.stage === "REVIEWING") setDecision(item);
     else onNotice("이 처리 기능은 아직 준비 중이에요. 저장된 상태는 변경되지 않았어요.");
@@ -64,36 +67,63 @@ function RecordView({ records, selection, selectionMessage, onNotice, adminId, o
   const loadCatalog = useCallback((signal: AbortSignal)=>props.page === "weather" ? getWeatherStations(signal) : Promise.resolve([]), [props.page]);
   const catalog = useAdminQuery(loadCatalog, onDenied);
   const stations = catalog.status === "ready" ? catalog.data : [];
+  const jobSource = selection.job?.source;
+  const readAttempts = useCallback((signal: AbortSignal)=>jobSource ? loadWeatherAttempts(jobSource, signal) : Promise.resolve([]), [jobSource]);
+  const readOriginal = useCallback((signal: AbortSignal)=>jobSource ? loadWeatherOriginal(jobSource, signal) : Promise.resolve(null), [jobSource]);
+  const attempts = useAdminQuery(readAttempts, onDenied);
+  const original = useAdminQuery(readOriginal, onDenied);
   let content: ReactNode;
-  if (props.page === "contracts") content = <Contracts cases={items} contracts={records.flatMap(row => row.contract ? [row.contract] : [])} selected={props.selected} navigate={props.navigate}/>;
+  if (props.page === "contracts") content = <>{selectionMessage}<Contracts cases={items} contracts={rows.flatMap(row => row.contract ? [row.contract] : [])} errors={Object.fromEntries(rows.filter(row=>row.detailsError).map(row=>[row.id,row.detailsError!]))} selected={props.selected} navigate={props.navigate}/></>;
   else if (props.page === "customers" && props.selected !== null && selectionMessage) content = selectionMessage;
   else if (props.page === "customers") content = <Customers cases={items} profiles={records.flatMap(row => row.customer ? [row.customer] : [])} profile={selection.customer} customerContracts={selection.contracts} selected={props.selected} navigate={props.navigate}/>;
   else if (props.page === "weather") {
     const jobs = records.flatMap(row => row.job ? [row.job] : []);
-    const selectedJob = selection.job;
-    const actual = (selectedJob ? [...jobs.filter(job => job.id !== selectedJob.id), selectedJob] : jobs).map(job => ({...job, stationName: stations.find(station => station.stationCode === job.stationCode)?.name ?? job.stationCode}));
-    content = <Weather jobs={actual} selected={props.selected} navigate={props.navigate} retry={()=>{}} detailMessage={selectionMessage} retryContent={job => job.source ? <WeatherRetryAction job={job.source} adminId={adminId} requestKeys={props.requestKeys} onDenied={onDenied} onStarted={()=>onNotice("")} onSettled={message=>{onNotice(message);refresh();}}/> : null}/>;
+    const selectedJob = selection.job ? { ...selection.job,
+      attempts: attempts.status === "ready" ? attempts.data : [],
+      attemptsLoading: attempts.status === "loading",
+      attemptsError: attempts.status === "error" ? "수집 시도 이력을 확인하지 못했어요." : undefined,
+      observationCount: original.status === "ready" ? original.data : null,
+      collectionLoading: original.status === "loading",
+      collectionError: original.status === "error" ? "저장 원본 정보를 확인하지 못했어요." : undefined,
+    } : undefined;
+    const named = (job: NonNullable<typeof selectedJob>) => ({...job, stationName: stations.find(station => station.stationCode === job.stationCode)?.name ?? job.stationCode});
+    const actual = jobs.map(job=>({...job, stationName: stations.find(station=>station.stationCode===job.stationCode)?.name ?? job.stationCode}));
+    content = <Weather filters={weatherFilters} listLoading={listLoading} onFiltersChange={value=>onWeatherFiltersChange(value, value.query===weatherFilters.query ? weatherStationCode : stations.find(station=>station.stationCode===value.query.trim() || station.name===value.query.trim())?.stationCode ?? "")} reloadAttempts={attempts.refresh} reloadOriginal={original.refresh} selectedJob={selectedJob ? named(selectedJob) : undefined} jobs={actual} selected={props.selected} navigate={props.navigate} retry={()=>{}} detailMessage={selectionMessage} retryContent={job => job.source ? <WeatherRetryAction job={job.source} adminId={adminId} requestKeys={props.requestKeys} onDenied={onDenied} onStarted={()=>onNotice("")} onSettled={message=>{onNotice(message);refresh();}}/> : null}/>;
   } else content = props.page === "payments" ? <Payments detailMessage={selectionMessage} cases={items} selected={props.selected} navigate={props.navigate} act={act}/> : <Reviews detailMessage={selectionMessage} cases={items} selected={props.selected} navigate={props.navigate} act={act}/>;
   return <>{content}{catalog.status === "error" && props.page === "weather" && <p role="alert">{catalog.error.message}</p>}
     {decision && decision === selection.item && <RejectDialog item={decision} adminId={adminId} close={()=>setDecision(null)} onDenied={onDenied} saved={()=>{setDecision(null);refresh();}}/>}</>;
 }
 function Records(props: Props & { adminId: number; onDenied: Denied }) {
-  const load = useCallback((cursor: number | undefined, signal: AbortSignal) => loadAdminPage(props.page, cursor, signal), [props.page]);
+  const [weather, setWeather] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const state = params.get("weatherState");
+    return { stationCode: params.get("weatherStation") ?? "", view: { query: params.get("weatherSearch") ?? params.get("weatherStation") ?? "", date: params.get("weatherDate") ?? "", state: state === "FAILED" || state === "RUNNING" || state === "SUCCEEDED" ? state : "ALL" } as WeatherViewFilters };
+  });
+  const { stationCode, view } = weather;
+  const load = useCallback((cursor: number | undefined, signal: AbortSignal) => loadAdminPage(props.page, cursor, signal, { stationCode, date: view.date, state: view.state === "ALL" ? "" : view.state, limit: 20 }), [props.page, stationCode, view.date, view.state]);
   const query = useAdminCursorQuery(load, props.onDenied);
+  function changeWeather(value: WeatherViewFilters, code: string) {
+    const url = new URL(window.location.href);
+    for (const [key, text] of Object.entries({ weatherStation: code, weatherDate: value.date, weatherState: value.state === "ALL" ? "" : value.state, weatherSearch: value.query })) {
+      if (text) url.searchParams.set(key, text); else url.searchParams.delete(key);
+    }
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    setWeather({ stationCode: code, view: value });
+  }
   const [revision, setRevision] = useState(0);
   const [notice,setNotice]=useState<{id:number|null;message:string}|null>(null);
   const selection = useSelection(props.page, props.selected, revision, props.onDenied);
-  if (query.status === "loading") return <section className="panel" role="status">보험 서버에서 자료를 불러오는 중이에요.</section>;
-  if (query.status === "error") return <QueryError error={query.error} retry={query.refresh}/>;
+  if (query.status === "loading" && props.page !== "weather") return <section className="panel" role="status">보험 서버에서 자료를 불러오는 중이에요.</section>;
+  if (query.status === "error" && props.page !== "weather") return <QueryError error={query.error} retry={query.refresh}/>;
   const refreshSelection=()=>setRevision(value=>value+1);
   const selectionMessage=props.selected===null ? undefined : selection.loading ? <section className="panel" role="status">상세 근거를 불러오는 중이에요.</section> : selection.error ? <QueryError error={selection.error} retry={refreshSelection}/> : undefined;
-  return <><RecordView {...props} records={query.data.items} selection={selection.value} selectionMessage={selectionMessage} onNotice={message=>setNotice({id:props.selected,message})} refresh={()=>{refreshSelection();query.refresh();}}/>
+  return <>{query.status === "error" && <QueryError error={query.error} retry={query.refresh}/>}<RecordView {...props} records={query.data?.items ?? []} weatherFilters={view} weatherStationCode={stationCode} onWeatherFiltersChange={changeWeather} listLoading={query.status === "loading"} selection={selection.value} selectionMessage={selectionMessage} onNotice={message=>setNotice({id:props.selected,message})} refresh={()=>{refreshSelection();query.refresh();}}/>
   {notice?.id===props.selected && notice.message && <p role="status">{notice.message}</p>}
-  <div className="table-footer"><span>불러온 {props.page === "contracts" ? "계약" : props.page === "customers" ? "고객" : props.page === "weather" ? "수집 작업" : "접수"} {query.data.items.length}건 · 검색·상태 필터는 불러온 목록 기준</span>
+  {query.status === "ready" && <div className="table-footer"><span>불러온 {props.page === "contracts" ? "계약" : props.page === "customers" ? "고객" : props.page === "weather" ? "수집 작업" : "접수"} {query.data.items.length}건 · 검색·상태 필터는 불러온 목록 기준</span>
     <button className="secondary small" onClick={()=>{refreshSelection();query.refresh();}}>새로고침</button>
     {query.moreError && <p role="alert">{query.moreError.message}</p>}
     {query.data.hasMore && <button className="secondary" disabled={query.loadingMore} onClick={()=>{void query.more();}}>{query.loadingMore ? "불러오는 중…" : query.moreError ? "다음 페이지 다시 조회" : "더 불러오기"}</button>}
-  </div></>;
+  </div>}</>;
 }
 function Catalog({ onDenied }: { onDenied: Denied }) {
   const query = useAdminQuery(getWeatherStations, onDenied);

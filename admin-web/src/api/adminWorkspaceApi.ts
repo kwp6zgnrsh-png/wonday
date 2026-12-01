@@ -1,17 +1,17 @@
 import { AdminApiError, adminRequest } from "./adminApi";
 import { getAdminClaim, getAdminClaimHistory, getAdminClaims, getAdminIdentity } from "./adminClaimApi";
 import type { ClaimDetail, ClaimSummary, ClaimHistory, CursorPage } from "./adminClaimApi";
-import { getAdminContractClaims, getAdminContracts } from "./adminContractApi";
+import { getAdminContractClaims, getAdminContract, getAdminContracts } from "./adminContractApi";
 import type { AdminContract } from "./adminContractApi";
 import { getAdminCustomers, getAdminCustomer, getAdminCustomerContracts } from "./adminCustomerApi";
 import type { Customer, CustomerDetail, CustomerContract } from "./adminCustomerApi";
 import { getWeatherJobs, getWeatherJob, getWeatherAttempts, getWeatherCollection } from "./adminWeatherApi";
-import type { WeatherJob } from "./adminWeatherApi";
+import type { WeatherJob, WeatherFilters } from "./adminWeatherApi";
 import type { ReviewCase, CaseStage } from "../demo/workflow";
 import type { CollectionJob, Page } from "../demo/types";
 
-export type WorkspaceRow = { id: number; item?: ReviewCase; contract?: AdminContract; customer?: Customer; job?: CollectionJob; related?: ReviewCase[] };
-export type Selection = { item?: ReviewCase; job?: CollectionJob; customer?: CustomerDetail; contracts?: CustomerContract[]; related?: ReviewCase[] };
+export type WorkspaceRow = { id: number; item?: ReviewCase; contract?: AdminContract; customer?: Customer; job?: CollectionJob; related?: ReviewCase[]; detailsError?: string };
+export type Selection = { contractRow?: WorkspaceRow; item?: ReviewCase; job?: CollectionJob; customer?: CustomerDetail; contracts?: CustomerContract[]; related?: ReviewCase[] };
 
 // 선택한 접수의 이력은 마지막 커서까지 조회한다. 조회 실패를 빈 이력으로 바꾸지 않는다.
 export async function allPages<T>(load: (cursor?: number) => Promise<CursorPage<T>>, signal: AbortSignal): Promise<T[]> {
@@ -62,32 +62,53 @@ export async function readCase(id: number, signal: AbortSignal) {
     return { ...caseFromServer(detail.claim, detail), historyError: "처리 이력을 확인하지 못했어요. 새로고침으로 다시 확인해 주세요." };
   }
 }
+// 인증·권한·화면 이동 취소는 부분 오류로 낮추지 않는다.
+function preserveAccessError(error: unknown, signal: AbortSignal) {
+  if (signal.aborted || error instanceof AdminApiError && [401, 403].includes(error.status ?? 0)) throw error;
+}
+async function contractRow(contract: AdminContract, signal: AbortSignal): Promise<WorkspaceRow> {
+  let claims: ClaimSummary[];
+  try { claims = await allPages(cursor => getAdminContractClaims(contract.id, contract.memberId, cursor, signal), signal); }
+  catch (error) {
+    preserveAccessError(error, signal);
+    return { id: contract.id, contract, related: [], detailsError: "연결 접수를 확인하지 못했어요. 새로고침으로 다시 조회해 주세요." };
+  }
+  const related: ReviewCase[] = [];
+  for (const summary of claims) {
+    try { related.push(await readCase(summary.id, signal)); }
+    catch (error) {
+      preserveAccessError(error, signal);
+      // 계약과 접수 요약은 보존한다. 확보하지 못한 근무를 정상 값으로 표시하지 않는다.
+      related.push({ ...caseFromServer(summary), detailError: "근무 상세 조회 실패 · 새로고침하거나 접수 상세에서 다시 확인해 주세요." });
+    }
+  }
+  return { id: contract.id, contract, related };
+}
 export function jobFromServer(job: WeatherJob): CollectionJob {
   return { id: job.id, stationCode: job.stationCode, date: job.observationDate, state: job.state, updatedAt: job.updatedAt,
     observationCount: null, errorCode: job.lastErrorCode, attempts: [], attemptCount: job.attemptCount, source: job };
 }
-export async function loadAdminPage(page: Page, cursor: number | undefined, signal: AbortSignal): Promise<CursorPage<WorkspaceRow>> {
+export async function loadAdminPage(page: Page, cursor: number | undefined, signal: AbortSignal, weatherFilters?: WeatherFilters): Promise<CursorPage<WorkspaceRow>> {
   if (page === "contracts") {
     const result = await getAdminContracts({ name: "", memberId: "", contractId: "", status: "", limit: 20 }, cursor, signal);
-    const references = await mapLimited(result.items, async contract => {
-      const claims = await allPages(before => getAdminContractClaims(contract.id, contract.memberId, before, signal), signal);
-      return {contract, claims};
-    });
-    const details = await mapLimited(references.flatMap(row=>row.claims), claim=>readCase(claim.id, signal));
-    return { ...result, items: references.map(({contract})=>({id:contract.id,contract,related:details.filter(item=>item.claim.contractId===contract.id)})) };
+    return { ...result, items: await mapLimited(result.items, contract => contractRow(contract, signal)) };
   }
   if (page === "customers") { const result = await getAdminCustomers({ name: "", memberId: "", limit: 20 }, cursor, signal);
     return { ...result, items: result.items.map(customer => ({ id: customer.id, customer })) }; }
   if (page === "weather") {
     const params = new URLSearchParams(window.location.search);
-    const result = await getWeatherJobs({ state: "", stationCode: params.get("weatherStation") ?? "", date: params.get("weatherDate") ?? "", limit: 20 }, cursor, signal);
+    const result = await getWeatherJobs(weatherFilters ?? { state: "", stationCode: params.get("weatherStation") ?? "", date: params.get("weatherDate") ?? "", limit: 20 }, cursor, signal);
     return { ...result, items: result.items.map(job => ({ id: job.id, job: jobFromServer(job) })) };
   }
   const result = await getAdminClaims({ status: "", memberId: "", limit: 20 }, cursor, signal);
   return { ...result, items: result.items.map(claim => ({ id: claim.id, item: caseFromServer(claim) })) };
 }
 export async function loadSelection(page: Page, id: number | null, signal: AbortSignal): Promise<Selection> {
-  if (id === null || page === "contracts" || page === "stations") return {};
+  if (id === null || page === "stations") return {};
+  if (page === "contracts") {
+    const detail = await getAdminContract(id, signal);
+    return { contractRow: await contractRow(detail.contract, signal) };
+  }
   if (page === "customers") {
     const customer = await getAdminCustomer(id, signal);
     const contracts = await allPages(cursor => getAdminCustomerContracts(id, cursor, signal), signal);
@@ -95,15 +116,26 @@ export async function loadSelection(page: Page, id: number | null, signal: Abort
     return { customer, contracts, related: await mapLimited(claims, claim => readCase(claim.id, signal)) };
   }
   if (page === "weather") {
-    const job = await getWeatherJob(id, signal), result = jobFromServer(job);
-    const attempts = await allPages(cursor => getWeatherAttempts(id, cursor, signal), signal);
-    result.attempts = attempts.map(attempt => ({ number: attempt.attemptNumber, trigger: attempt.triggerType === "RETRY" ? "RETRY" : "MANUAL", state: attempt.state, startedAt: attempt.startedAt, errorCode: attempt.errorCode, systemRequest: attempt.systemRequest }));
-    if (job.lastCollectionId !== null) {
-      const collection = await getWeatherCollection(job.lastCollectionId, job, signal);
-      result.observationCount = collection.observationCount;
-    } return { job: result };
+    return { job: jobFromServer(await getWeatherJob(id, signal)) };
   }
   return { item: await readCase(id, signal) };
+}
+// 작업·재시도 UI와 시도 이력/원본은 서로 다른 조회 수명으로 처리한다.
+export async function loadWeatherAttempts(job: WeatherJob, signal: AbortSignal): Promise<CollectionJob["attempts"]> {
+  const attempts = await allPages(cursor => getWeatherAttempts(job.id, cursor, signal), signal);
+  return attempts.map(attempt => ({ number: attempt.attemptNumber, trigger: attempt.triggerType === "RETRY" ? "RETRY" : "MANUAL", state: attempt.state, startedAt: attempt.startedAt, errorCode: attempt.errorCode, systemRequest: attempt.systemRequest }));
+}
+export async function loadWeatherOriginal(job: WeatherJob, signal: AbortSignal): Promise<number | null> {
+  return job.lastCollectionId === null ? null : (await getWeatherCollection(job.lastCollectionId, job, signal)).observationCount;
+}
+// 로컬 검증 등 한 번에 근거를 읽는 호출도 일반 오류와 권한 오류를 구분한다.
+export async function loadWeatherEvidence(job: WeatherJob, signal: AbortSignal): Promise<CollectionJob> {
+  const result = jobFromServer(job);
+  await Promise.all([
+    loadWeatherAttempts(job, signal).then(value=>{result.attempts=value;}).catch(error=>{preserveAccessError(error,signal);result.attemptsError="수집 시도 이력을 확인하지 못했어요.";}),
+    loadWeatherOriginal(job, signal).then(value=>{result.observationCount=value;}).catch(error=>{preserveAccessError(error,signal);result.collectionError="저장 원본 정보를 확인하지 못했어요.";}),
+  ]);
+  return result;
 }
 export async function rejectAdminClaim(id: number, reason: string, adminId: number, signal: AbortSignal) {
   if (!Number.isSafeInteger(id) || id <= 0) throw new AdminApiError("접수 번호를 확인해 주세요.", 400, "INVALID_CLAIM_ID");
