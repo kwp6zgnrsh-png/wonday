@@ -289,3 +289,93 @@ describe("저장 전처리와 전송 알림 전달", () => {
     assert.equal(writes(fx).length, 1);
   });
 });
+
+
+describe("PR67 P2: pagehide 무효화와 pageshow 재조회", () => {
+  async function event(name) {
+    await act(async () => { const e = new window.Event(name); Object.defineProperty(e, "persisted", { value: true }); window.dispatchEvent(e); });
+    await settle();
+  }
+  for (const stage of ["CSRF", "마지막 /me"]) {
+    test(stage + " 대기 중 이탈·즉시 복원 → 늦은 응답 전에도 GET, PUT 없음", async () => {
+      fx.on("GET", SALARY_URL, json(200, registered())); await mount();
+      const late = lateIgnoringAbort();
+      if (stage === "CSRF") fx.on("GET", CSRF_URL, late.promise);
+      else fx.on("GET", ME_URL, json(200, WORKER)).on("GET", ME_URL, late.promise);
+      let saving;
+      await act(async () => { saving = hook.save(INPUT); await flush(8); });
+      await event("pagehide");
+      assert.equal(await run(() => hook.save(INPUT)), false);
+      assert.equal(await run(() => hook.remove()), false);
+      assert.equal(hook.refresh(), false, "숨겨진 페이지에서 새 요청 없음");
+      fx.on("GET", SALARY_URL, json(200, registered({ version: 8 })));
+      await event("pageshow");
+      assert.equal(hook.account.version, 8);
+      assert.equal(gets(), 2);
+      late.resolve(json(200, stage === "CSRF" ? CSRF : WORKER)); await settle();
+      assert.equal(await saving, false);
+      assert.deepEqual(writes(fx), []);
+      assert.equal(hook.account.version, 8);
+    });
+  }
+  for (const method of ["PUT", "DELETE"]) {
+    test(method + " 전송 후 이탈·즉시 복원 → 최신 버전만 반영, 재전송 없음", async () => {
+      fx.on("GET", SALARY_URL, json(200, registered())); await mount();
+      const late = lateIgnoringAbort();
+      fx.on(method, method === "PUT" ? SALARY_URL : DELETE_URL(3), late.promise);
+      let writing;
+      await act(async () => { writing = method === "PUT" ? hook.save(INPUT) : hook.remove(); await flush(8); });
+      assert.equal(writes(fx).length, 1);
+      fx.on("GET", SALARY_URL, json(200, registered({ version: 9 })));
+      await event("pagehide"); await event("pageshow");
+      assert.equal(hook.account.version, 9);
+      assert.equal(hook.phase, "ready");
+      late.resolve(method === "PUT" ? putOk()(writes(fx)[0]) : noContent()); await settle();
+      assert.equal(await writing, false);
+      assert.equal(hook.account.version, 9);
+      assert.equal(writes(fx).length, 1);
+      assert.equal(gets(), 2);
+    });
+  }
+});
+
+
+// 검증자 추가(2026-12-01 pr67-review-recheck): 최초 조회 중 이탈·복원, 복원 뒤 409 보호 유지.
+describe("검증자 추가: PR67 P2 보완", () => {
+  async function event(name, persisted = true) {
+    await act(async () => { const e = new window.Event(name); Object.defineProperty(e, "persisted", { value: persisted }); window.dispatchEvent(e); });
+    await settle();
+  }
+  test("최초 GET 대기 중 이탈·복원 → 새 GET 결과 유지, 늦은 최초 GET 응답이 덮어쓰지 않음", async () => {
+    const late = lateIgnoringAbort();
+    fx.on("GET", SALARY_URL, late.promise);
+    await mount();
+    assert.equal(hook.loading, true);
+    await event("pagehide");
+    fx.on("GET", SALARY_URL, json(200, registered({ version: 8 })));
+    await event("pageshow");
+    assert.equal(hook.account.version, 8);
+    late.resolve(json(200, registered({ version: 1 }))); await settle();
+    assert.equal(hook.account.version, 8, "늦은 최초 응답 무시");
+    assert.equal(gets(), 2);
+  });
+  test("pageshow(persisted=false)는 조회를 예약하지 않음", async () => {
+    fx.on("GET", SALARY_URL, json(200, registered()));
+    await mount();
+    await event("pageshow", false);
+    assert.equal(gets(), 1);
+  });
+  test("복원 뒤 저장 409 → 최신 조회 요구·자동 재전송 없음 유지", async () => {
+    fx.on("GET", SALARY_URL, json(200, registered()));
+    await mount();
+    await event("pagehide");
+    fx.on("GET", SALARY_URL, json(200, registered({ version: 5 })));
+    await event("pageshow");
+    fx.on("PUT", SALARY_URL, json(409, {}));
+    assert.equal(await run(() => hook.save(INPUT)), false);
+    assert.equal(hook.needsRefresh, true);
+    assert.equal(JSON.parse(writes(fx)[0].init.body).version, 5, "복원 뒤 조회 버전 사용");
+    assert.equal(await run(() => hook.save(INPUT)), false);
+    assert.equal(writes(fx).length, 1);
+  });
+});

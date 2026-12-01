@@ -457,4 +457,180 @@ class ApplicationConditionMapperTest {
 		assertThat(d.latestTermsVersion()).isEqualTo(4);
 		assertThat(d.conditionComparisonStatus()).isEqualTo("CHANGED");
 	}
+	// 2026-12-01 APP-04 프런트 연결(검증자 추가): 목록 카드·날짜 검색용 cardSummary.
+	// 약정이 없으면 최신 모집(LATEST), 있으면 저장된 약정(AGREED)만 쓰고 누락을 다른 값으로 채우지 않는다.
+	@Nested
+	@DisplayName("목록 카드 요약 cardSummary")
+	class CardSummary {
+		@Test
+		@DisplayName("확정 근무 없음 → LATEST: 최신 모집 근무일·작업지·작목·작업·작업군·일급·시각(+09:00), AVAILABLE")
+		void latest() {
+			var item = mapper.item(row());
+			var card = item.cardSummary();
+			assertThat(card.source()).isEqualTo("LATEST");
+			assertThat(card.workDate()).isEqualTo(LocalDate.parse("2026-12-10"));
+			assertThat(card.timeZone()).isEqualTo("Asia/Seoul");
+			assertThat(card.workLocation()).isEqualTo("가상 작업지");
+			assertThat(card.cropCode()).isEqualTo(CROP);
+			assertThat(card.workTypeCode()).isEqualTo(WORK_TYPE);
+			var latest = mapper.detail(row()).latestConditions();
+			assertThat(card.cropName()).isNotBlank().isEqualTo(latest.cropName());
+			assertThat(card.workTypeName()).isNotBlank().isEqualTo(latest.workTypeName());
+			assertThat(card.workGroupId()).isEqualTo("OPEN_FIELD_HARVEST");
+			assertThat(card.dailyWage()).isEqualTo(120000L);
+			assertThat(card.plannedStartAt()).isEqualTo(at("2026-12-10T09:00:00+09:00"));
+			assertThat(card.plannedEndAt()).isEqualTo(at("2026-12-10T17:00:00+09:00"));
+			assertThat(card.availability()).isEqualTo("AVAILABLE");
+			assertThat(card.unavailableFields()).isEmpty();
+			assertThat(card.changeType()).isNull();
+			assertThat(card.reasonCode()).isNull();
+			assertThat(card.effectiveAt()).isNull();
+		}
+
+		@Test
+		@DisplayName("확정 근무 있음 → AGREED: 약정 값 사용, 기존 item.workDate는 최신 모집일 그대로")
+		void agreed() {
+			var item = mapper.item(row(v -> {
+				assignment(v);
+				v.put("agreedWorkDate", LocalDate.parse("2026-12-11"));
+				v.put("agreedStartAt", LocalDateTime.parse("2026-12-11T08:00"));
+				v.put("agreedEndAt", LocalDateTime.parse("2026-12-11T16:00"));
+				v.put("agreedWorkGroupId", "FACILITY_HARVEST");
+			}));
+			var card = item.cardSummary();
+			assertThat(item.workDate()).isEqualTo(LocalDate.parse("2026-12-10"));
+			assertThat(card.source()).isEqualTo("AGREED");
+			assertThat(card.workDate()).isEqualTo(LocalDate.parse("2026-12-11"));
+			assertThat(card.workLocation()).isEqualTo("약정 당시 작업지");
+			assertThat(card.dailyWage()).isEqualTo(110000L);
+			assertThat(card.workGroupId()).isEqualTo("FACILITY_HARVEST");
+			assertThat(card.plannedStartAt()).isEqualTo(at("2026-12-11T08:00:00+09:00"));
+			assertThat(card.plannedEndAt()).isEqualTo(at("2026-12-11T16:00:00+09:00"));
+			assertThat(card.availability()).isEqualTo("AVAILABLE");
+		}
+
+		@ParameterizedTest(name = "{0} 누락")
+		@ValueSource(strings = {"agreedWorkDate", "agreedWorkLocation", "agreedCropCode", "agreedWorkTypeCode", "agreedWorkGroupId",
+			"agreedStartAt", "agreedEndAt", "agreedTimeZone"})
+		// agreedDailyWage 누락은 아래 AgreedWageRegression에서 별도 회귀 검증한다.
+		@DisplayName("약정 항목 누락 → 최신 모집 값으로 채우지 않고 null·unavailableFields·PARTIAL")
+		void agreedMissingNotFilled(String key) {
+			var card = mapper.item(row(v -> { assignment(v); v.put(key, null); })).cardSummary();
+			assertThat(card.source()).isEqualTo("AGREED");
+			assertThat(card.availability()).isEqualTo("PARTIAL");
+			switch (key) {
+				case "agreedWorkDate" -> { assertThat(card.workDate()).isNull(); assertThat(card.unavailableFields()).containsExactly("workDate"); }
+				case "agreedWorkLocation" -> { assertThat(card.workLocation()).isNull(); assertThat(card.unavailableFields()).containsExactly("workLocation"); }
+				case "agreedCropCode" -> { assertThat(card.cropCode()).isNull(); assertThat(card.cropName()).isNull(); assertThat(card.unavailableFields()).containsExactly("cropCode"); }
+				case "agreedWorkTypeCode" -> { assertThat(card.workTypeCode()).isNull(); assertThat(card.workTypeName()).isNull(); assertThat(card.unavailableFields()).containsExactly("workTypeCode"); }
+				case "agreedWorkGroupId" -> { assertThat(card.workGroupId()).isNull(); assertThat(card.unavailableFields()).containsExactly("workGroupId"); }
+				case "agreedStartAt" -> { assertThat(card.plannedStartAt()).isNull(); assertThat(card.unavailableFields()).containsExactly("plannedStartAt"); }
+				case "agreedEndAt" -> { assertThat(card.plannedEndAt()).isNull(); assertThat(card.unavailableFields()).containsExactly("plannedEndAt"); }
+				default -> {
+					assertThat(card.timeZone()).isNull();
+					assertThat(card.plannedStartAt()).isNull();
+					assertThat(card.plannedEndAt()).isNull();
+					assertThat(card.unavailableFields()).containsExactly("timeZone", "plannedStartAt", "plannedEndAt");
+				}
+			}
+			// 최신 모집 값(가상 작업지·120000·09:00 시작)이 대신 들어가지 않는다.
+			assertThat(card.workLocation()).isNotEqualTo("가상 작업지");
+			assertThat(card.dailyWage()).isNotEqualTo(120000L);
+			if (card.plannedStartAt() != null) assertThat(card.plannedStartAt()).isEqualTo(at("2026-12-10T08:00:00+09:00"));
+		}
+
+		@Test
+		@DisplayName("약정 행의 일급 외 값이 모두 비어도 LATEST로 바꾸지 않음(약정 존재 = AGREED), 최신 값 미보완")
+		void agreedAllMissing() {
+			var card = mapper.item(row(v -> {
+				assignment(v);
+				for (String key : List.of("agreedWorkDate", "agreedTimeZone", "agreedWorkLocation", "agreedCropCode", "agreedWorkTypeCode",
+					"agreedWorkGroupId", "agreedStartAt", "agreedEndAt")) v.put(key, null);
+			})).cardSummary();
+			assertThat(card.source()).isEqualTo("AGREED");
+			assertThat(card.workDate()).isNull();
+			assertThat(card.workLocation()).isNull();
+			assertThat(card.dailyWage()).isEqualTo(110000L);
+			assertThat(card.unavailableFields()).containsExactlyInAnyOrder("workDate", "workLocation", "cropCode", "workTypeCode",
+				"workGroupId", "timeZone", "plannedStartAt", "plannedEndAt");
+		}
+
+		@Test
+		@DisplayName("확정 없음에서 최신 값 누락 → 지원 당시 이력 값으로도 채우지 않음")
+		void latestMissingNotFilledFromRevision() {
+			// getDailyWage()는 기본형(long, default_daily_wage NOT NULL)이라 null 입력은 만들지 않는다.
+			var card = mapper.item(row(v -> { revision(v); v.put("workDate", null); v.put("workLocation", null); })).cardSummary();
+			assertThat(card.source()).isEqualTo("LATEST");
+			assertThat(card.workDate()).isNull();
+			assertThat(card.workLocation()).isNull();
+			assertThat(card.unavailableFields()).contains("workDate", "workLocation");
+			assertThat(card.availability()).isEqualTo("PARTIAL");
+		}
+
+		@Test
+		@DisplayName("완료된 약정도 AGREED, completedAt 보존")
+		void completedUsesAgreed() {
+			var item = mapper.item(row(v -> { assignment(v); v.put("displayStatus", "COMPLETED");
+				v.put("completedAtUtc", LocalDateTime.parse("2026-12-10T08:00:00.000009")); }));
+			assertThat(item.cardSummary().source()).isEqualTo("AGREED");
+			assertThat(item.cardSummary().workLocation()).isEqualTo("약정 당시 작업지");
+			assertThat(item.completedAt()).isEqualTo(at("2026-12-10T17:00:00.000009+09:00"));
+		}
+
+		@ParameterizedTest(name = "{0}")
+		@ValueSource(strings = {"CANCELLED", "EARLY_ENDED"})
+		@DisplayName("취소·조기 종료된 약정도 AGREED, 변경 유형·사유·기상 사유·실제 적용 시각(+09:00) 보존")
+		void changedUsesAgreed(String changeType) {
+			var card = mapper.item(row(v -> { assignment(v); v.put("displayStatus", changeType); v.put("changeType", changeType);
+				v.put("reasonCode", "WEATHER"); v.put("weatherReasonCode", "RAIN");
+				v.put("effectiveAtUtc", LocalDateTime.parse("2026-12-10T03:30:00.000001")); })).cardSummary();
+			assertThat(card.source()).isEqualTo("AGREED");
+			assertThat(card.dailyWage()).isEqualTo(110000L);
+			assertThat(card.changeType()).isEqualTo(changeType);
+			assertThat(card.reasonCode()).isEqualTo("WEATHER");
+			assertThat(card.weatherReasonCode()).isEqualTo("RAIN");
+			assertThat(card.effectiveAt()).isEqualTo(at("2026-12-10T12:30:00.000001+09:00"));
+		}
+
+		@Test
+		@DisplayName("자정 통과·24시간 초과 약정: 카드 근무일은 시작일, 종료 시각의 날짜 보존")
+		void overnight() {
+			var night = mapper.item(row(v -> { assignment(v);
+				v.put("agreedStartAt", LocalDateTime.parse("2026-12-10T22:00")); v.put("agreedEndAt", LocalDateTime.parse("2026-12-11T06:00")); })).cardSummary();
+			assertThat(night.workDate()).isEqualTo(LocalDate.parse("2026-12-10"));
+			assertThat(night.plannedEndAt()).isEqualTo(at("2026-12-11T06:00:00+09:00"));
+			var long_ = mapper.item(row(v -> {
+				v.put("plannedStartAt", LocalDateTime.parse("2026-12-10T08:00")); v.put("plannedEndAt", LocalDateTime.parse("2026-12-12T09:00")); })).cardSummary();
+			assertThat(long_.source()).isEqualTo("LATEST");
+			assertThat(long_.workDate()).isEqualTo(LocalDate.parse("2026-12-10"));
+			assertThat(long_.plannedEndAt()).isEqualTo(at("2026-12-12T09:00:00+09:00"));
+		}
+
+		@Test
+		@DisplayName("항목의 기존 필드(코드·조건 확인·미선정 사유)는 cardSummary 추가 후에도 유지")
+		void existingFieldsKept() {
+			var item = mapper.item(row(v -> { v.put("displayStatus", "NOT_SELECTED"); v.put("applicationStatus", "NOT_SELECTED");
+				v.put("notSelectedReasonCode", "RECRUITMENT_CLOSED"); }));
+			assertThat(item.notSelectedReasonCode()).isEqualTo("RECRUITMENT_CLOSED");
+			assertThat(item.displayStatus()).isEqualTo("NOT_SELECTED");
+			assertThat(item.conditionConfirmation()).isNotNull();
+			assertThat(item.latestTermsVersion()).isEqualTo(3);
+			assertThat(item.cardSummary().source()).isEqualTo("LATEST");
+		}
+	}
+	// APP04-F01 회귀: nullable Long과 기본형 long이 섞여 발생했던 언박싱 NPE를 방지한다.
+	// 현재 DB의 NOT NULL 제약과 별개로, 매퍼는 누락된 약정 일급을 최신 모집 값으로 보완하지 않는다.
+	@Nested
+	@DisplayName("[APP04-F01 회귀] 약정 일급 누락 시 카드 요약")
+	class AgreedWageRegression {
+		@Test
+		@DisplayName("약정 일급 null → NPE 없이 cardSummary.dailyWage=null·unavailableFields=[dailyWage]·PARTIAL, 최신 일급(120000)으로 채우지 않음")
+		void agreedWageMissing() {
+			var card = mapper.item(row(v -> { assignment(v); v.put("agreedDailyWage", null); })).cardSummary();
+			assertThat(card.source()).isEqualTo("AGREED");
+			assertThat(card.dailyWage()).isNull();
+			assertThat(card.unavailableFields()).containsExactly("dailyWage");
+			assertThat(card.availability()).isEqualTo("PARTIAL");
+		}
+	}
 }

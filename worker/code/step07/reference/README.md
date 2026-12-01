@@ -1,11 +1,17 @@
-# 검증 입력과 출처
+# ECOD 최종 입력·동결 모델·출처
 
-- `evaluation_inputs.csv.gz`: 공개 기상자료에서 얻은 점수·IF 이상점수·독립 관측특성·실제 경보 겹침의 공통 유효74215개 관측소일. 학습58105개(2016~2023), 평가16110개(2024~2025).
-- `input_manifest.json`: 스냅샷SHA256, 원본 구성점수·IF점수·모델·관측특성·경보 연결표의 파일명과 해시, 모델 학습기간.
-- `official_warning_intervals.json`: 실제 기상청 통보문으로 복원한 경기도31개 시군의 경보 활성306구간. 주의보와 구분.
-- `official_warning_download_manifest.json`: 공개 통보문 검색·수집URL, 검색조건, 원문파일 해시. 원문HTML은 포함하지 않으며 수집 도구로 다시 받을 수 있다.
-- `stations.csv`: 공개 농업기상 관측소 정보. 당시 시군 경보구역 연결에 사용.
+- `evaluation_inputs.csv.gz`: 현재 최종 ECOD AI1/AI2와 물리점수·관측위험·공식경보가 결합된 74,215개 관측소일. 학습기간 내58,105개, 평가16,110개.
+- `input_manifest.json`: 알고리즘·스냅샷 해시·모델 참조 해시·원본 출처. 최종 계산기는 ECOD가 아닌 manifest를 거부한다.
+- `weather_evaluation_basis.csv.gz`: AI 점수를 제거한 고정 기상·평가 기준. 기존 관측일·물리점수·정답을 유지하기 위한 기준표이며 결측을 보간하지 않았다.
+- `ecod_query_features.csv.gz`: 같은 날짜의 8개 ECOD 입력 특성 및 물리점수·최고점/품질 플래그. `build_inputs.py`와 새 입력 경로 전체 재현 테스트에 사용한다.
+- `ai1_ecod_reference.npz`, `ai2_ecod_reference.npz`: 2016~2023년 학습의 정렬 특성·왜도 방향·이상점수 백분위 참조. AI1 58,654행, AI2 63,584행.
+- `ecod_model_manifest.json`: 각 참조의 해시·입력 순서·학습기간·원본 특성 해시·원본 ECOD 결과 대조 기록.
+- `ecod_rain_calibrations.json`: 고정된 관측소별 학습 강수 보정 기준. 새 입력의 S_R도 같은 기준으로 계산한다.
+- `new_weather_example.csv`: 과거 공개 기상의 입력 형식 예시. 실제 취소·지급 실적이 아니다.
+- `official_warning_intervals.json`, `official_warning_download_manifest.json`, `stations.csv`: 기존 공식 경보·관측소 근거. AI 교체 때 변경하지 않았다.
 
-학습행의경보겹침은수집 범위 밖이므로 빈칸이다. 평가행의 경보0은 정상적인 무경보이고 관측 결측을0으로 채운 값이 아니다. 시설도 같은 외부 기상관측을 사용하는 설계이므로 실내 노출이나 시설 작업중단의 정답이 아니다.
+저장소 FrozenECOD의 학습 동결 방식을 사용하며 query를 학습분포에 합치는 transductive PyOD 방식이 아니다. 모델의 꼬리분포·왜도·점수 백분위 참조는 새 입력으로 바뀌지 않는다. 현재 결과는 IF가 아니며 원본 ECOD 결과와 재계산 점수를 대조했다.
 
-출처:[농촌진흥청 농업기상 관측소](https://weather.rda.go.kr/weather/observationInfo.do), [기상청 과거 특보](https://data.kma.go.kr/data/weatherReport/wsrList.do). 실제 가입자·농장주·작업 취소·보험금 지급 기록이나 인증정보는 포함하지 않는다.
+공통 평가 표본은 이전74,215개를 고정했다. ECOD 학습의 입력 적격 표본 수와 물리·경보 공통 평가 표본 수는 다르다. 학습행의 공식 경보는 수집 범위 밖이므로 빈칸이며, 평가행의 경보0은 결측 대체가 아니다. 시설도 같은 외부 관측소를 사용하는 설계이며 실내 노출·실제 취소 정답이 아니다.
+
+출처: 농촌진흥청 농업기상 관측소 정보, 기상청 과거 특보. 공개 기상 파생자료만 포함하며 가입자·고용주·취소·지급 개인정보나 인증정보는 없다.

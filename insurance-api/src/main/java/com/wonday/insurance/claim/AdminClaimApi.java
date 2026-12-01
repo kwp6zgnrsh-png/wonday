@@ -24,8 +24,9 @@ class AdminClaimApi {
 	@GetMapping
 	ResponseEntity<AdminClaimView.Page<AdminClaimView.Summary>> list(@AuthenticationPrincipal MemberPrincipal admin,
 		@RequestParam(required=false) String status, @RequestParam(required=false) Long memberId,
+		@RequestParam(required=false) Long contractId,
 		@RequestParam(required=false) Long beforeId, @RequestParam(defaultValue="20") int limit) {
-		return response(claims.list(admin.memberId(),status,memberId,beforeId,limit));
+		return response(claims.list(admin.memberId(),status,memberId,contractId,beforeId,limit));
 	}
 	@GetMapping("/{claimId}")
 	ResponseEntity<AdminClaimView.Detail> detail(@AuthenticationPrincipal MemberPrincipal admin,@PathVariable String claimId) {

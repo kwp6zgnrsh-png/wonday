@@ -326,3 +326,295 @@
 .customer-list-balanced .table-scroll th:nth-child(3),
 .customer-list-balanced .table-scroll th:nth-child(4),
 .customer-list-balanced .table-scroll th:nth-child(5) { width:19.25%; }
+
+/* Customer workspace palette shared with the main dashboard. */
+.management-shell .customer-list-balanced > .customer-management-summary { background:#edf3ff; border-color:#dce7fb; }
+.customer-list-balanced .management-total strong { color:#294f83; }
+.customer-list-balanced .management-total-icon { background:#4778ed; color:#fff; box-shadow:0 5px 12px #4778ed20; }
+.customer-list-balanced .management-total-link:hover { background:#e3ecff; }
+.customer-list-balanced .management-distribution-labels > span { color:#7188ac; }
+.customer-list-balanced .management-distribution-labels strong { color:#294f83; }
+.customer-list-balanced .customer-insight-card { border-color:#dfe8f8; }
+.customer-list-balanced .customer-insight-card:first-child { background:#f5f8ff; }
+.customer-list-balanced .customer-insight-card:last-child { background:#edf3ff; }
+.customer-list-balanced .customer-insight-symbol { background:#dfeaff; color:#4778ed; }
+.customer-list-balanced .customer-insight-count { background:#e0eaff; color:#496fa9; }
+.customer-list-balanced .customer-attention-list > button { border-top-color:#dde7f7; }
+.customer-list-balanced .customer-initial { background:#dfE9ff; color:#4d78c6; }
+.customer-list-balanced .customer-recent-list strong { color:#294f83; }
+.customer-list-balanced > .workflow-layout > .panel > .section-head { background:#f5f8ff; }
+.customer-list-balanced > .workflow-layout > .panel > .table-toolbar { background:#f5f8ff; padding-top:4px; }
+.customer-list-balanced .search-field { background:#fff; border-color:#dce6f8; color:#7092c6; }
+.customer-list-balanced .table-scroll th { background:#e9f0ff; color:#5174a8; font-weight:600; }
+.customer-list-balanced .table-scroll thead { background:#e9f0ff; }
+.customer-list-balanced .table-scroll tbody tr:nth-child(even) { background:#f7f9ff; }
+.customer-list-balanced .table-scroll tbody tr:hover { background:#edf3ff; }
+.customer-list-balanced .table-scroll tbody td { border-bottom-color:#e0e8f6; }
+.customer-list-balanced .table-scroll td:nth-child(2) { border-left-color:#d4e0f4; }
+.customer-list-balanced .table-link strong { color:#294f83; }
+.customer-list-balanced > .workflow-layout > .panel > .table-footer { background:#f5f8ff; color:#7792b7; }
+
+/* Reserve blue emphasis for the summary and icons. */
+.customer-list-balanced .customer-insight-card:first-child,
+.customer-list-balanced .customer-insight-card:last-child,
+.customer-list-balanced > .workflow-layout > .panel > .section-head,
+.customer-list-balanced > .workflow-layout > .panel > .table-toolbar,
+.customer-list-balanced > .workflow-layout > .panel > .table-footer { background:#fff; }
+.customer-list-balanced .table-scroll th,
+.customer-list-balanced .table-scroll thead { background:#f5f7fa; color:#8795a8; font-weight:500; }
+.customer-list-balanced .table-scroll tbody tr:nth-child(even) { background:#fff; }
+.customer-list-balanced .search-field { background:#f5f7fb; border-color:#ecf0f6; color:#95a2b5; }
+.customer-list-balanced .customer-insight-count { background:#f1f5fc; color:#6983aa; }
+.customer-list-balanced .customer-attention-list > button { border-top-color:#edf1f7; }
+.customer-list-balanced .table-scroll tbody td { border-bottom-color:#e7edf6; }
+.customer-list-balanced .table-scroll td:nth-child(2) { border-left-color:#dce5f2; }
+
+/* Highlight customers requiring attention. */
+.management-shell .customer-list-balanced > .customer-management-summary { background:#fff; border-color:#e7ecf4; }
+.customer-list-balanced .customer-insight-card:first-child { background:#edf3ff; border-color:#dce7fb; }
+.customer-list-balanced .customer-attention-list > button { border-top-color:#dce6f7; }
+.customer-list-balanced .customer-attention-list > button:hover { background:#e4edff; }
+
+/* Blue summary with subtle alternating customer rows. */
+.management-shell .customer-list-balanced > .customer-management-summary { background:#edf3ff; border-color:#dce7fb; }
+.customer-list-balanced .customer-insight-card:first-child { background:#fff; border-color:#dfe8f8; }
+.customer-list-balanced .customer-attention-list > button { border-top-color:#edf1f7; }
+.customer-list-balanced .customer-attention-list > button:hover { background:#f7f9fd; }
+.customer-list-balanced .table-scroll tbody tr:nth-child(even) { background:#f3f7ff; }
+.customer-list-balanced .table-scroll tbody tr:hover { background:#eaf1ff; }
+
+@media(min-width:1101px) {
+.customer-list-balanced .customer-attention-list { max-height:220px; }
+.customer-list-balanced .customer-insight-card:first-child { padding-top:16px; padding-bottom:16px; }
+}
+
+@media(min-width:1101px) {
+.customer-list-balanced .customer-insight-card:last-child { padding-bottom:48px; }
+}
+
+@media(min-width:1101px) {
+.customer-list-balanced > .management-summary { grid-row:2; }
+.customer-list-balanced > .customer-insights { grid-row:3; }
+.customer-list-balanced > .workflow-layout { grid-row:2 / 4; }
+}
+
+.contract-workspace { display:grid; grid-template-columns:minmax(0,35fr) minmax(0,65fr); gap:24px; align-items:stretch; }
+.contract-workspace-left { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.management-shell .contract-overview { padding:24px; background:#edf3ff; border-color:#dce7fb; }
+.contract-overview-title { display:flex; align-items:center; gap:12px; margin-bottom:24px; color:#7188ac; font-size:14px; }
+.contract-overview-title > strong { margin-left:auto; font-size:32px; color:#294f83; }
+.contract-overview-title small { font-size:18px; margin-left:4px; }
+.contract-overview > p { color:#8b9db7; font-size:12px; margin:16px 0 0; }
+.contract-customer-panel { display:flex; flex-direction:column; min-height:0; flex:1; }
+.contract-customer-panel .search-field { flex:1; }
+.contract-customer-list { height:370px; overflow:auto; padding:0 16px; scrollbar-width:thin; scrollbar-color:#c6d5ee transparent; }
+.contract-customer-list > button { display:flex; align-items:center; gap:12px; width:100%; padding:17px 12px; text-align:left; border-radius:18px; }
+.contract-customer-list > button:hover,.contract-customer-list > button.active { background:#edf3ff; }
+.contract-customer-list strong { color:#294f83; font-size:15px; }
+.contract-customer-list small { display:block; color:#8a9db9; font-size:12px; margin-top:6px; }
+.contract-customer-list > button > svg { margin-left:auto; color:#7c97bf; }
+.management-shell .contract-customer-detail { background:#edf3ff; border-color:#dce7fb; min-width:0; }
+.contract-selected-heading { display:flex; align-items:center; gap:16px; padding:28px; border-bottom:1px solid #d5e1f5; }
+.contract-selected-heading > .customer-initial { width:60px; height:60px; font-size:24px; }
+.contract-selected-heading h2 { margin:5px 0; font-size:24px; color:#294f83; }
+.contract-selected-heading small,.contract-selected-heading > div > span { color:#8198bb; font-size:13px; }
+.contract-selected-heading > button { margin-left:auto; }
+.contract-selected-body { display:grid; gap:20px; padding:24px; }
+.contract-information-card { padding:22px; background:#fff; border-radius:22px; min-width:0; }
+.contract-information-card h3 { margin:0 0 16px; font-size:16px; color:#365781; }
+.contract-information-card .facts { margin-bottom:0; }
+.management-shell .contract-claim-record { display:flex; align-items:center; gap:16px; max-width:none; width:100%; text-align:left; background:#f6f9ff; }
+.contract-claim-record .badge { margin-left:auto; }
+.contract-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.contract-totals > div { display:flex; flex-direction:column; gap:12px; text-align:center; }
+.contract-totals > div + div { border-left:1px solid #e3eaf7; }
+.contract-totals span { color:#8198bb; font-size:13px; }
+.contract-totals strong { color:#294f83; font-size:22px; }
+.contract-selection-empty { display:flex; height:100%; min-height:500px; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; gap:18px; }
+.contract-selection-empty h3 { margin:0; color:#5776a3; font-size:18px; }
+.contract-selection-empty p { margin:0; color:#8a9cba; font-size:14px; }
+@media(max-width:1100px) { .contract-workspace { grid-template-columns:1fr; }.contract-selection-empty { min-height:300px; }.contract-selected-heading { flex-wrap:wrap; }.contract-totals { gap:8px; } }
+
+@media(min-width:1101px) {
+.management-shell .contract-workspace { grid-template-columns:minmax(0,35fr) minmax(0,65fr); gap:24px; height:calc(100dvh - 160px); min-height:660px; }
+.contract-workspace-left { min-height:0; gap:18px; }
+.management-shell .contract-overview { flex:0 0 150px; box-sizing:border-box; }
+.contract-overview-title { margin-bottom:20px; }
+.contract-overview > p { display:none; }
+.contract-customer-panel { flex:1; min-height:0; overflow:hidden; }
+.contract-customer-list { flex:1; height:auto; min-height:0; overflow-y:auto; }
+.contract-customer-panel .section-head,.contract-customer-panel .table-toolbar,.contract-customer-panel .table-footer { flex-shrink:0; }
+.contract-customer-detail { height:100%; overflow-y:auto; min-height:0; }
+.contract-selection-empty { min-height:0; }
+}
+
+.management-shell .contract-workspace-left { align-items:stretch; }
+.management-shell .contract-workspace-left > .panel { width:100%; max-width:none; min-width:0; align-self:stretch; box-sizing:border-box; }
+.management-shell .contract-workspace-left .contract-customer-panel { width:100%; }
+.management-shell .contract-workspace-left .table-toolbar,
+.management-shell .contract-workspace-left .section-head { width:100%; box-sizing:border-box; }
+.management-shell .contract-workspace-left .search-field { width:100%; min-width:0; }
+
+/* Consistent desktop gutters and customer/contract column proportions. */
+@media(min-width:1101px) {
+.admin-shell .main-content { padding-left:0; padding-right:16px; max-width:none; }
+.management-shell .customer-list-balanced,
+.contract-workspace { grid-template-columns:minmax(0,35fr) minmax(0,65fr); column-gap:24px; }
+}
+
+/* Widen the shared navigation while keeping equal outside/content gutters. */
+@media(min-width:1101px) {
+.admin-shell .sidebar { width:236px; }
+.admin-shell .admin-main { margin-left:268px; }
+.admin-shell .main-content { padding-left:0; padding-right:16px; max-width:none; }
+.management-shell .customer-list-balanced,
+.contract-workspace { grid-template-columns:minmax(0,35fr) minmax(0,65fr); column-gap:24px; }
+}
+
+.claim-calendar header { display:flex; align-items:start; justify-content:space-between; gap:12px; }.claim-calendar h3 { margin-bottom:8px; }.claim-calendar p { color:#879bb9; font-size:12px; margin:0; }.calendar-legend { display:flex; gap:6px; align-items:center; font-size:12px; color:#7189ae; white-space:nowrap; }.calendar-legend i { width:7px; height:7px; background:#4778ed; border-radius:50%; }.calendar-month { display:flex; justify-content:center; align-items:center; gap:24px; margin:18px 0 12px; color:#365781; }.calendar-month button { width:32px; height:32px; border-radius:50%; background:#edf3ff; color:#547ab5; font-size:22px; }.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }.calendar-grid > * { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:34px; font-size:13px; color:#6982a7; border-radius:12px; }.calendar-grid .calendar-weekday { color:#96a5bb; font-size:12px; min-height:24px; }.calendar-grid .calendar-claim-day { background:#4778ed; color:#fff; font-weight:700; text-decoration:none; gap:3px; }.calendar-claim-day i { width:4px; height:4px; border-radius:50%; background:#fff; }.calendar-claim-day:hover { background:#3268dd; }.calendar-claim-day:focus-visible { outline:2px solid #294f83; outline-offset:2px; }.claim-calendar .calendar-empty { margin-top:12px; text-align:center; }
+
+.management-shell .contract-overview { background:#fff; border-color:#e7ecf4; }
+.management-shell .contract-customer-panel .search-field { background:#edf3ff; border-color:#dce7fb; }
+
+.contract-overview-title > span:not(.management-total-icon) { font-size:20px; font-weight:700; letter-spacing:-.5px; color:#263d61; }
+@media(max-width:1350px) { .contract-overview-title > span:not(.management-total-icon) { font-size:18px; } }
+
+.contract-selected-body { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+.contract-selected-body > .claim-calendar { grid-column:1; }
+.contract-selected-body > .contract-information-card:nth-child(2) { grid-column:2; }
+.contract-selected-body > .contract-information-card:nth-child(n+3) { grid-column:1 / -1; }
+.contract-selected-body > .contract-information-card:nth-child(2) .facts > div { grid-template-columns:1fr; gap:8px; }
+@media(max-width:1100px) {
+.contract-selected-body { grid-template-columns:1fr; }
+.contract-selected-body > .claim-calendar,
+.contract-selected-body > .contract-information-card:nth-child(2) { grid-column:1; }
+}
+
+.contract-selected-heading { flex-wrap:wrap; }.contract-selected-heading > .contract-header-history { flex:1 1 340px; margin-left:24px; padding:16px 18px; }.contract-header-history h3 { font-size:14px; margin-bottom:10px; }.management-shell .contract-header-history .contract-claim-record { margin-top:8px; padding:12px; }.contract-selected-body > .contract-totals { grid-column:1 / -1; }
+@media(max-width:1100px) { .contract-selected-heading > .contract-header-history { margin-left:0; flex-basis:100%; } }
+
+.contract-selected-heading > .contract-header-history { flex:0 1 calc(50% - 12px); margin-left:auto; min-width:0; }
+@media(max-width:1100px) { .contract-selected-heading > .contract-header-history { flex-basis:100%; margin-left:0; } }
+
+.contract-customer-list .contract-list-name strong { font-size:18px; font-weight:700; }.contract-customer-list .contract-list-identifiers { margin-top:0; margin-left:auto; text-align:right; white-space:nowrap; }.contract-customer-list > button > svg { margin-left:4px; flex-shrink:0; }
+@media(max-width:1350px) { .contract-customer-list .contract-list-identifiers { white-space:normal; max-width:115px; line-height:1.6; } }
+
+.contract-customer-list .contract-list-identifiers { font-size:14px; }
+
+.contract-header-history .contract-claim-record > div { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; }
+.contract-header-history .contract-claim-record small { margin-top:0; }
+
+.contract-selected-body > .claim-calendar { grid-column:2; grid-row:1; }
+.contract-selected-body > .contract-information-card:nth-child(2) { grid-column:1; grid-row:1; }
+@media(max-width:1100px) {
+.contract-selected-body > .claim-calendar { grid-column:1; grid-row:2; }
+.contract-selected-body > .contract-information-card:nth-child(2) { grid-column:1; grid-row:1; }
+}
+
+@media(min-width:1101px) {
+.management-shell .contract-page { height:calc(100dvh - 16px); box-sizing:border-box; display:flex; flex-direction:column; padding-bottom:0; }
+.contract-page > .page-heading { flex-shrink:0; }
+.contract-page > .contract-workspace { flex:1; min-height:0; }
+.contract-page .contract-workspace-left { min-height:0; }
+.contract-page .contract-overview { flex-shrink:0; }
+.contract-page .contract-customer-panel { overflow:hidden; }
+.contract-page .contract-customer-panel > .section-head,
+.contract-page .contract-customer-panel > .table-toolbar,
+.contract-page .contract-customer-panel > .table-footer { flex-shrink:0; }
+.contract-page .contract-customer-list { height:auto; flex:1; min-height:0; }
+.contract-page .contract-customer-detail { min-height:0; overflow-y:auto; }
+.contract-page > .content-footer { display:none; }
+}
+
+@media(min-width:1101px) {
+.management-shell .contract-page > .page-heading { padding-top:12px; padding-bottom:24px; margin-bottom:24px; }
+}
+
+@media(min-width:1101px) {
+.management-shell .contract-page { padding-top:24px; }
+.management-shell .contract-page > .page-heading { padding-top:0; padding-bottom:0; margin-bottom:24px; }
+}
+
+.contract-selected-body > .contract-information-card:nth-child(2) { display:flex; flex-direction:column; }
+.contract-selected-body > .contract-information-card:nth-child(2) .facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); flex:1; margin-top:8px; gap:0; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:14px; padding:20px 16px; min-width:0; border:0; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(even) { border-left:1px solid #dce5f2; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(n+3) { border-top:1px solid #dce5f2; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts dt { font-size:14px; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts dd { margin:0; font-size:20px; font-weight:700; line-height:1.55; color:#294f83; overflow-wrap:anywhere; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(3) dd { font-size:16px; }
+@media(max-width:760px) { .management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div { padding:16px 10px; }.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts dd { font-size:18px; } }
+
+.contract-selected-body > .contract-information-card:nth-child(2) .facts { gap:12px; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div { border:0; border-radius:20px; padding:20px; background:#edf3ff; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(even),
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(n+3) { border:0; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:first-child { background:#294f83; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:first-child dt { color:#c1d3ee; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:first-child dd { color:#fff; font-size:32px; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(2) { background:#e5edff; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(3) { background:#f2f6fc; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(4) { background:#dce9f5; }
+
+.calendar-claim-day[aria-pressed=true] { outline:2px solid #294f83; outline-offset:2px; }.calendar-day-details { margin-top:18px; padding-top:16px; border-top:1px solid #dce5f2; }.calendar-day-details h4 { margin:0 0 12px; color:#365781; font-size:14px; }.calendar-day-details article { border-radius:14px; padding:14px; background:#f3f7ff; margin-top:10px; }.calendar-day-details article > strong { color:#365781; font-size:13px; }.calendar-day-details dl { margin:12px 0; display:grid; gap:12px; }.calendar-day-details dt { color:#879bb9; font-size:12px; margin-bottom:5px; }.calendar-day-details dd { margin:0; font-size:14px; color:#365781; line-height:1.6; }.calendar-day-details a { color:#4778d5; text-decoration:underline; text-underline-offset:3px; }.calendar-day-details article > p { font-size:11px; line-height:1.6; }
+
+.contract-sort select { padding:9px 12px; border-radius:20px; border:1px solid #dce7fb; background:#f5f8ff; color:#597eb6; font:inherit; font-size:13px; text-align:center; text-align-last:center; cursor:pointer; }
+
+.contract-customer-detail > .contract-totals { margin:24px 24px 0; }
+
+.contract-sort-picker .station-picker-trigger { min-width:114px; justify-content:center; position:relative; padding:10px 28px; }.contract-sort-picker .station-picker-trigger > svg { position:absolute; right:12px; }.contract-sort-panel { width:154px; min-width:154px; padding:6px; }.contract-sort-panel .station-picker-options button { justify-content:center; text-align:center; position:relative; padding:12px 24px; }.contract-sort-panel .station-picker-options button > svg { position:absolute; right:9px; }.contract-sort-panel button[aria-pressed=true] { background:#eaf1ff; color:#3568c5; font-weight:700; }
+
+.contract-sort-picker .contract-sort-panel { left:0; right:auto; width:100%; min-width:100%; box-sizing:border-box; }
+
+.contract-selected-body > .contract-information-card:nth-child(2) { background:transparent; padding:0; border-radius:0; }
+.contract-selected-body > .contract-information-card:nth-child(2) > .review-section-title { padding:0 4px 8px; }
+
+.contract-sort-picker .contract-sort-panel { left:auto; right:0; width:154px; min-width:154px; }
+.contract-sort-picker .station-picker-trigger { padding-left:28px; padding-right:28px; justify-content:center; }
+.contract-sort-picker .station-picker-trigger > span { display:block; width:100%; text-align:center; }
+.contract-sort-panel .station-picker-options button { white-space:nowrap; }
+
+.contract-selected-body > .contract-totals { grid-column:1; grid-row:2; margin:0; padding:20px 12px; }.contract-selected-body > .claim-calendar { grid-column:2; grid-row:1 / 3; }.contract-selected-body > .contract-totals strong { font-size:20px; }
+@media(max-width:1100px) { .contract-selected-body > .contract-totals { grid-column:1; grid-row:2; }.contract-selected-body > .claim-calendar { grid-column:1; grid-row:3; } }
+
+.contract-selected-body > .contract-information-card.contract-totals:nth-child(n) { grid-column:1; grid-row:2; width:100%; max-width:none; margin:0; box-sizing:border-box; }
+.contract-selected-body > .contract-information-card.claim-calendar:nth-child(n) { grid-column:2; grid-row:1 / 3; }
+@media(max-width:1100px) { .contract-selected-body > .contract-information-card.claim-calendar:nth-child(n) { grid-column:1; grid-row:3; } }
+
+.contract-selected-body > .contract-information-card.contract-totals:nth-child(n) { align-self:start; padding:18px 12px; }.contract-selected-body > .contract-totals > div { gap:10px; }.calendar-day-details .calendar-address-link { display:flex; justify-content:space-between; align-items:center; gap:12px; text-decoration:none; }.calendar-address-link > span { text-decoration:underline; text-underline-offset:3px; }.calendar-address-link > svg { flex-shrink:0; }
+
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(n) { background:transparent; border:0; border-radius:0; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:first-child dt { color:#8a9cb3; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:first-child dd { color:#294f83; }
+
+.contract-selected-body > .contract-information-card:nth-child(2) .facts { grid-template-columns:minmax(0,1fr); gap:8px; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(n) { padding:14px 4px; gap:10px; }
+
+.contract-selected-body > .contract-information-card:nth-child(2) { background:#fff; padding:22px; border-radius:22px; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(1) dd,
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(2) dd { font-size:20px; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(3) dd,
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(4) dd { font-size:16px; }
+
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(1) dd,
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(2) dd { font-size:32px; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(n+2) { border-top:1px solid #dce5f2; }
+
+.contract-product-inline { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; }.contract-product-number { white-space:nowrap; }
+.management-shell .contract-selected-body > .contract-information-card:nth-child(2) .facts > div:nth-child(n+2) dd { font-size:16px; }
+
+.contract-selected-body > .contract-information-card.contract-totals:nth-child(n) { min-height:120px; align-items:center; }
+.contract-selected-body > .contract-information-card.claim-calendar:nth-child(n) { align-self:start; margin-bottom:0; }
+.contract-selected-body { padding-bottom:24px; }
+
+@media(min-width:1101px) {
+.contract-page .contract-customer-detail { display:flex; flex-direction:column; overflow:hidden; }
+.contract-page .contract-selected-heading { flex-shrink:0; }
+.contract-page .contract-selected-body { flex:1; min-height:0; box-sizing:border-box; grid-template-rows:minmax(240px,1fr) 120px; padding:24px; overflow:hidden; }
+.contract-page .contract-selected-body > .contract-information-card:nth-child(2) { min-height:0; overflow-y:auto; }
+.contract-page .contract-selected-body > .contract-information-card.contract-totals:nth-child(n) { height:120px; min-height:120px; align-self:stretch; }
+.contract-page .contract-selected-body > .contract-information-card.claim-calendar:nth-child(n) { align-self:stretch; min-height:0; overflow-y:auto; box-sizing:border-box; }
+.contract-page .contract-selection-empty { flex:1; min-height:0; }
+}
+
+.calendar-day-details .calendar-entry-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }.calendar-day-details .calendar-entry-heading h4 { margin:0; font-size:14px; }.calendar-entry-heading > strong { font-size:13px; color:#365781; }

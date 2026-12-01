@@ -3,6 +3,7 @@ import { after, afterEach, beforeEach, test } from "node:test";
 import { CSRF, WORKER, byText, click, deferred, empty, flush, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
 import { PRODUCT, DETAIL } from "./insurance-product-fixtures.mjs";
 import { UNLINKED } from "./insurance-platform-fixtures.mjs";
+import { LIST as APPLICATION_LIST_URL, SUMMARY_URL } from "./farm-app-history-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -245,22 +246,48 @@ test("청구 대기 중 다른 앱으로 이동하면 최초 복원 성공도 �
   assert.equal($("[role=dialog]"), null, "다시 들어와도 취소된 청구를 열지 않음");
 });
 
-test("늦은 보험 로그아웃은 농업 취소 모달과 미제출 사유를 유지하고 보험 세션만 종료", async () => {
-  const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date(Date.now() + 86400000));
-  const job = { id: 1, title: "테스트 수확", place: "경기 이천시 장호원읍", start: "08:00", end: "17:00", rest: "12:00–13:00", wage: 120000 };
-  localStorage.setItem("onday-works-v2", JSON.stringify([{ id: "cancel-test", job, date, worker: "김하루", status: "근무 확정" }]));
-  fx.on("GET", "/api/farm/auth/me", json(200, WORKER)).on("GET", "/api/insurance/auth/me", json(200, WORKER));
+test("늦은 보험 로그아웃은 농업 이력서 화면과 미제출 입력을 유지하고 보험 세션만 종료", async () => {
+  // APP-04의 내 근무는 서버 조회 전용이다. 현재 존재하는 입력 화면으로 앱 간 격리를 검증한다.
+  fx.always("GET", "/api/farm/auth/me", () => json(200, WORKER));
+  fx.on("GET", "/api/insurance/auth/me", json(200, WORKER));
+  fx.always("GET", "/api/farm/job-postings?page=0&size=20", () => json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
+  fx.always("GET", SUMMARY_URL, () => json(200, { totalCount: 0 }));
+  fx.always("GET", APPLICATION_LIST_URL(), () => json(200, { items: [], nextCursor: null, hasMore: false }));
+  fx.always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }));
+
   await mount(); const reply = await beginLogout();
   await act(async () => click(byText(container, ".studio-links button", agriworkName))); await settle();
-  await navigate("내 근무");
-  await act(async () => click(byText(container, "button", "예정 근무"))); await settle();
-  await act(async () => click($(".farm-cancel-action"))); await settle();
-  const dialog = $('[role=dialog][aria-label="취소 확인"]'); assert.ok(dialog);
-  setInput(dialog.querySelector("textarea[name=reason]"), "작성 중인 취소 사유");
+  await navigate("MY");
+  const resumeTab = byText(container, ".farm-profile-tools button", "이력서·경력");
+  assert.ok(resumeTab, "농업 MY의 현재 이력서·경력 버튼");
+  await act(async () => click(resumeTab)); await settle();
+  const form = $('.farm-ui form[aria-label="이력서·경력"]');
+  assert.ok(form, "미제출 입력을 작성할 농업 화면");
+  const summary = form.querySelector('textarea[name="summary"]');
+  const experience = form.querySelector('textarea[name="experience"]');
+  assert.ok(summary && experience);
+  const savedResume = localStorage.getItem("onday-farm-resume");
+  await act(async () => {
+    setInput(summary, "작성 중인 자기소개");
+    setInput(experience, "저장하지 않은 농작업 경험");
+  });
+  assert.equal(summary.value, "작성 중인 자기소개");
+  assert.equal(experience.value, "저장하지 않은 농작업 경험");
+
   reply.resolve(empty(204)); await settle();
-  assert.equal($("[role=dialog]"), dialog);
-  assert.equal(dialog.querySelector("textarea[name=reason]").value, "작성 중인 취소 사유");
+  assert.equal($('.farm-ui form[aria-label="이력서·경력"]'), form, "현재 농업 화면 유지");
+  assert.equal(form.querySelector('textarea[name="summary"]'), summary, "입력창을 다시 만들지 않음");
+  assert.equal(summary.value, "작성 중인 자기소개");
+  assert.equal(experience.value, "저장하지 않은 농작업 경험");
+  assert.equal(localStorage.getItem("onday-farm-resume"), savedResume, "미제출 내용을 자동 저장하지 않음");
+  assert.ok($(".farm-profile-account").textContent.includes(WORKER.name), "농업 로그인 유지");
+  assert.ok(!$(".farm-server-login"));
   assert.ok(!container.textContent.includes("로그아웃했어요."));
+  assert.ok(!container.textContent.includes("이력서를 저장했어요."));
+  assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/") && c.method !== "GET"), [], "농업 저장·로그아웃 요청 없음");
+  assert.equal(fx.calls.filter(c => c.url === "/api/insurance/auth/logout" && c.method === "POST").length, 1);
+  assert.deepEqual(fx.unexpected.filter(c => c.includes("/api/farm/")), [], "농업 준비 조회는 모두 명시적으로 모의 처리");
+
   await act(async () => click(byText(container, ".studio-links button", "WON데이 보험"))); await navigate("MY");
   assert.ok($(".insurance-server-login"), "보험 인증 상태는 종료됨");
 });

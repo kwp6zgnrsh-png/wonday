@@ -17,7 +17,8 @@ export type ClaimDetail = { claim: ClaimSummary; contract: ClaimContract; intake
 export type ClaimHistory = { id: number; action: string; fromStatus: string | null; toStatus: string; reason: string | null;
   actorId: number | null; assessmentId: number | null; createdAt: string };
 export type CursorPage<T> = { items: T[]; hasMore: boolean; nextBeforeId: number | null };
-export type ClaimFilters = { status: string; memberId: string; limit: number };
+export type ClaimFilters = { status: string; memberId: string; contractId?: string; limit: number };
+export { summary as parseClaimSummary };
 type Validator = (value: unknown) => boolean;
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const id = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
@@ -86,7 +87,7 @@ function queryPage(limit: number, beforeId?: number) {
 }
 export function validateClaimFilters(filters: ClaimFilters) {
   queryPage(filters.limit);
-  if (filters.status && !/^[A-Z][A-Z0-9_]{0,39}$/.test(filters.status) || filters.memberId && (!/^[1-9]\d*$/.test(filters.memberId) || !id(Number(filters.memberId)))) {
+  if (filters.status && !/^[A-Z][A-Z0-9_]{0,39}$/.test(filters.status) || filters.memberId && (!/^[1-9]\d*$/.test(filters.memberId) || !id(Number(filters.memberId))) || filters.contractId && (!/^[1-9]\d*$/.test(filters.contractId) || !id(Number(filters.contractId)))) {
     throw new AdminClaimError(messages.INVALID_CLAIM_QUERY, 400, "INVALID_CLAIM_QUERY");
   }
 }
@@ -99,6 +100,7 @@ export function getAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
 export async function getAdminClaims(filters: ClaimFilters, beforeId?: number, signal?: AbortSignal): Promise<CursorPage<ClaimSummary>> {
   validateClaimFilters(filters); const query = queryPage(filters.limit, beforeId);
   if (filters.status) query.set("status", filters.status); if (filters.memberId) query.set("memberId", filters.memberId);
+  if (filters.contractId) query.set("contractId", filters.contractId);
   return adminRequest("admin/claims?" + query, value => page(value, summary, filters.limit, beforeId), signal, messages);
 }
 export async function getAdminClaim(claimId: number, signal?: AbortSignal): Promise<ClaimDetail> {

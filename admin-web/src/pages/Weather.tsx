@@ -129,8 +129,8 @@ export default function Weather({
   retry: (job: CollectionJob) => void;
 }) {
   const [state, setState] = useState<"ALL" | JobState>("ALL");
-  const [query, setQuery] = useState("");
-  const [date, setDate] = useState("");
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("weatherStation") ?? "");
+  const [date, setDate] = useState(() => { const value = new URLSearchParams(window.location.search).get("weatherDate") ?? ""; return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ""; });
   const filtered = jobs.filter(
     (job) =>
       (state === "ALL" || job.state === state) &&

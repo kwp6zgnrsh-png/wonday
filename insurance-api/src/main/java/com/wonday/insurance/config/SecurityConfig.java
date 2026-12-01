@@ -37,6 +37,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/claims", "/api/claims/*").hasRole("WORKER")
 				.requestMatchers(HttpMethod.GET, "/api/admin/claims", "/api/admin/claims/*", "/api/admin/claims/*/history").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/customers", "/api/admin/customers/*", "/api/admin/customers/*/contracts").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/admin/contracts", "/api/admin/contracts/*").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/admin/dashboard").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/platform/salary-account").hasRole("WORKER")

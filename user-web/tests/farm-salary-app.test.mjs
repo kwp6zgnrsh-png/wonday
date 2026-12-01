@@ -40,7 +40,9 @@ beforeEach(() => {
   // jsdom Storage는 인스턴스 속성 대입을 저장 항목으로 처리하므로 프로토타입 메서드를 감싼다.
   originalGetItem = window.Storage.prototype.getItem;
   window.Storage.prototype.getItem = function (key) { if (this === localStorage) reads.push(key); return originalGetItem.call(this, key); };
-  fx.always("GET", ME_URL, () => member ? json(200, member) : json(401, {})).always("GET", CSRF_URL, () => json(200, CSRF));
+  fx.always("GET", ME_URL, () => member ? json(200, member) : json(401, {})).always("GET", CSRF_URL, () => json(200, CSRF))
+    .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
+    .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }));
 });
 afterEach(async () => {
   if (root) await unmount();

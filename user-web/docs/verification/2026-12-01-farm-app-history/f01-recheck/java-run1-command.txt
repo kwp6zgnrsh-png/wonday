@@ -1,0 +1,11 @@
+repo: C:\Users\HCB\Desktop\wonday
+cwd: C:\Users\HCB\Desktop\wonday\farm-api
+branch: codex/farm-history
+HEAD: bf9156b2ad90a5570c854ff46cab75e196a30001
+worktree: 미커밋 APP-04 구현 + APP04-F01 수정(ApplicationConditionMapper) + 회귀 테스트 태그 제거
+JAVA_HOME: jdk-21.0.12.1+1
+started: 2026-12-01T10:03:13+09:00
+command: ./gradlew unitTest --tests com.wonday.farm.application.service.ApplicationConditionMapperTest --rerun --console=plain
+note: PowerShell 예시(.\gradlew.bat ...)와 같은 태스크·필터를 Git Bash의 ./gradlew로 실행했다.
+finished: 2026-12-01T10:03:23+09:00
+exit code: 0

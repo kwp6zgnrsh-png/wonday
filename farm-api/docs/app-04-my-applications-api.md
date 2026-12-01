@@ -249,3 +249,9 @@ POST `/demo/api/my-applications/fixtures`는 farm-demo 전용이다.
 데이터 준비 코드 및 실제 버튼은 이번 작업 중 실행하지 않았다.
 
 시연 준비 기능 추가 후 compileJava·compileTestJava와 화면 스크립트 문법 확인은 통과했다. 테스트 실행·실제 준비 POST·개발 DB 접근·커밋·푸시는 하지 않았다.
+
+## 실제 프런트 연결을 위한 추가 조회 계약 (2026-12-01)
+
+목록에 fromDate·toDate 검색을 추가하고 /api/me/applications/summary에서 상태·기간과 무관한 전체 현재 회차 건수를 반환한다. 목록·과거 회차의 cardSummary는 약정이 있으면 약정 조건, 없으면 최신 모집 조건을 반환하며 날짜 검색도 이 근무일을 사용한다. 기존 workDate 필드의 의미는 유지한다. 근무일 미확인 약정은 전체 기간에서만 조회한다. 기간은 커서 조회 범위에 포함한다.
+
+응답 필드·검증·실행과 기존 시연 데이터 준비 절차는 [실제 프런트 연결 문서](../../user-web/docs/farm-app-history-api.md)를 참고한다. 취소·조건 재확인 쓰기는 추가하지 않으며 기존 DB·마이그레이션을 변경하지 않는다.

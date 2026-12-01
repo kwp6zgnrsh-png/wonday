@@ -11,18 +11,44 @@ export function useFarmSalaryAccount(memberId: number) {
   type Task = { owner: typeof owner; controller: AbortController };
   const [state, setState] = useState<State | null>(null);
   const pending = useRef<Task | null>(null);
+  const pageHidden = useRef(false);
   useEffect(() => {
     const current = { owner, controller: new AbortController() };
-    pending.current = current;
-    void getSalaryAccount(owner.memberId, current.controller.signal).then(account => {
-      if (!current.controller.signal.aborted && pending.current === current) setState({ owner, account, phase: "ready", error: null, notice: "", needsRefresh: false, sessionBlocked: false });
-    }).catch(error => {
-      if (!current.controller.signal.aborted && pending.current === current) {
-        const problem = failure(error);
-        setState({ owner, account: null, phase: "error", error: problem, notice: "", needsRefresh: true, sessionBlocked: problem.sessionChanged });
+    const hide = () => {
+      pageHidden.current = true;
+      current.controller.abort();
+      // 중단을 무시한 늦은 응답도 현재 작업으로 인정하지 않는다.
+      if (pending.current?.owner === owner) {
+        pending.current.controller.abort();
+        pending.current = null;
       }
-    }).finally(() => { if (pending.current === current) pending.current = null; });
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      pageHidden.current = false;
+      if (pending.current?.owner === owner) {
+        pending.current.controller.abort();
+        pending.current = null;
+      }
+      // 중단된 작업의 finally나 busy 상태와 무관하게 최신 GET을 예약한다.
+      setRevision(value => value + 1);
+    };
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", restore);
+    if (!pageHidden.current) {
+      pending.current = current;
+      void getSalaryAccount(owner.memberId, current.controller.signal).then(account => {
+        if (!current.controller.signal.aborted && pending.current === current) setState({ owner, account, phase: "ready", error: null, notice: "", needsRefresh: false, sessionBlocked: false });
+      }).catch(error => {
+        if (!current.controller.signal.aborted && pending.current === current) {
+          const problem = failure(error);
+          setState({ owner, account: null, phase: "error", error: problem, notice: "", needsRefresh: true, sessionBlocked: problem.sessionChanged });
+        }
+      }).finally(() => { if (pending.current === current) pending.current = null; });
+    }
     return () => {
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", restore);
       current.controller.abort();
       if (pending.current?.owner === owner) { pending.current.controller.abort(); pending.current = null; }
     };
@@ -30,7 +56,7 @@ export function useFarmSalaryAccount(memberId: number) {
   const visible = state?.owner === owner ? state : null;
   const busy = !visible || visible.phase === "saving" || visible.phase === "removing";
   async function change(input: SalaryAccountInput | null, beforeSend?: () => void) {
-    if (!visible?.account || visible.needsRefresh || visible.sessionBlocked || pending.current?.owner === owner) return false;
+    if (pageHidden.current || !visible?.account || visible.needsRefresh || visible.sessionBlocked || pending.current?.owner === owner) return false;
     const previous = visible;
     const current = { owner, controller: new AbortController() };
     pending.current = current;
@@ -61,7 +87,7 @@ export function useFarmSalaryAccount(memberId: number) {
     } finally { if (pending.current === current) pending.current = null; }
   }
   function refresh() {
-    if (pending.current?.owner === owner) return false;
+    if (pageHidden.current || pending.current?.owner === owner) return false;
     setRevision(value => value + 1); return true;
   }
   return { account: visible?.sessionBlocked ? null : visible?.account ?? null, phase: visible?.phase ?? "loading",

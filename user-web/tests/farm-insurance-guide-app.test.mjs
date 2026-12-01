@@ -41,9 +41,10 @@ beforeEach(() => {
     .always("GET", LIST_URL(), () => json(200, page([posting(1)])))
     .always("GET", DETAIL_URL(1), () => json(200, detail(1)))
     .always("GET", CSRF_URL, () => json(200, CSRF))
-    // 2026-12-01 급여 계좌 관리: 근로자 MY는 실제 계좌를 조회한다. 모의하지 않으면 599 조회 실패 안내
-    // (p.fine[role=status] "추가 저장·해제 전에…")가 guideNotice() 선택자와 섞이므로 미등록으로 응답한다. 보험 안내 단언은 그대로다.
-    .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }));
+    // 근로자 MY의 급여 계좌와 APP-04 조회를 모두 모의해 보험 안내 검사를 분리한다.
+    .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
+    .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
+    .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }));
 });
 afterEach(async () => { if (root) await unmount(); clock.restore(); });
 

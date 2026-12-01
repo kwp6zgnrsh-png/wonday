@@ -1,0 +1,11 @@
+repo: C:\Users\HCB\Desktop\wonday
+cwd: C:\Users\HCB\Desktop\wonday\farm-api
+branch: codex/farm-history
+HEAD: bf9156b2ad90a5570c854ff46cab75e196a30001
+worktree: 미커밋 APP-04 구현 + 검증자 테스트 확장
+JAVA_HOME: jdk-21.0.12.1+1
+started: 2026-12-01T09:55:37+09:00
+command: ./gradlew unitTest --tests com.wonday.farm.application.api.MyApplicationApiTest --tests com.wonday.farm.application.service.MyApplicationQueryServiceTest --tests com.wonday.farm.application.service.ApplicationConditionMapperTest --tests com.wonday.farm.application.service.ApplicationConditionMapperWorkGroupTest --tests com.wonday.farm.application.validation.ApplicationHistoryCursorTest --tests com.wonday.farm.application.repository.MyApplicationQueryRepositoryDeclarationTest --rerun --console=plain
+note: --rerun은 unitTest 태스크만 최신 판정을 무시하며 실행 대상은 --tests 6개 클래스뿐이다. @Tag(known-defect)는 unitTest에서 제외된다.
+finished: 2026-12-01T09:55:50+09:00
+exit code: 0

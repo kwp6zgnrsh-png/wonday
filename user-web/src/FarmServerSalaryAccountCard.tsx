@@ -21,12 +21,6 @@ export default function FarmServerSalaryAccountCard({ memberId, initiallyEditing
     const frame = window.requestAnimationFrame(() => section.current?.scrollIntoView({ block: "start", behavior: "instant" }));
     return () => window.cancelAnimationFrame(frame);
   }, [onInitialEditConsumed]);
-  const refresh = query.refresh;
-  useEffect(() => {
-    const restore = (event: PageTransitionEvent) => { if (event.persisted) refresh(); };
-    window.addEventListener("pageshow", restore);
-    return () => window.removeEventListener("pageshow", restore);
-  }, [refresh]);
   function reload() {
     if (query.refresh()) { setEditing(false); setConfirmRemoval(false); }
   }

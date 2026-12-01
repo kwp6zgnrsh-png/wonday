@@ -1,7 +1,7 @@
 // FarmServerSalaryAccountCard.tsx 화면 단위 테스트(React/jsdom + 모의 fetch). 실제 농업 서버·은행으로 요청하지 않는다.
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
-import { CSRF, WORKER, byText, click, deferred, flush, installDom, installFetch, json, setInput, viteServer } from "./farm-login-support.mjs";
+import { CSRF, WORKER, byText, click, deferred, flush, installDom, installFetch, json, lateIgnoringAbort, setInput, viteServer } from "./farm-login-support.mjs";
 import { ME_URL } from "./farm-job-support.mjs";
 import { captureConsole } from "./farm-signup-support.mjs";
 import { CSRF_URL, DELETE_URL, SALARY_URL, mask, none, putOk, registered, salaryCalls, writes } from "./farm-salary-support.mjs";
@@ -499,5 +499,87 @@ describe("검증자 추가: 저장 전후 입력 처리 보완", () => {
     const all = logs.lines.join("\n");
     assert.ok(!all.includes("1002123456789") && !all.includes("1002-123-456789"));
     assert.ok(!all.includes(CSRF.token));
+  });
+});
+
+
+describe("PR67 P2: 페이지 보존 상태의 저장 중단과 복원", () => {
+  async function editAccount() {
+    fx.on("GET", SALARY_URL, json(200, none(0)));
+    await mount(); await press(button("계좌 등록")); await chooseBank("우리은행");
+    await type(numberInput(), "1002123456789"); await type(holderInput(), "이탈 전 입력");
+  }
+  async function pageEvent(name, persisted = false) {
+    await act(async () => { const event = new window.Event(name); Object.defineProperty(event, "persisted", { value: persisted }); window.dispatchEvent(event); });
+    await settle();
+  }
+  for (const stage of ["CSRF", "마지막 세션 확인"]) {
+    test(stage + " 대기 중 pagehide → 늦은 200이어도 PUT 없음, 복원하면 최신 GET", async () => {
+      await editAccount(); const late = lateIgnoringAbort();
+      if (stage === "CSRF") fx.on("GET", CSRF_URL, late.promise);
+      else fx.on("GET", ME_URL, json(200, WORKER)).on("GET", ME_URL, late.promise);
+      const section = $(".farm-salary-section");
+      await submit(); assert.equal(writes(fx).length, 0);
+      const pendingCall = fx.calls.at(-1);
+      await pageEvent("pagehide", true);
+      assert.equal($(".farm-salary-section"), section, "페이지 전체를 언마운트하지 않음");
+      assert.equal(pendingCall.signal.aborted, true);
+      assert.equal(numberInput().value, "");
+      late.resolve(json(200, stage === "CSRF" ? CSRF : WORKER)); await settle();
+      assert.equal(writes(fx).length, 0, "캡처한 입력으로 쓰기를 이어가지 않음");
+      fx.on("GET", SALARY_URL, json(200, registered({ version: 7, accountHolderName: "복원 후 최신 계좌" })));
+      await pageEvent("pageshow", true);
+      assert.equal(gets(), 2);
+      assert.equal(holderInput().value, "복원 후 최신 계좌");
+      assert.equal(numberInput().value, "");
+      assert.equal($("fieldset").disabled, false);
+    });
+  }
+  test("중단을 무시한 CSRF가 끝나기 전에 복원해도 최신 조회를 놓치지 않음", async () => {
+    await editAccount(); const late = lateIgnoringAbort();
+    fx.on("GET", CSRF_URL, late.promise);
+    await submit();
+    fx.on("GET", SALARY_URL, json(200, registered({ version: 8, accountHolderName: "먼저 복원한 계좌" })));
+    await pageEvent("pagehide", true); await pageEvent("pageshow", true);
+    assert.equal(gets(), 2, "이전 전처리의 finally를 기다리지 않음");
+    assert.equal(holderInput().value, "먼저 복원한 계좌");
+    late.resolve(json(200, CSRF)); await settle();
+    assert.equal(writes(fx).length, 0);
+    assert.equal(gets(), 2);
+    assert.equal(holderInput().value, "먼저 복원한 계좌", "늦은 전처리가 새 상태를 덮어쓰지 않음");
+  });
+  test("이미 전송한 PUT은 복원 뒤 GET으로 확인하고 늦은 응답을 무시", async () => {
+    await editAccount(); const late = lateIgnoringAbort();
+    fx.on("PUT", SALARY_URL, late.promise);
+    await submit(); assert.equal(writes(fx).length, 1);
+    fx.on("GET", SALARY_URL, json(200, registered({ version: 9, accountHolderName: "서버에서 확인한 계좌" })));
+    await pageEvent("pagehide", true); await pageEvent("pageshow", true);
+    assert.equal(writes(fx)[0].signal.aborted, true);
+    assert.equal(gets(), 2);
+    assert.equal(holderInput().value, "서버에서 확인한 계좌");
+    late.resolve(putOk()(writes(fx)[0])); await settle();
+    assert.equal(writes(fx).length, 1, "PUT을 재전송하지 않음");
+    assert.equal(holderInput().value, "서버에서 확인한 계좌");
+  });
+});
+
+describe("PR67 P3: 기존 예금주 문자열의 관리 가능성", () => {
+  test("U+00A0 예금주 조회 후 새 예금주로 교체", async () => {
+    fx.on("GET", SALARY_URL, json(200, registered({ accountHolderName: "\u00a0" }))).on("PUT", SALARY_URL, putOk());
+    await mount();
+    assert.ok($(".farm-salary-summary"));
+    await press(button("계좌 수정")); await type(numberInput(), "123456123456"); await type(holderInput(), "새 예금주");
+    await submit();
+    assert.equal(writes(fx).length, 1);
+    assert.equal(JSON.parse(writes(fx)[0].init.body).version, 3);
+    assert.match($(".farm-salary-summary").textContent, /새 예금주/);
+  });
+  test("U+00A0 예금주 조회 후 조회 버전으로 해제", async () => {
+    fx.on("GET", SALARY_URL, json(200, registered({ accountHolderName: "\u00a0" })))
+      .on("DELETE", DELETE_URL(3), new Response(null, { status: 204 })).on("GET", SALARY_URL, json(200, none(4)));
+    await mount(); await press(button("계좌 해제")); await press(button("계좌 해제 확인"));
+    assert.equal(writes(fx).length, 1);
+    assert.equal(writes(fx)[0].url, DELETE_URL(3));
+    assert.match(text(), /등록된 계좌가 없어요/);
   });
 });

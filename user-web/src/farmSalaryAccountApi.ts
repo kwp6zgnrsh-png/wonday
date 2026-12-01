@@ -20,12 +20,19 @@ export class FarmSalaryAccountError extends Error {
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const versionValid = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 const unavailable = () => new FarmSalaryAccountError("계좌 정보를 확인하지 못했어요. 최신 계좌를 다시 조회해 주세요.");
+// 기존 저장값은 Java Character.isWhitespace/strip 계약으로 읽고 새 입력은 normalize에서 검증한다.
+const storedHolderWhitespace = new Set([
+  0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x1680,
+  0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2008, 0x2009, 0x200a,
+  0x2028, 0x2029, 0x205f, 0x3000,
+]);
+const blankStoredHolder = (value: string) => [...value].every(character => storedHolderWhitespace.has(character.codePointAt(0)!));
 function readState(value: unknown): SalaryAccountState {
   if (!object(value) || typeof value.registered !== "boolean" || !versionValid(value.version)) throw unavailable();
   if (value.registered) {
     if (typeof value.bankCode !== "string" || !/^[0-9]{3}$/.test(value.bankCode) ||
         typeof value.maskedAccountNumber !== "string" || !/^(?:\*{1,4}|\*{1,26}[0-9]{4})$/.test(value.maskedAccountNumber) ||
-        typeof value.accountHolderName !== "string" || !value.accountHolderName.trim() || value.accountHolderName.length > 100) throw unavailable();
+        typeof value.accountHolderName !== "string" || blankStoredHolder(value.accountHolderName) || value.accountHolderName.length > 100) throw unavailable();
   } else if (value.bankCode !== null || value.maskedAccountNumber !== null || value.accountHolderName !== null) throw unavailable();
   // 허용한 마스킹 필드만 복사한다. 원격의 추가 필드를 상태·저장소로 가져오지 않는다.
   return { registered: value.registered, bankCode: value.bankCode as string | null, maskedAccountNumber: value.maskedAccountNumber as string | null,

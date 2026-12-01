@@ -1,3 +1,4 @@
+import PeriodSelect from "../components/PeriodSelect";
 import { useState } from "react";
 import Icon from "../components/Icon";
 import StationSelect from "../components/StationSelect";
@@ -50,30 +51,30 @@ export default function OperationsDashboard({ cases, jobs, navigate, act }: {
   return (
     <div className="overview">
       <div className="overview-cards">
-        <section className="overview-card review-summary">
+        <section className="overview-card review-summary overview-navigation-card" role="link" tabIndex={0} aria-label="보상 심사로 이동" onClick={() => navigate("claims")} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate("claims"); } }}>
           <div className="overview-card-heading"><h2>보상 심사 현황</h2><span>전체 {cases.length}건</span></div>
           <div className="overview-number">{progress}<span>%</span><small>심사 처리율</small></div>
           <div className="review-progress" role="img" aria-label={`심사 처리율 ${progress}%`}>
             {[ready.length, pending.length, waiting.length, completed.length - waiting.length].map((count, index) => <span key={index} style={{ flex: count }} />)}
           </div>
           <div className="summary-actions">
-            <button onClick={() => { setFilter("review"); setQuery(""); }}><span className="summary-icon violet"><Icon name="clock" /></span><strong>{reviewing.length}</strong><small>심사 대기</small></button>
-            <button onClick={() => { setFilter("pending"); setQuery(""); }}><span className="summary-icon orange"><Icon name="file" /></span><strong>{pending.length}</strong><small>자료 확인 필요</small></button>
-            <button onClick={() => navigate("payments")}><span className="summary-icon mint"><Icon name="check" /></span><strong>{waiting.length}</strong><small>지급 대기</small></button>
+            <button onClick={(event) => { event.stopPropagation(); setFilter("review"); setQuery(""); setSelectedId(null); }}><span className="summary-icon violet"><Icon name="clock" /></span><strong>{reviewing.length}</strong><small>심사 대기</small></button>
+            <button onClick={(event) => { event.stopPropagation(); setFilter("pending"); setQuery(""); setSelectedId(null); }}><span className="summary-icon orange"><Icon name="file" /></span><strong>{pending.length}</strong><small>자료 확인 필요</small></button>
+            <button onClick={(event) => { event.stopPropagation(); setFilter("payment"); setQuery(""); setSelectedId(null); }}><span className="summary-icon mint"><Icon name="check" /></span><strong>{waiting.length}</strong><small>지급 대기</small></button>
           </div>
         </section>
-        <section className="overview-card occurrence-card">
-          <div className="overview-card-heading"><h2>보험금 발생</h2><select aria-label="보험금 발생 조회 기간" value={days} onChange={(event) => setDays(Number(event.target.value))}><option value={7}>최근 7일</option><option value={14}>최근 14일</option></select></div>
-          <div className="overview-number">{counts.reduce((sum, item) => sum + item.count, 0)}<span>건</span><small>보상 접수</small></div>
+        <section className="overview-card occurrence-card overview-navigation-card" role="link" tabIndex={0} aria-label="지급 관리로 이동" onClick={(event) => { if (!(event.target as Element).closest(".station-picker")) navigate("payments"); }} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate("payments"); } }}>
+          <div className="overview-card-heading"><h2>보험금 발생</h2><PeriodSelect value={days} onChange={setDays} /></div>
+          <div className="collection-metric-row"><div className="overview-number">{counts.reduce((sum, item) => sum + item.count, 0)}<span>건</span><small>보상 접수</small></div><button className="icon-button" aria-label="지급 관리로 이동" onClick={() => navigate("payments")}><Icon name="arrow" size={18} /></button></div>
           <div className="occurrence-chart" aria-label="일자별 보상 접수 건수">
             {counts.map((item) => <div className="occurrence-column" key={item.date}><div className="occurrence-track"><div className={`occurrence-bar ${item.count === maxCount ? "peak" : ""}`} style={{ height: `${item.count / maxCount * 100}%` }} title={`${item.date} · ${item.count}건`}>{item.count > 0 && <span>{item.count}</span>}</div></div><small>{item.date.slice(5).replace("-", ".")}</small></div>)}
           </div>
         </section>
-        <section className="overview-card collection-card">
-          <div className="overview-card-heading"><h2>관측소별 데이터 수집</h2><button className="icon-button" aria-label="운영 관리로 이동" onClick={() => navigate("weather")}><Icon name="arrow" size={18} /></button></div>
+        <section className="overview-card collection-card overview-navigation-card" role="link" tabIndex={0} aria-label="운영 관리로 이동" onClick={(event) => { if (!(event.target as Element).closest(".station-picker")) navigate("weather"); }} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate("weather"); } }}>
+          <div className="overview-card-heading"><h2>관측소별 데이터 수집</h2><StationSelect value={station} onChange={setStation} /></div>
           <div className="collection-metric-row">
             <div className="overview-number">{station === "all" ? collectionRate : hourlyRates.at(-1) ?? "—"}<span>%</span></div>
-            <StationSelect value={station} onChange={setStation} />
+            <button className="icon-button" aria-label="운영 관리로 이동" onClick={() => navigate("weather")}><Icon name="arrow" size={18} /></button>
           </div>
           {trendPoints.length ? <svg className="collection-line-chart" viewBox="0 0 376 130" role="img" aria-label={`${station === "all" ? "전체 관측소 평균" : stationName(station)} 시간대별 예시 수집률. ${trendPoints.map((point) => `${point.hour} ${point.rate}%`).join(", ")}`}>
             <defs><linearGradient id="collection-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2196e0" stopOpacity=".2" /><stop offset="100%" stopColor="#2196e0" stopOpacity=".02" /></linearGradient></defs>
@@ -98,21 +99,21 @@ export default function OperationsDashboard({ cases, jobs, navigate, act }: {
         <header className="customer-workspace-header">
           <div className="customer-list-heading">
             <div className="customer-list-title"><h2>고객 리스트</h2><span>{shown.length}건</span></div>
-            <button className="workspace-link" onClick={() => navigate("customers")}>전체 고객 <Icon name="arrow" size={16} /></button>
+            <button className="workspace-link" onClick={() => navigate("customers")}>전체 계약 <Icon name="arrow" size={16} /></button>
           </div>
           <div className="customer-filters" aria-label="접수 상태 필터">{([
           ["all", "전체 접수", cases.length], ["review", "심사 대기", reviewing.length], ["pending", "자료 확인 필요", pending.length], ["payment", "지급 대기", waiting.length],
         ] as const).map(([value, label, count]) => <button key={value} className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}<span>{count}</span></button>)}</div></header>
         <div className="customer-workspace-body">
           <div className="dashboard-customers"><label className="dashboard-search"><Icon name="search" size={18} /><input aria-label="고객 또는 접수번호 검색" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="고객 이름, 접수번호 검색" /></label><div className="dashboard-customer-list" role="region" aria-label="고객 접수 목록" tabIndex={0}>
-            {shown.map((item, index) => <button key={item.claim.id} className={`dashboard-customer ${selected?.claim.id === item.claim.id ? "selected" : ""}`} aria-pressed={selected?.claim.id === item.claim.id} onClick={() => setSelectedId(item.claim.id)}><span className={`customer-initial initial-${index % 4}`}>{item.claim.memberName.slice(0, 1)}</span><span className="customer-row-name"><strong>{item.claim.memberName}<small>#{item.claim.id}</small></strong><small>{item.claim.workDate.replaceAll("-", ".")} · {reasonLabels[item.claim.reason]}</small></span><span className="customer-row-status" data-stage={item.stage}>{item.stage === "APPROVED" ? "지급 대기" : stageLabels[item.stage].label}</span><Icon name="chevron" size={15} /></button>)}
+            {shown.map((item) => <button key={item.claim.id} className={`dashboard-customer ${selected?.claim.id === item.claim.id ? "selected" : ""}`} aria-pressed={selected?.claim.id === item.claim.id} onClick={() => setSelectedId(item.claim.id)}><span className="customer-row-name"><strong>{item.claim.memberName}<small>#{item.claim.id}</small></strong><small>{item.claim.workDate.replaceAll("-", ".")} · {reasonLabels[item.claim.reason]}</small></span><span className="customer-row-status" data-stage={item.stage}>{item.stage === "APPROVED" ? "지급 대기" : stageLabels[item.stage].label}</span><Icon name="chevron" size={15} /></button>)}
             {!shown.length && <p className="dashboard-empty">검색 조건에 맞는 고객이 없습니다.</p>}
           </div></div>
           {selected ? <article key={selected.claim.id} className="dashboard-detail" aria-label={`${selected.claim.memberName} 고객 상세`}>
             <aside className="customer-profile-summary" aria-label="고객 상세 정보">
               <span className="customer-profile-label">고객 상세 정보</span>
               <div className="customer-profile-identity">
-                <span className="customer-initial">{selected.claim.memberName[0]}</span>
+
                 <div><h3>{selected.claim.memberName}</h3><span className="customer-profile-id">회원 #{selected.claim.memberId}</span></div>
               </div>
               <dl>
@@ -120,11 +121,11 @@ export default function OperationsDashboard({ cases, jobs, navigate, act }: {
                 <div><dt>보상 접수</dt><dd>{cases.filter((item) => item.claim.memberId === selected.claim.memberId).length}건</dd></div>
                 <div><dt>지급 누계</dt><dd>{money(cases.filter((item) => item.claim.memberId === selected.claim.memberId && item.stage === "PAID").reduce((sum, item) => sum + (item.assessment?.amount ?? 0), 0))}</dd></div>
               </dl>
-              <button onClick={() => navigate("customers", selected.claim.memberId)}>고객 전체 이력 <Icon name="arrow" size={16} /></button>
+              <button onClick={() => navigate("customers", selected.claim.memberId)}>고객·계약 상세 <Icon name="arrow" size={16} /></button>
             </aside>
             <div className="customer-case-summary">
             <div className="detail-topline"><span>CUSTOMER OVERVIEW</span></div>
-            <div className="dashboard-detail-heading"><div><span className="detail-caption">보상 접수</span><h3>#{selected.claim.id}<span className="detail-stage" data-stage={selected.stage}>{stageLabels[selected.stage].label}</span></h3></div><div className="detail-history-preview"><span className="history-indicator" /><p><strong>{selected.history.at(-1)?.action}</strong><span>{dateTime(selected.history.at(-1)!.at)}</span></p></div><div className="detail-person"><span className="customer-initial">{selected.claim.memberName[0]}</span><div><strong>{selected.claim.memberName}</strong><small>회원 #{selected.claim.memberId}</small></div></div></div>
+            <div className="dashboard-detail-heading"><div><span className="detail-caption">보상 접수</span><h3>#{selected.claim.id}<span className="detail-stage" data-stage={selected.stage}>{stageLabels[selected.stage].label}</span></h3></div><div className="detail-history-preview"><span className="history-indicator" /><p><strong>{selected.history.at(-1)?.action}</strong><span>{dateTime(selected.history.at(-1)!.at)}</span></p></div><div className="detail-person"><div><strong>{selected.claim.memberName}</strong><small>회원 #{selected.claim.memberId}</small></div></div></div>
             <div className="detail-facts-grid">
               <button onClick={() => navigate("contracts", selected.claim.contractId)}>
                 <Icon name="file" /><small>가입 계약</small>

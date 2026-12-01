@@ -422,3 +422,64 @@ describe("저장 직전 입력 정리 알림", () => {
     assert.deepEqual(writes(fx), []);
   });
 });
+
+
+describe("PR67 P3: 서버에 저장된 예금주의 문자열 호환", () => {
+  for (const holder of ["\u00a0", "\u2007", "\u202f", "\ufeff"]) {
+    test("Java에서 공백으로 제거하지 않는 U+" + holder.codePointAt(0).toString(16) + " 저장값은 조회 가능", async () => {
+      getFlow(json(200, registered({ accountHolderName: holder })));
+      const account = await getSalaryAccount(WORKER.id);
+      assert.equal(account.accountHolderName, holder);
+      assert.equal(account.version, 3);
+    });
+  }
+  test("U+00A0 예금주 GET 뒤 새 예금주로 PUT", async () => {
+    getFlow(json(200, registered({ accountHolderName: "\u00a0", version: 7 })));
+    const previous = await getSalaryAccount(WORKER.id);
+    writeFlow("PUT", SALARY_URL, putOk());
+    const account = await replaceSalaryAccount(WORKER.id, { ...INPUT, accountHolderName: "새 예금주" }, previous.version);
+    assert.equal(account.accountHolderName, "새 예금주");
+    assert.equal(account.version, 8);
+    assert.equal(JSON.parse(writes(fx)[0].init.body).version, 7);
+  });
+  test("U+00A0 예금주 GET 뒤 조회 버전으로 DELETE", async () => {
+    getFlow(json(200, registered({ accountHolderName: "\u00a0", version: 9 })));
+    const previous = await getSalaryAccount(WORKER.id);
+    writeFlow("DELETE", DELETE_URL(9), new Response(null, { status: 204 }));
+    await removeSalaryAccount(WORKER.id, previous.version);
+    assert.equal(writes(fx)[0].url, DELETE_URL(9));
+  });
+  test("서버가 거절하는 빈 문자열·Java 공백만인 저장값은 여전히 거절", async () => {
+    for (const holder of ["", " \t\n", "\u2003"]) {
+      getFlow(json(200, registered({ accountHolderName: holder })));
+      const error = await rejects(getSalaryAccount(WORKER.id));
+      assert.ok(error instanceof FarmSalaryAccountError);
+    }
+  });
+  test("새 입력은 기존 trim 검증을 유지해 U+00A0만인 예금주를 거절", () => {
+    assert.throws(() => normalizeSalaryAccount({ ...INPUT, accountHolderName: "\u00a0" }), /예금주/);
+  });
+});
+
+
+// 검증자 추가(2026-12-01 pr67-review-recheck): 서버 SalaryAccountValidator는 strip()·isBlank()(Character.isWhitespace) 기준이다.
+// Java 21 Character.isWhitespace의 경계 문자로 저장값 판정 목록을 확인한다.
+describe("검증자 추가: 저장 예금주 Java 공백 판정 경계", () => {
+  const javaWhitespace = ["\u0009", "\u000b", "\u000c", "\u001c", "\u001f", " ", " ", " ", " ", " ", " ", " ", " ", "　"];
+  for (const holder of javaWhitespace) {
+    test("Java 공백 U+" + holder.codePointAt(0).toString(16).padStart(4, "0") + "만인 저장값 거절", async () => {
+      getFlow(json(200, registered({ accountHolderName: holder + holder })));
+      assert.ok((await rejects(getSalaryAccount(WORKER.id))) instanceof FarmSalaryAccountError);
+    });
+  }
+  for (const holder of ["\u0085", "᠎", "​"]) {
+    test("Java 공백이 아닌 U+" + holder.codePointAt(0).toString(16).padStart(4, "0") + " 저장값은 조회 가능", async () => {
+      getFlow(json(200, registered({ accountHolderName: holder })));
+      assert.equal((await getSalaryAccount(WORKER.id)).accountHolderName, holder);
+    });
+  }
+  test("Java 공백과 비공백 문자가 섞인 저장값은 조회 가능", async () => {
+    getFlow(json(200, registered({ accountHolderName: "　 " })));
+    assert.equal((await getSalaryAccount(WORKER.id)).accountHolderName, "　 ");
+  });
+});

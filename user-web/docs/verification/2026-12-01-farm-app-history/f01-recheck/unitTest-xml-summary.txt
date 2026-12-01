@@ -1,0 +1,8 @@
+TEST-com.wonday.farm.application.service.ApplicationConditionMapperTest$Agreed.xml: tests="7" skipped="0" failures="0" errors="0"
+TEST-com.wonday.farm.application.service.ApplicationConditionMapperTest$AgreedWageRegression.xml: tests="1" skipped="0" failures="0" errors="0"
+TEST-com.wonday.farm.application.service.ApplicationConditionMapperTest$Applied.xml: tests="10" skipped="0" failures="0" errors="0"
+TEST-com.wonday.farm.application.service.ApplicationConditionMapperTest$BreakAndZone.xml: tests="10" skipped="0" failures="0" errors="0"
+TEST-com.wonday.farm.application.service.ApplicationConditionMapperTest$CardSummary.xml: tests="17" skipped="0" failures="0" errors="0"
+TEST-com.wonday.farm.application.service.ApplicationConditionMapperTest$Codes.xml: tests="2" skipped="0" failures="0" errors="0"
+TEST-com.wonday.farm.application.service.ApplicationConditionMapperTest$Item.xml: tests="14" skipped="0" failures="0" errors="0"
+TEST-com.wonday.farm.application.service.ApplicationConditionMapperTest.xml: tests="1" skipped="0" failures="0" errors="0"

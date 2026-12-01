@@ -94,25 +94,30 @@ describe("서버 회원 연결", () => {
   test("재마운트(새로고침 해당): /me 200으로 로그인 복원, 자격 증명 재입력 없음, 근로자 이름·역할 표시", async () => {
     // 2026-11-30 farm-job-list: 근로자 로그인 후 공고 목록 API를 요청하고 요청 전후 /me로 같은 근로자인지 확인하는
     // 신규 계약(user-web/docs/farm-job-list-api.md). 세션 복원 /me 1회 + 공고 목록 전후 /me 2회, 고용주는 공고 목록 요청 없음.
-    // 2026-12-01 급여 계좌 관리 갱신: 근로자 MY는 실제 계좌 GET을 요청 전후 /me로 확인하며 조회한다
-    // (user-web/docs/farm-salary-account-api.md). 이전 기대값 ["GET /me" × 4] → 근로자 계좌 GET 1회분 /me 2회를 더한 6회.
-    // 계좌 GET 전후 /me 응답 순서를 위해 큐에 근로자 /me 2회와 미등록 계좌 응답을 추가했다. 고용주는 계좌 GET 없음.
-    fx.on("GET", "/api/farm/auth/me", json(200, WORKER)).on("GET", "/api/farm/auth/me", json(200, WORKER))
-      .on("GET", "/api/farm/job-postings?page=0&size=20", json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }))
-      .on("GET", "/api/farm/auth/me", json(200, WORKER))
-      .on("GET", "/api/farm/me/salary-account", json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }));
+    // MY의 계좌·APP-04 건수·지원 목록 조회는 각각 요청 전후 /me를 확인한다.
+    // 서버 역할과 로그인 복원 검증은 유지하고 실제 조회 횟수로 /me 기대값을 계산한다.
+    let current = WORKER;
+    fx.always("GET", "/api/farm/auth/me", () => json(200, current))
+      .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
+      .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
+      .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }))
+      .on("GET", "/api/farm/job-postings?page=0&size=20", json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
+    const historyCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/applications")).length;
+    const salaryCalls = () => fx.calls.filter(c => c.url === "/api/farm/me/salary-account").length;
     await mount(); await openFarm();
     assert.equal(loginInput(), null);
-    fx.on("GET", "/api/farm/auth/me", json(200, WORKER)).on("GET", "/api/farm/auth/me", json(200, WORKER));
     await openMy();
     assert.match(profileText(), /근로자 계정/);
     assert.match(profileText(), /가상 근로자님/);
+    const workerHistoryCalls = historyCalls();
+    assert.ok(workerHistoryCalls >= 1, "근로자 홈·MY 전체 건수·지원 내역 조회");
     await unmount();
-    fx.on("GET", "/api/farm/auth/me", json(200, EMPLOYER));
+    current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
     assert.match(profileText(), /가상 고용주님/);
-    assert.deepEqual(fx.auth(), Array(6).fill("GET /me"));
-    assert.equal(fx.calls.filter(c => c.url === "/api/farm/me/salary-account").length, 1, "근로자 MY에서만 계좌 조회 1회");
+    assert.equal(historyCalls(), workerHistoryCalls, "고용주는 summary·지원 내역 요청 없음");
+    assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
+    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls()) * 2).fill("GET /me"));
     assert.deepEqual(fx.pending(), [], "준비한 응답을 모두 사용");
     assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings")).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
     assert.ok(!fx.auth().some(x => x.includes("login")));

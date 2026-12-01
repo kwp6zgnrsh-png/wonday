@@ -22,11 +22,11 @@ class FinalEvaluationTests(unittest.TestCase):
         scores=dict(S_R=0,S_W=0,S_H=100,S_AI1=0,S_AI2=100)
         table=dict(R1=dict(S_R=.635,S_W=.265,S_AI1=.1),R2=dict(S_H=.9,S_AI2=.1))
         config=dict(R1=[61.1,66.4,73],R2=[88,93.3,98.7])
-        baseline={'A_rain_only':{'work_rain_mm':[28,43,69]},'B_unified':{'cuts':[46,49,53]},'C_unified_IF':{'cuts':[48,51,55]}}
+        baseline={'A_rain_only':{'work_rain_mm':[28,43,69]},'B_unified':{'cuts':[46,49,53]},'C_unified_ECOD':{'cuts':[48,51,55]}}
         p,_,_=predict(scores,0,table,config,baseline)
         self.assertEqual(p['D_equal_three'],0)
         self.assertEqual(p['B_unified'],2)
-        self.assertEqual(p['B_split'],3);self.assertEqual(p['C_split_IF'],3)
+        self.assertEqual(p['B_split'],3);self.assertEqual(p['C_split_ECOD'],3)
         baseline['D_equal_three']={'cuts':[30,33,34]}
         p,_,_=predict(scores,0,table,config,baseline)
         self.assertEqual(p['D_equal_three'],2)

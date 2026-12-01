@@ -16,6 +16,9 @@ import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
 import { useFarmAuth } from "./useFarmAuth";
 import { useFarmInsuranceGuide } from "./useFarmInsuranceGuide";
+import FarmApplicationHistory, { ApplicationQueryError } from "./FarmApplicationHistory";
+import { useFarmApplicationCount } from "./useFarmApplicationHistory";
+import { isApplicationSessionError } from "./farmApplicationHistoryApi";
 import { useFarmPostingList } from "./useFarmJobQuery";
 import { postingCard } from "./farmJobPresentation";
 import FarmPostingDetail from "./FarmPostingDetail";
@@ -56,12 +59,7 @@ import { FarmHome, FarmJobCard, FarmJobList, FarmJobOverview, FarmProfile } from
 import type { FarmJob as Job } from "./FarmDiscovery";
 import FarmProfileJobs from "./FarmProfileJobs";
 import FarmApplicationBanner from "./FarmApplicationBanner";
-import FarmWorkCard from "./FarmWorkCard";
-import FarmWorkPeriodFilter from "./FarmWorkPeriodFilter";
-import FarmCursorList from "./FarmCursorList";
 import FarmScrollTop from "./FarmScrollTop";
-import { filterWorkDates, workDateRange, workDateRangeError } from "./farmWorkPeriod";
-import type { WorkDateRange, WorkPeriod, WorkPeriodDirection } from "./farmWorkPeriod";
 import { cancelWorkerWork, workerCancellationBlockedReason } from "./farmWorkActions";
 import type { FarmWork } from "./farmWorkActions";
 import FarmCropSelection from "./FarmCropSelection";
@@ -269,10 +267,6 @@ const day = (d: string) =>
     weekday: "short",
     timeZone: "Asia/Seoul",
   });
-const today = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(
-    new Date(),
-  );
 function Mark({ purple = false }: { purple?: boolean }) {
   return (
     <span className={purple ? "mark insurance-mark" : "mark"} aria-hidden="true">
@@ -341,12 +335,14 @@ function App() {
   const [insuranceHandoffEnglish, setInsuranceHandoffEnglish] = useState(false);
   const [toast, setToast] = useState("");
   const [filter, setFilter] = useState("전체");
-  const [myWorkPeriod, setMyWorkPeriod] = useState<WorkPeriod>("30일");
-  const [myWorkCustomRange, setMyWorkCustomRange] = useState<WorkDateRange>(() => ({ from: today(), to: today() }));
   const [farmBrowseMode, setFarmBrowseMode] = useState<FarmBrowseMode>("일자리 상세검색");
   const [farmFilters, setFarmFilters] = useState<FarmFilters>(emptyFarmFilters);
   const [farmSearchFilters, setFarmSearchFilters] = useState<FarmSearchFilters>(emptyFarmSearchFilters);
   const [farmProfilePage, setFarmProfilePage] = useState<FarmProfilePage>("지원한 일자리");
+  const [applicationListVisit, setApplicationListVisit] = useState(0);
+  const applicationCountQuery = useFarmApplicationCount(
+    app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation && !detail && !work && ["홈", "마이페이지"].includes(tab) ? farmMember.id : null,
+    JSON.stringify([app, tab, farmProfilePage, applicationListVisit]));
   const [farmFavoritesByMember, setFarmFavoritesByMember] = useSaved<Record<string, number[]>>("wonday-server-farm-favorites-v1", {}, saved => {
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
     return Object.fromEntries(Object.entries(saved).filter(([key, value]) => /^[1-9][0-9]*$/.test(key) && Array.isArray(value))
@@ -432,6 +428,7 @@ function App() {
     setEnrollmentComplete(false);
     setPendingJoin(false);
     setTab(t);
+    if (t === "내 근무") setApplicationListVisit(value => value + 1);
     setDetail(null);
     setWork(null);
     setStep(-1);
@@ -493,10 +490,6 @@ function App() {
   }
   const myApplications = works.filter((w) => w.worker === "김하루");
   const mine = [...myApplications, ...demoCancellations];
-  const [myWorkPeriodDirection, setMyWorkPeriodDirection] = useState<WorkPeriodDirection>("past");
-  const myWorkRange = workDateRange(myWorkPeriod, myWorkCustomRange, today(), myWorkPeriodDirection);
-  const myWorkRangeError = workDateRangeError(myWorkRange);
-  const periodWorks = filterWorkDates(mine, myWorkRange, filter).sort((a, b) => a.date.localeCompare(b.date));
   const isEmployer = role === "고용주";
   const guideTitle = modal || (app === "farm"
     ? !farmLogin ? tab === "회원가입" ? "회원가입" : "플랫폼 로그인"
@@ -536,6 +529,7 @@ function App() {
   }
 
   function openFarmProfile(page: FarmProfilePage = "지원한 일자리") {
+    if (page === "지원한 일자리") setApplicationListVisit(value => value + 1);
     nav("마이페이지");
     setFarmProfilePage(page);
   }
@@ -599,7 +593,7 @@ function App() {
 
   const openFarmJobs = listedJobs.filter((job) => countOpenDays(job) > 0);
 
-  const appliedJobCount = new Set(myApplications.map((entry) => entry.job.id)).size;
+  const appliedJobCount = applicationCountQuery.count ?? "—";
   const favoriteFarmJobs = listedJobs.filter((job) => farmFavorites.includes(job.id));
   const matchedFarmJobs = isEmployer && hasFarmFilters(farmPreferences) ? searchFarmJobs(openFarmJobs, farmPreferences) : [];
 
@@ -611,13 +605,6 @@ function App() {
   function farmJobCard(job: Job) {
     return <FarmJobCard key={job.id} job={job} openDays={countOpenDays(job)} onOpen={() => openFarmJob(job)}
       favorite={farmFavorites.includes(job.id)} onFavoriteChange={isEmployer ? undefined : () => toggleFarmFavorite(job)} />;
-  }
-
-  function farmWorkCard(entry: Work) {
-    return (
-      <FarmWorkCard key={entry.id} entry={entry} onOpen={() => setWork(entry)}
-        onCancel={() => beginWorkerCancellation(entry)} />
-    );
   }
 
   function beginWorkerCancellation(entry: Work) {
@@ -911,7 +898,14 @@ function App() {
                   <>
                     {farmAuth.error && <p className="farm-auth-error" role="alert">{farmAuth.error}</p>}
                     {farmInsuranceGuide.notice && <p className="fine" role="status">{farmInsuranceGuide.notice}</p>}
-                    {isEmployer && work && ["근무 확정", "근무 완료"].includes(work.status) ? (
+                    {!isEmployer && ["홈", "마이페이지"].includes(tab) && <>
+                      {applicationCountQuery.loading && <p className="fine" role="status">전체 지원 건수를 확인하고 있어요.</p>}
+                      {applicationCountQuery.error && !isApplicationSessionError(applicationCountQuery.error) && <ApplicationQueryError error={applicationCountQuery.error} onRetry={applicationCountQuery.refresh} onCheckSession={() => { void farmAuth.refresh(); }} />}
+                      {applicationCountQuery.count !== null && <p className="farm-query-caption">지원 건수는 상태와 관계없이 날짜별 현재 회차 전체 기준이에요.</p>}
+                    </>}
+                    {!isEmployer && isApplicationSessionError(applicationCountQuery.error) ? (
+                      <ApplicationQueryError error={applicationCountQuery.error!} onRetry={applicationCountQuery.refresh} onCheckSession={() => { void farmAuth.refresh(); }} />
+                    ) : isEmployer && work && ["근무 확정", "근무 완료"].includes(work.status) ? (
                       <article className="farm-confirmed-detail">
                         <h2>{work.worker}</h2><p>{work.job.title}</p>
                         <FarmJobOverview job={work.job} openDays={countOpenDays(work.job)} conditionsOnly />
@@ -998,6 +992,7 @@ function App() {
                         onCheckSession={() => { void farmAuth.refresh(); }}
                         onApplied={(result) => {
                           farmPostingQuery.refresh();
+                          applicationCountQuery.refresh();
                           notify(result.status === 201 ? "지원 접수를 완료했어요." : "최초 접수 결과를 확인했어요.");
                           farmInsuranceGuide.begin();
                         }} />
@@ -1357,40 +1352,11 @@ function App() {
                             </form>
                           </>
                         )}
-                        {tab === "내 근무" && (
+                        {tab === "내 근무" && farmMember && (
                           <>
                             <h2>차곡차곡, 나의 하루</h2>
-                            <FarmWorkPeriodFilter period={myWorkPeriod} range={myWorkRange} direction={myWorkPeriodDirection}
-                              onDirectionChange={setMyWorkPeriodDirection}
-                              onPeriodChange={(value) => {
-                                if (value === "직접 설정" && myWorkPeriod !== "직접 설정") setMyWorkCustomRange(myWorkRange);
-                                setMyWorkPeriod(value);
-                              }} onRangeChange={setMyWorkCustomRange} />
-                            <div className="farm-work-status-filter" role="group" aria-label="내 근무 상태 필터">
-                              <button type="button" className="farm-work-status-all" aria-pressed={filter === "전체"}
-                                onClick={() => setFilter("전체")}>전체</button>
-                              <span className="farm-work-status-divider" aria-hidden="true" />
-                              <div className="farm-work-status-options" role="group" aria-label="근무 상태 선택">
-                              {[
-                                "지원 중",
-                                "근무 확정",
-                                "근무 취소",
-                                "지원 취소",
-                              ].map((f) => (
-                                <button
-                                  key={f}
-                                  type="button"
-                                  aria-pressed={filter === f}
-                                  onClick={() => setFilter(f)}
-                                >
-                                  {f}
-                                </button>
-                              ))}
-                              </div>
-                            </div>
-                            {!myWorkRangeError && <p className="farm-work-result-count" role="status">근무 내역 <strong>{periodWorks.length}건</strong></p>}
-                            {!myWorkRangeError && !periodWorks.length && <p className="farm-empty">선택한 기간과 상태에 해당하는 근무가 없어요.</p>}
-                            <FarmCursorList items={periodWorks} queryKey={JSON.stringify([myWorkRange, filter, myWorkPeriodDirection])} renderItem={farmWorkCard} />
+                            <FarmApplicationHistory key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
+                              onCheckSession={() => { void farmAuth.refresh(); }} onOpenPosting={openFarmJob} />
                           </>
                         )}
                         {tab === "마이페이지" && (
@@ -1411,7 +1377,10 @@ function App() {
                             onMetricSelect={isEmployer ? undefined : (index) => {
                               const pages = ["지원한 일자리", "찜한 일자리", "맞춤 일자리"] as const;
                               const page = pages[index];
-                              if (page) setFarmProfilePage(page);
+                              if (page) {
+                                if (page === "지원한 일자리") setApplicationListVisit(value => value + 1);
+                                setFarmProfilePage(page);
+                              }
                             }}
                             onManage={() => nav("내 공고")} onCreate={() => nav("공고 등록")}
                             onResumeManagement={() => nav("이력서 알림")}
@@ -1419,7 +1388,8 @@ function App() {
                             logoutPending={farmAuth.operation === "logout"}
                             onLogout={() => { void handleFarmLogout(); }}>
                             {!isEmployer && <FarmProfileJobs page={farmProfilePage} onPageChange={setFarmProfilePage}
-                              applied={myApplications.length ? myApplications.map(farmWorkCard) : null}
+                              applied={farmMember && <FarmApplicationHistory key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
+                                onCheckSession={() => { void farmAuth.refresh(); }} onOpenPosting={openFarmJob} />}
                               saved={favoriteFarmJobs.length ? favoriteFarmJobs.map(farmJobCard) : null}
                               matched={isEmployer ? (matchedFarmJobs.length ? matchedFarmJobs.map(farmJobCard) : null) : <p className="farm-empty" role="status">맞춤 검색은 준비 중이에요.</p>}
                               jobs={listedJobs} preferences={farmPreferences}

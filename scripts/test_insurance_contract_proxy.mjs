@@ -32,6 +32,19 @@ const upstream = createHttpServer((request, response) => {
   } else if (request.method === 'GET' && request.url === '/api/claims/99') {
     response.writeHead(200, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify({ claim: { id: 99, status: 'REVIEWING' }, work: { assignmentId: 7001 } }))
+  } else if (request.method === 'GET' && request.url === '/api/admin/dashboard?days=14') {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ dashboardRoute: request.url }))
+  } else if (request.method === 'GET' && request.url.startsWith('/api/admin/contracts')) {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    assert.ok(['/api/admin/contracts?limit=2&name=%EA%B9%80&memberId=3&contractId=42&status=ACTIVE&beforeId=43', '/api/admin/contracts/42'].includes(request.url))
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ contractRoute: request.url }))
+  } else if (request.method === 'GET' && request.url === '/api/admin/claims?limit=2&memberId=3&contractId=42&beforeId=102') {
+    assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify({ contractClaimsRoute: request.url }))
   } else if (request.method === 'GET' && request.url.startsWith('/api/admin/customers')) {
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     const expected = ['/api/admin/customers?limit=2&name=%EA%B9%80&memberId=3&beforeId=4', '/api/admin/customers/3', '/api/admin/customers/3/contracts?limit=2&beforeId=43']
@@ -130,7 +143,7 @@ try {
           '/api/insurance/contracts': { target },
           '/api/insurance/claims': { target },
           '/api/insurance/admin/claims': { target },
-          ...(web === 'admin-web' ? { '/api/insurance/admin/customers': { target } } : {}),
+          ...(web === 'admin-web' ? { '/api/insurance/admin/customers': { target }, '/api/insurance/admin/contracts': { target }, '/api/insurance/admin/dashboard': { target } } : {}),
           '/api/insurance/platform/salary-account': { target },
           '/api/insurance/platform/link': { target },
           '/api/insurance/rewards/': { target },
@@ -184,6 +197,22 @@ try {
           assert.deepEqual(await customer.json(), { customerRoute: path })
         }
         console.log('PASS admin-web: customer list/detail/contracts routing, encoded search, cursor and session forwarding')
+        for (const path of ['/api/admin/contracts?limit=2&name=%EA%B9%80&memberId=3&contractId=42&status=ACTIVE&beforeId=43', '/api/admin/contracts/42']) {
+          const contract = await fetch(origin + path.replace('/api/admin/', '/api/insurance/admin/'), { headers: adminHeaders })
+          assert.equal(contract.status, 200)
+          assert.equal(contract.headers.get('cache-control'), 'no-store')
+          assert.deepEqual(await contract.json(), { contractRoute: path })
+        }
+        const path = '/api/admin/claims?limit=2&memberId=3&contractId=42&beforeId=102'
+        const contractClaims = await fetch(origin + path.replace('/api/admin/', '/api/insurance/admin/'), { headers: adminHeaders })
+        assert.equal(contractClaims.status, 200)
+        assert.deepEqual(await contractClaims.json(), { contractClaimsRoute: path })
+        console.log('PASS admin-web: contract list/detail and contract-filtered claims routing, search/cursor/session forwarding')
+        const dashboard = await fetch(origin + '/api/insurance/admin/dashboard?days=14', { headers: adminHeaders })
+        assert.equal(dashboard.status, 200)
+        assert.equal(dashboard.headers.get('cache-control'), 'no-store')
+        assert.deepEqual(await dashboard.json(), { dashboardRoute: '/api/admin/dashboard?days=14' })
+        console.log('PASS admin-web: dashboard routing, period and session forwarding')
       }
       const selectedStation = await fetch(origin + '/api/insurance/admin/claims/101/weather-station', { headers: adminHeaders })
       assert.equal(selectedStation.status, 200)
