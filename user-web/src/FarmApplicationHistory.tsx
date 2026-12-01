@@ -49,7 +49,7 @@ function ApplicationCard({ item, onOpen }: { item: ApplicationItem; onOpen: () =
       <h3>{day(c.workDate)}</h3><b>{item.title}</b>
       <p>{c.workLocation ? c.workLocation.split(/\s+/).slice(0, 2).join(" ") : "작업지 확인 필요"}</p>
       <p>{c.plannedStartAt && c.plannedEndAt && c.workDate ? timeRange(c.plannedStartAt, c.plannedEndAt, c.workDate) : "근무시간 확인 필요"}</p>
-      <p>{c.cropName ?? c.cropCode ?? "작목 확인 필요"} · {c.workTypeName ?? c.workTypeCode ?? "작업 유형 확인 필요"}</p>
+      <p>{c.cropName ?? c.cropCode ?? "작목 확인 필요"}{(c.workTypeName ?? c.workTypeCode) ? " · " + (c.workTypeName ?? c.workTypeCode) : ""}</p>
       <p>{c.workGroupId ? workGroupName(c.workGroupId) : "작업군 확인 필요"}</p>
       <strong>{c.source === "AGREED" ? "약정 일급 " : "일급 "}{money(c.dailyWage)}</strong>
       <span className="farm-application-condition-note">{confirmation(item)}</span>
@@ -126,7 +126,7 @@ export function ConditionPanel({ title, values, changed = [] }: { title: string;
   }
   return <section className="farm-application-conditions"><h3>{title}</h3>
     {values.availability !== "AVAILABLE" && <p className="fine">일부 과거 기록을 확인할 수 없어요. 최신 조건으로 보완하지 않아요.</p>}
-    <dl>{Object.entries(fields).filter(([field]) => field in values).map(([field, label]) => <div key={field} className={changed.includes(field) ? "farm-condition-changed" : undefined}>
+    <dl>{Object.entries(fields).filter(([field]) => field in values && !(field==="workTypeCode" && values.workTypeCode===null && values.workGroupId!==null && !values.unavailableFields.includes("workTypeCode"))).map(([field, label]) => <div key={field} className={changed.includes(field) ? "farm-condition-changed" : undefined}>
       <dt>{label}{changed.includes(field) ? " · 변경" : ""}</dt><dd>{text(field as keyof ConditionValues)}</dd>
     </div>)}</dl></section>;
 }

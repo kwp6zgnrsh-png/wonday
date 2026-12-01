@@ -1,0 +1,3 @@
+# 실행 위치: C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web
+# 시작 2026-12-01 16:35:49 +0900 종료 16:35:58 종료 코드 0, Node v26.13.1
+node --test tests/farm-job-create-model.test.mjs tests/farm-job-create-api.test.mjs tests/farm-job-create-hook.test.mjs tests/farm-kakao-map.test.mjs tests/farm-job-create-app.test.mjs tests/farm-employer-app.test.mjs tests/farm-login-app.test.mjs tests/farm-job-list-app.test.mjs tests/farm-app-history-app.test.mjs tests/farm-salary-app.test.mjs tests/farm-insurance-guide-app.test.mjs tests/insurance-auth-app.test.mjs tests/insurance-claim-app.test.mjs tests/insurance-enrollment-app.test.mjs tests/insurance-platform-app.test.mjs tests/insurance-product-app.test.mjs tests/insurance-salary-reward-app.test.mjs

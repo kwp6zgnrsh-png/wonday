@@ -1,3 +1,5 @@
+import FarmJobCreate from "./FarmJobCreate";
+import { useFarmJobCreation } from "./useFarmJobCreation";
 import { useInsuranceAuth } from "./useInsuranceAuth";
 import type { InsuranceSessionMember } from "./insuranceAuthApi";
 import { InsuranceLogin, InsuranceSignup, InsuranceAuthMessage } from "./InsuranceAuth";
@@ -11,8 +13,8 @@ import { useFarmEmployerJobs } from "./useFarmEmployerJobs";
 import { employerPostingCard } from "./farmEmployerJobPresentation";
 import FarmApplicantSchedule from "./FarmApplicantSchedulePanel";
 import FarmWorkManagement from "./FarmWorkManagement";
-import FarmWorkdayPicker from "./FarmWorkdayPicker";
 import FarmServerSalaryAccountCard from "./FarmServerSalaryAccountCard";
+
 import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
 import { useFarmSelection } from "./useFarmSelection";
@@ -49,12 +51,13 @@ import { dialogDescriptions, farmScreenDescriptions, insuranceScreenDescriptions
 import { PolicyPaymentCard } from "./PolicyPaymentCard";
 import PremiumPaymentForm from "./PremiumPaymentForm";
 import ClaimGuide from "./ClaimGuide";
+import ServerClaims from "./ServerClaims";
 import type { ClaimCategory } from "./ClaimGuide";
 import InsuranceIcon from "./InsuranceIcon";
 import InsuranceProducts from "./InsuranceProducts";
 import InsuranceProductDetail from "./InsuranceProductDetail";
 import TodayWeather, { WorkplaceWeather } from "./TodayWeather";
-import { defaultWeatherRegion, gyeonggiRegions, isGyeonggiRegion } from "./gyeonggiRegions";
+import { defaultWeatherRegion } from "./gyeonggiRegions";
 import type { GyeonggiRegion } from "./gyeonggiRegions";
 import FarmIcon from "./FarmIcon";
 import { FarmHome, FarmJobCard, FarmJobList, FarmJobOverview, FarmProfile } from "./FarmDiscovery";
@@ -64,11 +67,8 @@ import FarmApplicationBanner from "./FarmApplicationBanner";
 import FarmScrollTop from "./FarmScrollTop";
 import { cancelWorkerWork, workerCancellationBlockedReason } from "./farmWorkActions";
 import type { FarmWork } from "./farmWorkActions";
-import FarmCropSelection from "./FarmCropSelection";
-import { cropGroups, getCropOptions } from "./farmCropCatalog";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
-import { parseWorkplacePin } from "./farmMapLocation";
-import { emptyFarmFilters, emptyFarmSearchFilters, experienceOptions, hasFarmFilters, normalizeFarmFilters, normalizeFarmSearchFilters, normalizeWorkType, searchFarmJobs, workTypes } from "./farmSearch";
+import { emptyFarmFilters, emptyFarmSearchFilters, hasFarmFilters, normalizeFarmFilters, normalizeFarmSearchFilters, searchFarmJobs } from "./farmSearch";
 import type { FarmBrowseMode, FarmFilters, FarmProfilePage, FarmResume, FarmSearchFilters } from "./farmSearch";
 import { addRegionalDemoJobs, normalizeRegionalDemoJob } from "./farmRegionalJobs";
 import "./Farm.css";
@@ -306,6 +306,7 @@ function App() {
   const linked = insLogin && platformLink?.memberId === insuranceAuth.member?.id &&
     platformLink?.status.linked === true && !platformLink.status.consentRequired;
   const [jobs, setJobs] = useFarmJobs();
+  const jobCreation = useFarmJobCreation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null, app === "farm" && tab === "공고 등록");
   const farmPostingQuery = useFarmPostingList(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
   const [works, setWorks] = useSaved("onday-works-v2", initialWork, (saved) => saved.map(updateDemoWorkPlace));
   // 납입 시연용 자료다. 실제 계약·보상 목록과 홈 건수는 보험 API만 사용한다.
@@ -321,6 +322,7 @@ function App() {
   const [cancellationTarget, setCancellationTarget] = useState<Work | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [closed, setClosed] = useSaved<string[]>("onday-closed-v2", []);
+  const [serverClaimId, setServerClaimId] = useState<number>();
   const [claimView, setClaimView] = useState<"guide" | "history" | "login">("guide");
   const [claimCategory, setClaimCategory] = useState<ClaimCategory>("기후");
   const [premiumIndex, setPremiumIndex] = useState(0);
@@ -757,16 +759,20 @@ function App() {
         </a>
         <div className="studio-copy">
           {(app !== "home" || modal) ? <div className="studio-screen-guide" role="status" aria-atomic="true">
-            <span className="overline">{app === "farm" ? agriworkName : app === "insurance" ? "WONDAY 보험" : "온데이"}</span>
+            <div className="studio-title-group">
+            <span className="overline">{app === "farm" ? agriworkName : app === "insurance" ? "WON데이 보험" : app === "banking" ? "우리WON뱅킹" : app === "global" ? "우리WON글로벌" : "홈 화면"}</span>
             <h1>{app === "banking" ? "우리WON뱅킹" : app === "global" ? "우리WON글로벌" : guideTitle}</h1>
+            </div>
             <p>{app === "banking" ? "공식 앱의 계좌 카드와 금융 메뉴 구성을 참고한 체험 화면이에요. 계좌 조회와 이체 입력 흐름을 둘러보세요." : app === "global" ? "공식 앱의 언어 선택과 해외송금 중심 구성을 참고했어요. 주요 메뉴는 영어와 한국어로 전환할 수 있어요." : guideDescription}</p>
           </div> : <>
-          <span className="overline">일하는 오늘을, 더 든든하게</span>
+          <div className="studio-title-group">
+          <span className="overline">홈 화면</span>
           <h1>
             좋은 일자리와
             <br />
             안심되는 하루.<span className="lime-dot">✳</span>
           </h1>
+          </div>
           <p>
             일을 찾는 순간부터 하루를 마칠 때까지.
             <br />
@@ -1186,182 +1192,11 @@ function App() {
                           {!isEmployer && <FarmPostingQueryPages query={farmPostingQuery} />}
                         </>)}
                         {isEmployer && tab === "이력서 알림" && <div className="farm-query-notice"><p>지원자 알림 연결을 준비하고 있어요. 날짜별 지원자 명단·상세·연락처는 내 공고 → 공고 상세에서 확인할 수 있어요.</p><button type="button" className="secondary" onClick={() => nav("내 공고")}>내 공고 확인</button></div>}
-                        {tab === "공고 등록" && (
-                          <>
-                            <h2>농작업 공고 등록</h2>
-                            <p>경기도 내 작업지와 날짜별 모집 조건을 입력해 주세요.</p>
-                            <p className="farm-query-notice" role="status">공고 등록 연결을 준비하고 있어요. 이 화면에서는 아직 공고를 저장하지 않아요.</p>
-                            <form
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                if (isEmployer) return notify("공고 등록 연결을 준비하고 있어요. 아직 저장되지 않았어요.");
-                                const f = new FormData(e.currentTarget);
-                                const city = String(f.get("city"));
-                                const cropGroup = String(f.get("cropGroup") ?? "");
-                                const crop = String(f.get("crop") ?? "");
-                                if (!cropGroups.includes(cropGroup) || !getCropOptions(cropGroup).includes(crop))
-                                  return notify("공고에 해당하는 작물 분류와 품목을 선택해 주세요.");
-                                const address = String(f.get("place") ?? "").trim();
-                                if (!isGyeonggiRegion(city) || !address)
-                                  return notify("경기도 시·군을 선택하고 상세 작업지를 입력해 주세요.");
-                                const rawPin = String(f.get("workplacePin") ?? "").trim();
-                                const workplacePin = parseWorkplacePin(rawPin);
-                                if (rawPin && !workplacePin)
-                                  return notify("경기도 내 작업장 좌표를 위도, 경도 순서로 입력해 주세요.");
-                                if (!String(f.get("dates") ?? "").trim()) return notify("달력에서 근무일을 한 개 이상 선택해 주세요.");
-                                const dates = String(f.get("dates"))
-                                  .split(",")
-                                  .map((s) => s.trim());
-                                const start = String(f.get("start"));
-                                const end = String(f.get("end"));
-                                const rs = String(f.get("rs"));
-                                const re = String(f.get("re"));
-                                if (
-                                  dates.some(
-                                    (d) =>
-                                      !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
-                                      isNaN(Date.parse(d)),
-                                  )
-                                )
-                                  return notify(
-                                    "근무일을 YYYY-MM-DD 형식으로 입력해 주세요.",
-                                  );
-                                if (!(start < rs && rs < re && re < end))
-                                  return notify(
-                                    "근무와 휴게 구간의 시각을 확인해 주세요.",
-                                  );
-                                const j: Job = {
-                                  employerId,
-                                  id: Math.max(0, ...jobs.map((job) => job.id)) + 1,
-                                  title: String(f.get("title")),
-                                  crop,
-                                  cropGroup,
-                                  type: normalizeWorkType(String(f.get("type"))),
-                                  place: `경기 ${city} ${address}`,
-                                  workplacePin,
-                                  description: String(f.get("description")),
-                                  experience: String(f.get("experience") ?? "").trim() || undefined,
-                                  benefits: String(f.get("benefits") ?? "").trim() || undefined,
-                                  wage: Number(f.get("wage")),
-                                  count: Number(f.get("count")),
-                                  dates: [...new Set(dates)],
-                                  start,
-                                  end,
-                                  rest: rs + "–" + re,
-                                };
-                                setJobs([...jobs, j]);
-                                nav("내 공고");
-                                notify("새 공고를 등록했어요.");
-                              }}
-                            >
-                              <label>
-                                공고 제목
-                                <input
-                                  name="title"
-                                  required
-                                  placeholder="어떤 일을 함께하나요?"
-                                />
-                              </label>
-                              <FarmCropSelection />
-                              <label>
-                                  작업형태
-                                  <select name="type" required defaultValue="">
-                                    <option value="">전체</option>
-                                    {workTypes.map((type) => <option key={type}>{type}</option>)}
-                                  </select>
-                              </label>
-                              <label>
-                                작업 내용
-                                <textarea
-                                  name="description"
-                                  required
-                                  placeholder="작업 내용과 준비물을 알려주세요"
-                                />
-                              </label>
-                              <label>
-                                필요 경력 (선택)
-                                <select name="experience" defaultValue="">
-                                  <option value="">경력 조건 미기재</option>
-                                  {experienceOptions.map((value) => <option key={value}>{value}</option>)}
-                                </select>
-                              </label>
-                              <label>
-                                복리후생·교통 안내 (선택)
-                                <input name="benefits" placeholder="예: 작업장 집결 장소와 교통편" />
-                              </label>
-                              <label>
-                                작업지 시·군
-                                <select name="city" required defaultValue="">
-                                  <option value="" disabled>경기도 시·군 선택</option>
-                                  {gyeonggiRegions.map((city) => <option key={city}>{city}</option>)}
-                                </select>
-                              </label>
-                              <label>
-                                상세 작업지
-                                <input
-                                  name="place"
-                                  required
-                                  placeholder="예: 장호원읍 샘터길 12"
-                                />
-                              </label>
-                              <details className="farm-pin-settings">
-                                <summary>작업장 핀 좌표 입력 (선택)</summary>
-                                <label>
-                                  위도, 경도
-                                  <input name="workplacePin" placeholder="예: 37.1318, 127.597" aria-describedby="farm-pin-hint" />
-                                </label>
-                                <p id="farm-pin-hint">입력한 지점이 공고 지도에 작업장 핀으로 표시돼요.</p>
-                              </details>
-                              <div className="form-grid">
-                                <label>
-                                  일급 (원)
-                                  <input
-                                    name="wage"
-                                    type="number"
-                                    min="1"
-                                    required
-                                    defaultValue="120000"
-                                  />
-                                </label>
-                                <label>
-                                  하루 모집 인원
-                                  <input
-                                    name="count"
-                                    type="number"
-                                    min="1"
-                                    required
-                                    defaultValue="2"
-                                  />
-                                </label>
-                              </div>
-                              <FarmWorkdayPicker />
-                              <p className="fine">
-                                등록 후 일정 변경에서 날짜별 시간을 조정할 수
-                                있어요.
-                              </p>
-                              <div className="form-grid">
-                                {[
-                                  ["start", "시작", "08:00"],
-                                  ["end", "종료", "17:00"],
-                                  ["rs", "무급 휴게 시작", "12:00"],
-                                  ["re", "무급 휴게 종료", "13:00"],
-                                ].map(([n, l, v]) => (
-                                  <label key={n}>
-                                    {l}
-                                    <input
-                                      name={n}
-                                      type="time"
-                                      required
-                                      defaultValue={v}
-                                    />
-                                  </label>
-                                ))}
-                              </div>
-                              <button className="primary">
-                                공고 등록하기 ↗
-                              </button>
-                            </form>
-                          </>
+                        {tab === "공고 등록" && isEmployer && farmMember && (
+                          <FarmJobCreate key={farmMember.id} memberId={farmMember.id} creation={jobCreation}
+                            onCheckSession={() => { void farmAuth.refresh(); }}
+                            onMyJobs={() => { setDetail(null); nav("내 공고"); employerPostingQuery.refresh(); }} />
+
                         )}
                         {tab === "내 근무" && farmMember && (
                           <>
@@ -1564,6 +1399,7 @@ function App() {
                     <>
                       <div className="insurance-page-intro claim-intro"><h2>청구현황</h2></div>
                       <button className="back claim-guide-back" onClick={() => nav("보험금 청구")}>← 사고 유형 안내</button>
+                      <ServerClaims auth={insuranceAuth} selectedId={serverClaimId} />
                       <InsuranceClaimList key={insuranceAuth.member?.id} query={claimQuery} filter={filter}
                         onFilter={setFilter} onSessionCheck={handlePlatformSessionCheck} />
                     </>
@@ -1863,6 +1699,8 @@ function App() {
                   <p>취소 내역은 매일 18시에 확인해요. 직접 접수 기능은 준비 중이며, 이 화면에서는 접수를 새로 생성하지 않아요.</p>
                   <button className="primary" onClick={() => { setModal(""); openClaimHistory(); }}>접수된 보상 내역 확인</button>
                 </>
+              ) : modal === "알림" && app === "insurance" ? (
+                <ServerClaims auth={insuranceAuth} notifications onOpen={(id) => { setServerClaimId(id); setModal(""); openClaimHistory(); }} />
               ) : modal === "보험 회원가입" ? (
                 <InsuranceSignup auth={insuranceAuth} onSuccess={handleInsuranceSignupSuccess}/>
               ) : (

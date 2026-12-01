@@ -1,0 +1,469 @@
+▶ 등록 화면 진입·선택지
+  ✔ 진입 시 서버 선택지 조회(/me 전후 확인), 품목·작업형태는 서버 코드, 작업군은 6개 중 직접 선택(기본값 없음) (92.1955ms)
+  ✔ 선택지 조회 중에는 입력 잠금·안내, 실패 시 오류와 다시 조회 → 성공하면 입력 가능 (38.2576ms)
+  ✔ 선택지 조회 중 계정이 바뀌면 양식 대신 로그인 확인 안내 (21.6937ms)
+  ✔ 품목 검색은 서버 선택지 안에서만 걸러지고, 선택한 실제 코드는 검색어가 바뀌어도 유지 (36.0417ms)
+✔ 등록 화면 진입·선택지 (189.1317ms)
+▶ 정상 등록
+  ✔ 입력 → 위치 확정 → 등록: 순서 /me·CSRF·/me·POST·/me, 실제 코드·확정 좌표·항목별 안내 저장, 결과 표시, 브라우저 저장 없음 (54.9886ms)
+  ✔ 성공 후 '내 공고 확인' → 내 공고 탭으로 이동하고 서버 목록 다시 조회 (50.7007ms)
+  ✔ 성공 후 '다른 공고 등록' → 빈 새 양식(이전 제목·주소·확정 좌표 없음), 다시 등록 가능 (69.0562ms)
+  ✔ 빠른 중복 submit은 POST 1회 (40.5952ms)
+✔ 정상 등록 (215.7567ms)
+▶ 입력 오류·전처리 실패·결과 미확정
+  ✔ 위치 미확정·핀 이동 후 미확정이면 등록하지 않고 안내, 입력 유지(POST 없음) (35.9683ms)
+  ✔ 작업군 미선택·근무일 없음은 등록 차단(브라우저 기본 검증 우회 시에도 앱 검증, 자동 추론 없음) (40.3781ms)
+  ✔ 전처리 실패(CSRF 500) → 오류 안내, 입력·확정 좌표 유지, POST 없음, 다시 등록 가능 (38.5303ms)
+  ✔ POST 결과 미확정(500) → 다시 등록 잠금·내 공고 확인 안내, 탭 이동 후 돌아와도 유지, 재전송 없음 (61.3553ms)
+  ✔ POST 대기 중 다른 탭으로 이동 → 결과 미확정 유지, 늦은 201도 성공으로 표시하지 않음 (43.3695ms)
+  ✔ 전처리 중 탭 이동 → POST 없음(늦은 CSRF 응답이 와도 전송하지 않음) (36.5259ms)
+✔ 입력 오류·전처리 실패·결과 미확정 (256.5842ms)
+▶ 계정·복원
+  ✔ 다른 고용주로 다시 로그인하면 이전 입력·성공 결과를 보이지 않음 (51.5393ms)
+  ✔ 근로자 계정에는 공고 등록 화면·선택지 조회가 없음 (13.0617ms)
+  ✔ pageshow(persisted) 복원 → 선택지 재조회·로그인 재확인 요구, 확인 후 같은 고용주면 새 양식 (40.8669ms)
+✔ 계정·복원 (105.7808ms)
+▶ F01 회귀: 성공 뒤 세션 확인 실패
+  ✔ 201 뒤 세션 확인 실패 → 등록 결과 확인 필요 안내와 '내 공고에서 등록 결과 확인' 제공 (32.7262ms)
+  ✔ 201 뒤 세션 확인 실패 → 같은 고용주로 다시 확인돼도 내 공고 확인 전에는 새 등록을 열지 않음 (40.0804ms)
+✔ F01 회귀: 성공 뒤 세션 확인 실패 (73.0222ms)
+▶ PR #76: 미확정 공고 확인 후 별개 공고 등록
+  ✖ 내 공고 확인만으로는 차단 유지, 공고 번호와 요청 내용 확인 후 새 폼·새 POST (55.7221ms)
+✖ PR #76: 미확정 공고 확인 후 별개 공고 등록 (56.3685ms)
+▶ PR #76 재검증 보완: 화면 연결
+  ✖ 확정 뒤 핀을 범위 밖으로 옮기면 이전 확정 좌표로 제출되지 않음(POST 없음) (33.9275ms)
+  ✖ 미확정 뒤 잘못된 공고 번호로 확인하면 차단 유지·안내, 양식 제출 불가 (36.9389ms)
+✖ PR #76 재검증 보완: 화면 연결 (71.1754ms)
+[2m오후 5:35:40[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31merror while updating dependencies:
+Error: EPERM: operation not permitted, rename 'C:\Users\HCB\AppData\Local\Temp\claude\c592a1f415e1f9ad\4f6e9423-6b6c-4914-b480-f74ee6027617\scratchpad\pr76\mut\node_modules\.vite\deps_temp_e7df40cf' -> 'C:\Users\HCB\AppData\Local\Temp\claude\c592a1f415e1f9ad\4f6e9423-6b6c-4914-b480-f74ee6027617\scratchpad\pr76\mut\node_modules\.vite\deps'[39m
+▶ 제출·결과
+  ✔ 성공: editing → submitting → success, 결과 보관, POST 1회 (42.1679ms)
+  ✔ 같은 틱의 중복 submit·제출 중 재호출은 무시(POST 1회) (6.3023ms)
+  ✔ 비활성 화면·회원 없음에서는 submit 무시(요청 없음) (4.2112ms)
+  ✔ 성공 후 reset → 새 양식(editing), 다시 등록 가능 (5.0066ms)
+✔ 제출·결과 (59.5814ms)
+▶ 실패 구분
+  ✔ 전처리 실패(CSRF 500) → editing 유지·오류 표시, POST 없음, 다시 제출 가능 (5.8242ms)
+  ✔ 서버 거절(400·409·422) → editing, 재제출 가능 (8.0075ms)
+  ✔ 결과 미확정(500) → unknown, 재제출·reset으로 해제되지 않음, 자동 재전송 없음 (3.4957ms)
+  ✔ 401·403 거절 → blocked(로그인 확인), 재제출 없음 (3.4735ms)
+✔ 실패 구분 (21.3946ms)
+▶ 화면 이동·계정 변경
+  ✔ 전처리 중 탭 이동(active=false) → 중단, POST 없음, editing+중단 안내, 늦은 CSRF 성공도 무시 (3.6545ms)
+  ✔ 전송 후 탭 이동 → unknown(이미 전송됐을 수 있음), 늦은 201도 성공으로 바꾸지 않음, 돌아와도 unknown 유지 (3.5986ms)
+  ✔ 등록 중 다른 계정으로 바뀌면 새 계정에 이전 진행·결과·오류를 보이지 않고, 이전 요청의 늦은 응답도 무시 (2.971ms)
+  ✔ 성공 결과는 계정 변경·로그아웃(null) 뒤 표시되지 않음 (4.2386ms)
+  ✔ 등록 중 언마운트 → 요청 중단, 늦은 응답에 경고 없음 (4.0278ms)
+✔ 화면 이동·계정 변경 (19.0573ms)
+▶ pagehide·pageshow
+  ✔ 전처리 중 pagehide → POST 없음, 숨김 중 submit 무시, pageshow(persisted) → 로그인 재확인 요구(blocked) (9.333ms)
+  ✔ 성공 화면을 bfcache 복원하면 이전 성공 결과를 바로 노출하지 않고 로그인 재확인 (6.7032ms)
+  ✔ 전송 후 pagehide → unknown, pageshow(persisted)에도 unknown 유지(내 공고 확인 안내), 재전송 없음 (3.7286ms)
+  ✔ pageshow(persisted=false)는 상태를 바꾸지 않음 (1.4416ms)
+✔ pagehide·pageshow (21.6502ms)
+▶ F01 회귀: 회원별 결과 미확정 보존
+  ✔ 201 후 세션 만료·일시 null·동일 회원 복원에도 unknown과 재제출 차단 유지 (4.4679ms)
+  ✔ 다른 회원에게 이전 미확정 안내·결과를 노출하지 않고 원래 회원 복원 시에만 차단 (3.3413ms)
+✔ F01 회귀: 회원별 결과 미확정 보존 (8.0707ms)
+▶ PR #76: 요청별 등록 결과 확인 후 새 공고 작성
+  ✖ 실제 저장된 결과를 명시적으로 확인하면 해당 요청만 해제하고 별개의 공고를 새 POST로 등록 (3.2629ms)
+  ✖ 다른 요청 번호·다른 공고 내용은 미확정 차단을 해제하지 않음 (3.0343ms)
+  ✖ 조회 실패·다른 계정에서 확인 실패: 원래 회원의 미확정 요청 유지 (2.761ms)
+  ✖ 확인 조회 대기 중 pagehide: 늦은 성공으로 해제하지 않음 (3.4058ms)
+✖ PR #76: 요청별 등록 결과 확인 후 새 공고 작성 (13.1235ms)
+▶ PR #76 재검증 보완: 복구 차단 유지 조건
+  ✖ 목록에 없는 공고 번호를 입력하면 해제하지 않고 안내 (2.7438ms)
+  ✖ 근무 시각 하나·근무일 수가 다르면 해제하지 않음 (2.3675ms)
+  ✖ 복구 조회 중 세션이 다른 고용주로 바뀌면(조회 뒤 /me) 해제하지 않음, 요청 전후 세션 확인 (2.1209ms)
+  ✖ 복구는 GET만 보냄(POST·CSRF 재전송 없음), 확인 중 두 번째 확인은 무시 (2.8774ms)
+  ✖ 해제는 그 요청만: 다음 요청이 다시 미확정이면 이전 요청 번호로는 해제 불가 (3.7129ms)
+✖ PR #76 재검증 보완: 복구 차단 유지 조건 (14.5894ms)
+▶ 정상 변환
+  ✔ 서버 요청 형식: 필드 집합 고정, GMT+9, JSON 숫자, 날짜 정렬·날짜별 일정, 동결 객체 (2.0373ms)
+  ✔ 폼에 섞인 소유자 ID·모집 상태·공고 번호 등 임의 필드는 요청에 들어가지 않음 (0.3812ms)
+  ✔ 휴게 두 칸을 모두 비우면 날짜별 휴게는 null (0.3153ms)
+  ✔ 중복 날짜·앞뒤 공백은 한 날짜로 정리 (0.2043ms)
+  ✔ 코드 값은 공백만 정리하고, 화면 이름으로 코드를 추정하지 않음 (0.4845ms)
+✔ 정상 변환 (4.3626ms)
+▶ 작업 내용 결합·UTF-8 길이
+  ✔ 필요 경력·복리후생·교통 안내를 항목명과 함께 작업 내용 뒤에 결합 (0.296ms)
+  ✔ 결합 결과가 UTF-8 65535바이트면 허용, 65536바이트면 거절(한글 3바이트 기준) (0.3542ms)
+  ✔ 작업 내용 단독은 한도 안이어도 추가 안내를 결합해 넘치면 거절 (0.2084ms)
+✔ 작업 내용 결합·UTF-8 길이 (1.0385ms)
+▶ 필수 항목
+  ✔ 제목·작업 내용 누락, 공백만, 제목 201자 거절(200자 허용) (0.2651ms)
+  ✔ 품목·작업형태가 서버 선택지에 없으면 거절 (0.1703ms)
+  ✔ 작업군은 6개 허용값만 직접 선택(목록 순서·값 고정), 빈 값·이름·소문자 거절 (0.3682ms)
+✔ 필수 항목 (0.9927ms)
+▶ 주소·확정 좌표
+  ✔ 확정한 주소와 현재 주소가 다르거나 확정 표시가 없으면 거절 (0.1969ms)
+  ✔ 주소 500자 허용, 501자 거절 (0.1192ms)
+  ✔ 빈 좌표·숫자가 아닌 값·범위 초과 거절, 상세 지도와 같은 경계값 허용 (0.299ms)
+✔ 주소·확정 좌표 (0.7276ms)
+▶ 일급·정원
+  ✔ 양의 정수만 허용: 0·음수·소수·지수·공백·문자 거절 (0.4927ms)
+  ✔ 정원은 2147483647까지, 일급은 Number.MAX_SAFE_INTEGER까지 (0.1571ms)
+✔ 일급·정원 (0.7207ms)
+▶ 근무일·시각
+  ✔ 근무일 누락·잘못된 날짜·0000년·빈 항목 거절 (0.2021ms)
+  ✔ validPostingDate: 윤년 2월 29일만 허용 (0.0763ms)
+  ✔ 같은 날 시작이 종료보다 앞서야 함(같거나 역순 거절), 형식 오류 거절 (0.169ms)
+  ✔ 휴게는 두 칸 모두 비우거나 근무 구간 안의 유효한 구간만 허용 (0.19ms)
+✔ 근무일·시각 (0.7192ms)
+▶ PR #76: 등록·상세 지도의 좌표 범위 일치
+  ✔ 허용 범위 경계의 저장 좌표를 상세에서도 그대로 사용 (33.8352ms)
+  ✖ 경계 바로 바깥 좌표는 hidden 필드를 직접 바꿔도 제출 변환에서 거절 (0.6408ms)
+✖ PR #76: 등록·상세 지도의 좌표 범위 일치 (34.7652ms)
+▶ SDK 로더 loadKakaoMaps
+  ✔ 키 미설정·형식 오류(32자 영숫자 아님)는 스크립트 없이 '지도 설정이 필요해요' (32.9664ms)
+  ✔ 성공: autoload=false·services 스크립트 1개, kakao.maps.load 콜백 뒤 SDK 반환, 시간 제한 타이머 정리 (29.4195ms)
+  ✔ 이미 services까지 준비된 SDK가 있으면 스크립트를 다시 넣지 않음 (60.0606ms)
+  ✔ 중복 호출은 같은 로딩을 공유(스크립트 1개) (20.7313ms)
+  ✔ 스크립트 오류 → 실패 안내·스크립트 제거·재시도 시 새 스크립트 (7.9061ms)
+  ✔ 15초 시간 초과 → 실패, 이후 늦은 onload는 무시, 재시도 가능 (5.8169ms)
+  ✔ onload 뒤 kakao.maps.load 없음·예외·services 없음은 실패 (16.0884ms)
+✔ SDK 로더 loadKakaoMaps (175.4383ms)
+▶ 작업장 위치 선택: 주소 검색
+  ✔ 주소가 비어 있으면 검색하지 않고 안내 (33.7106ms)
+  ✔ 현재 주소만 Geocoder에 전달(size 30·page 1), 농업 세션·CSRF·토큰 전달 경로 없음 (29.1734ms)
+  ✔ 검색 결과 선택 → 지도 중심·마커가 해당 좌표(y=위도, x=경도)로 이동, 아직 미확정 (15.8464ms)
+  ✔ 확정 → pinConfirmed=yes, 확정 버튼 비활성 (12.7318ms)
+  ✔ 좌표는 7자리로 반올림해 숫자 문자열로 저장 (9.2715ms)
+  ✔ 숫자 형식이 아니거나 범위를 벗어난 x·y 결과는 선택해도 좌표로 쓰지 않음 (79.9398ms)
+  ✔ x·y가 문자열이 아니거나 주소명이 빈 결과는 목록에서 제외 (3.8922ms)
+  ✔ 0건 → 자세한 주소 안내, 결과·좌표 없음 (3.8947ms)
+  ✔ 검색 실패 상태 → 실패 안내 (4.3985ms)
+  ✔ 15초 안에 응답이 없으면 시간 초과 안내, 이후 늦은 응답은 결과를 바꾸지 않음 (4.9457ms)
+  ✔ SDK 로딩 실패는 안내만 하고 좌표 없음(키 형식 오류 안내는 로더 테스트에서 확인) (3.6758ms)
+✔ 작업장 위치 선택: 주소 검색 (202.4575ms)
+▶ 작업장 위치 선택: 핀 조정·재확정
+  ✔ 검색 결과 선택 전 지도 클릭·핀 이동으로는 위치가 생기지 않음(시·군 중심 좌표 미사용, 초기 마커 숨김) (3.6198ms)
+  ✔ 확정 후 지도 클릭 → 새 좌표, 확정 해제(재확정 필요) (6.5453ms)
+  ✔ 확정 후 핀 끌기(dragend) → 마커 위치 좌표로 바뀌고 확정 해제 (6.5074ms)
+  ✖ 범위를 벗어난 지도 좌표는 선택하지 않고 기존 확정도 무효화(PR #76 새 계약) (6.1956ms)
+  ✔ 주소 변경 → 이전 확정 좌표 제거, 원래 주소로 되돌려도 이전 확정 재사용 불가 (7.7029ms)
+  ✔ 이전 주소의 늦은 검색 응답은 무시 (4.142ms)
+  ✔ 비활성(등록 중·차단) 상태에서는 검색 버튼 비활성, 지도 클릭·결과 선택 무시, 마커 끌기 해제 (6.1125ms)
+✖ 작업장 위치 선택: 핀 조정·재확정 (41.4217ms)
+▶ 작업장 위치 선택: 수명·정리
+  ✔ pagehide 중 늦은 검색 응답·지도 클릭은 선택을 바꾸지 않음, pageshow 뒤 다시 사용 가능 (9.2757ms)
+  ✔ 언마운트 → 지도 이벤트 해제·크기 감시 해제, 늦은 검색 응답에 경고 없음 (2.783ms)
+  ✔ 주소 변경 시 이전 지도 이벤트를 해제하고 새 지도에 한 번만 등록 (3.8278ms)
+  ✔ 지도 영역 크기 변경 시 relayout 호출 (3.8418ms)
+✔ 작업장 위치 선택: 수명·정리 (20.0551ms)
+▶ F02 회귀: 검색 중 주소 변경
+  ✔ 검색 중 주소를 바꾸면 '검색 중' 표시가 남지 않음 (4.1855ms)
+✔ F02 회귀: 검색 중 주소 변경 (4.3265ms)
+▶ 지도 키 미설정
+  ✔ 키가 없는 빌드에서는 검색 시 '지도 설정이 필요해요', 스크립트·좌표 없음(위치 확정 불가 → 등록 모델이 거절) (92.3124ms)
+✔ 지도 키 미설정 (92.4623ms)
+▶ F02 회귀: 검색 취소 타이머 정리
+  ✔ 주소 변경은 이전 검색 타이머를 즉시 지우고 늦은 응답을 무시 (4.0833ms)
+  ✔ 언마운트는 검색 타이머를 즉시 지우고 늦은 응답에 상태를 갱신하지 않음 (2.9482ms)
+  ✔ pagehide는 검색 타이머를 지우고 늦은 응답을 표시하지 않음 (3.8316ms)
+✔ F02 회귀: 검색 취소 타이머 정리 (11.1298ms)
+▶ PR #76: 검색·수동 핀의 공통 범위
+  ✖ 검색 결과의 경계 좌표는 확정할 수 있고 바깥 결과는 이전 확정까지 무효화 (15.5583ms)
+  ✖ 수동 클릭·드래그가 범위를 벗어나면 확정과 저장 좌표를 지움 (5.4861ms)
+✖ PR #76: 검색·수동 핀의 공통 범위 (21.4364ms)
+▶ PR #76 재검증 보완: 아래쪽 경계·드래그 경계
+  ✖ 검색 결과: 아래쪽 경계는 확정 가능, 바로 바깥(위도·경도 각각)은 이전 확정까지 무효화 (12.8476ms)
+  ✖ 수동 클릭: 아래쪽 경계 안쪽은 새 좌표(미확정), 바로 바깥은 확정 좌표 제거 (6.9874ms)
+  ✔ 드래그: 경계 정확히 위(38.4, 126.25)는 새 좌표로 미확정, 확정 버튼으로 다시 확정 가능 (7.2261ms)
+✖ PR #76 재검증 보완: 아래쪽 경계·드래그 경계 (27.3446ms)
+ℹ tests 111
+ℹ suites 30
+ℹ pass 93
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6251.0761
+
+✖ failing tests:
+
+test at tests\farm-job-create-app.test.mjs:333:3
+✖ 내 공고 확인만으로는 차단 유지, 공고 번호와 요청 내용 확인 후 새 폼·새 POST (55.7221ms)
+  TypeError [Error]: Cannot read properties of null (reading 'querySelector')
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-app.test.mjs:346:43
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-app.test.mjs:346:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-app.test.mjs:363:3
+✖ 확정 뒤 핀을 범위 밖으로 옮기면 이전 확정 좌표로 제출되지 않음(POST 없음) (33.9275ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  '36.7999999' !== ''
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-app.test.mjs:368:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '36.7999999',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-job-create-app.test.mjs:373:3
+✖ 미확정 뒤 잘못된 공고 번호로 확인하면 차단 유지·안내, 양식 제출 불가 (36.9389ms)
+  TypeError [Error]: Cannot read properties of null (reading 'querySelectorAll')
+      at byText (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-login-support.mjs:136:12)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-app.test.mjs:381:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:278:3
+✖ 실제 저장된 결과를 명시적으로 확인하면 해당 요청만 해제하고 별개의 공고를 새 POST로 등록 (3.2629ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:276:49
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at confirm (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:276:23)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:283:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:293:3
+✖ 다른 요청 번호·다른 공고 내용은 미확정 차단을 해제하지 않음 (3.0343ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:276:49
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at confirm (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:276:23)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:295:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:301:3
+✖ 조회 실패·다른 계정에서 확인 실패: 원래 회원의 미확정 요청 유지 (2.761ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:276:49
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at confirm (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:276:23)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:304:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:312:3
+✖ 확인 조회 대기 중 pagehide: 늦은 성공으로 해제하지 않음 (3.4058ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:315:45
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:315:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:335:3
+✖ 목록에 없는 공고 번호를 입력하면 해제하지 않고 안내 (2.7438ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:333:93
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at confirm (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:333:61)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:338:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:342:3
+✖ 근무 시각 하나·근무일 수가 다르면 해제하지 않음 (2.3675ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:333:93
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at confirm (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:333:61)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:345:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:351:3
+✖ 복구 조회 중 세션이 다른 고용주로 바뀌면(조회 뒤 /me) 해제하지 않음, 요청 전후 세션 확인 (2.1209ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:333:93
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at confirm (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:333:61)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:355:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:360:3
+✖ 복구는 GET만 보냄(POST·CSRF 재전송 없음), 확인 중 두 번째 확인은 무시 (2.8774ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:364:53
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:364:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-hook.test.mjs:375:3
+✖ 해제는 그 요청만: 다음 요청이 다시 미확정이면 이전 요청 번호로는 해제 불가 (3.7129ms)
+  TypeError [Error]: hook.confirmRecovered is not a function
+      at file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:333:93
+      at process.env.NODE_ENV.exports.act (C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules\react\cjs\react.development.js:890:22)
+      at confirm (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:333:61)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-hook.test.mjs:378:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\farm-job-create-model.test.mjs:180:3
+✖ 경계 바로 바깥 좌표는 hidden 필드를 직접 바꿔도 제출 변환에서 거절 (0.6408ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at rejects (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-model.test.mjs:13:56)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-job-create-model.test.mjs:182:7)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /작업장 위치를 지도에서 다시 확인/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\farm-kakao-map.test.mjs:271:3
+✖ 범위를 벗어난 지도 좌표는 선택하지 않고 기존 확정도 무효화(PR #76 새 계약) (6.1956ms)
+  AssertionError [ERR_ASSERTION]: 95,127.6
+  + actual - expected
+
+    {
+  +   latitude: '37.1311111',
+  +   longitude: '127.5977777',
+  +   pinAddress: '경기도 이천시 장호원읍 샘터길 12',
+  +   pinConfirmed: 'yes'
+  -   latitude: '',
+  -   longitude: '',
+  -   pinAddress: '',
+  -   pinConfirmed: ''
+    }
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-kakao-map.test.mjs:277:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { pinAddress: '경기도 이천시 장호원읍 샘터길 12', latitude: '37.1311111', longitude: '127.5977777', pinConfirmed: 'yes' },
+    expected: { pinAddress: '', latitude: '', longitude: '', pinConfirmed: '' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-kakao-map.test.mjs:423:3
+✖ 검색 결과의 경계 좌표는 확정할 수 있고 바깥 결과는 이전 확정까지 무효화 (15.5583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   latitude: '37.2',
+  +   longitude: '128.0000001',
+  +   pinAddress: '경기도 이천시 장호원읍 샘터길 12',
+  -   latitude: '',
+  -   longitude: '',
+  -   pinAddress: '',
+      pinConfirmed: ''
+    }
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-kakao-map.test.mjs:431:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { pinAddress: '경기도 이천시 장호원읍 샘터길 12', latitude: '37.2', longitude: '128.0000001', pinConfirmed: '' },
+    expected: { pinAddress: '', latitude: '', longitude: '', pinConfirmed: '' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-kakao-map.test.mjs:433:3
+✖ 수동 클릭·드래그가 범위를 벗어나면 확정과 저장 좌표를 지움 (5.4861ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   latitude: '37.2',
+  +   longitude: '128.0000001',
+  +   pinAddress: '경기도 이천시 장호원읍 샘터길 12',
+  -   latitude: '',
+  -   longitude: '',
+  -   pinAddress: '',
+      pinConfirmed: ''
+    }
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-kakao-map.test.mjs:436:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { pinAddress: '경기도 이천시 장호원읍 샘터길 12', latitude: '37.2', longitude: '128.0000001', pinConfirmed: '' },
+    expected: { pinAddress: '', latitude: '', longitude: '', pinConfirmed: '' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-kakao-map.test.mjs:449:3
+✖ 검색 결과: 아래쪽 경계는 확정 가능, 바로 바깥(위도·경도 각각)은 이전 확정까지 무효화 (12.8476ms)
+  AssertionError [ERR_ASSERTION]: 36.7999999,127
+  + actual - expected
+
+    {
+  +   latitude: '36.7999999',
+  +   longitude: '127',
+  +   pinAddress: '경기도 이천시 장호원읍 샘터길 12',
+  -   latitude: '',
+  -   longitude: '',
+  -   pinAddress: '',
+      pinConfirmed: ''
+    }
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-kakao-map.test.mjs:457:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { pinAddress: '경기도 이천시 장호원읍 샘터길 12', latitude: '36.7999999', longitude: '127', pinConfirmed: '' },
+    expected: { pinAddress: '', latitude: '', longitude: '', pinConfirmed: '' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-kakao-map.test.mjs:462:3
+✖ 수동 클릭: 아래쪽 경계 안쪽은 새 좌표(미확정), 바로 바깥은 확정 좌표 제거 (6.9874ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   latitude: '36.7999999',
+  +   longitude: '126.25',
+  +   pinAddress: '경기도 이천시 장호원읍 샘터길 12',
+  -   latitude: '',
+  -   longitude: '',
+  -   pinAddress: '',
+      pinConfirmed: ''
+    }
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/AppData/Local/Temp/claude/c592a1f415e1f9ad/4f6e9423-6b6c-4914-b480-f74ee6027617/scratchpad/pr76/mut/tests/farm-kakao-map.test.mjs:468:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { pinAddress: '경기도 이천시 장호원읍 샘터길 12', latitude: '36.7999999', longitude: '126.25', pinConfirmed: '' },
+    expected: { pinAddress: '', latitude: '', longitude: '', pinConfirmed: '' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

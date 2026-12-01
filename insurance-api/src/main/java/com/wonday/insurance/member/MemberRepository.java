@@ -15,6 +15,18 @@ interface MemberRepository extends JpaRepository<Member, Long> {
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query(value = """
 		insert into member (login_id, password_hash, name, role, nationality_type)
+		values (:loginId, :passwordHash, '공개 관리자', 'ADMIN', 'DOMESTIC')
+		on duplicate key update id = id
+		""", nativeQuery = true)
+	void ensurePublicAdmin(@Param("loginId") String loginId, @Param("passwordHash") String passwordHash);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select m from Member m where m.loginId = :loginId")
+	Optional<Member> findPublicAdminForUpdate(@Param("loginId") String loginId);
+
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query(value = """
+		insert into member (login_id, password_hash, name, role, nationality_type)
 		values (:loginId, :passwordHash, '시연 관리자', 'DEMO_ADMIN', 'DOMESTIC')
 		on duplicate key update role = case when password_hash = :passwordHash and role in ('ADMIN','DEMO_ADMIN') then 'DEMO_ADMIN' else role end
 		""", nativeQuery = true)

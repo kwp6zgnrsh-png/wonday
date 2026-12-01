@@ -76,7 +76,13 @@ class SelectionTermsTest {
 	@DisplayName("약정 조건 누락(작업지·작목·작업 유형·일급·정원·종료 시각) → WORK_TERMS_UNAVAILABLE, 정상은 통과")
 	void conditions() {
 		assertThatCode(() -> SelectionTerms.requireConditions(open())).doesNotThrowAnyException();
-		for (var field : new String[] {"workLocation", "cropCode", "workTypeCode"}) {
+		// 갱신(2026-12-01 작업군 단일 선택): 이전에는 workTypeCode 공백도 이 목록에 있었다. 새 계약은 유효한 작업군이 있으면
+		// 작업형태 없이 진행하므로 목록에서 빼고, 작업군까지 없을 때의 거절은 아래와 WorkGroupOnlyContractTest에서 확인한다.
+		var noType = open();
+		ReflectionTestUtils.setField(noType.getJobPosting(), "workTypeCode", " ");
+		ReflectionTestUtils.setField(noType.getJobPosting(), "workGroupId", null);
+		conflict(() -> SelectionTerms.requireConditions(noType), "WORK_TERMS_UNAVAILABLE");
+		for (var field : new String[] {"workLocation", "cropCode"}) {
 			var schedule = open();
 			ReflectionTestUtils.setField(schedule.getJobPosting(), field, " ");
 			conflict(() -> SelectionTerms.requireConditions(schedule), "WORK_TERMS_UNAVAILABLE");

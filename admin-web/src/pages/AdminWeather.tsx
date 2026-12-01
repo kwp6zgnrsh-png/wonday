@@ -1,3 +1,5 @@
+import { OperationsWorkspace, OperationsSummary, OperationsPlaceholder } from "../components/OperationsPresentation";
+import Icon from "../components/Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminApiError } from "../api/adminApi";
@@ -18,13 +20,14 @@ const stationName = (stations: WeatherStation[], code: string) => stations.find(
 function QueryError({ error, retry }: { error: AdminApiError; retry: () => void }) {
   return <div className="admin-query-error" role="alert"><p>{error.message}</p><button className="secondary" onClick={retry}>다시 조회</button></div>;
 }
-function JobResults({ filters, stations, onSelect, onDenied }: { filters: WeatherFilters; stations: WeatherStation[]; onSelect: (id: number) => void; onDenied: Denied }) {
+function JobResults({ filters, stations, onSelect, onDenied, onLoaded }: { filters: WeatherFilters; stations: WeatherStation[]; onSelect: (id: number) => void; onDenied: Denied; onLoaded: (jobs: WeatherJob[]) => void }) {
   const load = useCallback((beforeId: number | undefined, signal: AbortSignal) => getWeatherJobs(filters, beforeId, signal), [filters]);
   const query = useAdminCursorQuery(load, onDenied);
+  useEffect(() => { if (query.status === "ready") onLoaded(query.data.items); }, [query.status, query.data, onLoaded]);
   if (query.status === "loading") return <section className="panel"><p role="status">수집 작업을 불러오는 중이에요.</p></section>;
   if (query.status === "error") return <section className="panel"><QueryError error={query.error} retry={query.refresh} /></section>;
-  return <section className="panel admin-weather-results"><SectionHead title={`조회된 수집 작업 ${query.data.items.length}건`} action={<button className="secondary small" onClick={query.refresh}>목록 새로고침</button>} />
-    {!query.data.items.length ? <Empty title="조건에 맞는 수집 작업이 없어요" /> : <div className="table-scroll"><table>
+  return <section className="panel review-selection-list-panel admin-weather-results"><SectionHead title={`조회된 수집 작업 ${query.data.items.length}건`} action={<button className="secondary small" onClick={query.refresh}>목록 새로고침</button>} />
+    {!query.data.items.length ? <Empty title="조건에 맞는 수집 작업이 없어요" /> : <div className="table-scroll"><table className="live-selectable-table live-weather-table">
       <thead><tr><th scope="col">작업</th><th scope="col">관측소</th><th scope="col">관측일</th><th scope="col">상태</th><th scope="col">시도</th><th scope="col">최근 갱신</th></tr></thead>
       <tbody>{query.data.items.map(job => <tr key={job.id}><td><button className="table-link" onClick={() => onSelect(job.id)}>작업 #{job.id}</button></td>
         <td>{stationName(stations, job.stationCode)}<small className="admin-cell-note">{job.stationCode}</small></td><td>{job.observationDate}</td>
@@ -38,7 +41,7 @@ function JobResults({ filters, stations, onSelect, onDenied }: { filters: Weathe
 function Attempts({ jobId, onDenied }: { jobId: number; onDenied: Denied }) {
   const load = useCallback((beforeId: number | undefined, signal: AbortSignal) => getWeatherAttempts(jobId, beforeId, signal), [jobId]);
   const query = useAdminCursorQuery(load, onDenied);
-  return <section className="panel admin-weather-attempts"><SectionHead title="수집 시도 이력" action={<button className="secondary small" onClick={query.refresh}>이력 새로고침</button>} />
+  return <section className="panel operations-job-history admin-weather-attempts"><SectionHead title="수집 시도 이력" action={<button className="secondary small" onClick={query.refresh}>이력 새로고침</button>} />
     {query.status === "loading" ? <p role="status">시도 이력을 불러오는 중이에요.</p> : query.status === "error" ? <QueryError error={query.error} retry={query.refresh} /> : <>
       {!query.data.items.length ? <Empty title="저장된 시도 이력이 없어요" /> : <ol className="timeline">{query.data.items.map(item => <li key={item.id}><span className="timeline-point" /><div>
         <strong>{item.attemptNumber}차 · {item.systemRequest ? "자동 수집" : item.triggerType === "RETRY" ? "재시도" : "수집 요청"} · {labels[item.state]}</strong><time>{claimTime(item.startedAt)}</time>
@@ -110,7 +113,7 @@ function JobEvidence({ jobId, adminId, stations, requestKeys, collectionRequests
   const job = query.data;
   const pendingCollection = collectionRequests.get(adminId);
   const collecting = pendingCollection?.stationCode === job.stationCode && pendingCollection.date === job.observationDate;
-  return <div className="admin-weather-evidence"><section className="panel"><SectionHead title={stationName(stations, job.stationCode)} action={<button className="secondary small" onClick={query.refresh}>상세 새로고침</button>} />
+  return <div className="admin-weather-evidence operations-job-information"><section className="panel"><SectionHead title={stationName(stations, job.stationCode)} action={<button className="secondary small" onClick={query.refresh}>상세 새로고침</button>} />
     <Facts items={[["수집 작업", `#${job.id}`], ["관측소 코드", job.stationCode], ["관측일", job.observationDate], ["상태", labels[job.state]], ["누적 시도", `${job.attemptCount}회`],
       ["최근 오류", reason(job.lastErrorCode)], ["실행 기한", job.leaseExpiresAt === null ? "해당 없음" : claimTime(job.leaseExpiresAt)], ["최근 갱신", claimTime(job.updatedAt)]]} />
     {job.lastErrorCode && <code>{job.lastErrorCode}</code>}
@@ -122,15 +125,20 @@ function JobEvidence({ jobId, adminId, stations, requestKeys, collectionRequests
   </div>;
 }
 function StationCatalog({ stations }: { stations: WeatherStation[] }) {
-  const [search, setSearch] = useState(""); const items = stations.filter(row => `${row.stationCode} ${row.name} ${row.address ?? ""}`.includes(search.trim()));
-  return <section className="panel admin-weather-stations"><SectionHead title={`관측소 기준정보 ${stations.length}개`} description="보험 서버에 등록된 고정 기준정보를 조회합니다." />
-    <label className="live-station-search">관측소 검색<input value={search} onChange={event => setSearch(event.target.value)} placeholder="이름·코드·주소" /></label>
-    {!items.length ? <Empty title="조건에 맞는 관측소가 없어요" /> : <div className="table-scroll"><table><thead><tr><th scope="col">관측소</th><th scope="col">주소</th><th scope="col">위도</th><th scope="col">경도</th></tr></thead>
-      <tbody>{items.map(row => <tr key={row.stationCode}><td>{row.name}<small className="admin-cell-note">{row.stationCode}</small></td><td>{row.address || "미확보"}</td>
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("name");
+  const items = stations.filter(row => `${row.stationCode} ${row.name} ${row.address ?? ""}`.includes(search.trim()))
+    .sort((a, b) => sort === "code" ? a.stationCode.localeCompare(b.stationCode) : a.name.localeCompare(b.name, "ko"));
+  return <section className="panel contract-sheet station-sheet admin-weather-stations"><SectionHead title={`관측소 기준정보 ${stations.length}개`} description="보험 서버에 등록된 고정 기준정보를 조회합니다." />
+    <div className="table-toolbar"><label className="live-station-search">관측소 검색<input value={search} onChange={event => setSearch(event.target.value)} placeholder="이름·코드·주소" /></label>
+      <label className="select-field"><span className="sr-only">관측소 정렬</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="name">관측소 이름순</option><option value="code">관측소 코드순</option></select></label><span className="result-count">{items.length} / {stations.length}개</span></div>
+    {!items.length ? <Empty title="조건에 맞는 관측소가 없어요" /> : <div className="table-scroll contract-sheet-scroll"><table><thead><tr><th scope="col">관측소 코드</th><th scope="col">관측소 이름</th><th scope="col">주소</th><th scope="col">위도</th><th scope="col">경도</th></tr></thead>
+      <tbody>{items.map(row => <tr key={row.stationCode}><td className="mono">{row.stationCode}</td><td><strong>{row.name}</strong></td><td>{row.address || "미확보"}</td>
         <td>{row.latitude ?? "미확보"}</td><td>{row.longitude ?? "미확보"}</td></tr>)}</tbody></table></div>}
   </section>;
 }
 function WeatherWorkspace({ adminId, onDenied, ...props }: Props & { adminId: number; onDenied: Denied }) {
+  const [loadedJobs, setLoadedJobs] = useState<WeatherJob[]>([]);
   const stations = useAdminQuery(getWeatherStations, onDenied);
   const catalog = stations.status === "ready" ? stations.data : [];
   const [filters, setFilters] = useState<WeatherFilters>(() => { const params = new URLSearchParams(window.location.search); return { state: "", stationCode: params.get("weatherStation") ?? "", date: params.get("weatherDate") ?? "", limit: 20 }; });
@@ -152,19 +160,15 @@ function WeatherWorkspace({ adminId, onDenied, ...props }: Props & { adminId: nu
   const status = stations.status === "loading" ? <p role="status">관측소 기준정보를 불러오는 중이에요.</p> : stations.status === "error" ? <QueryError error={stations.error} retry={stations.refresh} /> : null;
   if (props.catalogOnly) return <div className="admin-live-claims"><button className="secondary" onClick={props.onBack}>수집 작업으로</button>{status}{stations.status === "ready" && <StationCatalog stations={catalog} />}</div>;
   if (props.invalidId) return <section className="panel"><p role="alert">수집 작업 번호를 확인해 주세요.</p><button className="secondary" onClick={props.onBack}>목록으로</button></section>;
-  if (props.selectedId !== null) return <div className="admin-live-claims"><DetailHeader eyebrow="기상 원본 수집" title={`작업 #${props.selectedId}`} onClose={props.onBack} />{status}
+  if (props.selectedId !== null) return <OperationsWorkspace className="operations-workspace admin-live-claims live-weather-workspace" left={<><OperationsSummary title="수집 작업"><p className="live-selected-id">작업 #{props.selectedId}</p><p className="supporting-copy">선택한 작업의 상태와 원본·시도 이력을 확인하세요.</p><button className="text-button" onClick={props.onCatalog}><Icon name="pin" size={16} /> 관측소 기준정보 보기</button></OperationsSummary>{loadedJobs.length > 0 && <section className="panel review-selection-list-panel"><h3>원본 수집 작업</h3><div className="review-selection-list">{loadedJobs.map(job => <button key={job.id} className={job.id === props.selectedId ? "active" : ""} aria-pressed={job.id === props.selectedId} onClick={() => props.onSelect(job.id)}><span><strong>{stationName(catalog, job.stationCode)}</strong><small>작업 #{job.id} · {job.observationDate}</small></span><Badge>{labels[job.state]}</Badge></button>)}</div></section>}</>}><DetailHeader eyebrow="기상 원본 수집" title={`작업 #${props.selectedId}`} onClose={props.onBack} />{status}
     {notice?.jobId === props.selectedId && <Notice>{notice.message}</Notice>}
-    <JobEvidence key={`detail:${props.selectedId}:${revision}`} jobId={props.selectedId} adminId={adminId} stations={catalog} requestKeys={props.requestKeys} collectionRequests={props.collectionRequests} onBack={props.onBack} onDenied={onDenied}
+    <div className="operations-detail-columns live-weather-detail-grid"><JobEvidence key={`detail:${props.selectedId}:${revision}`} jobId={props.selectedId} adminId={adminId} stations={catalog} requestKeys={props.requestKeys} collectionRequests={props.collectionRequests} onBack={props.onBack} onDenied={onDenied}
       onStarted={() => setNotice(previous => previous?.jobId === props.selectedId ? null : previous)}
       onSettled={message => { setNotice({ jobId: props.selectedId!, message }); setRevision(value => value + 1); }} />
-    <Attempts key={`attempts:${props.selectedId}:${revision}`} jobId={props.selectedId} onDenied={onDenied} />
+    <Attempts key={`attempts:${props.selectedId}:${revision}`} jobId={props.selectedId} onDenied={onDenied} /></div>
     <Notice tone="neutral">원본 수집 성공은 전체 관측 구간 확보나 모델 입력 적격성·분석 완료를 뜻하지 않습니다.</Notice>
-  </div>;
-  return <div className="admin-live-claims"><div><button className="secondary" onClick={props.onCatalog}>관측소 기준정보 보기</button></div>{status}
-    <AdminWeatherCollection adminId={adminId} stations={catalog} catalogReady={stations.status === "ready"}
-      initial={{ stationCode: filters.stationCode, date: filters.date }} requests={props.collectionRequests} retryRequests={props.requestKeys} onDenied={onDenied} onSelect={props.onSelect}
-      onStarted={() => queryGeneration.current} onShowTarget={showCollectionTarget}
-      onSettled={(target, startedGeneration) => { if (queryGeneration.current === startedGeneration) showCollectionTarget(target); }} />
+  </OperationsWorkspace>;
+  return <OperationsWorkspace className="operations-workspace admin-live-claims live-weather-workspace" left={<><OperationsSummary title="기상 원본 수집"><p className="supporting-copy">관측소·관측일별 작업과 수집 상태를 확인하세요.</p></OperationsSummary><div><button className="secondary" onClick={props.onCatalog}>관측소 기준정보 보기</button></div>{status}
     <form key={`${filterFormRevision}:${filters.state}:${filters.stationCode}:${filters.date}:${filters.limit}`} className="panel admin-claim-filters" aria-label="기상 수집 조회 조건" onSubmit={submit}
       onInput={() => { queryGeneration.current++; }} onChange={() => { queryGeneration.current++; }}>
       <label>수집 상태<select name="state" defaultValue={filters.state}><option value="">전체</option><option value="FAILED">수집 실패</option><option value="RUNNING">수집 중</option><option value="SUCCEEDED">원본 수집 성공</option></select></label>
@@ -173,8 +177,13 @@ function WeatherWorkspace({ adminId, onDenied, ...props }: Props & { adminId: nu
       <label>표시 개수<select name="limit" defaultValue={filters.limit}><option value="20">20건</option><option value="50">50건</option><option value="100">100건</option></select></label>
       <button className="primary" type="submit">수집 작업 조회</button>{formError && <p role="alert">{formError}</p>}
     </form><p className="muted">표시 건수는 불러온 작업 수입니다. 전체 수집률이나 결측률이 아닙니다.</p>
-    <JobResults key={revision} filters={filters} stations={catalog} onSelect={props.onSelect} onDenied={onDenied} />
-  </div>;
+    <JobResults key={revision} filters={filters} stations={catalog} onSelect={props.onSelect} onDenied={onDenied} onLoaded={setLoadedJobs} /></>}>
+    <AdminWeatherCollection adminId={adminId} stations={catalog} catalogReady={stations.status === "ready"}
+      initial={{ stationCode: filters.stationCode, date: filters.date }} requests={props.collectionRequests} retryRequests={props.requestKeys} onDenied={onDenied} onSelect={props.onSelect}
+      onStarted={() => queryGeneration.current} onShowTarget={showCollectionTarget}
+      onSettled={(target, startedGeneration) => { if (queryGeneration.current === startedGeneration) showCollectionTarget(target); }} />
+    <OperationsPlaceholder title="좌측 리스트에서 수집 작업을 선택하세요" description="선택한 작업의 수집 상태와 시도 이력을 확인할 수 있습니다." />
+  </OperationsWorkspace>;
 }
 export default function AdminWeather(props: Props) {
   const access = useAdminQuery(getAdminIdentity), [accessError, setAccessError] = useState<AdminApiError | null>(null);

@@ -180,7 +180,7 @@ class ClaimWeatherStationTests {
 				Object result=defaultAnswer.answer(invocation); firstLocked.countDown(); assertThat(release.await(15,TimeUnit.SECONDS)).isTrue(); return result;
 			}
 			secondAttempted.countDown(); return defaultAnswer.answer(invocation);
-		}).when(claims).lockForStationSelection(c.id());
+		}).when(claims).lockById(c.id());
 		ExecutorService pool=Executors.newFixedThreadPool(2);
 		try {
 			Future<ClaimWeatherStationView> a=pool.submit(() -> selecting.select(admin.id(),""+c.id()));

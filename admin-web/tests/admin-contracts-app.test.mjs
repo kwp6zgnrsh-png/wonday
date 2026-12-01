@@ -61,7 +61,7 @@ test("목록 더보기 실패 시 기존 계약을 보존하고 동일 커서로
 });
 test("상세 약관은 텍스트로 표시하고 계약 접수 필터와 실제 보상 상세 이동", async () => {
   await mount("#contracts/42"); assert.match($(".admin-contract-detail").textContent, /가입 당시 약관 <script>unsafe\(\)<\/script>/); assert.equal($(".admin-contract-detail script"), null);
-  assert.match($(".admin-contract-claims").textContent, /접수 #101/); await press("button", "접수 #101"); assert.equal(location.hash, "#claims/101"); assert.ok($(".admin-claim-evidence"));
+  assert.match($(".admin-contract-claims").textContent, /접수 #101/); await press("button", "접수 #101"); assert.equal(location.hash, "#claims/101"); assert.match($(".live-claim-facts").textContent, /테스트 근로자/);
 });
 test("계약 상세에서 실제 고객으로 이동하고 고객 계약 목록에서 실제 계약으로 복귀", async () => {
   await mount("#contracts/42"); await press("button", "실제 계약 고객"); assert.equal(location.hash, "#customers/3"); assert.ok($(".admin-customer-detail"));

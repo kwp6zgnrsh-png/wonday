@@ -450,3 +450,193 @@ describe("연락처: 포커스 이탈·늦은 응답", () => {
     assert.ok(!text().includes(PHONE(1)));
   });
 });
+
+
+// PR #75 P2: 일반 탭 전환 뒤에도 현재 세션을 확인하기 전에는 캐시를 다시 표시하지 않는다.
+describe("탭 복귀 시 지원자 자료 보호", () => {
+  async function returnVisible() {
+    visibility = "visible"; focused = true;
+    await act(async () => { document.dispatchEvent(new window.Event("visibilitychange")); window.dispatchEvent(new window.Event("focus")); });
+    await settle();
+  }
+  for (const surface of ["목록", "상세"]) {
+    for (const change of ["로그아웃", "다른 고용주"]) {
+      test(surface + " 조회 후 다른 탭에서 " + change + ": 복귀 직후·세션 확인 뒤 이전 자료 없음", async () => {
+        listOk([item(1)]); await render();
+        if (surface === "상세") await openDetail(1);
+        assert.ok(text().includes("가상 지원자 1"));
+        const immediately = await hide();
+        assert.ok(!immediately.includes("가상 지원자 1") && !immediately.includes(MASKED(1)), "숨김 이벤트 안에서 개인정보 제거");
+        assert.equal($(".farm-applicant-detail"), null);
+        session = change === "로그아웃" ? null : OTHER;
+        const gate = deferred();
+        fx.always("GET", ME_URL, () => gate.promise.then(() => session ? json(200, session) : json(401, {})));
+        await returnVisible();
+        assert.ok(!text().includes("가상 지원자 1") && !text().includes(MASKED(1)), "현재 세션 확인 대기 중 기존 자료 없음");
+        gate.resolve(); await settle();
+        assert.ok(!text().includes("가상 지원자 1") && !text().includes(MASKED(1)), "다른 세션 확인 뒤에도 기존 자료 없음");
+        assert.equal($(".farm-applicant-detail"), null);
+        await press(byText(container, "button", "로그인 상태 확인"));
+        assert.equal(checks, 1);
+      });
+    }
+    test(surface + "에서 같은 고용주로 복귀: 새 조회가 완료된 뒤에만 자료 복구", async () => {
+      listOk([item(1)]); await render();
+      if (surface === "상세") await openDetail(1);
+      await hide();
+      const gate = deferred();
+      fx.always("GET", ME_URL, () => gate.promise.then(() => json(200, EMPLOYER)));
+      if (surface === "상세") fx.on("GET", DETAIL_URL(101), json(200, detail(1, { name: "새로 조회한 지원자" })));
+      else fx.always("GET", LIST_URL(), () => json(200, page([item(2)])));
+      const before = surface === "상세" ? detailCalls(fx).length : listCalls(fx).length;
+      await returnVisible();
+      assert.ok(!text().includes("가상 지원자 1"));
+      assert.equal($(".farm-applicant-detail"), null, "확인 대기 중 상세 없음");
+      gate.resolve(); await settle();
+      assert.ok(text().includes(surface === "상세" ? "새로 조회한 지원자" : "가상 지원자 2"));
+      assert.equal(surface === "상세" ? detailCalls(fx).length : listCalls(fx).length, before + 1, "visibility·focus가 겹쳐도 조회 1회");
+      assert.deepEqual(contactCalls(fx), [], "전체 연락처는 자동 복구하지 않음");
+    });
+  }
+  test("숨김 전 시작한 늦은 목록 응답은 복귀 후 새 결과를 덮지 않음", async () => {
+    const late = lateIgnoringAbort(); fx.on("GET", LIST_URL(), late.promise);
+    await render(); await hide();
+    fx.on("GET", LIST_URL(), json(200, page([item(2)])));
+    await returnVisible();
+    late.resolve(json(200, page([item(1)]))); await settle();
+    assert.deepEqual(cards().map(c => c.querySelector("strong").textContent), ["가상 지원자 2"]);
+    assert.equal(listCalls(fx)[0].signal.aborted, true);
+  });
+  test("복귀 시 세션 조회 실패에도 기존 자료를 복구하지 않고 다시 조회 경로 유지", async () => {
+    listOk([item(1)]); await render(); await hide();
+    fx.on("GET", ME_URL, json(500, {}));
+    await returnVisible();
+    assert.ok(!text().includes("가상 지원자 1") && !text().includes(MASKED(1)));
+    assert.ok($("[role=alert]"));
+    await press(byText(container, "[role=alert] button", "다시 조회"));
+    assert.equal(cards().length, 1);
+  });
+});
+
+describe("재확인 시각의 버전 구분", () => {
+  test("버전 2 재확인 후 최신 버전 3: 재확인 필요와 과거 버전의 확인일시를 함께 표시", async () => {
+    listOk(); await render();
+    await openDetail(1, detail(1, { latestTermsVersion: 3, conditionComparisonStatus: "CHANGED",
+      conditionConfirmation: confirmationOf({ latestTermsConfirmed: false, confirmedTermsVersion: 2,
+        acknowledgementId: 7, acknowledgedTermsVersion: 2, acknowledgedAt: "2026-12-02T03:00:00Z" }) }));
+    const article = $(".farm-applicant-detail").textContent;
+    assert.ok(article.includes("근로자 재확인 필요"));
+    assert.ok(article.includes("최신 버전 3"));
+    assert.ok(article.includes("버전 2 조건 확인일시: 2026. 12. 2."));
+    assert.ok(!article.includes("최신 조건 확인일시"));
+  });
+});
+
+// PR #75 P2 재검증 보완(검증자 작성, 2026-12-01). 위 회귀 테스트가 직접 다루지 않는 순서를 추가로 확인한다.
+// 가시성·포커스는 테스트가 모의하고 afterEach에서 복구한다. 실제 브라우저의 탭 전환은 검증하지 않는다.
+describe("PR #75 P2 재검증 보완: 탭 복귀", () => {
+  async function returnVisible() {
+    visibility = "visible"; focused = true;
+    await act(async () => { document.dispatchEvent(new window.Event("visibilitychange")); window.dispatchEvent(new window.Event("focus")); });
+    await settle();
+  }
+  const meCalls = () => fx.calls.filter(c => c.method === "GET" && c.url === ME_URL).length;
+  test("visibilitychange·focus·pageshow(persisted)가 연이어 와도 목록 조회와 세션 확인 횟수는 첫 조회 1회분과 같음", async () => {
+    listOk([item(1)]);
+    const me0 = meCalls(); await render();
+    const mePerRead = meCalls() - me0, list0 = listCalls(fx).length;
+    assert.ok(mePerRead >= 1, "조회마다 세션 확인");
+    await hide();
+    const me1 = meCalls();
+    await returnVisible();
+    await pageEvent("pageshow", true);
+    await act(async () => { window.dispatchEvent(new window.Event("focus")); }); await settle();
+    assert.equal(listCalls(fx).length, list0 + 1, "목록 조회 1회");
+    assert.equal(meCalls() - me1, mePerRead, "세션 확인도 조회 1회분");
+    assert.ok(text().includes("가상 지원자 1"));
+  });
+  test("숨김 없이 focus만 오면(창 전환) 다시 조회하지 않음", async () => {
+    listOk([item(1)]); await render();
+    const list0 = listCalls(fx).length;
+    focused = false; await windowEvent("blur");
+    focused = true; await windowEvent("focus");
+    assert.equal(listCalls(fx).length, list0);
+    assert.ok(text().includes("가상 지원자 1"));
+  });
+  test("숨김 전 시작한 상세 조회의 늦은 응답(중단 무시)은 다른 고용주로 복귀한 뒤에도 표시하지 않음", async () => {
+    listOk([item(1)]); await render();
+    const late = lateIgnoringAbort(); fx.on("GET", DETAIL_URL(101), late.promise);
+    await press(cards()[0]);
+    await hide();
+    session = OTHER;
+    await returnVisible();
+    late.resolve(json(200, detail(1, { name: "늦은 상세 지원자" }))); await settle();
+    assert.ok(!text().includes("늦은 상세 지원자") && !text().includes("가상 지원자 1") && !text().includes(MASKED(1)));
+    assert.equal($(".farm-applicant-detail"), null);
+    assert.ok(detailCalls(fx)[0].signal.aborted, "숨김 때 상세 조회 중단");
+  });
+  test("복귀 조회 중 다시 숨기면 그 조회 결과를 표시하지 않고, 다음 복귀의 새 조회 뒤에만 표시", async () => {
+    listOk([item(1)]); await render(); await hide();
+    const gate = deferred();
+    fx.always("GET", ME_URL, () => gate.promise.then(() => json(200, EMPLOYER)));
+    await returnVisible();
+    const again = await hide();
+    assert.ok(!again.includes("가상 지원자 1"));
+    gate.resolve(); await settle();
+    assert.ok(!text().includes("가상 지원자 1") && !text().includes(MASKED(1)), "숨김 중 늦게 끝난 복귀 조회 미표시");
+    const beforeReturn = listCalls(fx).length;
+    await returnVisible();
+    assert.equal(listCalls(fx).length, beforeReturn + 1, "다음 복귀에서 새 목록 조회 1회");
+    assert.ok(text().includes("가상 지원자 1"));
+  });
+  test("복귀 후 목록 조회 자체가 실패하면 기존 자료 없이 오류·다시 조회", async () => {
+    listOk([item(1)]); await render(); await hide();
+    fx.always("GET", LIST_URL(), () => json(500, {}));
+    await returnVisible();
+    assert.ok(!text().includes("가상 지원자 1") && !text().includes(MASKED(1)));
+    assert.ok(byText(container, "[role=alert] button", "다시 조회"));
+  });
+  test("전체 번호 표시 중 탭 숨김 → 즉시 제거, 같은 고용주 복귀 뒤 상세는 복구돼도 번호·연락처 재조회 없음", async () => {
+    listOk([item(1)]); await render(); await openDetail(1);
+    fx.on("GET", CONTACT_URL(101), json(200, contact(1)));
+    await press(contactButton());
+    assert.ok(text().includes(PHONE(1)));
+    const immediately = await hide();
+    assert.ok(!immediately.includes(PHONE(1)) && !immediately.includes(MASKED(1)));
+    fx.on("GET", DETAIL_URL(101), json(200, detail(1)));
+    await returnVisible();
+    assert.ok($(".farm-applicant-detail"), "상세는 새 조회로 복구");
+    assert.ok(!text().includes(PHONE(1)), "전체 번호 자동 복구 없음");
+    assert.equal(contactCalls(fx).length, 1, "연락처 재조회 없음");
+    assertNoLeak(PHONE(1));
+  });
+});
+
+describe("PR #75 P2 재검증 보완: 확인일시 버전 표시", () => {
+  test("확인 버전 미상(null)이면 '과거 조건 확인일시 (버전 미확인)', 최신으로 표시하지 않음", async () => {
+    listOk(); await render();
+    await openDetail(1, detail(1, { latestTermsVersion: 3, conditionComparisonStatus: "CHANGED",
+      conditionConfirmation: confirmationOf({ latestTermsConfirmed: false, confirmedTermsVersion: 2,
+        acknowledgementId: 7, acknowledgedTermsVersion: null, acknowledgedAt: "2026-12-02T03:00:00Z" }) }));
+    const article = $(".farm-applicant-detail").textContent;
+    assert.ok(article.includes("과거 조건 확인일시 (버전 미확인): 2026. 12. 2."), article);
+    assert.ok(!article.includes("최신 조건 확인일시"));
+    assert.ok(article.includes("근로자 재확인 필요"));
+  });
+  test("확인 버전 = 최신 버전이면 '최신 조건 확인일시'만 표시(버전 표기 없음)", async () => {
+    listOk(); await render();
+    await openDetail(1, detail(1, { latestTermsVersion: 3, conditionComparisonStatus: "CHANGED",
+      conditionConfirmation: confirmationOf({ latestTermsConfirmed: true, confirmedTermsVersion: 3,
+        acknowledgementId: 7, acknowledgedTermsVersion: 3, acknowledgedAt: "2026-12-02T03:00:00Z" }) }));
+    const article = $(".farm-applicant-detail").textContent;
+    assert.ok(article.includes("최신 조건 확인일시: 2026. 12. 2."), article);
+    assert.ok(!article.includes("버전 3 조건 확인일시") && !article.includes("과거 조건 확인일시"));
+  });
+  test("확인일시가 없으면 확인일시 줄 자체를 표시하지 않음", async () => {
+    listOk(); await render();
+    await openDetail(1, detail(1, { latestTermsVersion: 3, conditionComparisonStatus: "CHANGED",
+      conditionConfirmation: confirmationOf({ latestTermsConfirmed: false, confirmedTermsVersion: 2 }) }));
+    const article = $(".farm-applicant-detail").textContent;
+    assert.ok(!/조건 확인일시/.test(article), article);
+  });
+});

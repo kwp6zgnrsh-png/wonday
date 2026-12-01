@@ -1,0 +1,20 @@
+../../../../tests/farm-job-api.test.mjs {
+  totalLines: 328,
+  crlf: 328,
+  lfOnly: 0,
+  literalBackslashNInHeaderLines: []
+}
+  34 [CRLF] "회 계약): 이전 기대 [\"accept\"]. 새 웹은 실제 null을 받는 버전 2 계약 헤더를 함께 보낸다. 그 밖의 헤더(CSRF 등)가 없다는 목적은 유지."
+  35 [CRLF] "keys(call.init.headers).map(k => k.toLowerCase()), [\"accept\", \"x-farm-posting-contract\"]);"
+  36 [CRLF] "    assert.equal(call.init.headers[\"X-Farm-Posting-Contract\"], \"2\");"
+  context: 34 starts with //: true | next lines start with assert: true true
+../../../../tests/farm-employer-api.test.mjs {
+  totalLines: 244,
+  crlf: 244,
+  lfOnly: 0,
+  literalBackslashNInHeaderLines: []
+}
+  35 [CRLF] "회 계약): 이전 기대 [\"accept\"]. 새 웹은 실제 null을 받는 버전 2 계약 헤더를 함께 보낸다. 그 밖의 헤더(CSRF 등)가 없다는 목적은 유지."
+  36 [CRLF] "keys(call.init.headers).map(k => k.toLowerCase()), [\"accept\", \"x-farm-posting-contract\"]);"
+  37 [CRLF] "    assert.equal(call.init.headers[\"X-Farm-Posting-Contract\"], \"2\");"
+  context: 35 starts with //: true | next lines start with assert: true true

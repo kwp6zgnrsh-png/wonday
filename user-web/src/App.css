@@ -1808,3 +1808,150 @@ dd {
     max-height: 260px;
   }
 }
+
+/* Keep the iPhone 17 display proportions identical across all app surfaces. */
+.studio,
+.studio.farm-ui,
+.studio:has(.enrolling) { padding-block: 24px; }
+.studio .phone,
+.studio.farm-ui .phone,
+.studio.insurance .phone,
+.studio .phone.enrolling {
+  box-sizing: content-box;
+  width: min(402px, calc((100dvh - 64px) * 1206 / 2622), calc(100vw - 32px));
+  height: auto;
+  min-height: 0;
+  max-width: none;
+  aspect-ratio: 1206 / 2622;
+  border: 8px solid #000;
+  border-radius: 49px;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+@media (max-width: 450px) {
+  .studio,
+  .studio.farm-ui,
+  .studio:has(.enrolling) { padding: 16px 8px; }
+  .studio .phone,
+  .studio.farm-ui .phone,
+  .studio.insurance .phone,
+  .studio .phone.enrolling {
+    width: min(402px, calc((100dvh - 48px) * 1206 / 2622), calc(100vw - 32px));
+  }
+}
+/* Preserve the centered composition while reserving stable text and tab slots. */
+.studio .studio-side { flex: 0 0 470px; align-self: stretch; }
+.studio .studio-copy { display: grid; grid-template-rows: 24px 168px 100px auto; align-content: start; row-gap: 16px; padding-block: 48px; }
+.studio .studio-screen-guide { display: contents; }
+.studio .studio-copy .overline { align-self: start; }
+.studio .studio-copy h1 { margin: 0; align-self: end; justify-self: start; }
+.studio .studio-copy > p,
+.studio .studio-screen-guide p { margin: 0; align-self: start; }
+.studio .studio-side .studio-links { margin-top: 32px; align-self: start; }
+@media (min-width: 801px) and (max-width: 1100px) {
+  .studio .studio-side { flex-basis: 380px; }
+}
+
+.studio .studio-copy .overline { transform: translateY(36px); }
+.studio .studio-side .studio-links { width: 330px; max-width: 100%; gap: 8px; }
+.studio .studio-side .studio-links > button { min-height: 46px; padding: 8px 10px; gap: 8px; border-radius: 13px; font-size: 10px; }
+.studio .studio-side .studio-links .farm-icon-line { width: 22px; height: 22px; }
+.studio .studio-side .studio-links .woori-sidebar-app-icon,
+.studio .studio-side .studio-links .agriwork-shortcut-symbol { width: 26px; height: 26px; }
+.studio .studio-side .studio-links .agriwork-shortcut-name { font-size: 10px; }
+@media (min-width: 801px) {
+  .studio,
+  .studio.farm-ui,
+  .studio:has(.enrolling) { height: 100dvh; min-height: 0; box-sizing: border-box; padding-block: 20px; align-items: flex-start; }
+  .studio .studio-side { height: calc(100dvh - 40px); min-height: 0; }
+  .studio .studio-copy { padding-block: clamp(12px, 4vh, 40px); grid-template-rows: 24px minmax(110px, 18vh) minmax(65px, 10vh) auto; row-gap: 12px; }
+  .studio .studio-side .studio-links { margin-top: clamp(12px, 3vh, 28px); }
+  .studio .studio-copy h1 { font-size: clamp(32px, 4.8vh, 51px); }
+  .studio .studio-copy > p,
+  .studio .studio-screen-guide p { font-size: clamp(12px, 1.6vh, 15px); line-height: 1.7; }
+  .studio .studio-copy .overline { transform: translateY(18px); }
+  .studio .studio-side footer { flex-shrink: 0; font-size: 10px; }
+  .studio .studio-caption { bottom: 5px; }
+  .studio .phone,
+  .studio.farm-ui .phone,
+  .studio.insurance .phone,
+  .studio .phone.enrolling { width: min(402px, calc((100dvh - 56px) * 1206 / 2622), calc(100vw - 32px)); }
+}
+.studio .studio-copy { grid-template-rows: 24px 168px 72px auto; }
+.studio .studio-side .studio-links { margin-top: 8px; }
+@media (min-width: 801px) {
+  .studio .studio-copy { grid-template-rows: 24px minmax(110px, 18vh) minmax(48px, 7vh) auto; }
+  .studio .studio-side .studio-links { margin-top: 8px; }
+}
+.studio .studio-side .studio-links { width: 380px; }
+.studio .studio-side .studio-links > button { display: grid; grid-template-columns: 26px minmax(0, 1fr) 12px; align-items: center; column-gap: 8px; text-align: left; }
+.studio .studio-side .studio-links > button > span:last-child { justify-self: end; margin: 0; }
+.studio .studio-side .studio-links .agriwork-shortcut-name { white-space: nowrap; }
+.studio .studio-side .studio-links > button > img,
+.studio .studio-side .studio-links > button > svg { justify-self: center; }
+.studio .studio-copy { grid-template-rows: 208px 72px auto; }
+.studio .studio-title-group { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 16px; min-width: 0; }
+.studio .studio-title-group .overline { transform: none; }
+.studio .studio-title-group h1 { margin: 0; align-self: auto; }
+@media (min-width: 801px) {
+  .studio .studio-copy { grid-template-rows: calc(36px + max(110px, 18vh)) minmax(48px, 7vh) auto; }
+}
+html { scrollbar-gutter: stable; }
+@media (min-width: 801px) {
+  .studio, .studio.farm-ui, .studio.insurance, .studio:has(.enrolling) {
+    --studio-side-width: 470px;
+    --studio-phone-width: min(402px, calc((100dvh - 56px) * 1206 / 2622));
+    display: grid;
+    grid-template-columns: var(--studio-side-width) calc(var(--studio-phone-width) + 16px);
+    column-gap: 100px;
+    justify-content: center;
+    align-items: start;
+    align-content: start;
+    padding: 20px 50px;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .studio .studio-side {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: var(--studio-side-width);
+    min-width: 0;
+    height: calc(100dvh - 40px);
+    font-family: var(--app-font);
+  }
+  .studio .studio-side > .wordmark { height: 40px; margin: 0; }
+  .studio .studio-copy { position: absolute; top: 80px; left: 0; width: 100%; box-sizing: border-box; padding: 0; }
+  .studio .studio-side footer { position: absolute; bottom: 0; left: 0; right: 0; }
+  .studio .phone, .studio.farm-ui .phone, .studio.insurance .phone, .studio .phone.enrolling { width: var(--studio-phone-width); margin: 0; align-self: start; }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .studio, .studio.farm-ui, .studio.insurance, .studio:has(.enrolling) { --studio-side-width: 380px; column-gap: 45px; padding-inline: 30px; }
+}
+@media (min-width: 1300px) {
+  .studio, .studio.farm-ui, .studio.insurance, .studio:has(.enrolling) { --studio-side-width: 620px; column-gap: 160px; }
+  .studio .studio-side .studio-links { width: 550px; gap: 10px; }
+  .studio .studio-side .studio-links > button { min-height: 60px; padding: 12px 14px; grid-template-columns: 34px minmax(0, 1fr) 16px; column-gap: 12px; font-size: 14px; border-radius: 16px; }
+  .studio .studio-side .studio-links .agriwork-shortcut-name { font-size: 14px; }
+  .studio .studio-side .studio-links .woori-sidebar-app-icon,
+  .studio .studio-side .studio-links .agriwork-shortcut-symbol { width: 34px; height: 34px; }
+  .studio .studio-side .studio-links .farm-icon-line { width: 28px; height: 28px; }
+  .studio .studio-copy h1 { font-size: clamp(44px, 5.5vh, 60px); }
+  .studio .studio-copy > p, .studio .studio-screen-guide p { font-size: 17px; line-height: 1.8; }
+  .studio .studio-copy { grid-template-rows: calc(36px + max(130px, 20vh)) 90px auto; }
+}
+@media (min-width: 801px) {
+  .studio .studio-copy { top: clamp(100px, calc((100dvh - 500px) / 2), 230px); }
+}
+@media (min-width: 801px) {
+  .studio .studio-copy {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+.studio .studio-side .studio-links > button,
+.studio .studio-side .studio-links .agriwork-shortcut-name { font-size: 13px; }
+@media (min-width: 1300px) {
+  .studio .studio-side .studio-links > button,
+  .studio .studio-side .studio-links .agriwork-shortcut-name { font-size: 16px; }
+}

@@ -1,3 +1,4 @@
+import LiveClaims from "./pages/LiveClaims";
 import CustomerInsights from "./components/CustomerInsights";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./components/Icon";
@@ -17,7 +18,6 @@ import {
 import { initialCases, transitionCases } from "./demo/workflow";
 import type { CaseAction, ReviewCase } from "./demo/workflow";
 
-import AdminClaims from "./pages/AdminClaims";
 import AdminCustomers from "./pages/AdminCustomers";
 import AdminContracts from "./pages/AdminContracts";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -25,13 +25,13 @@ import AdminWeather from "./pages/AdminWeather";
 import type { PendingWeatherCollection, PendingWeatherRetry } from "./api/adminWeatherApi";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
-import OperationsDashboard from "./pages/OperationsDashboard";
 import ManagementSummary from "./components/ManagementSummary";
 import "./App.css";
 import "./workflow.css";
 import "./dashboard.css";
 import "./adminClaims.css";
 import "./management.css";
+import "./operationsPresentation.css";
 
 const navigation: {
   id: Page;
@@ -148,7 +148,7 @@ export default function App() {
   const [weatherVisit, setWeatherVisit] = useState(0);
   const [menuVisit, setMenuVisit] = useState(0);
   const [jobs, setJobs] = useState(demoJobs);
-  const [cases, setCases] = useState(initialCases);
+  const [cases, setCases] = useState(() => { const params = new URLSearchParams(window.location.search); return initialCases(params.get("preview") === "1" && params.get("multipleClaims") === "1"); });
   const [decision, setDecision] = useState<{
     id: number;
     action: CaseAction;
@@ -237,12 +237,15 @@ export default function App() {
       "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
     );
   }
-  const designPreview = publicPreview || new URLSearchParams(window.location.search).get("preview") === "1";
+  const designPreview = route.page !== "dashboard" && (publicPreview || new URLSearchParams(window.location.search).get("preview") === "1");
   const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts" || route.page === "weather" || route.page === "stations");
-  const page = navigation.find((item) => item.id === route.page) ?? {
+  const page = navigation.find((item) => item.id === route.page) ?? (route.page === "customers" ? {
+    title: "고객 관리",
+    subtitle: "고객 정보와 가입 계약·보상 접수 이력을 확인하세요.",
+  } : {
     title: "관측소 기준정보",
-    subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
-  };
+    subtitle: "보험 서버에 등록된 관측소 기준정보를 확인하세요.",
+  });
   return (
     <div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : "management-shell"}`}>
       <a
@@ -320,7 +323,7 @@ export default function App() {
       </aside>
       <div className="admin-main">
 
-        <main key={menuVisit} id="main-content" className={`main-content ${(route.page === "contracts" || (!livePage && route.page === "stations")) ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
+        <main key={menuVisit} id="main-content" className={`main-content ${livePage && route.page !== "dashboard" ? `operations-design live-${route.page}-design` : ""} ${(route.page === "contracts" || (!livePage && route.page === "stations")) ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
           {designPreview && <Notice tone="amber">합성 데이터 시연 · 실제 고객·계약·접수 데이터가 아닙니다. 화면의 처리는 서버에 저장되지 않습니다.</Notice>}
           <div className="page-heading">
             <div>
@@ -348,8 +351,7 @@ export default function App() {
           {livePage && route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id, true)} />
           ) : livePage && route.page === "claims" ? (
-            <AdminClaims selectedId={route.id} invalidId={route.invalidId}
-              onSelect={id => navigate("claims", id)} onBack={() => navigate("claims")} />
+            <LiveClaims selected={route.id} select={(id) => navigate("claims", id)} />
           ) : livePage && route.page === "customers" ? (
             <AdminCustomers selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("customers", id)}
               onBack={() => navigate("customers")} onContractSelect={id => navigate("contracts", id, true)} onClaimSelect={id => navigate("claims", id, true)} />
@@ -405,9 +407,6 @@ export default function App() {
             </section>
           ) : (
             <>
-              {route.page === "dashboard" && (
-                <OperationsDashboard key={dashboardVisit} cases={cases} jobs={jobs} navigate={navigate} act={act} />
-              )}
               {route.page === "customers" && <Customers cases={cases} selected={route.id} navigate={navigate} />}
               {route.page === "claims" && <Reviews cases={cases} selected={route.id} navigate={navigate} act={act} />}
               {route.page === "contracts" && (
@@ -465,7 +464,7 @@ export default function App() {
                 ? "예시 접수가 승인되어 지급 대기로 이동했어요."
                 : decision.action === "REJECT"
                   ? "예시 접수를 반려하고 사유를 기록했어요."
-                  : "모의 지급을 완료했어요. 실제 송금은 발생하지 않았습니다.",
+                  : decision.action === "ANALYZE" ? "새 차수의 예시 분석 결과를 준비했어요. 근거와 금액을 확인한 뒤 승인할 수 있습니다." : decision.action === "RESUBMIT" ? "서류 보완 건을 원래 접수번호의 다음 차수로 재접수했어요." : "모의 지급을 완료했어요. 실제 송금은 발생하지 않았습니다.",
             );
             setDecision(null);
           }}

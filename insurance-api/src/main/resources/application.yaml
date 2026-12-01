@@ -8,6 +8,9 @@ server:
         same-site: lax
 
 insurance:
+  # 팀 합의: 공개 방문자가 입력 없이 실제 관리자 기능을 사용한다. 운영 데이터 접근 권한도 공개된다.
+  admin-public:
+    enabled: ${INSURANCE_ADMIN_PUBLIC_ENABLED:true}
   # 공개 화면은 합성 시안만 사용한다. 서버 시연 세션도 운영 ADMIN 권한을 갖지 않는다.
   admin-demo:
     enabled: ${INSURANCE_ADMIN_DEMO_ENABLED:false}

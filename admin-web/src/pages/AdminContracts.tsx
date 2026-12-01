@@ -18,12 +18,12 @@ function ContractResults({ filters, onSelect, onDenied }: { filters: ContractFil
   const query = useAdminCursorQuery(load, onDenied);
   if (query.status === "loading") return <section className="panel"><p role="status">계약 목록을 불러오는 중이에요.</p></section>;
   if (query.status === "error") return <section className="panel"><QueryError error={query.error} retry={query.refresh} /></section>;
-  return <section className="panel admin-contract-results" aria-label="계약 목록">
+  return <section className="panel contract-sheet contract-claims-sheet admin-contract-results" aria-label="계약 목록">
     <SectionHead title={`조회된 계약 ${query.data.items.length}건`} action={<button className="secondary small" onClick={query.refresh}>목록 새로고침</button>} />
-    {!query.data.items.length ? <Empty title="조건에 맞는 계약이 없어요" /> : <div className="table-scroll"><table>
-      <thead><tr><th scope="col">계약·상품</th><th scope="col">고객</th><th scope="col">상태</th><th scope="col">가입 시각</th><th scope="col">보장 기간</th></tr></thead>
-      <tbody>{query.data.items.map(contract => <tr key={contract.id}><td><button className="table-link" onClick={() => onSelect(contract.id)}>계약 #{contract.id}</button>
-        <small className="admin-cell-note">{contract.productName} · 버전 {contract.productVersionNo}</small></td><td>{contract.memberName}<small className="admin-cell-note">회원 #{contract.memberId}</small></td>
+    {!query.data.items.length ? <Empty title="조건에 맞는 계약이 없어요" /> : <div className="table-scroll contract-sheet-scroll"><table>
+      <thead><tr><th scope="col">고객</th><th scope="col">계약·상품</th><th scope="col">상태</th><th scope="col">가입 시각</th><th scope="col">보장 기간</th></tr></thead>
+      <tbody>{query.data.items.map(contract => <tr key={contract.id}><td><span className="customer-identity-link"><span className="customer-initial">{contract.memberName[0]}</span><span><strong>{contract.memberName}</strong><small className="admin-cell-note">회원 #{contract.memberId}</small></span></span></td><td><button className="table-link" onClick={() => onSelect(contract.id)}>계약 #{contract.id}</button>
+        <small className="admin-cell-note">{contract.productName} · 버전 {contract.productVersionNo}</small></td>
         <td><Badge>{statusLabel(contract.status)}</Badge></td><td>{claimTime(contract.acceptedAt)}</td>
         <td>{claimTime(contract.coverageFrom)}<small className="admin-cell-note">~ {claimTime(contract.coverageTo)} 직전까지</small></td></tr>)}</tbody>
     </table></div>}
@@ -54,8 +54,8 @@ function ContractEvidence({ contractId, onCustomerSelect, onClaimSelect, onDenie
   if (query.status === "loading") return <section className="panel"><p role="status">계약 상세를 불러오는 중이에요.</p></section>;
   if (query.status === "error") return <section className="panel"><QueryError error={query.error} retry={query.refresh} /></section>;
   const { contract, termsText } = query.data;
-  return <div className="admin-contract-detail">
-    <section className="panel"><SectionHead title={contract.productName} action={<button className="secondary small" onClick={query.refresh}>상세 새로고침</button>} />
+  return <div className="admin-contract-detail live-contract-detail">
+    <section className="panel live-detail-overview"><SectionHead title={contract.productName} action={<button className="secondary small" onClick={query.refresh}>상세 새로고침</button>} />
       <Facts items={[["계약 ID", `#${contract.id}`], ["고객", <button className="table-link" onClick={() => onCustomerSelect(contract.memberId)}>{contract.memberName} · 회원 #{contract.memberId}</button>],
         ["상태", statusLabel(contract.status)], ["가입 시각", claimTime(contract.acceptedAt)], ["보장 시작", claimTime(contract.coverageFrom)],
         ["보장 종료", `${claimTime(contract.coverageTo)} 직전까지`], ["상품 코드", contract.productCode], ["가입 상품 버전", `${contract.productVersionNo} · 버전 ID #${contract.productVersionId}`]]} />

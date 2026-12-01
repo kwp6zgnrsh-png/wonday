@@ -98,7 +98,7 @@ test("홈 조회 중·실패는 0건으로 표시하지 않고 목록에서 재�
 });
 
 test("목록 시간 초과·HTML 응답도 오류로 표시하고 자동 재시도하지 않음", async () => {
-  await mount(); fx.on("GET", "/api/insurance/claims", deferred().promise); await history();
+  await mount(); const pending = deferred(); fx.always("GET", "/api/insurance/claims", () => pending.promise); await history();
   assert.match($(".insurance-claim-list [role=status]").textContent, /불러오는 중/);
   const before = requests().length; await act(async () => timers.fire(15000)); await settle();
   assert.ok($(".insurance-claim-list [role=alert]")); assert.equal(requests().length, before);
@@ -107,10 +107,14 @@ test("목록 시간 초과·HTML 응답도 오류로 표시하고 자동 재시�
 });
 
 test("조회 세션 만료 시 로그인 확인으로 이동하고 다른 회원의 보상 결과를 재사용하지 않음", async () => {
-  await mount(); fx.on("GET", "/api/insurance/claims", empty(401)); await history();
-  assert.match($(".insurance-claim-list [role=alert]").textContent, /로그인이 만료/);
-  fx.on("GET", "/api/insurance/auth/me", empty(401)); await press(".insurance-claim-list button", "보험 로그인 다시 확인");
+  await mount(); fx.always("GET", "/api/insurance/claims", () => empty(401)); await history();
+  // 청구 API의 401이 확인되면 앱 인증도 즉시 해제하며 재확인 클릭을 기다리지 않는다.
   assert.ok($(".insurance-server-login")); assert.equal($(".insurance-claim-list"), null);
+  fx.always("GET", "/api/insurance/claims", () => json(200, []));
+  csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
+  setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
+  await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
+  assert.match($(".insurance-claim-list").textContent, /접수된 보상 건이 없어요/);
 });
 
 test("상세 A 요청 도중 B를 선택하면 A를 취소하고 늦은 A 응답은 표시하지 않음", async () => {

@@ -1,0 +1,25 @@
+cwd: C:\Users\HCB\Desktop\wonday\user-web
+
+[run1] 수정 후 전달받은 테스트 그대로(검증자 보완 전)
+command: node --test tests/farm-applicants-api.test.mjs tests/farm-applicants-screen.test.mjs tests/farm-applicants-app.test.mjs
+start: 2026-12-01T17:29:35+09:00
+end: 2026-12-01T17:29:38+09:00
+exit code: 0
+output: node-run1-output.txt
+summary: tests 75, pass 75, fail 0, skipped 0, todo 0
+
+[run2] 검증자 보완 9개 추가 후(공식 결과)
+command: node --test tests/farm-applicants-api.test.mjs tests/farm-applicants-screen.test.mjs tests/farm-applicants-app.test.mjs
+start: 2026-12-01T17:30:54+09:00
+end: 2026-12-01T17:30:56+09:00
+exit code: 0
+output: node-run2-output.txt
+summary: tests 84, pass 84, fail 0, skipped 0, todo 0
+
+[pre-fix check] 저장소 밖 임시 사본에서 수정 전(HEAD 5393dcd) 운영 파일 2개로 화면 테스트만 실행
+cwd: <scratchpad>\pr75\mut (user-web의 src·tests·설정 복사본, node_modules는 junction)
+replaced in copy only: src/useFarmApplicants.ts, src/FarmApplicants.tsx ← git show HEAD:...
+command: node --test tests/farm-applicants-screen.test.mjs
+exit code: 1 (예상된 실패)
+output: pre-fix-check-output.txt
+summary: tests 54, pass 40, fail 14

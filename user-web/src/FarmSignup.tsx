@@ -205,7 +205,7 @@ export default function FarmSignup({
 
         <div className="farm-signup-reveal" hidden={visibleStep < 2}>
           <fieldset className="farm-signup-identity" key={nationality}>
-            <legend>{identityLabel}</legend>
+            <legend>주민등록번호 / 외국인등록번호</legend>
             <div>
               <input
                 name="identityFront"

@@ -22,6 +22,14 @@ public class AgriculturalCodeCatalog {
 	public String cropName(String code) { return code == null ? null : crops.get(code); }
 	public String workTypeName(String code) { return code == null ? null : workTypes.get(code); }
 
+	public java.util.List<CodeOption> cropOptions() { return options(crops); }
+	public java.util.List<CodeOption> workTypeOptions() { return options(workTypes); }
+	public record CodeOption(String code, String name) {}
+	private static java.util.List<CodeOption> options(Map<String, String> values) {
+		return values.entrySet().stream().sorted(Map.Entry.comparingByKey())
+			.map(entry -> new CodeOption(entry.getKey(), entry.getValue())).toList();
+	}
+
 	private static Map<String, String> load(String resource) {
 		try (var input = new ClassPathResource(resource).getInputStream()) {
 			Map<?, ?> raw = JsonMapper.builder().build().readValue(input, Map.class);

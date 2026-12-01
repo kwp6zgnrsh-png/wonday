@@ -1,0 +1,40 @@
+Starting a Gradle Daemon, 1 busy and 1 incompatible and 1 stopped Daemons could not be reused, use --status for details
+> Task :compileJava UP-TO-DATE
+> Task :processResources
+> Task :classes
+> Task :compileTestJava
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :unitTest
+
+farm-demo WORK-01 화면·로그인 링크·보안 선언 (정적) > SecurityConfig 선언: 화면 GET permitAll·준비 POST hasRole(EMPLOYER)은 farm-demo 블록 안, 정식 GET 3종 hasRole(EMPLOYER), 403 JSON 경로 FAILED
+    java.lang.AssertionError at WorkApplicantsDemoPageTest.java:56
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :unitTest
+
+farm-demo 내 지원 화면·링크·보안 선언 (정적) > SecurityConfig 선언: 화면 permitAll(GET), 준비 POST·정식 GET 3종 hasRole(WORKER), 403 JSON 처리(CSRF 예외 제외) FAILED
+    java.lang.AssertionError at MyApplicationsDemoPageTest.java:62
+
+108 tests completed, 2 failed
+
+> Task :unitTest FAILED
+
+[Incubating] Problems report is available at: file:///C:/Users/HCB/.codex/worktrees/farm-job-create/wonday/farm-api/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':unitTest'.
+> There were failing tests. See the report at: file:///C:/Users/HCB/.codex/worktrees/farm-job-create/wonday/farm-api/build/reports/tests/unitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 3m 16s
+4 actionable tasks: 3 executed, 1 up-to-date
