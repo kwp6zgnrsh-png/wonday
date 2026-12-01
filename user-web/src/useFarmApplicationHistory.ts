@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { FarmApplicationQueryError, getApplicationCount, getApplicationDetail, getApplicationHistory, getMyApplications, isApplicationSessionError } from "./farmApplicationHistoryApi";
 import type { ApplicationDetail, ApplicationFilter, ApplicationPage } from "./farmApplicationHistoryApi";
 
@@ -60,18 +61,24 @@ function readPage(memberId: number, spec: HistoryQuery, cursor: string | null, s
     : getApplicationHistory(memberId, spec.applicationId, cursor, signal);
 }
 export function useFarmApplicationDetail(memberId: number, applicationId: number) {
+  const hidden = useRef(document.visibilityState==="hidden");
   const [attempt, setAttempt] = useState(0);
   const owner = useMemo(() => ({ memberId, applicationId, attempt }), [memberId, applicationId, attempt]);
   const [state, setState] = useState<{ owner: typeof owner; data: ApplicationDetail | null; error: FarmApplicationQueryError | null } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    void getApplicationDetail(owner.memberId, owner.applicationId, controller.signal).then(data => {
+    const hide=()=>{hidden.current=true;controller.abort();flushSync(()=>setState(null));};
+    const restore=()=>{if(hidden.current&&document.visibilityState!=="hidden"){hidden.current=false;setAttempt(n=>n+1);}};
+    const visibility=()=>{if(document.visibilityState==="hidden")hide();else restore();};
+    const pageshow=(e:PageTransitionEvent)=>{if(e.persisted)restore();};
+    window.addEventListener("pagehide",hide);window.addEventListener("pageshow",pageshow);window.addEventListener("focus",restore);document.addEventListener("visibilitychange",visibility);
+    if(!hidden.current)void getApplicationDetail(owner.memberId, owner.applicationId, controller.signal).then(data => {
       if (!controller.signal.aborted) setState({ owner, data, error: null });
     }).catch(error => { if (!controller.signal.aborted) setState({ owner, data: null, error: failure(error) }); });
-    return () => controller.abort();
+    return () => {controller.abort();window.removeEventListener("pagehide",hide);window.removeEventListener("pageshow",pageshow);window.removeEventListener("focus",restore);document.removeEventListener("visibilitychange",visibility);};
   }, [owner]);
   const visible = state?.owner === owner ? state : null;
-  return { data: visible?.data ?? null, error: visible?.error ?? null, loading: visible === null, refresh: () => setAttempt(value => value + 1) };
+  return { data: visible?.data ?? null, error: visible?.error ?? null, loading: visible === null, refresh: () => {if(!hidden.current)setAttempt(value => value + 1);} };
 }
 export function useFarmApplicationCount(memberId: number | null, location: string) {
   const [attempt, setAttempt] = useState(0);

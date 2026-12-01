@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FarmJob } from "./FarmDiscovery";
+import FarmConditionConfirmationPanel from "./FarmConditionConfirmationPanel";
+import type { FarmConditionConfirmation } from "./useFarmConditionConfirmation";
 import FarmIcon from "./FarmIcon";
 import FarmWorkPeriodFilter from "./FarmWorkPeriodFilter";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
@@ -61,8 +63,8 @@ function ApplicationCard({ item, onOpen }: { item: ApplicationItem; onOpen: () =
     {item.displayStatus === "NOT_SELECTED" && <p className="fine">미선정 사유: {reason(item.notSelectedReasonCode)}</p>}
   </article>;
 }
-type Props = { memberId: number; onCheckSession: () => void; onOpenPosting: (job: FarmJob) => void };
-export default function FarmApplicationHistory({ memberId, onCheckSession, onOpenPosting }: Props) {
+type Props = { confirmationActions?: FarmConditionConfirmation; memberId: number; onCheckSession: () => void; onOpenPosting: (job: FarmJob) => void };
+export default function FarmApplicationHistory({ memberId, onCheckSession, onOpenPosting, confirmationActions }: Props) {
   const [period, setPeriod] = useState<WorkPeriod>("전체 기간");
   const [direction, setDirection] = useState<WorkPeriodDirection>("past");
   const [custom, setCustom] = useState<WorkDateRange>(() => ({ from: today(), to: today() }));
@@ -80,7 +82,7 @@ export default function FarmApplicationHistory({ memberId, onCheckSession, onOpe
   return <section className="farm-server-applications" aria-label="내 지원 내역">
     {selectedId !== null && !sessionBlocked && <><button className="text-button" type="button" onClick={() => setSelectedId(null)}>← 지원 목록으로</button>
       <ApplicationDetail key={memberId + ":" + selectedId} memberId={memberId} applicationId={selectedId}
-        onSelect={setSelectedId} onSessionBlocked={setSessionError} onCheckSession={onCheckSession} onOpenPosting={onOpenPosting} /></>}
+        confirmationActions={confirmationActions} onConfirmationChanged={query.refresh} onSelect={setSelectedId} onSessionBlocked={setSessionError} onCheckSession={onCheckSession} onOpenPosting={onOpenPosting} /></>}
     <div hidden={selectedId !== null && !sessionBlocked}>
       <FarmWorkPeriodFilter period={period} range={range} direction={direction} onDirectionChange={setDirection}
         onPeriodChange={value => { if (value === "직접 설정" && period !== "직접 설정") setCustom(range.from ? range : { from: today(), to: today() }); setPeriod(value); }}
@@ -130,7 +132,7 @@ export function ConditionPanel({ title, values, changed = [] }: { title: string;
       <dt>{label}{changed.includes(field) ? " · 변경" : ""}</dt><dd>{text(field as keyof ConditionValues)}</dd>
     </div>)}</dl></section>;
 }
-function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, onOpenPosting, onSessionBlocked }: Props & { applicationId: number; onSelect: (id: number) => void; onSessionBlocked: (error: FarmApplicationQueryError) => void }) {
+function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, onOpenPosting, onSessionBlocked, confirmationActions, onConfirmationChanged }: Props & { onConfirmationChanged: () => void; applicationId: number; onSelect: (id: number) => void; onSessionBlocked: (error: FarmApplicationQueryError) => void }) {
   const query = useFarmApplicationDetail(memberId, applicationId);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [postingBusy, setPostingBusy] = useState(false);
@@ -166,7 +168,7 @@ function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, 
     <p>지원일시: {data.appliedAt ? at(data.appliedAt) : (data.legacyAppliedAt?.replace("T", " ") ?? "기록 없음") + " (기존 기록 · 시간대 미확인)"}</p>
     <p role="status">{confirmation(data)}</p>
     <p>지원 당시 조건 버전 {data.appliedTermsVersion ?? "미확인"} · 최신 조건 버전 {data.latestTermsVersion}</p>
-    {data.conditionConfirmation.acknowledgedAt && <p>최신 조건 확인일시: {at(data.conditionConfirmation.acknowledgedAt)}</p>}
+    {data.conditionConfirmation.acknowledgedAt && <p>{data.conditionConfirmation.acknowledgedTermsVersion===data.latestTermsVersion?"최신 조건 확인일시":data.conditionConfirmation.acknowledgedTermsVersion!==null?"버전 "+data.conditionConfirmation.acknowledgedTermsVersion+" 조건 확인일시":"과거 조건 확인일시 (버전 미확인)"}: {at(data.conditionConfirmation.acknowledgedAt)}</p>}
     {!data.comparisonComplete && <p className="farm-query-caption">비교할 수 없는 기록이 있어 조건이 모두 같다고 판단할 수 없어요.</p>}
     <p>변경 항목: {data.changedFields.length ? data.changedFields.map(x => fields[x] ?? x).join(", ") : data.comparisonComplete ? "비교 가능한 항목의 변경 없음" : "변경 확인이 제한돼요."}</p>
     {data.unavailableComparisonFields.length > 0 && <p>비교 불가: {data.unavailableComparisonFields.map(x => fields[x] ?? x).join(", ")}</p>}
@@ -174,6 +176,7 @@ function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, 
     {postingError && <ApplicationQueryError error={postingError} onRetry={() => { void openPosting(); }} onCheckSession={onCheckSession} />}
     <div className="farm-application-comparison"><ConditionPanel title="지원 당시 조건" values={data.appliedConditions} changed={data.changedFields} />
       <ConditionPanel title="최신 모집 조건" values={data.latestConditions} changed={data.changedFields} /></div>
+    {confirmationActions&&<FarmConditionConfirmationPanel memberId={memberId} data={data} actions={confirmationActions} onChanged={()=>{query.refresh();onConfirmationChanged();}} onCheckSession={onCheckSession} onSessionBlocked={onSessionBlocked}/>}
     {assignment && <section><h3>확정 근무</h3><p>확정일시: {at(assignment.confirmedAt)}</p>
       {assignment.completedAt && <p>완료일자: {at(assignment.completedAt)}</p>}
       <ConditionPanel title="확정 당시 약정 조건" values={assignment.agreedConditions} />
@@ -185,7 +188,7 @@ function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, 
     </section>}
     {data.displayStatus === "NOT_SELECTED" && <p>미선정 사유: {reason(data.notSelectedReasonCode)}</p>}
     {location.workLocation && <FarmWorkplaceMap address={location.workLocation} registeredPin={typeof location.latitude === "number" && typeof location.longitude === "number" ? { latitude: location.latitude, longitude: location.longitude } : undefined} />}
-    <p className="fine">현재는 조회만 제공해요. 지원 취소·근무 취소·조건 재확인 요청 연결은 준비 중이에요. 상세 조회만으로 조건에 동의한 것으로 처리하지 않아요.</p>
+    <p className="fine">지원 취소·근무 취소 연결은 준비 중이에요. 상세 조회만으로 조건에 동의한 것으로 처리하지 않아요.</p>
     <button type="button" className="secondary" onClick={() => setHistoryOpen(value => !value)}>{historyOpen ? "과거 회차 접기" : "과거 지원 회차 보기"}</button>
     {historyOpen && <PastApplications memberId={memberId} applicationId={applicationId} onSelect={onSelect} onSessionBlocked={onSessionBlocked} onCheckSession={onCheckSession} />}
   </article>;
