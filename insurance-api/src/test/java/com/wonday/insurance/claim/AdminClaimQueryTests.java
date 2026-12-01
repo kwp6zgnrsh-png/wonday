@@ -145,12 +145,40 @@ class AdminClaimQueryTests {
 		var contractBefore=jdbc.queryForMap("select * from insurance_contract where id=?",claim.contractId());
 		var historyBefore=jdbc.queryForList("select * from claim_history where claim_case_id=? order by id",claim.id());
 		for(String path:List.of(ROOT,ROOT+"/"+claim.id(),ROOT+"/"+claim.id()+"/history")) mvc.perform(get(path).session(admin.session())).andExpect(status().isOk());
-		for(String path:List.of(ROOT,ROOT+"/"+claim.id()+"/approve",ROOT+"/"+claim.id()+"/reject")) mvc.perform(post(path).session(admin.session()).with(csrf())).andExpect(status().isForbidden());
+		for(String path:List.of(ROOT,ROOT+"/"+claim.id()+"/approve")) mvc.perform(post(path).session(admin.session()).with(csrf())).andExpect(status().isForbidden());
 		mvc.perform(patch(ROOT+"/"+claim.id()).session(admin.session()).with(csrf())).andExpect(status().isForbidden());
 		assertThat(jdbc.queryForMap("select * from claim_case where id=?",claim.id())).isEqualTo(claimBefore);
 		assertThat(jdbc.queryForMap("select * from platform_work_event where id=?",claim.eventId())).isEqualTo(eventBefore);
 		assertThat(jdbc.queryForMap("select * from insurance_contract where id=?",claim.contractId())).isEqualTo(contractBefore);
 		assertThat(jdbc.queryForList("select * from claim_history where claim_case_id=? order by id",claim.id())).isEqualTo(historyBefore);
+	}
+
+	@Test void adminRejectionIsRecordedOnceAndVisibleToTheClaimOwner() throws Exception {
+		var claim = claim(one, "REVIEWING");
+		String reject = ROOT + "/" + claim.id() + "/reject";
+		String body = json.writeValueAsString(Map.of("reason", "  보장 범위를 벗어난 취소입니다.  "));
+		mvc.perform(post(reject).session(admin.session()).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isForbidden());
+		mvc.perform(post(reject).session(one.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isForbidden());
+		mvc.perform(post(reject).session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"  \"}"))
+			.andExpect(status().isBadRequest());
+		mvc.perform(post(reject).session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isNoContent());
+		mvc.perform(post(reject).session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLAIM_NOT_REVIEWING"));
+		mvc.perform(get(ROOT + "/" + claim.id() + "/history").session(admin.session()))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+			.andExpect(jsonPath("$.items[0].action").value("REJECT"))
+			.andExpect(jsonPath("$.items[0].fromStatus").value("REVIEWING"))
+			.andExpect(jsonPath("$.items[0].toStatus").value("REJECTED"))
+			.andExpect(jsonPath("$.items[0].actorId").value(admin.id()));
+		mvc.perform(get("/api/claims").session(one.session())).andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].status").value("REJECTED"));
+		mvc.perform(get("/api/claims/" + claim.id()).session(one.session())).andExpect(status().isOk())
+			.andExpect(jsonPath("$.rejectionReason").value("보장 범위를 벗어난 취소입니다."))
+			.andExpect(jsonPath("$.actorId").doesNotExist());
+		mvc.perform(get("/api/claims/" + claim.id()).session(two.session())).andExpect(status().isNotFound());
 	}
 
 	@Test void legacyMissingCoordinatesAndSourceJsonRemainExplicitlyUnavailable() throws Exception {

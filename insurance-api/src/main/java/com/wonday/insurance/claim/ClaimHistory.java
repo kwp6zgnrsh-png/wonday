@@ -3,6 +3,7 @@ package com.wonday.insurance.claim;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -11,6 +12,7 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "claim_history")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 class ClaimHistory {
+	static final String REJECT = "REJECT";
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -34,6 +36,7 @@ class ClaimHistory {
 	private String toStatus;
 
 	@Column(columnDefinition = "TEXT")
+	@Getter
 	private String reason;
 
 	@JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
@@ -43,8 +46,18 @@ class ClaimHistory {
 	ClaimHistory(long claimCaseId, LocalDateTime now) {
 		this.claimCaseId = claimCaseId;
 		this.action = "AUTO_RECEIVED";
-		this.toStatus = "REVIEWING";
+		this.toStatus = ClaimCase.REVIEWING;
 		this.reason = "기상 사유의 근무 전날·당일 시작 전 취소 자동 접수";
+		this.createdAt = now;
+	}
+
+	ClaimHistory(long claimCaseId, long adminId, String reason, LocalDateTime now) {
+		this.claimCaseId = claimCaseId;
+		this.actorId = adminId;
+		this.action = REJECT;
+		this.fromStatus = ClaimCase.REVIEWING;
+		this.toStatus = ClaimCase.REJECTED;
+		this.reason = reason;
 		this.createdAt = now;
 	}
 }

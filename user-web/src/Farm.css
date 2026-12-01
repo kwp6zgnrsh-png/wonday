@@ -1242,8 +1242,6 @@
 }
 .farm-ui .bottom-nav .farm-home-nav-button.active > span { background: var(--farm-green); color: #fff; }
 @media (min-width: 451px) {
-  .studio.farm-ui { padding-block: 30px; }
-  .farm-ui .phone { height: clamp(540px, calc(100dvh - 60px), 856px); }
 }
 @media (max-width: 450px) {
   .farm-ui .phone { min-height: 0; }

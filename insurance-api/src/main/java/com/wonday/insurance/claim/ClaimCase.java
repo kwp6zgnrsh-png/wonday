@@ -13,6 +13,8 @@ import org.hibernate.type.SqlTypes;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 class ClaimCase {
+	static final String REVIEWING = "REVIEWING";
+	static final String REJECTED = "REJECTED";
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -50,8 +52,15 @@ class ClaimCase {
 		this.triggerEventId = eventId;
 		this.workSnapshot = snapshot;
 		this.openedVia = "AUTO";
-		this.status = "REVIEWING";
+		this.status = REVIEWING;
 		this.openedAt = now;
 		this.updatedAt = now;
+	}
+
+	void reject(LocalDateTime now) {
+		if (!REVIEWING.equals(status)) throw new AdminClaimQueryException(org.springframework.http.HttpStatus.CONFLICT,
+			"CLAIM_NOT_REVIEWING", "Only reviewing claims can be rejected");
+		status = REJECTED;
+		updatedAt = now;
 	}
 }
