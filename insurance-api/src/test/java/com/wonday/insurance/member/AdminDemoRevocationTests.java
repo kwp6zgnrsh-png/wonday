@@ -22,6 +22,7 @@ class AdminDemoRevocationTests {
 	@Autowired MockMvc mvc;
 	@MockitoBean MemberService members;
 	@MockitoBean AdminDemoAccountService accounts;
+	@MockitoBean PublicAdminAccountService publicAccounts;
 	@MockitoBean AdminDemoProperties mode;
 	@Test void disablingModeRejectsAnAlreadyIssuedDemoSessionButKeepsRealAdmin() throws Exception {
 		var demo = AdminDemoSessionTests.member(50, AdminDemoAccountService.DISABLED_PASSWORD, MemberRole.DEMO_ADMIN);

@@ -21,8 +21,8 @@ export async function adminRequest<T>(path: string, parse: (value: unknown) => T
       // 권한 거부는 헤더만으로 확정한다. 본문 대기·시간 초과가 권한 상태를 덮어쓰지 않게 한다.
       controller.abort();
       throw new AdminApiError(response.status === 401
-        ? "관리자 세션이 필요해요. 기존 관리자 세션을 준비한 뒤 접근 상태를 다시 확인해 주세요."
-        : "관리자 조회 권한이 없어요. 계정 권한을 확인해 주세요.", response.status);
+        ? "관리자 자동 접속을 확인하지 못했어요. 접근 상태를 다시 확인해 주세요."
+        : "관리자 조회 권한이 없어요. 접근 상태를 다시 확인해 주세요.", response.status);
     }
     if (response.status !== 200) {
       let code: string | null = null;

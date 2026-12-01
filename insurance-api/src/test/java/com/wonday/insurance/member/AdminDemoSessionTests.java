@@ -32,6 +32,7 @@ class AdminDemoSessionTests {
 	@Autowired PasswordEncoder encoder;
 	@MockitoBean MemberService members;
 	@MockitoBean AdminDemoAccountService accounts;
+	@MockitoBean PublicAdminAccountService publicAccounts;
 	Member demo;
 
 	@BeforeEach void setup() {

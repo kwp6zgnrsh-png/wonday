@@ -12,12 +12,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class MemberAccessService {
 
 	private final MemberRepository members;
+	private final PublicAdminProperties publicAdmin;
 
 	@Transactional(readOnly = true)
 	public void requireAdmin(long memberId) {
 		var profile = members.findEnrollmentProfile(memberId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Member does not exist"));
 		if (profile.getRole() != MemberRole.ADMIN || AdminDemoAccountService.LOGIN_ID.equalsIgnoreCase(profile.getLoginId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin account required");
+		requirePublicMode(profile.getLoginId());
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
@@ -25,6 +27,11 @@ public class MemberAccessService {
 		var member = members.findForEnrollment(memberId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Member does not exist"));
 		if (member.getRole() != MemberRole.ADMIN || AdminDemoAccountService.LOGIN_ID.equalsIgnoreCase(member.getLoginId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin account required");
+		requirePublicMode(member.getLoginId());
+	}
+
+	private void requirePublicMode(String loginId) {
+		if (PublicAdminAccountService.LOGIN_ID.equalsIgnoreCase(loginId) && !publicAdmin.enabled()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Public administrator access is disabled");
 	}
 
 	@Transactional(readOnly = true)

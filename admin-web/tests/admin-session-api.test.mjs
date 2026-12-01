@@ -22,11 +22,20 @@ test("미인증은 분리된 시연 세션을 확인하고 운영 관리자 권�
   assert.equal(sent.init.body, undefined); assert.equal(sent.init.cache, "no-store");
 });
 
-test("기존 관리자와 근로자·권한 거부 응답에는 자동 로그인하지 않음", async () => {
+test("기존 관리자는 유지하고 공개 ADMIN을 허용하지 않는 서버는 근로자·권한 거부 응답을 유지", async () => {
   await api.getAdminIdentity(); assert.equal(fx.calls.length, 1);
   fx.on("GET", ME, json(200, { ...ADMIN, role: "WORKER" })); await assert.rejects(api.getAdminIdentity(), error => error.status === 403);
   fx.on("GET", ME, empty(403)); await assert.rejects(api.getAdminIdentity(), error => error.status === 403);
-  assert.ok(fx.calls.every(call => call.url === ME));
+  assert.ok(fx.calls.every(call => call.method === "GET"));
+});
+
+for (const original of [empty(401), json(200, { ...ADMIN, role: "WORKER" }), json(200, { ...ADMIN, role: "DEMO_ADMIN" })]) test(`공개 ADMIN 모드에서는 입력 없이 실제 세션 준비·쿠키 확인 (${original.status})`, async () => {
+  fx.on("GET", ME, original).on("GET", DEMO, json(200, { enabled: false, publicPreview: true, publicAdmin: true }))
+    .on("POST", DEMO, json(200, ADMIN));
+  assert.deepEqual(await api.getAdminIdentity(), ADMIN);
+  const sent = fx.calls.find(call => call.method === "POST");
+  assert.equal(sent.init.body, undefined); assert.equal(sent.init.headers["X-CSRF-TOKEN"], "demo-csrf");
+  assert.equal(fx.calls.at(-1).url, ME);
 });
 
 test("시연 비활성·구버전·설정 조회 실패는 최초 401을 유지하고 POST하지 않음", async () => {

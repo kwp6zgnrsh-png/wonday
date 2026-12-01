@@ -19,6 +19,7 @@ class AdminDemoDisabledTests {
 	@Autowired MockMvc mvc;
 	@MockitoBean MemberService members;
 	@MockitoBean AdminDemoAccountService accounts;
+	@MockitoBean PublicAdminAccountService publicAccounts;
 	@Test void disabledModeNeverIssuesAnAdminSession() throws Exception {
 		mvc.perform(get(AdminDemoSessionTests.PATH)).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
 		mvc.perform(post(AdminDemoSessionTests.PATH).with(csrf()).header("Origin", "https://wonday-admin.kwp6zgnrsh.com"))
