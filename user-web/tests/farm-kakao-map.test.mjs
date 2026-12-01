@@ -266,12 +266,20 @@ describe("작업장 위치 선택: 핀 조정·재확정", () => {
     await event("dragend");
     assert.deepEqual(pin(), { pinAddress: ADDRESS, latitude: "37.3", longitude: "127.7", pinConfirmed: "" });
   });
-  test("범위를 벗어난 지도 좌표는 무시(기존 선택 유지)", async () => {
-    await render();
-    await pickFirst(); await confirm();
-    await event("click", { latLng: new fake.LatLng(95, 127.6) });
-    await event("click", { latLng: new fake.LatLng(Number.NaN, 127.6) });
-    assert.deepEqual(pin(), { pinAddress: ADDRESS, latitude: "37.1311111", longitude: "127.5977777", pinConfirmed: "yes" });
+  // PR #76 재검증(검증자 갱신): 이전 기대는 "범위 밖 클릭은 무시하고 기존 확정(37.1311111, 127.5977777, yes) 유지"였다.
+  // 새 계약 "범위를 벗어나면 안내하고 좌표·확정을 무효화"에 맞춰, 범위 밖 좌표가 선택되지 않는 점과 기존 확정 무효화를 함께 단언한다.
+  test("범위를 벗어난 지도 좌표는 선택하지 않고 기존 확정도 무효화(PR #76 새 계약)", async () => {
+    for (const bad of [[95, 127.6], [Number.NaN, 127.6]]) {
+      await render();
+      await pickFirst(); await confirm();
+      assert.equal(pin().pinConfirmed, "yes");
+      await event("click", { latLng: new fake.LatLng(...bad) });
+      assert.deepEqual(pin(), EMPTY_PIN, String(bad));
+      assert.match(alertText(), /허용 범위/);
+      assert.equal(fake.marker().map, null, "범위 밖 좌표에 마커를 두지 않음");
+      await act(async () => { root.unmount(); }); root = null; container.remove();
+      fake = fakeKakao(); window.kakao = { maps: fake.maps };
+    }
   });
   test("주소 변경 → 이전 확정 좌표 제거, 원래 주소로 되돌려도 이전 확정 재사용 불가", async () => {
     await render(ADDRESS);
@@ -406,5 +414,67 @@ describe("F02 회귀: 검색 취소 타이머 정리", () => {
     fake.reply([PLACE]); await settle();
     assert.equal(container.querySelector('input[name="pinConfirmed"]').value, "");
     assert.ok(!container.textContent.includes("주소를 검색하고 있어요."));
+  });
+});
+
+
+describe("PR #76: 검색·수동 핀의 공통 범위", () => {
+  beforeEach(()=>{fake=fakeKakao();window.kakao={maps:fake.maps};});
+  test("검색 결과의 경계 좌표는 확정할 수 있고 바깥 결과는 이전 확정까지 무효화", async () => {
+    await render();
+    for(const [lat,lng] of [[36.8,126.25],[38.4,128]]) {
+      await search([place(ADDRESS,String(lat),String(lng))]);await press(resultButtons()[0]);await confirm();
+      assert.equal(pin().pinConfirmed,"yes");
+      assert.equal(pin().latitude,String(lat));assert.equal(pin().longitude,String(lng));
+    }
+    await search([place(ADDRESS,"37.2","128.0000001")]);await press(resultButtons()[0]);
+    assert.deepEqual(pin(),EMPTY_PIN);assert.match(alertText(),/허용 범위/);
+  });
+  test("수동 클릭·드래그가 범위를 벗어나면 확정과 저장 좌표를 지움", async () => {
+    await render();await pickFirst();await confirm();
+    await event("click",{latLng:new fake.maps.LatLng(37.2,128.0000001)});
+    assert.deepEqual(pin(),EMPTY_PIN);assert.match(alertText(),/허용 범위/);
+    await event("click",{latLng:new fake.maps.LatLng(38.4,128)});await confirm();
+    assert.equal(pin().pinConfirmed,"yes");
+    fake.marker().setPosition(new fake.maps.LatLng(38.4000001,128));
+    await event("dragend");
+    assert.deepEqual(pin(),EMPTY_PIN);assert.match(alertText(),/허용 범위/);
+    assert.equal(fake.marker().map,null);
+  });
+});
+
+// PR #76 재검증 보완(검증자 작성, 2026-12-01): 아래쪽 경계(위도 36.8, 경도 126.25)와 드래그의 경계 안쪽을 따로 확인한다. 모의 SDK만 사용한다.
+describe("PR #76 재검증 보완: 아래쪽 경계·드래그 경계", () => {
+  beforeEach(() => { fake = fakeKakao(); window.kakao = { maps: fake.maps }; });
+  test("검색 결과: 아래쪽 경계는 확정 가능, 바로 바깥(위도·경도 각각)은 이전 확정까지 무효화", async () => {
+    await render();
+    await search([place(ADDRESS, "36.8", "126.25")]); await press(resultButtons()[0]); await confirm();
+    assert.deepEqual(pin(), { pinAddress: ADDRESS, latitude: "36.8", longitude: "126.25", pinConfirmed: "yes" });
+    for (const [lat, lng] of [["36.7999999", "127"], ["37", "126.2499999"]]) {
+      await search([place(ADDRESS, "37.2", "127.2")]); await press(resultButtons()[0]); await confirm();
+      assert.equal(pin().pinConfirmed, "yes");
+      await search([place(ADDRESS, lat, lng)]); await press(resultButtons()[0]);
+      assert.deepEqual(pin(), EMPTY_PIN, lat + "," + lng);
+      assert.match(alertText(), /허용 범위/);
+      assert.equal(fake.marker().map, null);
+    }
+  });
+  test("수동 클릭: 아래쪽 경계 안쪽은 새 좌표(미확정), 바로 바깥은 확정 좌표 제거", async () => {
+    await render(); await pickFirst(); await confirm();
+    await event("click", { latLng: new fake.LatLng(36.8, 126.25) });
+    assert.deepEqual(pin(), { pinAddress: ADDRESS, latitude: "36.8", longitude: "126.25", pinConfirmed: "" });
+    await confirm();
+    await event("click", { latLng: new fake.LatLng(36.7999999, 126.25) });
+    assert.deepEqual(pin(), EMPTY_PIN);
+    assert.match(alertText(), /허용 범위/);
+  });
+  test("드래그: 경계 정확히 위(38.4, 126.25)는 새 좌표로 미확정, 확정 버튼으로 다시 확정 가능", async () => {
+    await render(); await pickFirst(); await confirm();
+    fake.marker().setPosition(new fake.LatLng(38.4, 126.25));
+    await event("dragend");
+    assert.deepEqual(pin(), { pinAddress: ADDRESS, latitude: "38.4", longitude: "126.25", pinConfirmed: "" });
+    assert.equal(alertText(), "");
+    await confirm();
+    assert.equal(pin().pinConfirmed, "yes");
   });
 });

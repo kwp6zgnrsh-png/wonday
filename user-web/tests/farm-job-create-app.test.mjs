@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
 import { EMPLOYER, WORKER, byText, click, deferred, flush, installDom, installFetch, json, setInput, viteServer } from "./farm-login-support.mjs";
 import { installApplyTimers } from "./farm-apply-support.mjs";
-import { MINE_URL, mineBody } from "./farm-employer-support.mjs";
+import { MINE_URL, mineBody, empPosting, empSchedule } from "./farm-employer-support.mjs";
 import { ADDRESS, CREATE_TIMEOUT, CREATE_URL, CSRF_URL, FAKE_KEY, ME_URL, OPTIONS, OPTIONS_TIMEOUT, OPTIONS_URL, PLACE, created,
   createCalls, csrfOk, fakeKakao, optionCalls, posts } from "./farm-job-create-support.mjs";
 
@@ -325,5 +325,67 @@ describe("F01 회귀: 성공 뒤 세션 확인 실패", () => {
     assert.ok(!form() || form().querySelector("fieldset").disabled, "새 등록 양식이 바로 열리면 안 됨");
     assert.ok(byText(container, "button", "내 공고에서 등록 결과 확인"));
     assert.equal(posts(fx).length, 1);
+  });
+});
+
+
+describe("PR #76: 미확정 공고 확인 후 별개 공고 등록", () => {
+  test("내 공고 확인만으로는 차단 유지, 공고 번호와 요청 내용 확인 후 새 폼·새 POST", async () => {
+    await openCreate();await fillValid();
+    csrfOk(fx);
+    fx.on("POST",CREATE_URL,()=>{throw new TypeError("저장은 됐지만 응답 유실");});
+    await submitForm();
+    assert.ok(text().includes("내 공고에서 등록 결과 확인"));
+    const original=JSON.parse(posts(fx)[0].init.body);
+    const saved=empPosting(501,{...original,schedules:original.schedules.map((row,i)=>empSchedule(9001+i,row.workDate,{...row,remainingSlots:original.headcount}))});
+    fx.always("GET",MINE_URL,()=>json(200,mineBody([saved])));
+    await press(byText(container,"button","내 공고에서 등록 결과 확인"));
+    await nav("공고 등록");
+    assert.ok(text().includes("내 공고에서 등록 결과 확인"),"목록 조회 뒤에도 미확정 유지");
+    const recovery=container.querySelector('[aria-label="미확정 등록 결과 확인"]');
+    await act(async()=>{setInput(recovery.querySelector('input[type=number]'),"501");});await settle();
+    await press(recovery.querySelector('input[type=checkbox]'));
+    await press(byText(container,"button","이 요청 확인 완료"));
+    assert.equal(container.querySelector('[aria-label="미확정 등록 결과 확인"]'),null);
+    assert.equal(field("title").value,"","최초 입력을 재전송하지 않도록 새 폼으로 초기화");
+    assert.equal(posts(fx).length,1,"복구는 조회만 수행");
+    await fillValid();await type("title","별개의 두 번째 공고");
+    csrfOk(fx);fx.on("POST",CREATE_URL,created({jobPostingId:502}));
+    await submitForm();
+    assert.equal(posts(fx).length,2);
+    assert.equal(JSON.parse(posts(fx)[1].init.body).title,"별개의 두 번째 공고");
+    assert.ok(text().includes("공고 번호 502"));
+  });
+});
+
+// PR #76 재검증 보완(검증자 작성, 2026-12-01). 모의 카카오 SDK·모의 fetch만 사용한다.
+describe("PR #76 재검증 보완: 화면 연결", () => {
+  test("확정 뒤 핀을 범위 밖으로 옮기면 이전 확정 좌표로 제출되지 않음(POST 없음)", async () => {
+    csrfOk(fx); fx.on("POST", CREATE_URL, created());
+    await openCreate(); await fillValid();
+    assert.equal(field("pinConfirmed").value, "yes");
+    await act(async () => { fake.fire("click", { latLng: new fake.LatLng(36.7999999, 127.6) }); }); await settle();
+    assert.equal(field("latitude").value, ""); assert.equal(field("pinConfirmed").value, "");
+    await submitForm();
+    assert.deepEqual(posts(fx), [], "이전 확정 좌표로 등록하지 않음");
+    assert.ok(alerts().some(a => /허용 범위|작업장 위치/.test(a)), JSON.stringify(alerts()));
+  });
+  test("미확정 뒤 잘못된 공고 번호로 확인하면 차단 유지·안내, 양식 제출 불가", async () => {
+    await openCreate(); await fillValid();
+    csrfOk(fx); fx.on("POST", CREATE_URL, () => { throw new TypeError("응답 유실"); });
+    await submitForm();
+    const original = JSON.parse(posts(fx)[0].init.body);
+    const saved = empPosting(501, { ...original, schedules: original.schedules.map((row, i) => empSchedule(9001 + i, row.workDate, { ...row, remainingSlots: original.headcount })) });
+    fx.always("GET", MINE_URL, () => json(200, mineBody([saved])));
+    const recovery = () => container.querySelector('[aria-label="미확정 등록 결과 확인"]');
+    assert.ok(byText(recovery(), "button", "이 요청 확인 완료").disabled, "번호·확인 체크 전 비활성");
+    await act(async () => { setInput(recovery().querySelector("input[type=number]"), "777"); }); await settle();
+    assert.ok(byText(recovery(), "button", "이 요청 확인 완료").disabled, "확인 체크 전 비활성");
+    await press(recovery().querySelector("input[type=checkbox]"));
+    await press(byText(recovery(), "button", "이 요청 확인 완료"));
+    assert.ok(recovery(), "차단 유지");
+    assert.ok(alerts().some(a => /일치하지/.test(a)), JSON.stringify(alerts()));
+    await submitForm();
+    assert.equal(posts(fx).length, 1, "재전송 없음");
   });
 });

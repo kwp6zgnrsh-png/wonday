@@ -11,6 +11,8 @@ import { experienceOptions } from "./farmSearch";
 export default function FarmJobCreate({ memberId, creation, onCheckSession, onMyJobs }: {
   memberId: number; creation: FarmJobCreation; onCheckSession: () => void; onMyJobs: () => void;
 }) {
+  const [checkedPosting,setCheckedPosting]=useState(""),[confirmedRecovery,setConfirmedRecovery]=useState(false);
+  const [formVersion,setFormVersion]=useState(0);
   const [attempt, setAttempt] = useState(0);
   const owner = useMemo(() => ({ memberId, attempt }), [memberId, attempt]);
   const [optionsState, setOptionsState] = useState<{ owner: typeof owner; data: PostingOptions | null; error: FarmJobCreateError | null } | null>(null);
@@ -40,7 +42,18 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
     {error && <div className="farm-auth-error" role="alert"><p>{error.message}</p>{error.status !== null && <p>HTTP {error.status}</p>}</div>}
     {localError && <p className="farm-auth-error" role="alert">{localError}</p>}
     {(creation.phase === "blocked" || error?.sessionChanged) && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>}
-    {creation.phase === "unknown" && <button type="button" className="primary" onClick={onMyJobs}>내 공고에서 등록 결과 확인</button>}
+    {creation.phase === "unknown" && <section aria-label="미확정 등록 결과 확인">
+      <button type="button" className="primary" onClick={onMyJobs}>내 공고에서 등록 결과 확인</button>
+      <p className="fine">내 공고에서 이번 요청으로 생성된 공고를 직접 확인한 뒤, 이 화면으로 돌아와 공고 번호를 입력해 주세요. 목록 조회만으로는 차단을 해제하지 않아요.</p>
+      <label>확인한 공고 번호<input type="number" min="1" value={checkedPosting} onChange={e=>{setCheckedPosting(e.currentTarget.value);setConfirmedRecovery(false);}} /></label>
+      <label><input type="checkbox" checked={confirmedRecovery} onChange={e=>setConfirmedRecovery(e.currentTarget.checked)} />이 공고가 이번 등록 요청의 결과임을 확인했어요.</label>
+      <button type="button" className="secondary" disabled={!confirmedRecovery || !checkedPosting || creation.recovering} onClick={()=>{
+        if(creation.recoveryRequestId!==null)void creation.confirmRecovered(Number(checkedPosting),creation.recoveryRequestId).then(done=>{
+          if(done){setCheckedPosting("");setConfirmedRecovery(false);setCity("");setPlace("");setCrop("");setCropQuery("");setLocalError("");setFormVersion(n=>n+1);}
+        });
+      }}>{creation.recovering?"등록 결과 확인 중…":"이 요청 확인 완료 · 새 공고 작성"}</button>
+      {creation.recoveryError&&<p role="alert" className="farm-auth-error">{creation.recoveryError}</p>}
+    </section>}
     {creation.phase === "success" && creation.result ? <section className="farm-query-notice" aria-label="공고 등록 결과">
       <h3>공고를 등록했어요.</h3>
       <p>공고 번호 {creation.result.jobPostingId} · 근무일 {creation.result.schedules.length}일 · 하루 {creation.result.headcount}명</p>
@@ -49,7 +62,7 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
     </section> : creation.phase === "blocked" || creation.phase === "unknown" && creation.error?.sessionChanged || optionsError?.sessionChanged ? null : <>
       {!options && !optionsError && <p role="status">서버의 품목·작업형태를 불러오고 있어요.</p>}
       {optionsError && !optionsError.sessionChanged && <button type="button" className="secondary" onClick={() => setAttempt(n => n + 1)}>등록 선택지 다시 조회</button>}
-      <form onSubmit={event => {
+      <form key={formVersion} onSubmit={event => {
         event.preventDefault();
         if (blocked || !options) return;
         try { const draft = postingDraft(new FormData(event.currentTarget), options); setLocalError(""); void creation.submit(draft); }

@@ -1,3 +1,5 @@
+import { isGyeonggiPin } from "./farmMapLocation";
+
 export const postingWorkGroups = [
   ["OPEN_FIELD_HARVEST", "노지 수확"], ["OPEN_FIELD_TRANSPLANTING", "노지 정식"],
   ["OPEN_FIELD_PESTICIDE_SPRAYING", "노지 농약 살포"], ["FACILITY_HARVEST", "시설 수확"],
@@ -29,7 +31,7 @@ export function postingDraft(form: FormData, options: PostingOptions): PostingDr
   const workLocation = field("workLocation");
   if (!workLocation || workLocation.length > 500 || field("pinAddress") !== workLocation || field("pinConfirmed") !== "yes") fail("현재 작업지 주소를 검색하고 지도에서 작업장 위치를 확정해 주세요.");
   const latitude = Number(field("latitude")), longitude = Number(field("longitude"));
-  if (!field("latitude") || !field("longitude") || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) fail("작업장 위치를 지도에서 다시 확인해 주세요.");
+  if (!field("latitude") || !field("longitude") || !isGyeonggiPin({latitude,longitude})) fail("작업장 위치를 지도에서 다시 확인해 주세요. 경기도 작업장 지도 허용 범위 안의 위치를 선택해 주세요.");
   const number = (name: string, max: number) => {
     const raw = field(name), value = Number(raw);
     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value <= 0 || value > max) fail("일급과 모집 인원은 양의 정수로 입력해 주세요.");

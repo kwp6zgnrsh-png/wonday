@@ -1,0 +1,32 @@
+cwd: C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web
+command (run1, run2 동일):
+node --test tests/farm-job-create-hook.test.mjs tests/farm-job-create-app.test.mjs tests/farm-job-create-model.test.mjs tests/farm-kakao-map.test.mjs
+
+[run1] 전달받은 테스트 그대로(검증자 변경 전)
+start: 2026-12-01T17:33:42+09:00
+end: 2026-12-01T17:33:45+09:00
+exit code: 1
+output: node-run1-output.txt
+summary: tests 101, pass 100, fail 1, skipped 0, todo 0
+failed: farm-kakao-map.test.mjs "범위를 벗어난 지도 좌표는 무시(기존 선택 유지)" (새 계약과 충돌하는 기존 기대값, 보고서 3절)
+
+[run2] 검증자 갱신 1개·보완 10개 반영 후(공식 결과)
+start: 2026-12-01T17:35:52+09:00
+end: 2026-12-01T17:35:55+09:00
+exit code: 0
+output: node-run2-output.txt
+summary: tests 111, pass 111, fail 0, skipped 0, todo 0
+
+[pre-fix check] 저장소 밖 임시 사본에서 수정 전(HEAD ccc01a5) 운영 파일 5개로 같은 4개 파일 실행
+cwd: <scratchpad>\pr76\mut (user-web의 src·tests·설정 복사본, node_modules는 junction)
+replaced in copy only: FarmJobCreate.tsx, FarmWorkplacePicker.tsx, farmJobCreateModel.ts, farmMapLocation.ts, useFarmJobCreation.ts ← git show HEAD:user-web/src/...
+exit code: 1 (예상된 실패)
+output: pre-fix-check-output.txt
+summary: tests 111, pass 93, fail 18
+
+[log whitespace] 줄 끝 공백 확인
+- run1: 2줄, pre-fix: 12줄, run2: 0줄. 모두 Node assertion diff의 공백만 있는 줄("  "). CR 0.
+- 두 로그의 줄 끝 공백만 제거했다(sed 's/[ \t]*$//'). diff -w로 공백 외 차이가 없음을 확인했다.
+- 원본 sha1: node-run1-output.txt d91900ef02f38e4ace17043d36d98b26b2534853, pre-fix-check-output.txt c675bb4f3e9d292e0dec1026fcbc2b303e72b309
+- 정리 후 sha1: node-run1-output.txt f3c16eabf29ff150fce0141b1a3705e70b87c9bd, pre-fix-check-output.txt 184c6300e3bca0c1b62bb2fdaedfd527871c6ce5, node-run2-output.txt f05f2f71d5f3c8321c478f486884c2cbb66bbef9(변경 없음)
+- 원본은 scratchpad\pr76\raw-logs에 따로 두었다(임시 폴더).

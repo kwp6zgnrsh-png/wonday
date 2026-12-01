@@ -7,6 +7,8 @@ import { installApplyTimers } from "./farm-apply-support.mjs";
 import { captureConsole } from "./farm-signup-support.mjs";
 import { CREATE_TIMEOUT, CREATE_URL, CSRF_URL, DRAFT, ME_URL, OPTIONS_TIMEOUT, created, createCalls, csrfOk, posts } from "./farm-job-create-support.mjs";
 
+import { MINE_URL, empPosting, empSchedule, mineBody } from "./farm-employer-support.mjs";
+
 installDom();
 const React = await import("react");
 const { createRoot } = await import("react-dom/client");
@@ -256,5 +258,134 @@ describe("F01 회귀: 회원별 결과 미확정 보존", () => {
     session = EMPLOYER; await render(EMPLOYER.id);
     assert.equal(hook.phase, "unknown"); assert.equal(await submitAndWait(), false);
     assert.equal(posts(fx).length, 1);
+  });
+});
+
+
+describe("PR #76: 요청별 등록 결과 확인 후 새 공고 작성", () => {
+  async function unknown() {
+    ready(); fx.on("POST", CREATE_URL, () => { throw new TypeError("응답 유실"); });
+    await render(); await submitAndWait(); await settle();
+    assert.equal(hook.phase, "unknown");
+    return hook.recoveryRequestId;
+  }
+  function saved(overrides = {}) {
+    return empPosting(501, { ...DRAFT, ...overrides, schedules: DRAFT.schedules.map((row,i)=>empSchedule(9001+i,row.workDate,{...row,remainingSlots:DRAFT.headcount})) });
+  }
+  async function confirm(id, requestId) {
+    let result; await act(async()=>{result=hook.confirmRecovered(id,requestId);}); await settle(); return await result;
+  }
+  test("실제 저장된 결과를 명시적으로 확인하면 해당 요청만 해제하고 별개의 공고를 새 POST로 등록", async () => {
+    const requestId=await unknown();
+    await render(EMPLOYER.id,false); await render();
+    assert.equal(hook.phase,"unknown","목록 이동만으로 해제하지 않음");
+    fx.on("GET",MINE_URL,json(200,mineBody([saved()])));
+    assert.equal(await confirm(501,requestId),true);
+    assert.equal(hook.phase,"editing");
+    assert.equal(posts(fx).length,1,"최초 POST를 다시 보내지 않음");
+    ready(); fx.on("POST",CREATE_URL,created({jobPostingId:502}));
+    let result; await act(async()=>{result=hook.submit({...DRAFT,title:"별개의 새 공고"});}); await settle();
+    assert.equal(await result,true);
+    assert.equal(posts(fx).length,2);
+    assert.equal(JSON.parse(posts(fx)[1].init.body).title,"별개의 새 공고");
+    assert.equal(hook.result.jobPostingId,502);
+  });
+  test("다른 요청 번호·다른 공고 내용은 미확정 차단을 해제하지 않음", async () => {
+    const requestId=await unknown();
+    assert.equal(await confirm(501,requestId+1),false);
+    fx.on("GET",MINE_URL,json(200,mineBody([saved({title:"관계없는 공고"})])));
+    assert.equal(await confirm(501,requestId),false);
+    assert.equal(hook.phase,"unknown"); assert.ok(hook.recoveryError.includes("일치하지"));
+    assert.equal(posts(fx).length,1);
+  });
+  test("조회 실패·다른 계정에서 확인 실패: 원래 회원의 미확정 요청 유지", async () => {
+    const requestId=await unknown();
+    fx.on("GET",MINE_URL,json(500,{}));
+    assert.equal(await confirm(501,requestId),false);
+    assert.equal(hook.phase,"unknown");
+    session=OTHER; await render(OTHER.id);
+    assert.equal(await confirm(501,requestId),false);
+    session=EMPLOYER; await render();
+    assert.equal(hook.phase,"unknown"); assert.equal(hook.recoveryRequestId,requestId);
+    assert.equal(posts(fx).length,1);
+  });
+  test("확인 조회 대기 중 pagehide: 늦은 성공으로 해제하지 않음", async () => {
+    const requestId=await unknown(),late=lateIgnoringAbort();
+    fx.on("GET",MINE_URL,late.promise);
+    let done; await act(async()=>{done=hook.confirmRecovered(501,requestId);}); await settle();
+    await page("pagehide");
+    late.resolve(json(200,mineBody([saved()]))); await settle();
+    assert.equal(await done,false); assert.equal(hook.phase,"unknown");
+    assert.equal(posts(fx).length,1);
+  });
+});
+
+// PR #76 재검증 보완(검증자 작성, 2026-12-01). 모의 fetch만 사용하며 실제 서버·DB로 나가지 않는다.
+describe("PR #76 재검증 보완: 복구 차단 유지 조건", () => {
+  async function unknown() {
+    ready(); fx.on("POST", CREATE_URL, () => { throw new TypeError("응답 유실"); });
+    await render(); await submitAndWait(); await settle();
+    assert.equal(hook.phase, "unknown");
+    return hook.recoveryRequestId;
+  }
+  const schedulesOf = (rows, edit = x => x) => rows.map((row, i) => empSchedule(9001 + i, row.workDate, edit({ ...row, remainingSlots: DRAFT.headcount })));
+  const saved = (overrides = {}, edit) => empPosting(501, { ...DRAFT, ...overrides, schedules: schedulesOf(DRAFT.schedules, edit) });
+  async function confirm(id, requestId) { let result; await act(async () => { result = hook.confirmRecovered(id, requestId); }); await settle(); return await result; }
+  const meCount = () => fx.calls.filter(c => c.url === ME_URL).length;
+  test("목록에 없는 공고 번호를 입력하면 해제하지 않고 안내", async () => {
+    const requestId = await unknown();
+    fx.always("GET", MINE_URL, () => json(200, mineBody([saved()])));
+    assert.equal(await confirm(999, requestId), false);
+    assert.equal(hook.phase, "unknown"); assert.match(hook.recoveryError, /일치하지/);
+    assert.equal(hook.recoveryRequestId, requestId);
+  });
+  test("근무 시각 하나·근무일 수가 다르면 해제하지 않음", async () => {
+    const requestId = await unknown();
+    fx.on("GET", MINE_URL, json(200, mineBody([saved({}, row => ({ ...row, plannedStartAt: row.plannedStartAt.replace(/T\d\d/, "T05") }))])));
+    assert.equal(await confirm(501, requestId), false);
+    const fewer = empPosting(501, { ...DRAFT, schedules: schedulesOf(DRAFT.schedules.slice(0, 1)) });
+    fx.on("GET", MINE_URL, json(200, mineBody([fewer])));
+    assert.equal(await confirm(501, requestId), false);
+    assert.equal(hook.phase, "unknown");
+  });
+  test("복구 조회 중 세션이 다른 고용주로 바뀌면(조회 뒤 /me) 해제하지 않음, 요청 전후 세션 확인", async () => {
+    const requestId = await unknown();
+    const me0 = meCount();
+    fx.always("GET", MINE_URL, () => { session = OTHER; return json(200, mineBody([saved()])); });
+    assert.equal(await confirm(501, requestId), false);
+    assert.ok(meCount() - me0 >= 2, "목록 조회 전후 /me");
+    session = EMPLOYER;
+    assert.equal(hook.phase, "unknown"); assert.equal(hook.recoveryRequestId, requestId);
+  });
+  test("복구는 GET만 보냄(POST·CSRF 재전송 없음), 확인 중 두 번째 확인은 무시", async () => {
+    const requestId = await unknown();
+    const before = fx.calls.length;
+    const reply = deferred(); fx.on("GET", MINE_URL, reply.promise);
+    let first; await act(async () => { first = hook.confirmRecovered(501, requestId); }); await settle();
+    assert.equal(hook.recovering, true);
+    assert.equal(await confirm(501, requestId), false, "진행 중 중복 확인 무시");
+    reply.resolve(json(200, mineBody([saved()]))); await settle();
+    assert.equal(await first, true);
+    const during = fx.calls.slice(before);
+    assert.deepEqual(during.filter(c => c.method !== "GET").map(c => c.method + " " + c.url), []);
+    assert.equal(during.filter(c => c.url === MINE_URL).length, 1);
+    assert.ok(!during.some(c => c.url === CSRF_URL));
+    assert.equal(hook.phase, "editing"); assert.equal(hook.result, null); assert.equal(hook.error, null);
+  });
+  test("해제는 그 요청만: 다음 요청이 다시 미확정이면 이전 요청 번호로는 해제 불가", async () => {
+    const first = await unknown();
+    fx.on("GET", MINE_URL, json(200, mineBody([saved()])));
+    assert.equal(await confirm(501, first), true);
+    ready(); fx.on("POST", CREATE_URL, () => { throw new TypeError("다시 응답 유실"); });
+    let result; await act(async () => { result = hook.submit({ ...DRAFT, title: "두 번째 공고" }); }); await settle(); await result;
+    assert.equal(hook.phase, "unknown");
+    const second = hook.recoveryRequestId;
+    assert.notEqual(second, first);
+    fx.on("GET", MINE_URL, json(200, mineBody([saved()])));
+    assert.equal(await confirm(501, first), false, "이전 요청 번호");
+    fx.on("GET", MINE_URL, json(200, mineBody([saved()])));
+    assert.equal(await confirm(501, second), false, "첫 공고 내용은 두 번째 요청과 불일치");
+    assert.equal(hook.phase, "unknown");
+    assert.equal(posts(fx).length, 2);
   });
 });

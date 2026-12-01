@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadKakaoMaps } from "./farmKakaoMap";
+import { isGyeonggiPin } from "./farmMapLocation";
 import type { KakaoAddress, KakaoMap, KakaoMarker, KakaoMaps, MapPoint } from "./farmKakaoMap";
 
 type Selection = { owner: object; address: string; latitude: number; longitude: number; confirmed: boolean };
@@ -34,7 +35,7 @@ export default function FarmWorkplacePicker({ address, disabled }: { address: st
     const pick = (point: MapPoint) => {
       if (locked.current || hidden.current) return;
       const latitude = point.getLat(), longitude = point.getLng();
-      if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180) return;
+      if (!isGyeonggiPin({latitude,longitude})) { marker.setMap(null); setSelection(null); setError("경기도 작업장 지도 허용 범위를 벗어났어요. 범위 안의 위치를 다시 선택해 주세요."); return; }
       marker.setPosition(point); marker.setMap(map);
       setSelection({ owner, address, latitude: Number(latitude.toFixed(7)), longitude: Number(longitude.toFixed(7)), confirmed: false });
       setError("");
@@ -56,7 +57,7 @@ export default function FarmWorkplacePicker({ address, disabled }: { address: st
     const current = instance.current;
     if (!current || disabled || hidden.current) return;
     const latitude = Number(row.y), longitude = Number(row.x);
-    if (!/^-?\d+(?:\.\d+)?$/.test(row.x) || !/^-?\d+(?:\.\d+)?$/.test(row.y) || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) { setError("검색된 좌표를 확인하지 못했어요. 다시 검색해 주세요."); return; }
+    if (!/^-?\d+(?:\.\d+)?$/.test(row.x) || !/^-?\d+(?:\.\d+)?$/.test(row.y) || !isGyeonggiPin({latitude,longitude})) { setSelection(null); current.marker.setMap(null); setError("검색된 좌표를 확인하지 못했어요. 경기도 작업장 지도 허용 범위 안의 주소를 다시 선택해 주세요."); return; }
     const point = new current.maps.LatLng(latitude, longitude);
     current.marker.setPosition(point); current.marker.setMap(current.map); current.map.setCenter(point); markerActive.current = true;
     setSelection({ owner, address, latitude: Number(latitude.toFixed(7)), longitude: Number(longitude.toFixed(7)), confirmed: false });

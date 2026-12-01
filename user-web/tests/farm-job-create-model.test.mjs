@@ -112,13 +112,13 @@ describe("주소·확정 좌표", () => {
     const a501 = a500 + "나";
     rejects({ workLocation: a501, pinAddress: a501 }, MSG.location);
   });
-  test("빈 좌표·숫자가 아닌 값·범위 초과 거절, 경계값(±90, ±180) 허용", () => {
+  test("빈 좌표·숫자가 아닌 값·범위 초과 거절, 상세 지도와 같은 경계값 허용", () => {
     for (const [latitude, longitude] of [["", "127.1"], ["37.1", ""], [" ", "127.1"], ["abc", "127.1"], ["NaN", "127.1"], ["Infinity", "127.1"],
       ["90.0000001", "127.1"], ["-91", "127.1"], ["37.1", "180.0000001"], ["37.1", "-181"]]) {
       rejects({ latitude, longitude }, MSG.coordinate);
     }
-    const edge = build({ latitude: "-90", longitude: "180" });
-    assert.deepEqual([edge.latitude, edge.longitude], [-90, 180]);
+    const edge = build({ latitude: "36.8", longitude: "128" });
+    assert.deepEqual([edge.latitude, edge.longitude], [36.8, 128]);
   });
 });
 
@@ -163,5 +163,23 @@ describe("근무일·시각", () => {
     rejects({ rs: "07:00", re: "09:00" }, MSG.time);
     rejects({ rs: "25:00", re: "26:00" }, MSG.time);
     assert.equal(build({ rs: "08:01", re: "16:59" }).schedules[0].breakEndAt, "2026-12-20T16:59:00");
+  });
+});
+
+
+describe("PR #76: 등록·상세 지도의 좌표 범위 일치", () => {
+  test("허용 범위 경계의 저장 좌표를 상세에서도 그대로 사용", async () => {
+    const {getWorkplaceMap}=await vite.ssrLoadModule("/src/farmMapLocation.ts");
+    for(const [latitude,longitude] of [[36.8,126.25],[38.4,128],[37.2,127.5]]) {
+      const draft=build({latitude:String(latitude),longitude:String(longitude)});
+      const map=getWorkplaceMap(draft.workLocation,{latitude:draft.latitude,longitude:draft.longitude});
+      assert.deepEqual(map.pin,{latitude,longitude});
+      for(const url of [map.previewUrl,map.detailUrl])assert.equal(new URL(url).searchParams.get("marker"),latitude+","+longitude);
+    }
+  });
+  test("경계 바로 바깥 좌표는 hidden 필드를 직접 바꿔도 제출 변환에서 거절", () => {
+    for(const [latitude,longitude] of [[36.7999999,127],[38.4000001,127],[37,126.2499999],[37,128.0000001]]) {
+      rejects({latitude:String(latitude),longitude:String(longitude)},MSG.coordinate);
+    }
   });
 });
