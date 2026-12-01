@@ -100,7 +100,7 @@ export function DetailHeader({
   onClose,
 }: {
   eyebrow: string;
-  title: string;
+  title: ReactNode;
   onClose: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
