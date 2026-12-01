@@ -18,5 +18,10 @@
 .admin-customer-detail > .panel { padding: 24px; }
 .admin-customer-results .section-head { padding: 22px; }
 .admin-customer-detail .facts dd { overflow-wrap: anywhere; }
+.admin-contract-detail { display: grid; gap: 22px; }
+.admin-contract-detail > .panel { padding: 24px; }
+.admin-contract-results .section-head { padding: 22px; }
+.admin-contract-detail .facts dd { overflow-wrap: anywhere; }
 @media (max-width: 680px) { .admin-claim-filters label { flex-basis: 100%; } .admin-claim-evidence > .panel { padding: 16px; } }
 @media (max-width: 680px) { .admin-customer-detail > .panel { padding: 16px; } }
+@media (max-width: 680px) { .admin-contract-detail > .panel { padding: 16px; } }

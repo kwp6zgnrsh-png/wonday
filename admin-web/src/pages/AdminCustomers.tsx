@@ -32,7 +32,7 @@ function CustomerResults({ filters, onSelect, onDenied }: { filters: CustomerFil
     </button></div>}
   </section>;
 }
-function CustomerContracts({ memberId, onDenied }: { memberId: number; onDenied: Denied }) {
+function CustomerContracts({ memberId, onSelect, onDenied }: { memberId: number; onSelect: (id: number) => void; onDenied: Denied }) {
   const load = useCallback((beforeId: number | undefined, signal: AbortSignal) => getAdminCustomerContracts(memberId, beforeId, signal), [memberId]);
   const query = useAdminCursorQuery(load, onDenied);
   return <section className="panel admin-customer-contracts" aria-label="고객 가입 계약">
@@ -40,7 +40,7 @@ function CustomerContracts({ memberId, onDenied }: { memberId: number; onDenied:
     {query.status === "loading" ? <p role="status">계약을 불러오는 중이에요.</p> : query.status === "error" ? <QueryError error={query.error} retry={query.refresh} /> : <>
       {!query.data.items.length ? <Empty title="가입 계약이 없어요" /> : <div className="table-scroll"><table>
         <thead><tr><th scope="col">계약·상품</th><th scope="col">상태</th><th scope="col">가입 시각</th><th scope="col">보장 기간</th></tr></thead>
-        <tbody>{query.data.items.map(contract => <tr key={contract.id}><td>{contract.productName}<small className="admin-cell-note">계약 #{contract.id} · 버전 {contract.productVersionNo}</small></td>
+        <tbody>{query.data.items.map(contract => <tr key={contract.id}><td>{contract.productName}<small className="admin-cell-note"><button className="table-link" onClick={() => onSelect(contract.id)}>계약 #{contract.id}</button> · 버전 {contract.productVersionNo}</small></td>
           <td><Badge>{contractStatus(contract.status)}</Badge></td><td>{claimTime(contract.acceptedAt)}</td>
           <td>{claimTime(contract.coverageFrom)}<small className="admin-cell-note">~ {claimTime(contract.coverageTo)} 직전까지</small></td></tr>)}</tbody>
       </table></div>}
@@ -65,7 +65,7 @@ function CustomerClaims({ memberId, onSelect, onDenied }: { memberId: number; on
     </>}
   </section>;
 }
-function CustomerEvidence({ memberId, onClaimSelect, onDenied }: { memberId: number; onClaimSelect: (id: number) => void; onDenied: Denied }) {
+function CustomerEvidence({ memberId, onContractSelect, onClaimSelect, onDenied }: { memberId: number; onContractSelect: (id: number) => void; onClaimSelect: (id: number) => void; onDenied: Denied }) {
   const load = useCallback((signal: AbortSignal) => getAdminCustomer(memberId, signal), [memberId]);
   const query = useAdminQuery(load, onDenied);
   if (query.status === "loading") return <section className="panel"><p role="status">고객 상세를 불러오는 중이에요.</p></section>;
@@ -77,11 +77,11 @@ function CustomerEvidence({ memberId, onClaimSelect, onDenied }: { memberId: num
         ["농업 계정", link.linked ? "연결됨" : "미연결"], ["연동 동의", !link.linked ? "미등록" : link.consentRequired ? "최신 동의 확인 필요" : "현재 동의 유효"],
         ["동의 시각", claimTime(link.consentedAt)]]} />
     </section>
-    <CustomerContracts memberId={memberId} onDenied={onDenied} />
+    <CustomerContracts memberId={memberId} onSelect={onContractSelect} onDenied={onDenied} />
     <CustomerClaims memberId={memberId} onSelect={onClaimSelect} onDenied={onDenied} />
   </div>;
 }
-function CustomerWorkspace({ selectedId, invalidId, onSelect, onBack, onClaimSelect, onDenied }: Props & { onDenied: Denied }) {
+function CustomerWorkspace({ selectedId, invalidId, onSelect, onBack, onContractSelect, onClaimSelect, onDenied }: Props & { onDenied: Denied }) {
   const [filters, setFilters] = useState<CustomerFilters>({ name: "", memberId: "", limit: 20 });
   const [revision, setRevision] = useState(0); const [formError, setFormError] = useState<string | null>(null);
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -92,7 +92,7 @@ function CustomerWorkspace({ selectedId, invalidId, onSelect, onBack, onClaimSel
   }
   if (invalidId) return <section className="panel"><p role="alert">고객 번호를 확인해 주세요.</p><button className="secondary" onClick={onBack}>목록으로</button></section>;
   if (selectedId !== null) return <div className="admin-live-claims"><DetailHeader eyebrow="고객 상세" title={`회원 #${selectedId}`} onClose={onBack} />
-    <CustomerEvidence key={selectedId} memberId={selectedId} onClaimSelect={onClaimSelect} onDenied={onDenied} />
+    <CustomerEvidence key={selectedId} memberId={selectedId} onContractSelect={onContractSelect} onClaimSelect={onClaimSelect} onDenied={onDenied} />
   </div>;
   return <div className="admin-live-claims">
     <form className="panel admin-claim-filters" aria-label="고객 조회 조건" onSubmit={submit}>
@@ -105,7 +105,7 @@ function CustomerWorkspace({ selectedId, invalidId, onSelect, onBack, onClaimSel
     <CustomerResults key={revision} filters={filters} onSelect={onSelect} onDenied={onDenied} />
   </div>;
 }
-type Props = { selectedId: number | null; invalidId: boolean; onSelect: (id: number) => void; onBack: () => void; onClaimSelect: (id: number) => void };
+type Props = { selectedId: number | null; invalidId: boolean; onSelect: (id: number) => void; onBack: () => void; onContractSelect: (id: number) => void; onClaimSelect: (id: number) => void };
 export default function AdminCustomers(props: Props) {
   const access = useAdminQuery(getAdminIdentity);
   const [accessError, setAccessError] = useState<AdminApiError | null>(null);
