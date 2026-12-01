@@ -72,6 +72,47 @@ public class AccountNumberCrypto {
 		}
 	}
 
+	public String decrypt(String bankCode, String encodedCiphertext) {
+		if (bankCode == null || !BANK_CODE_PATTERN.matcher(bankCode).matches()) {
+			throw new IllegalArgumentException("은행 코드는 숫자 3자리여야 합니다.");
+		}
+
+		if (encodedCiphertext == null || !encodedCiphertext.startsWith("v1:") || encodedCiphertext.length() > 512) {
+			throw new IllegalStateException("지원하지 않는 계좌번호 암호문 형식입니다.");
+		}
+
+		try {
+			byte[] payload = Base64.getDecoder().decode(encodedCiphertext.substring(3));
+
+			// IV 12바이트 + 계좌번호 13바이트 + 인증 태그 16바이트
+			int expectedLength = IV_BYTES + 13 + TAG_BITS / Byte.SIZE;
+
+			if (payload.length != expectedLength) {
+				throw new IllegalStateException("계좌번호 암호문 길이가 올바르지 않습니다.");
+			}
+
+			byte[] iv = Arrays.copyOfRange(payload, 0, IV_BYTES);
+
+			byte[] encrypted = Arrays.copyOfRange(payload, IV_BYTES, payload.length);
+
+			Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+
+			cipher.init(Cipher.DECRYPT_MODE, encryptionKey, new GCMParameterSpec(TAG_BITS, iv));
+
+			cipher.updateAAD(("wonbank-account:v1:" + bankCode).getBytes(StandardCharsets.UTF_8));
+
+			byte[] decrypted = cipher.doFinal(encrypted);
+
+			String accountNumber = new String(decrypted, StandardCharsets.UTF_8);
+
+			validate(bankCode, accountNumber);
+
+			return accountNumber;
+		} catch (GeneralSecurityException | IllegalArgumentException exception) {
+			throw new IllegalStateException("기존 계좌번호를 복호화하지 못했습니다. " + "암호화 키와 저장 데이터를 확인해 주세요.", exception);
+		}
+	}
+
 	public String fingerprint(String bankCode, String accountNumber) {
 		validate(bankCode, accountNumber);
 
@@ -85,6 +126,19 @@ public class AccountNumberCrypto {
 			return HexFormat.of().formatHex(digest);
 		} catch (GeneralSecurityException exception) {
 			throw new IllegalStateException("계좌번호 검색값을 생성하지 못했습니다.", exception);
+		}
+	}
+
+	public String hmacKeyVerificationValue() {
+		try {
+			Mac mac = Mac.getInstance("HmacSHA256");
+			mac.init(hmacKey);
+
+			byte[] digest = mac.doFinal("wonbank:key-check:account-number-hmac:v1".getBytes(StandardCharsets.UTF_8));
+
+			return HexFormat.of().formatHex(digest);
+		} catch (GeneralSecurityException exception) {
+			throw new IllegalStateException("계좌 HMAC 키 검증값을 생성하지 못했습니다.", exception);
 		}
 	}
 

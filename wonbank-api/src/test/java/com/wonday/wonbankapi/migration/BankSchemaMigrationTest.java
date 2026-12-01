@@ -8,6 +8,7 @@ import java.util.Base64;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +24,7 @@ import org.testcontainers.mysql.MySQLContainer;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @Testcontainers
+@DisplayName("은행 스키마 마이그레이션 및 데이터 무결성 테스트")
 class BankSchemaMigrationTest {
 
 	// 개발 DB의 URL·계정을 사용하지 않는다. 테스트 종료 시 컨테이너와 데이터가 함께 폐기된다.
@@ -54,19 +56,26 @@ class BankSchemaMigrationTest {
 	}
 
 	@Test
-	void flywayCreatesNineTablesAndDoesNotReapplyV1() {
+	@DisplayName("Flyway가 10개 테이블을 생성하고 적용한 마이그레이션을 재실행하지 않는다")
+	void flywayCreatesTenTablesAndDoesNotReapplyMigrations() {
 		assertThat(jdbc.queryForList("""
-			select table_name from information_schema.tables
-			where table_schema = database() and table_name <> 'flyway_schema_history'
+			select table_name
+			from information_schema.tables
+			where table_schema = database()
+			  and table_name <> 'flyway_schema_history'
 			""", String.class)).containsExactlyInAnyOrder("bank_customer", "bank_account", "external_member_link",
 			"account_access_grant", "account_verification", "bank_transaction", "bank_entry", "idempotency_request",
-			"outbox_event");
-		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("1");
+			"outbox_event", "bank_crypto_key_registry");
+
+		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("2");
+
 		flyway.validate();
+
 		assertThat(flyway.migrate().migrationsExecuted).isZero();
 	}
 
 	@Test
+	@DisplayName("계좌 검색값의 중복과 음수 잔액 및 잘못된 은행 코드를 거부한다")
 	@Transactional
 	void accountNumbersAreUniqueAndBalancesCannotBeNegative() {
 		accounts();
@@ -79,6 +88,7 @@ class BankSchemaMigrationTest {
 	}
 
 	@Test
+	@DisplayName("계좌 동의는 연결된 고객의 소유 계좌와 같은 서비스에만 등록할 수 있다")
 	@Transactional
 	void grantsMustUseTheLinkedCustomersAccountAndService() {
 		accounts();
@@ -93,6 +103,7 @@ class BankSchemaMigrationTest {
 	}
 
 	@Test
+	@DisplayName("철회한 회원 연결 이력을 보존하고 활성 연결의 중복은 거부한다")
 	@Transactional
 	void revokedExternalLinksKeepTheirHistoryButActiveOwnersAreUnique() {
 		accounts();
@@ -104,6 +115,7 @@ class BankSchemaMigrationTest {
 	}
 
 	@Test
+	@DisplayName("업무 거래와 요청 키의 중복을 각각 막고 멱등성 응답 상태의 정합성을 검사한다")
 	@Transactional
 	void businessAndRequestKeysHaveSeparateDuplicateProtection() {
 		accounts();
@@ -127,6 +139,7 @@ class BankSchemaMigrationTest {
 	}
 
 	@Test
+	@DisplayName("거래와 원장의 잘못된 금액 및 완료 상태를 거부하고 입출금 원장의 합계를 확인한다")
 	@Transactional
 	void transactionsAndEntriesRejectInvalidAmountsAndTerminalStates() {
 		accounts();
@@ -148,6 +161,7 @@ class BankSchemaMigrationTest {
 	}
 
 	@Test
+	@DisplayName("계좌 확인 성공에는 소유자 동의와 일치하는 계좌 정보가 필요하며 조회 장애를 구분해 저장한다")
 	@Transactional
 	void verifiedAccountsRequireAnOwnerGrantAndFailuresRemainDistinct() {
 		accounts();
@@ -178,6 +192,7 @@ class BankSchemaMigrationTest {
 	}
 
 	@Test
+	@DisplayName("아웃박스는 실제 거래를 참조하고 발행 상태를 검사하며 중복 이벤트를 거부한다")
 	@Transactional
 	void outboxRequiresARealTransactionAndConsistentPublicationState() {
 		accounts();
