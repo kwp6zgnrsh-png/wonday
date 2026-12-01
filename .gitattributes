@@ -18,3 +18,4 @@
 /worker/docs/step07/results/*.gz binary
 /worker/docs/step06/*.md text eol=lf
 /worker/code/step06/README.md text eol=lf
+/worker/docs/api/** text eol=lf

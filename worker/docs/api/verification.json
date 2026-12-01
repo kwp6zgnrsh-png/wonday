@@ -1,0 +1,29 @@
+{
+  "status": "passed",
+  "component_schemas_checked": 16,
+  "synthetic_examples": true,
+  "http_endpoint_implemented": false,
+  "http_endpoint_tested": false,
+  "pipeline_replay_scenarios": [
+    {
+      "scenario": "calculated",
+      "observations": 199,
+      "status": "CALCULATED",
+      "claim_status": "PAYABLE"
+    },
+    {
+      "scenario": "pending",
+      "observations": 199,
+      "status": "CALCULATED",
+      "claim_status": "PENDING"
+    },
+    {
+      "scenario": "partial",
+      "observations": 199,
+      "status": "PARTIAL",
+      "claim_status": "PENDING"
+    }
+  ],
+  "scope": "JSON Schema validation and existing file pipeline numerical replay, not HTTP integration verification.",
+  "contract_sha256": "dea062f38480889c7089bced4e13cb7d16afc2829860a67eeaee60424c376fa1"
+}
