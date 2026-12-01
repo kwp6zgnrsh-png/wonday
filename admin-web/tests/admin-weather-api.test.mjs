@@ -25,6 +25,12 @@ test("잘못된 필터·ID·커서는 요청 전에 거부", async () => {
   for (const bad of [{ state: "OTHER" }, { date: "2026-02-29" }, { stationCode: "../x" }, { limit: 101 }]) await assert.rejects(api.getWeatherJobs({ ...filters, ...bad }));
   await assert.rejects(api.getWeatherJob(0)); await assert.rejects(api.getWeatherAttempts(301, 0)); assert.equal(fx.calls.length, 0);
 });
+test("자동 수집 여부를 보존하고 잘못된 시스템 표식은 거부", async () => {
+  fx.on("GET", ROOT + "/301/attempts?limit=20", json(200, page([{ ...ATTEMPT, systemRequest: true }])));
+  assert.equal((await api.getWeatherAttempts(301)).items[0].systemRequest, true);
+  fx.on("GET", ROOT + "/301/attempts?limit=20", json(200, page([{ ...ATTEMPT, systemRequest: "true" }])));
+  await assert.rejects(api.getWeatherAttempts(301));
+});
 test("목록의 역순·커서·요청 작업 ID·상태 조합을 검증", async () => {
   for (const value of [page([JOB, JOB]), { items: [JOB], hasMore: true, nextBeforeId: 999 }]) {
     fx.on("GET", ROOT + "?limit=20", json(200, value)); await assert.rejects(api.getWeatherJobs(filters));

@@ -6,7 +6,7 @@ export type WeatherState = "RUNNING" | "SUCCEEDED" | "FAILED";
 export type WeatherJob = { id: number; stationCode: string; observationDate: string; state: WeatherState; attemptCount: number;
   lastErrorCode: string | null; lastCollectionId: number | null; leaseExpiresAt: string | null; retryable: boolean; createdAt: string; updatedAt: string };
 export type WeatherAttempt = { id: number; attemptNumber: number; requestedByMemberId: number; triggerType: "COLLECT" | "RETRY";
-  state: WeatherState; startedAt: string; finishedAt: string | null; errorCode: string | null; collectionId: number | null };
+  state: WeatherState; startedAt: string; finishedAt: string | null; errorCode: string | null; collectionId: number | null; systemRequest?: boolean };
 export type WeatherCollection = { id: number; stationCode: string; observationDate: string; state: "EMPTY" | "RECEIVED";
   observationCount: number; payloadSha256: string; collectedAt: string };
 export type WeatherStation = { stationCode: string; name: string; coordinatesAvailable: boolean; address: string | null;
@@ -59,10 +59,15 @@ function job(value: unknown): WeatherJob {
   if (result.state === "SUCCEEDED" && result.lastCollectionId === null) throw invalid(); return result;
 }
 function attempt(value: unknown): WeatherAttempt {
-  const result = pick<WeatherAttempt>(value, { id, attemptNumber: id, requestedByMemberId: id, triggerType: value => value === "COLLECT" || value === "RETRY",
+  const result = pick<Omit<WeatherAttempt, "systemRequest">>(value, { id, attemptNumber: id, requestedByMemberId: id, triggerType: value => value === "COLLECT" || value === "RETRY",
     state, startedAt: time, finishedAt: nullable(time), errorCode: nullable(code), collectionId: nullable(id) });
   if (result.state === "RUNNING" ? result.finishedAt !== null : result.finishedAt === null) throw invalid();
-  if (result.state === "SUCCEEDED" && result.collectionId === null) throw invalid(); return result;
+  if (result.state === "SUCCEEDED" && result.collectionId === null) throw invalid();
+  if (object(value) && value.systemRequest !== undefined) {
+    if (typeof value.systemRequest !== "boolean") throw invalid();
+    return { ...result, systemRequest: value.systemRequest };
+  }
+  return result;
 }
 function collection(value: unknown, expected: Pick<WeatherJob, "stationCode" | "observationDate">): WeatherCollection {
   const result = pick<WeatherCollection>(value, { id, stationCode, observationDate: date, state: value => value === "EMPTY" || value === "RECEIVED", observationCount: count,
