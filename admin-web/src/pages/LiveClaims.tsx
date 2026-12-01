@@ -47,7 +47,12 @@ export default function LiveClaims({ selected, select }: { selected: number | nu
         }
       } catch (failure) {
         if (signal.aborted) return;
-        if ([401, 403].includes(insuranceStatus(failure) ?? 0)) setMember(null);
+        if ([401, 403].includes(insuranceStatus(failure) ?? 0)) {
+          setMember(null);
+          setPage(undefined);
+          setDetail(undefined);
+          setNotice("");
+        }
         else setError(insuranceStatus(failure) === 404 ? "접수 내역을 찾을 수 없어요." : "접수 내역을 불러오지 못했어요.");
       }
     }

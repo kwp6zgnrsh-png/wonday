@@ -44,13 +44,30 @@ test("자동 접속 실패 뒤 재확인으로 세션 준비를 다시 시도해
   assert.match($("#main-content").textContent, /합성 데이터 시연/); assert.equal(fx.calls.filter(call => call.method === "POST").length, 2);
 });
 
-test("운영 세션 만료 후 시연으로 전환하면 실제 자료를 제거하고 이후 조회·변경도 합성 시안만 사용", async () => {
-  await mount(); fx.on("GET", ME, empty(401)).on("GET", ME, json(200, { ...ADMIN, role: "DEMO_ADMIN" }));
-  await act(async () => { location.hash = "#claims"; window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
-  assert.ok(!$(".admin-claim-results")); assert.match($("#main-content").textContent, /합성 데이터 시연/);
+test("운영 세션 만료 후 보상 심사 진입은 자동 시연 전환 없이 로그인 화면을 표시", async () => {
+  await mount();
   const before = fx.calls.length;
-  await act(async () => { location.hash = "#dashboard"; window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
-  assert.equal(fx.calls.length, before); assert.ok(!$(".admin-live-dashboard"));
+  fx.on("GET", ME, empty(401));
+  await act(async () => { location.hash = "#claims"; window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
+  assert.ok($(".admin-login-layout")); assert.ok($('[name=loginId]')); assert.ok($('[name=password]'));
+  assert.ok(!$(".admin-live-dashboard")); assert.ok(!$(".live-claims"));
+  assert.ok(!$("#main-content").textContent.includes("합성 데이터 시연"));
+  assert.deepEqual(fx.calls.slice(before).map(call => [call.method, call.url]), [["GET", ME]]);
+});
+
+test("보상 목록 조회 후 세션이 만료되면 기존 자료와 처리 폼을 숨기고 로그인 화면 표시", async () => {
+  fx.always("GET", "/api/insurance/admin/claims", () => json(200, page([CLAIM])));
+  await mount();
+  await act(async () => { location.hash = "#claims"; window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
+  assert.match($(".live-claims").textContent, new RegExp(CLAIM.memberName));
+  const before = fx.calls.length;
+  fx.on("GET", ME, empty(401));
+  await act(async () => click(byText(container, ".live-claims button", `#${CLAIM.id}`))); await settle();
+  assert.ok($(".admin-login-layout")); assert.ok($('[name=password]'));
+  assert.ok(!$(".live-claims")); assert.ok(!$(".live-claim-form"));
+  assert.ok(!$("#main-content").textContent.includes(CLAIM.memberName));
+  assert.ok(!$("#main-content").textContent.includes("합성 데이터 시연"));
+  assert.deepEqual(fx.calls.slice(before).map(call => [call.method, call.url]), [["GET", ME]]);
 });
 
 test("실제 관리자 세션은 기존 운영 대시보드·API를 계속 사용", async () => {
