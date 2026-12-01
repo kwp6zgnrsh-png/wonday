@@ -1,0 +1,11 @@
+repo: C:\Users\HCB\Desktop\wonday
+cwd: C:\Users\HCB\Desktop\wonday\user-web
+branch: farm-insurance-guide
+HEAD: 6f3242c61f5ea356922473406db55409f47a3919
+worktree: 미커밋 보험 안내 구현 + 검증자 신규 테스트
+node: v26.13.1
+started: 2026-11-30T20:26:29+09:00
+command: node --test tests/farm-insurance-status-api.test.mjs tests/farm-insurance-guide-hook.test.mjs tests/farm-insurance-guide-app.test.mjs tests/farm-job-list-app.test.mjs tests/farm-login-app.test.mjs
+note: farm-job-list-app·farm-login-app은 수정하지 않은 기존 파일이며, 변경된 App.tsx(onApplied·모달 상태)를 직접 렌더링하므로 영향 확인용으로 함께 실행했다.
+finished: 2026-11-30T20:26:34+09:00
+exit code: 0
