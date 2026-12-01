@@ -65,10 +65,11 @@ class AdminDemoDatabaseTests {
 		mvc.perform(post("/api/admin/weather/collections").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(principal)).with(csrf()).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"stationCode\":\"477802A001\",\"date\":\"9999-01-01\"}")).andExpect(status().isBadRequest());
 	}
 	@Test void registrationReservesIdsUsingActualUniqueColumnCollationBeforeAnyDemoAccountExists() {
-		for (String loginId : java.util.List.of(AdminDemoAccountService.LOGIN_ID, "__WONDAY_DEMO_ADMIN__", " __wonday_demo_admin__ ", "__wónday_demo_admin__")) {
+		for (String loginId : java.util.List.of(AdminDemoAccountService.LOGIN_ID, "__WONDAY_DEMO_ADMIN__", " __wonday_demo_admin__ ", "__wónday_demo_admin__", "__weather_collection_batch__")) {
 			assertThatThrownBy(() -> registration.register(loginId, "Worker", "safe-test-password", NationalityType.DOMESTIC)).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
 			assertThat(members.findByLoginId(AdminDemoAccountService.LOGIN_ID)).isEmpty();
 		}
 		assertThat(service.principal().role()).isEqualTo(MemberRole.DEMO_ADMIN);
+		assertThat(registration.register("worker-"+java.util.UUID.randomUUID(), "Worker", "safe-test-password", NationalityType.DOMESTIC).getRole()).isEqualTo(MemberRole.WORKER);
 	}
 }
