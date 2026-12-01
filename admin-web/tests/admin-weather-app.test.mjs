@@ -45,6 +45,13 @@ test("권한 확인 전에는 작업을 조회하지 않으며 재확인 후 실
   const reply = deferred(); fx.on("GET", "/api/insurance/auth/me", reply.promise); await mount(); assert.equal(fx.calls.length, 1);
   reply.resolve(empty(403)); await settle(); assert.ok($(".admin-access-error")); await press("button", "접근 상태 다시 확인"); assert.ok($(".admin-weather-results"));
 });
+test("시스템 배치 이력은 관리자 수동 요청과 구분해 표시", async () => {
+  fx.on("GET", ROOT + "/301/attempts?limit=20", json(200, page([{ ...ATTEMPT, systemRequest: true }])));
+  await mount("#weather/301");
+  assert.match($(".admin-weather-attempts").textContent, /자동 수집/);
+  assert.match($(".admin-weather-attempts").textContent, /시스템 배치/);
+  assert.equal(posts().length, 0);
+});
 test("수집 상태·관측소·관측일은 서버 필터로 전달하고 상세에서 복귀 시 조건 유지", async () => {
   const url = ROOT + "?limit=20&state=FAILED&stationCode=477802A001&date=2026-11-30";
   fx.always("GET", url, () => json(200, page([JOB]))); await mount(); await filter({ state: "FAILED", stationCode: STATION.stationCode, date: JOB.observationDate });

@@ -2,6 +2,7 @@ package com.wonday.insurance.weather;
 
 import com.wonday.insurance.api.ApiTime;
 import com.wonday.insurance.member.MemberAccessService;
+import com.wonday.insurance.member.WeatherBatchAccountService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,6 +26,7 @@ class WeatherCollectionJobService {
 	private final WeatherCollectionAttemptRepository attempts;
 	private final GyeonggiStations scope;
 	private final Clock clock;
+	private final WeatherBatchAccountService batchActor;
 
 	public Page<JobView> list(long memberId, String state, String code, LocalDate date, Long beforeId, int limit) {
 		members.requireAdmin(memberId); validatePage(beforeId, limit);
@@ -43,7 +45,8 @@ class WeatherCollectionJobService {
 	}
 	public Page<AttemptView> attempts(long memberId, long jobId, Long beforeId, int limit) {
 		members.requireAdmin(memberId); validatePage(beforeId, limit); required(jobId);
-		return page(attempts.history(jobId, beforeId, PageRequest.of(0, limit + 1)), limit, AttemptView::from, WeatherCollectionAttempt::getId);
+		Long systemId = batchActor.existingId();
+		return page(attempts.history(jobId, beforeId, PageRequest.of(0, limit + 1)), limit, row -> AttemptView.from(row, systemId), WeatherCollectionAttempt::getId);
 	}
 	private WeatherCollectionJob required(long id) {
 		return jobs.findById(id).orElseThrow(() -> new WeatherException(HttpStatus.NOT_FOUND, "WEATHER_COLLECTION_JOB_NOT_FOUND", "Weather collection job not found"));
@@ -64,10 +67,10 @@ class WeatherCollectionJobService {
 	record JobView(long id, String stationCode, LocalDate observationDate, WeatherCollectionJob.State state, int attemptCount,
 		String lastErrorCode, Long lastCollectionId, OffsetDateTime leaseExpiresAt, boolean retryable, OffsetDateTime createdAt, OffsetDateTime updatedAt) {}
 	record AttemptView(long id, int attemptNumber, long requestedByMemberId, WeatherCollectionAttempt.Trigger triggerType,
-		WeatherCollectionJob.State state, OffsetDateTime startedAt, OffsetDateTime finishedAt, String errorCode, Long collectionId) {
-		static AttemptView from(WeatherCollectionAttempt row) {
+		WeatherCollectionJob.State state, OffsetDateTime startedAt, OffsetDateTime finishedAt, String errorCode, Long collectionId, boolean systemRequest) {
+		static AttemptView from(WeatherCollectionAttempt row, Long systemId) {
 			return new AttemptView(row.getId(), row.getAttemptNumber(), row.getRequestedByMemberId(), row.getTriggerType(), row.getState(),
-				at(row.getStartedAt()), at(row.getFinishedAt()), row.getErrorCode(), row.getCollectionId());
+				at(row.getStartedAt()), at(row.getFinishedAt()), row.getErrorCode(), row.getCollectionId(), java.util.Objects.equals(systemId, row.getRequestedByMemberId()));
 		}
 	}
 }
