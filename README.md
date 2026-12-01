@@ -637,11 +637,11 @@ Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLIC
 - 원본 RECEIVED/EMPTY와 작업 SUCCEEDED/FAILED를 구분한다. 수집 성공은 분석 완료·결측 해소·모델 입력 적격성을 뜻하지 않는다. UI는 허용된 오류 코드만 고정 문구로 안내하며 원격 오류 원문을 표시하지 않는다.
 - 검증: 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`. 모의 응답·jsdom과 실제 Vite 프록시 기준이며 운영 기상 API·실제 재시도는 별도 검증이다.
 
-### 관리자 팀 시연 자동 접속
+### 공개 관리자 시안과 운영 권한 분리
 
-- 관리자 세션이 없으면 웹에서 `/api/auth/admin-demo-session` 설정 확인 → CSRF 조회 → POST → `/api/auth/me` 재확인을 진행한다. 기존 세션·ADMIN 권한 검사·CSRF 보호는 유지한다.
-- `application.yaml`에 팀 공개 시연 설정을 포함해 별도 배포 담당자 설정 없이 머지·자동 배포로 적용된다. 관리자 주소 접속자는 모두 고정 시연 계정으로 이용하는 방식이며, 일반 운영 전환 시 `INSURANCE_ADMIN_DEMO_ENABLED=false`로 비활성화한다.
-- 허용 Origin: `https://wonday-admin.kwp6zgnrsh.com`, `http://localhost:5174`, `http://127.0.0.1:5174`. 세션 준비 POST는 Origin과 CSRF가 필요하다. Origin 제한은 브라우저 진입 주소 제한이며 별도의 사용자 신원 인증은 아니다.
-- `__wonday_demo_admin__` 계정은 첫 접속에 UNIQUE 키를 기준으로 생성·재사용한다. 기존 계정과 충돌하면 실패하며 일반 회원이나 기존 관리자의 비밀번호·권한을 덮어쓰지 않는다. DB 스키마 변경은 없다.
-- 로그인 시 세션 ID·CSRF를 회전하고 서버 세션 쿠키로 유지한다. 브라우저 저장소에 계정·비밀번호·토큰을 저장하지 않는다. 동시 준비 요청은 한 번으로 합치고 마지막 호출자가 화면을 떠나면 취소한다.
-- 관련 서버 검증: `AdminDemoSessionTests`, `AdminDemoDisabledTests`, `AdminDemoAccountServiceTests`, `AdminDemoDatabaseTests`. DB 테스트는 `insurance_test_admin_demo_<UUID>`만 사용하고 실제 스키마 이름도 확인한다.
+- 실제 ADMIN 세션은 실제 자료를 조회한다. 공개 방문자는 별도 배포 설정 없이 로컬 합성 자료로 된 시안만 보며 운영 조회·변경을 요청하지 않는다. 합성 자료임을 화면에 표시한다.
+- 서버 시연 세션은 기본 비활성이다. 선택적으로 합성 시연 환경에서 활성화해도 역할은 `DEMO_ADMIN`이며 운영 고객·계약·접수 조회, 관측소 선정, 기상 수집·재시도는 서버에서 거부한다. Origin은 인증 수단으로 취급하지 않는다.
+- `INSURANCE_ADMIN_DEMO_ENABLED=false`이면 이미 발급한 시연 세션을 보호 요청에서 폐기하고 기존 일반 ADMIN 세션은 유지한다. 이전 버전의 예약 시연 계정에 남은 ADMIN 세션도 차단한다.
+- `__wonday_demo_admin__`과 DB UNIQUE 비교상 같은 로그인 ID는 가입 단계에서 예약한다. 실제 `member.login_id` 문자셋·콜레이션을 사용해 대소문자·악센트·패딩의 비교 차이를 반영한다. 기존 충돌 회원을 덮어쓰거나 승격하지 않는다. DB 스키마 변경은 없다.
+- 선택적 시연 세션은 세션 ID·CSRF를 회전하고 서버 쿠키로 유지한다. 브라우저 저장소에는 자격증명을 남기지 않으며 동시 준비는 한 번으로 합친다. 공개 시안은 기본 설정에서 서버 시연 세션도 발급하지 않는다.
+- 서버 검증: `AdminDemoSessionTests`, `AdminDemoDisabledTests`, `AdminDemoRevocationTests`, `AdminDemoAccountServiceTests`, `AdminDemoDatabaseTests`. DB 테스트는 `insurance_test_admin_demo_<UUID>`만 사용한다.

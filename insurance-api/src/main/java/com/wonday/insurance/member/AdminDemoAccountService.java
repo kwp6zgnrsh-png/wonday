@@ -16,7 +16,7 @@ class AdminDemoAccountService {
 		// UNIQUE 키로 최초 요청을 직렬화하며, 기존 회원의 역할·비밀번호는 절대 덮어쓰지 않는다.
 		members.ensureDemoAdmin(LOGIN_ID, DISABLED_PASSWORD);
 		Member account = members.findByLoginId(LOGIN_ID).orElseThrow();
-		if (account.getRole() != MemberRole.ADMIN || !DISABLED_PASSWORD.equals(account.getPasswordHash())) {
+		if (account.getRole() != MemberRole.DEMO_ADMIN || !DISABLED_PASSWORD.equals(account.getPasswordHash())) {
 			throw new IllegalStateException("Reserved demo account is unavailable");
 		}
 		return new MemberPrincipal(account);

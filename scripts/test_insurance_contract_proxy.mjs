@@ -18,14 +18,14 @@ const requestKey = 'be7d745b-7632-4272-afc7-dba7f829971e'
 const upstream = createHttpServer((request, response) => {
   if (request.method === 'GET' && request.url === '/api/auth/admin-demo-session') {
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    response.end(JSON.stringify({ enabled: true }))
+    response.end(JSON.stringify({ enabled: true, publicPreview: true }))
   } else if (request.method === 'POST' && request.url === '/api/auth/admin-demo-session') {
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     assert.equal(request.headers.origin, 'https://wonday-admin.kwp6zgnrsh.com')
     assert.equal(request.headers['x-csrf-token'], 'proxy-csrf')
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
       'Set-Cookie': 'INSURANCESESSION=demo-proxy-session; Path=/; HttpOnly; SameSite=Lax' })
-    response.end(JSON.stringify({ id: 50, name: '시연 관리자', role: 'ADMIN' }))
+    response.end(JSON.stringify({ id: 50, name: '시연 관리자', role: 'DEMO_ADMIN' }))
   } else if (request.method === 'GET' && ['/api/auth/me', '/api/auth/csrf'].includes(request.url)) {
     assert.equal(request.headers.cookie, 'INSURANCESESSION=proxy-test')
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
@@ -326,10 +326,10 @@ try {
       assert.deepEqual(await csrf.json(), { headerName: 'X-CSRF-TOKEN', token: 'proxy-csrf' })
       if (web === 'admin-web') {
         const available = await fetch(origin + '/api/insurance/auth/admin-demo-session')
-        assert.equal(available.status, 200); assert.deepEqual(await available.json(), { enabled: true })
+        assert.equal(available.status, 200); assert.deepEqual(await available.json(), { enabled: true, publicPreview: true })
         const demoSession = await fetch(origin + '/api/insurance/auth/admin-demo-session', { method: 'POST',
           headers: { ...adminHeaders, Origin: 'https://wonday-admin.kwp6zgnrsh.com', 'X-CSRF-TOKEN': 'proxy-csrf' } })
-        assert.equal(demoSession.status, 200); assert.equal((await demoSession.json()).role, 'ADMIN')
+        assert.equal(demoSession.status, 200); assert.equal((await demoSession.json()).role, 'DEMO_ADMIN')
         assert.match(demoSession.headers.get('set-cookie'), /INSURANCESESSION=demo-proxy-session; Path=\/; HttpOnly; SameSite=Lax/)
         assert.equal(demoSession.headers.get('cache-control'), 'no-store')
         console.log('PASS admin-web: demo session GET/POST, Origin/CSRF forwarding and session cookie response')

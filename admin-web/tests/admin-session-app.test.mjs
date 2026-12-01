@@ -18,34 +18,42 @@ beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); fx = installFetch(); timers = installTimers();
   fx.always("GET", ME, () => json(200, ADMIN)).always("GET", DEMO, () => json(200, { enabled: true }))
     .always("GET", "/api/insurance/auth/csrf", () => json(200, { headerName: "X-CSRF-TOKEN", token: "demo-csrf" }))
-    .always("POST", DEMO, () => json(200, ADMIN))
+    .always("POST", DEMO, () => json(200, { ...ADMIN, role: "DEMO_ADMIN" }))
     .always("GET", "/api/insurance/admin/dashboard?days=7", () => json(200, dashboardFixture()))
     .always("GET", "/api/insurance/admin/claims?limit=20", () => json(200, page([CLAIM])));
 });
 afterEach(async () => { if (root) { await act(async () => root.unmount()); root = null; container.remove(); } timers.restore(); });
 
-test("첫 관리자 진입은 로그인 화면 없이 세션을 준비하고 실제 대시보드 조회", async () => {
-  fx.on("GET", ME, empty(401)); await mount(); assert.ok($(".admin-live-dashboard")); assert.ok(!$(".admin-access-error"));
+test("공개 시연 세션은 합성 화면만 표시하고 운영 데이터 API는 호출하지 않음", async () => {
+  fx.on("GET", ME, empty(401)).on("GET", ME, json(200, { ...ADMIN, role: "DEMO_ADMIN" })); await mount();
+  assert.ok(!$(".admin-live-dashboard")); assert.match($("#main-content").textContent, /합성 데이터 시연/);
+  assert.ok(!fx.calls.some(call => call.url.startsWith("/api/insurance/admin/")));
   assert.ok(!$('[name=password]')); assert.equal(fx.calls.filter(call => call.method === "POST").length, 1);
   assert.equal(localStorage.length, 0); assert.equal(sessionStorage.length, 0);
 });
 
-test("시연 모드가 꺼져 있으면 자료 조회 없이 접근 재확인을 유지", async () => {
-  fx.on("GET", ME, empty(401)).on("GET", DEMO, json(200, { enabled: false })); await mount();
-  assert.ok($(".admin-access-error")); assert.equal(fx.calls.filter(call => call.url.includes("admin/dashboard")).length, 0);
+test("기본 비활성 서버에서도 추가 설정·세션 발급 없이 합성 화면은 사용 가능", async () => {
+  fx.on("GET", ME, empty(401)).on("GET", DEMO, json(200, { enabled: false, publicPreview: true })); await mount();
+  assert.match($("#main-content").textContent, /합성 데이터 시연/); assert.equal(fx.calls.filter(call => call.url.includes("admin/dashboard")).length, 0);
+  assert.equal(fx.calls.filter(call => call.method === "POST").length, 0);
 });
 
 test("자동 접속 실패 뒤 재확인으로 세션 준비를 다시 시도해 복구", async () => {
   fx.on("GET", ME, empty(401)).on("POST", DEMO, json(503, { code: "ADMIN_DEMO_UNAVAILABLE" })); await mount(); assert.ok($(".admin-access-error"));
-  fx.on("GET", ME, empty(401)); await act(async () => click(byText(container, "button", "접근 상태 다시 확인"))); await settle();
-  assert.ok($(".admin-live-dashboard")); assert.equal(fx.calls.filter(call => call.method === "POST").length, 2);
+  fx.on("GET", ME, empty(401)).on("GET", ME, json(200, { ...ADMIN, role: "DEMO_ADMIN" })); await act(async () => click(byText(container, "button", "접근 상태 다시 확인"))); await settle();
+  assert.match($("#main-content").textContent, /합성 데이터 시연/); assert.equal(fx.calls.filter(call => call.method === "POST").length, 2);
 });
 
-test("세션 만료 후 메뉴 진입도 자동으로 준비하고 일반 회원은 승격하지 않음", async () => {
-  await mount(); fx.on("GET", ME, empty(401));
+test("운영 세션 만료 후 시연으로 전환하면 실제 자료를 제거하고 이후 조회·변경도 합성 시안만 사용", async () => {
+  await mount(); fx.on("GET", ME, empty(401)).on("GET", ME, json(200, { ...ADMIN, role: "DEMO_ADMIN" }));
   await act(async () => { location.hash = "#claims"; window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
-  assert.ok($(".admin-claim-results")); assert.equal(fx.calls.filter(call => call.method === "POST").length, 1);
-  fx.on("GET", ME, json(200, { ...ADMIN, role: "WORKER" }));
+  assert.ok(!$(".admin-claim-results")); assert.match($("#main-content").textContent, /합성 데이터 시연/);
+  const before = fx.calls.length;
   await act(async () => { location.hash = "#dashboard"; window.dispatchEvent(new HashChangeEvent("hashchange")); }); await settle();
-  assert.ok($(".admin-access-error")); assert.equal(fx.calls.filter(call => call.method === "POST").length, 1);
+  assert.equal(fx.calls.length, before); assert.ok(!$(".admin-live-dashboard"));
+});
+
+test("실제 관리자 세션은 기존 운영 대시보드·API를 계속 사용", async () => {
+  await mount(); assert.ok($(".admin-live-dashboard")); assert.ok(!$("#main-content").textContent.includes("합성 데이터 시연"));
+  assert.equal(fx.calls.filter(call => call.method === "POST").length, 0);
 });

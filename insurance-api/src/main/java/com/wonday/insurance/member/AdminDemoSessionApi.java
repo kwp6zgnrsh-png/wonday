@@ -37,7 +37,7 @@ class AdminDemoSessionApi {
 
 	@GetMapping
 	ResponseEntity<Availability> availability() {
-		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Availability(properties.enabled()));
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Availability(properties.enabled(), true));
 	}
 
 	@PostMapping
@@ -49,7 +49,7 @@ class AdminDemoSessionApi {
 			if (authentication != null && authentication.isAuthenticated() && !(authentication instanceof AnonymousAuthenticationToken)) {
 				if (!(authentication.getPrincipal() instanceof MemberPrincipal principal)) return error(HttpStatus.FORBIDDEN, "ADMIN_DEMO_SESSION_CONFLICT");
 				Member current = members.current(principal.memberId());
-				if (current.getRole() != MemberRole.ADMIN) return error(HttpStatus.FORBIDDEN, "ADMIN_DEMO_SESSION_CONFLICT");
+				if (current.getRole() != MemberRole.ADMIN && current.getRole() != MemberRole.DEMO_ADMIN) return error(HttpStatus.FORBIDDEN, "ADMIN_DEMO_SESSION_CONFLICT");
 				return identity(new MemberPrincipal(current));
 			}
 			MemberPrincipal principal = accounts.principal();
@@ -70,7 +70,7 @@ class AdminDemoSessionApi {
 	private static ResponseEntity<Failure> error(HttpStatus status, String code) {
 		return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).body(new Failure(code, "Admin demo session could not be prepared"));
 	}
-	record Availability(boolean enabled) {}
+	record Availability(boolean enabled, boolean publicPreview) {}
 	record Identity(long id, String name, MemberRole role) {}
 	record Failure(String code, String message) {}
 }

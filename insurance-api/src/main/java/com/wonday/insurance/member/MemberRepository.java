@@ -15,17 +15,18 @@ interface MemberRepository extends JpaRepository<Member, Long> {
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query(value = """
 		insert into member (login_id, password_hash, name, role, nationality_type)
-		values (:loginId, :passwordHash, '시연 관리자', 'ADMIN', 'DOMESTIC')
-		on duplicate key update login_id = login_id
+		values (:loginId, :passwordHash, '시연 관리자', 'DEMO_ADMIN', 'DOMESTIC')
+		on duplicate key update role = case when password_hash = :passwordHash and role in ('ADMIN','DEMO_ADMIN') then 'DEMO_ADMIN' else role end
 		""", nativeQuery = true)
 	void ensureDemoAdmin(@Param("loginId") String loginId, @Param("passwordHash") String passwordHash);
 
 	// 원격 호출 전 사전 검사는 엔티티를 영속성 컨텍스트에 남기지 않는다. 저장 시 잠금 조회로 최신 상태를 읽는다.
-	@Query("select m.role as role, m.nationalityType as nationalityType from Member m where m.id = :id")
+	@Query("select m.role as role, m.loginId as loginId, m.nationalityType as nationalityType from Member m where m.id = :id")
 	Optional<EnrollmentProfile> findEnrollmentProfile(@Param("id") long id);
 
 	interface EnrollmentProfile {
 		MemberRole getRole();
+		String getLoginId();
 		NationalityType getNationalityType();
 	}
 

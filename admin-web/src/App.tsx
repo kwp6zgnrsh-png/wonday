@@ -142,6 +142,7 @@ function RetryDialog({
 }
 
 export default function App() {
+  const [publicPreview, setPublicPreview] = useState(false);
   const [route, setRoute] = useState<Route>(readRoute);
   const [dashboardVisit, setDashboardVisit] = useState(0);
   const [jobs, setJobs] = useState(demoJobs);
@@ -163,6 +164,8 @@ export default function App() {
   const [weatherCollectionRequests] = useState(() => new Map<number, PendingWeatherCollection>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
+    const usePublicPreview = () => setPublicPreview(true);
+    window.addEventListener("wonday-admin-public-preview", usePublicPreview);
     const handler = () => {
       setRoute(readRoute());
       setPreviewMode("normal");
@@ -174,6 +177,7 @@ export default function App() {
     window.addEventListener("hashchange", handler);
     window.addEventListener("keydown", closeMenu);
     return () => {
+      window.removeEventListener("wonday-admin-public-preview", usePublicPreview);
       window.removeEventListener("hashchange", handler);
       window.removeEventListener("keydown", closeMenu);
       if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -231,7 +235,7 @@ export default function App() {
       "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
     );
   }
-  const designPreview = new URLSearchParams(window.location.search).get("preview") === "1";
+  const designPreview = publicPreview || new URLSearchParams(window.location.search).get("preview") === "1";
   const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts" || route.page === "weather" || route.page === "stations");
   const page = navigation.find((item) => item.id === route.page) ?? {
     title: "관측소 기준정보",
@@ -305,6 +309,7 @@ export default function App() {
       <div className="admin-main">
 
         <main id="main-content" className={`main-content ${route.page === "contracts" ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
+          {designPreview && <Notice tone="amber">합성 데이터 시연 · 실제 고객·계약·접수 데이터가 아닙니다. 화면의 처리는 서버에 저장되지 않습니다.</Notice>}
           <div className="page-heading">
             <div>
               {route.page === "dashboard" && (

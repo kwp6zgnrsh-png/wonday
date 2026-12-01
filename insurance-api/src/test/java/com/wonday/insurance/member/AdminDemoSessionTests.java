@@ -35,7 +35,7 @@ class AdminDemoSessionTests {
 	Member demo;
 
 	@BeforeEach void setup() {
-		demo = member(50, AdminDemoAccountService.DISABLED_PASSWORD, MemberRole.ADMIN);
+		demo = member(50, AdminDemoAccountService.DISABLED_PASSWORD, MemberRole.DEMO_ADMIN);
 		when(accounts.principal()).thenReturn(new MemberPrincipal(demo)); when(members.current(50)).thenReturn(demo);
 	}
 
@@ -50,7 +50,7 @@ class AdminDemoSessionTests {
 		anonymous.setNew(false);
 		var result = mvc.perform(post(PATH).session(anonymous).with(request -> { request.setRequestedSessionId(oldId); request.setRequestedSessionIdValid(true); return request; }).header("Origin", ORIGIN).header("X-CSRF-TOKEN", token)
 			.contentType(MediaType.APPLICATION_JSON).content("{\"memberId\":999,\"role\":\"ADMIN\"}"))
-			.andExpect(status().isOk()).andExpect(jsonPath("$.id").value(50)).andExpect(jsonPath("$.role").value("ADMIN"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.id").value(50)).andExpect(jsonPath("$.role").value("DEMO_ADMIN"))
 			.andExpect(jsonPath("$.passwordHash").doesNotExist()).andExpect(header().string("Cache-Control", "no-store")).andReturn();
 		var session = (MockHttpSession) result.getRequest().getSession(false); assertThat(session.getId()).isNotEqualTo(oldId);
 		var context = (SecurityContext) session.getAttribute("SPRING_SECURITY_CONTEXT");
@@ -82,6 +82,16 @@ class AdminDemoSessionTests {
 		var admin = member(77, "existing-admin-password", MemberRole.ADMIN); when(members.current(77)).thenReturn(admin);
 		mvc.perform(post(PATH).with(csrf()).with(user(new MemberPrincipal(admin))).header("Origin", ORIGIN))
 			.andExpect(status().isOk()).andExpect(jsonPath("$.id").value(77)); verifyNoInteractions(accounts);
+	}
+
+	@Test void demoSessionCannotReadOrModifyAnyOperationalAdminResource() throws Exception {
+		for (String path : new String[]{"/api/admin/dashboard", "/api/admin/customers", "/api/admin/contracts", "/api/admin/claims"}) {
+			mvc.perform(get(path).with(user(new MemberPrincipal(demo)))).andExpect(status().isForbidden());
+		}
+		for (String path : new String[]{"/api/admin/weather/collections", "/api/admin/weather/collection-jobs/1/retry", "/api/admin/claims/1/weather-station"}) {
+			mvc.perform(post(path).with(csrf()).with(user(new MemberPrincipal(demo)))).andExpect(status().isForbidden());
+		}
+		verifyNoInteractions(accounts);
 	}
 
 	@Test void unavailableAccountNeverLeaksDetailsOrCreatesAuthenticatedSession() throws Exception {

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class AdminDemoAccountServiceTests {
 	@Test void onlyReservedDisabledPasswordAdminCanBeUsed() {
 		var members = mock(MemberRepository.class); var service = new AdminDemoAccountService(members);
-		var account = AdminDemoSessionTests.member(50, AdminDemoAccountService.DISABLED_PASSWORD, MemberRole.ADMIN);
+		var account = AdminDemoSessionTests.member(50, AdminDemoAccountService.DISABLED_PASSWORD, MemberRole.DEMO_ADMIN);
 		when(members.findByLoginId(AdminDemoAccountService.LOGIN_ID)).thenReturn(Optional.of(account));
 		assertThat(service.principal().memberId()).isEqualTo(50);
 		verify(members).ensureDemoAdmin(AdminDemoAccountService.LOGIN_ID, AdminDemoAccountService.DISABLED_PASSWORD);
