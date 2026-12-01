@@ -39,6 +39,25 @@ class WeatherMigrationTests {
 		return Flyway.configure().dataSource(database).locations("classpath:db/migration")
 			.javaMigrations(new V8__encrypt_legacy_member_identity()).target(target).load();
 	}
+	@Test void normalizationUpgradePreservesLegacyObservationsAndOriginalPayloads() throws Exception {
+		String schema="insurance_test_womig_"+UUID.randomUUID().toString().replace("-","");
+		HikariDataSource source=dataSource.unwrap(HikariDataSource.class);
+		DataSource database=new DriverManagerDataSource(source.getJdbcUrl().replaceFirst("/[^/?]+(?=\\?|$)","/"+schema),source.getUsername(),source.getPassword());
+		try {
+			migration(database,"13").migrate();JdbcTemplate jdbc=new JdbcTemplate(database);
+			assertThat(jdbc.queryForObject("select database()",String.class)).isEqualTo(schema);
+			long station=jdbc.queryForObject("select id from weather_station where station_code='477802A001'",Long.class);
+			jdbc.update("insert into weather_observation(station_id,observed_at,rainfall_mm,quality_status) values (?,'2026-11-26 23:00:00',12.3,'ORIGINAL')",station);
+			jdbc.update("insert into weather_collection(station_code,observation_date,observation_count,payload_sha256,payload_pages_json,collected_at) values ('477802A001','2026-11-27',0,?,'[\"<empty/>\"]','2026-11-27 08:00:00')","a".repeat(64));
+			var raw=jdbc.queryForMap("select * from weather_collection");var old=jdbc.queryForMap("select id,station_id,observed_at,rainfall_mm,quality_status,collected_at from weather_observation");
+			var next=migration(database,"14");assertThat(next.migrate().migrationsExecuted).isEqualTo(1);
+			assertThat(jdbc.queryForMap("select id,station_id,observed_at,rainfall_mm,quality_status,collected_at from weather_observation")).isEqualTo(old);
+			assertThat(jdbc.queryForMap("select * from weather_collection")).isEqualTo(raw);
+			assertThat(jdbc.queryForObject("select normalization_version from weather_observation",String.class)).isEqualTo("legacy");
+			assertThat(jdbc.queryForObject("select source_collection_id from weather_observation",Long.class)).isNull();
+			assertThat(jdbc.queryForObject("select count(*) from weather_collection_normalization",Long.class)).isZero();assertThat(next.migrate().migrationsExecuted).isZero();
+		} finally {try(var connection=dataSource.getConnection();var statement=connection.createStatement()){statement.execute("drop database if exists `"+schema+"`");}}
+	}
 	@Test void fixedCatalogUpgradeSeedsAll24CoordinatesOnceAndKeepsExistingStationReferences() throws Exception {
 		String schema="insurance_fixed_stations_"+UUID.randomUUID().toString().replace("-","");
 		HikariDataSource source=dataSource.unwrap(HikariDataSource.class);
