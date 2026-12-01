@@ -7,6 +7,7 @@ import { DETAIL_URL, LIST_URL, ME_URL, detail as postingDetail, page as postingP
 import { APPLY_URL, CSRF_URL, headerOf, installApplyTimers, postCalls, receiptFor } from "./farm-apply-support.mjs";
 import { INS_URL } from "./farm-insurance-support.mjs";
 import { BASE, DETAIL, LIST, SUMMARY_URL, detail, item, page } from "./farm-app-history-support.mjs";
+import { MINE_URL, mineBody, mineCalls } from "./farm-employer-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -42,6 +43,7 @@ beforeEach(() => {
     .always("GET", LIST_URL(), () => json(200, postingPage([posting(1)])))
     .always("GET", DETAIL_URL(1), () => json(200, postingDetail(1)))
     .always("GET", CSRF_URL, () => json(200, CSRF))
+    .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
     .always("GET", SUMMARY_URL, () => json(200, { totalCount: total }))
     .always("GET", LIST(), () => json(200, page([item(1), item(2)])));
 });
@@ -97,12 +99,17 @@ describe("홈·MY 전체 건수", () => {
     assert.equal($(".farm-home-stat-card"), null);
   });
 
+  // 2026-12-01 main 통합 재검증(검증자): 이전에는 /mine을 모의하지 않아 고용주 화면이 599(내 공고 조회 실패) 상태에서 단언했다.
+  // 정상 조회 상태에서도 APP-04 API를 부르지 않는지 확인하도록 /mine 빈 응답을 보완했다. 기존 단언(summary 0회, 목록 0건)은 유지.
   test("고용주는 지원 건수·지원 내역 API를 요청하지 않음", async () => {
     member = EMPLOYER;
+    fx.always("GET", MINE_URL, () => json(200, mineBody([])));
     await mount(); await openFarm();
     await nav("MY");
     assert.equal(summaryCalls(), 0);
     assert.deepEqual(listCalls(), []);
+    assert.ok(mineCalls(fx).length >= 1, "고용주 화면은 본인 공고를 정상 조회한 상태");
+    assert.equal($(".farm-employer-query [role=alert]")?.textContent ?? null, null, "내 공고 조회 실패 안내 없음");
   });
 });
 

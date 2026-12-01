@@ -41,9 +41,10 @@ beforeEach(() => {
     .always("GET", LIST_URL(), () => json(200, page([posting(1)])))
     .always("GET", DETAIL_URL(1), () => json(200, detail(1)))
     .always("GET", CSRF_URL, () => json(200, CSRF))
-    // 2026-12-01 APP-04: 근로자 홈·MY의 전체 지원 건수 조회. 모의하지 않으면 599 오류 안내가 화면 이동 단언과 섞인다.
-    // 건수 조회 중 문구도 p.fine[role=status]라 guideNotice()와 겹치므로 즉시 0건으로 응답한다.
-    .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }));
+    // 근로자 MY의 급여 계좌와 APP-04 조회를 모두 모의해 보험 안내 검사를 분리한다.
+    .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
+    .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
+    .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }));
 });
 afterEach(async () => { if (root) await unmount(); clock.restore(); });
 

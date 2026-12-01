@@ -145,6 +145,8 @@ export default function App() {
   const [publicPreview, setPublicPreview] = useState(false);
   const [route, setRoute] = useState<Route>(readRoute);
   const [dashboardVisit, setDashboardVisit] = useState(0);
+  const [weatherVisit, setWeatherVisit] = useState(0);
+  const [menuVisit, setMenuVisit] = useState(0);
   const [jobs, setJobs] = useState(demoJobs);
   const [cases, setCases] = useState(initialCases);
   const [decision, setDecision] = useState<{
@@ -287,7 +289,17 @@ export default function App() {
               key={item.id}
               className={route.page === item.id ? "active" : ""}
               aria-current={route.page === item.id ? "page" : undefined}
-              onClick={() => navigate(item.id)}
+              onClick={() => {
+                setMenuVisit(visit => visit + 1);
+                if (item.id === "weather") {
+                  const url = new URL(window.location.href);
+                  for (const key of ["weatherStation", "weatherDate", "weatherLocation"]) url.searchParams.delete(key);
+                  window.history.replaceState(null, "", url);
+                  setWeatherVisit(visit => visit + 1);
+                }
+                navigate(item.id);
+                setRoute(readRoute());
+              }}
             >
               <Icon name={item.icon} />
               <span>{item.title}</span>
@@ -308,7 +320,7 @@ export default function App() {
       </aside>
       <div className="admin-main">
 
-        <main id="main-content" className={`main-content ${route.page === "contracts" ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
+        <main key={menuVisit} id="main-content" className={`main-content ${(route.page === "contracts" || (!livePage && route.page === "stations")) ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
           {designPreview && <Notice tone="amber">합성 데이터 시연 · 실제 고객·계약·접수 데이터가 아닙니다. 화면의 처리는 서버에 저장되지 않습니다.</Notice>}
           <div className="page-heading">
             <div>
@@ -331,7 +343,7 @@ export default function App() {
               <Icon name="clock" size={15} /> 시연 기준 2026.11.29
             </span>}
           </div>
-          {!livePage && route.page !== "dashboard" && route.page !== "contracts" && route.page !== "claims" && route.page !== "payments" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
+          {!livePage && route.page !== "dashboard" && route.page !== "contracts" && route.page !== "claims" && route.page !== "payments" && route.page !== "weather" && route.page !== "stations" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
           {!livePage && route.page === "customers" && route.id === null && <CustomerInsights cases={cases} navigate={navigate} />}
           {livePage && route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id, true)} />
@@ -345,7 +357,7 @@ export default function App() {
             <AdminContracts selectedId={route.id} invalidId={route.invalidId} onSelect={id => navigate("contracts", id)} onBack={() => navigate("contracts")}
               onCustomerSelect={id => navigate("customers", id, true)} onClaimSelect={id => navigate("claims", id, true)} />
           ) : livePage && (route.page === "weather" || route.page === "stations") ? (
-            <AdminWeather selectedId={route.id} invalidId={route.invalidId} catalogOnly={route.page === "stations"} requestKeys={weatherRequestKeys} collectionRequests={weatherCollectionRequests}
+            <AdminWeather key={weatherVisit} selectedId={route.id} invalidId={route.invalidId} catalogOnly={route.page === "stations"} requestKeys={weatherRequestKeys} collectionRequests={weatherCollectionRequests}
               onSelect={id => navigate("weather", id, true)} onBack={() => navigate("weather")} onCatalog={() => navigate("stations")} />
           ) : previewMode === "empty" ? (
             <section className="panel">
@@ -415,18 +427,6 @@ export default function App() {
               )}
               {route.page === "weather" && (
                 <>
-                  <div className="operations-links">
-                    <button
-                      className="secondary"
-                      onClick={() => navigate("stations")}
-                    >
-                      관측소 기준정보 보기
-                    </button>
-                    <span>
-                      기상 수집·관측소 정보는 보상 심사를 지원하는 보조
-                      업무입니다.
-                    </span>
-                  </div>
                   <Weather
                     jobs={jobs}
                     selected={route.id}

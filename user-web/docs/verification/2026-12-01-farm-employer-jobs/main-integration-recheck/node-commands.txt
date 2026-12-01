@@ -1,0 +1,25 @@
+# 실행 위치: C:\Users\HCB\.codex\worktrees\farm-employer-jobs\wonday\user-web
+# Node: v26.13.1
+# 모든 fetch는 모의 함수다(실제 서버·DB 요청 없음). 10개 파일 지정 실행이며 npm test·전체 실행이 아니다.
+
+## run1 — 테스트 변경 전 기준 실행
+# 시작 2026-12-01 15:43:39 +0900, 종료 15:44:22, 종료 코드 0, 로그 node-run1-output.txt
+node --test tests/farm-employer-api.test.mjs tests/farm-employer-hook.test.mjs tests/farm-employer-app.test.mjs tests/farm-job-screens.test.mjs tests/farm-job-list-app.test.mjs tests/farm-login-app.test.mjs tests/farm-app-history-app.test.mjs tests/farm-salary-app.test.mjs tests/farm-insurance-guide-app.test.mjs tests/insurance-auth-app.test.mjs
+
+## run2 — /mine 모의 보완 직후(단언 형식 수정 전)
+# 시작 2026-12-01 15:45:48 +0900, 종료 15:46:20, 종료 코드 0, 로그 node-run2-output.txt
+(run1과 같은 명령)
+
+## run3 — 최종 공식 실행(단언 형식 수정 후)
+# 시작 2026-12-01 15:53:38 +0900, 종료 15:53:50, 종료 코드 0, 로그 node-run3-output.txt
+(run1과 같은 명령)
+
+## 변형 확인(보조) — 새 단언이 /mine 미모의 상태를 잡는지 확인
+# 원본 두 파일에서 `fx.always("GET", MINE_URL` 줄만 뺀 임시 사본 tests/zz-verifier-mut-*.test.mjs를 만들어 실행하고 즉시 삭제했다.
+# check1: 15:4x, --test-name-pattern="고용주", 두 사본, 종료 코드 1, 로그 mutation-check-output.txt
+#         → 무효. 검증자 단언 assert.equal(DOM요소, null)의 실패 메시지가 jsdom 요소를 출력하다 메모리 부족(RangeError)
+# check2: 15:51:28~15:53:07, 지원 내역 사본만, 종료 코드 1, 로그 mutation-check2-output.txt → 같은 이유로 무효
+# check3: 15:53:23~15:53:25, 단언을 textContent 비교로 고친 뒤 두 사본, 종료 코드 1(의도한 실패 3건), 로그 mutation-check3-output.txt
+for f in farm-salary-app farm-app-history-app; do grep -v 'fx.always("GET", MINE_URL' tests/$f.test.mjs > tests/zz-verifier-mut-$f.test.mjs; done
+node --test tests/zz-verifier-mut-farm-salary-app.test.mjs tests/zz-verifier-mut-farm-app-history-app.test.mjs
+rm -f tests/zz-verifier-mut-*.test.mjs

@@ -12,7 +12,7 @@ import { employerPostingCard } from "./farmEmployerJobPresentation";
 import FarmApplicantSchedule from "./FarmApplicantSchedulePanel";
 import FarmWorkManagement from "./FarmWorkManagement";
 import FarmWorkdayPicker from "./FarmWorkdayPicker";
-import type { FarmSalaryAccount } from "./farmSalaryAccount";
+import FarmServerSalaryAccountCard from "./FarmServerSalaryAccountCard";
 import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
 import { useFarmAuth } from "./useFarmAuth";
@@ -291,7 +291,6 @@ function App() {
   const farmMemberId = farmMember ? String(farmMember.id) : "";
   const role = farmMember ? (farmMember.role === "EMPLOYER" ? "고용주" : "근로자") : farmRoleChoice;
   const farmLogin = farmAuth.status === "authenticated" && farmMember !== null;
-  const [demoSalaryAccounts, setDemoSalaryAccounts] = useSaved<Record<string, FarmSalaryAccount | undefined>>("wonday-demo-salary-accounts", {});
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
   const insuranceContext = useRef(app);
@@ -324,6 +323,7 @@ function App() {
   const [claimCategory, setClaimCategory] = useState<ClaimCategory>("기후");
   const [premiumIndex, setPremiumIndex] = useState(0);
   const [registerSalaryAccount, setRegisterSalaryAccount] = useState(false);
+  const consumeSalaryAccountRegistration = useCallback(() => setRegisterSalaryAccount(false), []);
   const [availableHoneyMoney, setAvailableHoneyMoney] = useState(12000);
   const [baseModal, setBaseModal] = useState("");
   const farmInsuranceGuide = useFarmInsuranceGuide(
@@ -1371,12 +1371,9 @@ function App() {
                         {tab === "마이페이지" && (<>
                           {isEmployer && <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
                           <FarmProfile displayName={farmMember?.name} employer={isEmployer}
-                            registerSalaryAccount={registerSalaryAccount}
-                            salaryAccount={demoSalaryAccounts[farmMemberId]}
-                            onSaveSalaryAccount={(value) => {
-                              setDemoSalaryAccounts({ ...demoSalaryAccounts, [farmMemberId]: value });
-                              notify(value ? "급여 수령 계좌를 저장했어요." : "급여 수령 계좌를 삭제했어요.");
-                            }}
+                            salaryAccountContent={!isEmployer && farmMember && !farmAuth.operation
+                              ? <FarmServerSalaryAccountCard key={farmMemberId} memberId={farmMember.id} initiallyEditing={registerSalaryAccount} onInitialEditConsumed={consumeSalaryAccountRegistration}
+                                  onCheckSession={() => { void farmAuth.refresh(); }} /> : undefined}
                             metrics={isEmployer ? [
                               ["등록 공고", employerPostingQuery.data?.summary.postingCount ?? "—"],
                               ["모집 중", employerPostingQuery.data?.summary.recruitingPostingCount ?? "—"],

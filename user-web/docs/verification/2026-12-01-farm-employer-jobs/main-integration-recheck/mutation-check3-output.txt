@@ -1,0 +1,97 @@
+▶ 홈·MY 전체 건수
+  ✔ 홈과 MY가 summary의 같은 전체 건수 사용(목록 페이지로 집계하지 않음) (96.8035ms)
+  ✔ 브라우저 모의 works(같은 공고 여러 날짜)를 건수·목록에 합치지 않음 (34.9976ms)
+  ✔ 조회 중·실패 시 임의의 0건을 표시하지 않음, 실패 → 다시 조회로 복구 (40.9485ms)
+  ✔ 건수 조회 401 → 근로자 화면 대신 로그인 상태 확인 (11.9656ms)
+  ✖ 고용주는 지원 건수·지원 내역 API를 요청하지 않음 (20.9578ms)
+✖ 홈·MY 전체 건수 (207.0314ms)
+▶ 건수 클릭·내 근무 진입
+  ✔ 홈 건수 클릭 → MY 지원한 일자리, 전체 기간·전체 상태·20건 첫 조회 (27.5157ms)
+  ✔ MY에서 상태·기간을 바꾼 뒤 건수를 다시 누르면 전체 기간·전체 상태로 초기화 (31.8393ms)
+  ✔ 내 근무 탭 → 실제 지원 내역 목록(전체 기간), 카드 클릭 시 상세, 원래 공고 보기 → 기존 공고 화면 (53.2269ms)
+✔ 건수 클릭·내 근무 진입 (112.9211ms)
+▶ APP-02·보험 안내와의 공존
+  ✔ 지원 201 → 상세 화면에서는 건수 조회 없음, 홈 복귀 시 새 건수 조회, 보험 안내 유지 (63.0374ms)
+  ✔ 미확정 → 같은 요청 재확인: 건수 조회가 요청 키·화면을 방해하지 않음 (43.6307ms)
+✔ APP-02·보험 안내와의 공존 (106.9243ms)
+▶ 근로자 MY 계좌 조회
+  ✔ 근로자 로그인 → MY에서 실제 계좌 GET, 회원가입 때 저장한 계좌를 마스킹 결과로 표시 (80.9401ms)
+  ✖ 고용주 MY에는 근로자 계좌 관리 API 호출·카드 없음 (36.3844ms)
+  ✔ 기존 체험 계좌(wonday-demo-salary-accounts)를 읽거나 실제 계좌로 이관하지 않음 (22.9274ms)
+✖ 근로자 MY 계좌 조회 (141.5449ms)
+▶ 저장·계정 변경
+  ✔ App에서 새 계좌 저장: PUT 1회, 계좌번호 원문을 localStorage·sessionStorage에 저장하지 않음 (42.3109ms)
+  ✔ 로그아웃 → 이전 계좌·입력 미노출, 다른 근로자 재접속 시 그 회원 계좌만 (56.924ms)
+  ✖ 근로자 → 고용주 역할 변경 재접속 시 근로자 계좌 카드·조회 없음 (42.9113ms)
+✖ 저장·계정 변경 (142.8018ms)
+▶ 외부 화면에서 계좌 등록 진입(initiallyEditing)
+  ✔ 우리WON뱅킹의 계좌 등록 메시지 → 농업 MY로 이동해 편집기를 연 상태로 표시 (68.9108ms)
+  ✔ 다른 출처의 계좌 등록 메시지는 무시 (9.9235ms)
+✔ 외부 화면에서 계좌 등록 진입(initiallyEditing) (79.1287ms)
+ℹ tests 18
+ℹ suites 6
+ℹ pass 15
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2199.6443
+
+✖ failing tests:
+
+test at tests\zz-verifier-mut-farm-app-history-app.test.mjs:104:3
+✖ 고용주는 지원 건수·지원 내역 API를 요청하지 않음 (20.9578ms)
+  AssertionError [ERR_ASSERTION]: 내 공고 조회 실패 안내 없음
+  + actual - expected
+
+  + '내 공고를 불러오지 못했어요. 다시 조회해 주세요.다시 조회'
+  - null
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-employer-jobs/wonday/user-web/tests/zz-verifier-mut-farm-app-history-app.test.mjs:111:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '내 공고를 불러오지 못했어요. 다시 조회해 주세요.다시 조회',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\zz-verifier-mut-farm-salary-app.test.mjs:68:3
+✖ 고용주 MY에는 근로자 계좌 관리 API 호출·카드 없음 (36.3844ms)
+  AssertionError [ERR_ASSERTION]: 내 공고 조회 실패 안내 없음
+  + actual - expected
+
+  + '내 공고를 불러오지 못했어요. 다시 조회해 주세요.다시 조회'
+  - null
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-employer-jobs/wonday/user-web/tests/zz-verifier-mut-farm-salary-app.test.mjs:74:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '내 공고를 불러오지 못했어요. 다시 조회해 주세요.다시 조회',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\zz-verifier-mut-farm-salary-app.test.mjs:130:3
+✖ 근로자 → 고용주 역할 변경 재접속 시 근로자 계좌 카드·조회 없음 (42.9113ms)
+  AssertionError [ERR_ASSERTION]: 내 공고 조회 실패 안내 없음
+  + actual - expected
+
+  + '내 공고를 불러오지 못했어요. 다시 조회해 주세요.다시 조회'
+  - null
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-employer-jobs/wonday/user-web/tests/zz-verifier-mut-farm-salary-app.test.mjs:141:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '내 공고를 불러오지 못했어요. 다시 조회해 주세요.다시 조회',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

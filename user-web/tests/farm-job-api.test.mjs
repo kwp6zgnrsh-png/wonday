@@ -146,6 +146,7 @@ describe("HTTP·네트워크 오류", () => {
     meAlways(fx).on("GET", LIST_URL(), new Response("{\"jobPostings\":[", { status: 200, headers: { "Content-Type": "application/json" } }));
     const error = await rejects(getFarmPostings(WORKER.id));
     assert.ok(error instanceof FarmJobApiError);
+    assert.match(error.message, INVALID);
     assert.equal(fx.calls.filter(c => c.url === ME_URL).length, 1, "본문 실패 뒤 /me 재확인 없음");
   });
   test("시간 초과: 15초 타이머가 공고 요청을 중단하고 FarmJobApiError로 거절", async () => {
@@ -158,6 +159,7 @@ describe("HTTP·네트워크 오류", () => {
     const error = await rejects(promise);
     assert.ok(error instanceof FarmJobApiError);
     assert.equal(jobCalls(fx)[0].signal.aborted, true, "공고 요청 신호 중단");
+    assert.match(error.message, /요청 시간이 초과됐어요/);
   });
   test("시간 초과(본문 대기 중) → 거절, 이후 /me 재확인 없음", async () => {
     meAlways(fx).on("GET", LIST_URL(), call => stalledBody(call.signal));
@@ -167,6 +169,7 @@ describe("HTTP·네트워크 오류", () => {
     const error = await rejects(promise);
     assert.ok(error instanceof FarmJobApiError);
     assert.equal(fx.calls.filter(c => c.url === ME_URL).length, 1);
+    assert.match(error.message, /요청 시간이 초과됐어요/);
   });
   test("성공 후 타이머 정리", async () => {
     meAlways(fx).on("GET", LIST_URL(), json(200, page([])));
