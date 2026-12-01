@@ -25,7 +25,8 @@ public record CreateJobPostingRequest(
 	@NotBlank @Size(max = 200) String title,
 	@NotBlank String description,
 	@NotBlank @Size(max = 40) String cropCode,
-	@NotBlank @Size(max = 40) String workTypeCode,
+	// 이전 클라이언트 호환용 선택 필드. 신규 등록 화면은 작업군만 전송한다.
+	@Size(max = 40) String workTypeCode,
 	@NotBlank @Size(max = 500) String workLocation,
 	// 반올림 전 원본 값의 범위를 검사한다. 숫자 문자열의 자동 변환도 허용하지 않는다.
 	@NotNull @DecimalMin("-90") @DecimalMax("90")

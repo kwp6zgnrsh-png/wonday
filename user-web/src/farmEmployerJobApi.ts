@@ -4,7 +4,7 @@ export type EmployerSchedule = { workScheduleId: number; workDate: string; plann
   breakStartAt: string | null; breakEndAt: string | null; status: "OPEN" | "PAUSED" | "CLOSED" | "REMOVED";
   termsVersion: number; applicantCount: number; pendingCount: number; confirmedCount: number; remainingSlots: number; recruiting: boolean };
 export type EmployerPosting = { jobPostingId: number; title: string; description: string; cropCode: string; cropName: string | null;
-  workTypeCode: string; workTypeName: string | null; workLocation: string; timeZone: string | null; headcount: number; dailyWage: number;
+  workTypeCode: string | null; workTypeName: string | null; workLocation: string; timeZone: string | null; headcount: number; dailyWage: number;
   latitude: number | null; longitude: number | null; workGroupId: string | null; schedules: EmployerSchedule[];
   applicantCount: number; pendingCount: number; recruiting: boolean };
 export type EmployerSummary = { postingCount: number; recruitingPostingCount: number; applicantCount: number; pendingCount: number };
@@ -41,7 +41,7 @@ function schedule(v: unknown): EmployerSchedule {
     remainingSlots: v.remainingSlots, recruiting: v.recruiting };
 }
 function posting(v: unknown): EmployerPosting {
-  if (!object(v) || !id(v.jobPostingId) || !text(v.title) || !text(v.description) || !text(v.cropCode) || !text(v.workTypeCode) ||
+  if (!object(v) || !id(v.jobPostingId) || !text(v.title) || !text(v.description) || !text(v.cropCode) || !nullableText(v.workTypeCode) ||
       !nullableText(v.cropName) || !nullableText(v.workTypeName) || !text(v.workLocation) || !nullableText(v.timeZone) || !id(v.headcount) || !id(v.dailyWage) ||
       !nullableText(v.workGroupId) || !count(v.applicantCount) || !count(v.pendingCount) || v.pendingCount > v.applicantCount || typeof v.recruiting !== "boolean" ||
       !Array.isArray(v.schedules)) invalid();

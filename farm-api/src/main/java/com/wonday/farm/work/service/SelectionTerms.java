@@ -43,7 +43,8 @@ public final class SelectionTerms {
         if (schedule.getTermsVersion() <= 0 || schedule.getWorkDate() == null
                 || schedule.getPlannedStartAt() == null || schedule.getPlannedEndAt() == null
                 || posting.getHeadcount() <= 0 || posting.getDailyWage() <= 0
-                || blank(posting.getWorkLocation()) || blank(posting.getCropCode()) || blank(posting.getWorkTypeCode())) {
+                || blank(posting.getWorkLocation()) || blank(posting.getCropCode())
+                || blank(posting.getWorkTypeCode()) && !com.wonday.farm.job.validation.WorkGroupValidator.VALUES.contains(java.util.Objects.toString(posting.getWorkGroupId(), ""))) {
             throw incomplete();
         }
         try {

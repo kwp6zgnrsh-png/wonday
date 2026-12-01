@@ -4,7 +4,7 @@ export type InsuranceClaim = Readonly<{
 }>;
 export type ClaimWork = Readonly<{
   assignmentId: number; agreedWorkDate: string; agreedTimeZone: string; agreedWorkLocation: string;
-  agreedCropCode: string; agreedWorkTypeCode: string; agreedWorkGroupId: string | null;
+  agreedCropCode: string; agreedWorkTypeCode: string | null; agreedWorkGroupId: string | null;
   agreedStartAt: string; agreedEndAt: string; agreedDailyWage: number;
 }>;
 export type ClaimStation = Readonly<{
@@ -42,7 +42,8 @@ function parseDetail(value: unknown, claimId: number): InsuranceClaimDetail {
       !text(source.reasonCode) || !optionalText(source.reasonDetail) || !instant(source.occurredAt) || !object(work) ||
       work.assignmentId !== claim.assignmentId || !text(work.agreedWorkDate) || !/^\d{4}-\d{2}-\d{2}$/.test(work.agreedWorkDate) ||
       !Number.isFinite(Date.parse(work.agreedWorkDate)) || new Date(work.agreedWorkDate).toISOString().slice(0, 10) !== work.agreedWorkDate ||
-      !text(work.agreedTimeZone) || !text(work.agreedWorkLocation) || !text(work.agreedCropCode) || !text(work.agreedWorkTypeCode) ||
+      !text(work.agreedTimeZone) || !text(work.agreedWorkLocation) || !text(work.agreedCropCode) || !optionalText(work.agreedWorkTypeCode) ||
+      (work.agreedWorkTypeCode===null ? !text(work.agreedWorkGroupId) : !text(work.agreedWorkTypeCode)) ||
       !optionalText(work.agreedWorkGroupId) || !instant(work.agreedStartAt) || !instant(work.agreedEndAt) ||
       Date.parse(work.agreedStartAt) >= Date.parse(work.agreedEndAt) || !id(work.agreedDailyWage)) throw invalid();
   let weatherStation: ClaimStation | null = null;

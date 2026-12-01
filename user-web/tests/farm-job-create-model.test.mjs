@@ -12,7 +12,8 @@ const { postingDraft, postingWorkGroups, validPostingDate } = await vite.ssrLoad
 const build = (overrides, remove) => postingDraft(formData(overrides, remove), OPTIONS);
 const rejects = (overrides, pattern, remove) => assert.throws(() => build(overrides, remove), pattern);
 const MSG = {
-  text: /공고 제목은 200자 이내로/, code: /품목과 작업형태를 목록에서 선택/, group: /작업군을 직접 선택/,
+  // 갱신(2026-12-01 작업군 단일 선택): 이전 code 문구 /품목과 작업형태를 목록에서 선택/ → 품목만 검사하는 새 문구
+  text: /공고 제목은 200자 이내로/, code: /품목을 목록에서 선택/, group: /작업군을 직접 선택/,
   location: /작업지 주소를 검색하고 지도에서 작업장 위치를 확정/, coordinate: /작업장 위치를 지도에서 다시 확인/,
   number: /일급과 모집 인원은 양의 정수/, date: /올바른 근무일/, time: /시작·종료·휴게 시각을 순서대로/, length: /길이를 줄여/,
 };
@@ -20,8 +21,9 @@ const MSG = {
 describe("정상 변환", () => {
   test("서버 요청 형식: 필드 집합 고정, GMT+9, JSON 숫자, 날짜 정렬·날짜별 일정, 동결 객체", () => {
     const d = build();
+    // 갱신(2026-12-01): 이전 기대 필드 집합에 workTypeCode가 있었다. 새 계약은 작업형태를 만들거나 보내지 않으므로 필드 집합에서 뺐다(고정 집합 검사는 유지).
     assert.deepEqual(Object.keys(d).sort(), ["cropCode", "dailyWage", "description", "headcount", "latitude", "longitude", "schedules",
-      "timeZone", "title", "workGroupId", "workLocation", "workTypeCode"]);
+      "timeZone", "title", "workGroupId", "workLocation"]);
     assert.equal(d.timeZone, "GMT+9");
     assert.equal(d.workLocation, ADDRESS);
     assert.deepEqual([d.latitude, d.longitude, d.headcount, d.dailyWage], [37.1234567, 127.5678901, 2, 120000]);
@@ -51,8 +53,9 @@ describe("정상 변환", () => {
   test("코드 값은 공백만 정리하고, 화면 이름으로 코드를 추정하지 않음", () => {
     assert.equal(build({ cropCode: " FT01010100010100 " }).cropCode, "FT01010100010100");
     rejects({ cropCode: "사과(가상 코드)" }, MSG.code);
-    rejects({ workTypeCode: "수확" }, MSG.code);
-    rejects({ workTypeCode: "58" }, MSG.code);
+    // 갱신(2026-12-01): 이전에는 workTypeCode "수확"·"58"을 거절했다. 새 계약은 작업형태 입력을 읽지 않으므로,
+    // 폼에 남은 값이 있어도 요청에 들어가지 않고 작업군에서 추론한 코드도 생기지 않는지 확인한다.
+    for (const stray of ["수확", "58", "0058"]) assert.ok(!("workTypeCode" in build({ workTypeCode: stray })), stray);
   });
 });
 
@@ -82,11 +85,13 @@ describe("필수 항목", () => {
     assert.equal(build({ title: "가".repeat(200) }).title.length, 200);
     rejects({ title: "가".repeat(201) }, MSG.text);
   });
-  test("품목·작업형태가 서버 선택지에 없으면 거절", () => {
+  // 갱신(2026-12-01): 이전 이름 "품목·작업형태가 서버 선택지에 없으면 거절". 이전 기대 workTypeCode ""·"0059" 거절 →
+  // 새 계약은 작업형태가 없어도 등록 가능. 품목 거절 기대는 그대로 유지한다.
+  test("품목이 서버 선택지에 없으면 거절, 작업형태는 비어 있거나 선택지 밖이어도 요청에 넣지 않음", () => {
     rejects({ cropCode: "" }, MSG.code);
     rejects({ cropCode: "UNKNOWN" }, MSG.code);
-    rejects({ workTypeCode: "" }, MSG.code);
-    rejects({ workTypeCode: "0059" }, MSG.code);
+    for (const stray of ["", "0059"]) assert.ok(!("workTypeCode" in build({ workTypeCode: stray })), stray);
+    assert.ok(!("workTypeCode" in build()), "작업형태 입력이 없어도 등록 요청 생성");
   });
   test("작업군은 6개 허용값만 직접 선택(목록 순서·값 고정), 빈 값·이름·소문자 거절", () => {
     assert.deepEqual(postingWorkGroups.map(x => x[0]), WORK_GROUPS);
@@ -181,5 +186,22 @@ describe("PR #76: 등록·상세 지도의 좌표 범위 일치", () => {
     for(const [latitude,longitude] of [[36.7999999,127],[38.4000001,127],[37,126.2499999],[37,128.0000001]]) {
       rejects({latitude:String(latitude),longitude:String(longitude)},MSG.coordinate);
     }
+  });
+});
+
+// 작업군 단일 선택 보완(검증자 추가, 2026-12-01): 숨은 작업형태 기본값·추론이 없는지, 작업군 거절은 그대로인지.
+describe("작업군 단일 선택 보완(검증자)", () => {
+  test("서버 선택지에 workTypes가 없어도 등록 요청을 만들고, 6개 작업군 어느 것에서도 작업형태 코드를 만들지 않음", () => {
+    for (const group of WORK_GROUPS) {
+      const d = postingDraft(formData({ workGroupId: group }), { crops: OPTIONS.crops });
+      assert.equal(d.workGroupId, group);
+      assert.ok(!("workTypeCode" in d), group);
+      assert.ok(!JSON.stringify(d).includes("workType"), group);
+    }
+  });
+  test("작업형태 값이 폼에 있어도 작업군 누락·빈 값·허용값 외는 그대로 거절(작업형태로 작업군을 대신하지 않음)", () => {
+    rejects({ workTypeCode: "0058" }, MSG.group, ["workGroupId"]);
+    rejects({ workTypeCode: "0058", workGroupId: "" }, MSG.group);
+    rejects({ workTypeCode: "0058", workGroupId: "HARVEST" }, MSG.group);
   });
 });
