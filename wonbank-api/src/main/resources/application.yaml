@@ -20,3 +20,10 @@ spring:
 
 server:
   port: ${WONBANK_API_PORT:8082}
+
+wonbank:
+  account:
+    bank-code: "020"
+    encryption-key: ${WONBANK_ACCOUNT_ENCRYPTION_KEY}
+    hmac-key: ${WONBANK_ACCOUNT_HMAC_KEY}
+    initialize-existing-key: ${WONBANK_ACCOUNT_INITIALIZE_EXISTING_KEY:false}

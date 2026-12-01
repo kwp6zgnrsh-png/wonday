@@ -26,17 +26,24 @@ import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 
+import com.wonday.wonbankapi.auth.exception.SecurityAccessDeniedHandler;
+
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokenRepository,
-		SecurityContextRepository securityContextRepository) throws Exception {
+		SecurityContextRepository securityContextRepository, SecurityAccessDeniedHandler accessDeniedHandler) throws
+		Exception {
 		return http.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET, "/api/auth/csrf")
 				.permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login")
 				.permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/auth/me")
+				.hasRole("CUSTOMER")
+				.requestMatchers(HttpMethod.POST, "/api/accounts")
+				.hasRole("CUSTOMER")
+				.requestMatchers(HttpMethod.GET, "/api/accounts")
 				.hasRole("CUSTOMER")
 				.anyRequest()
 				.denyAll())
@@ -44,7 +51,8 @@ public class SecurityConfig {
 			.securityContext(
 				context -> context.securityContextRepository(securityContextRepository).requireExplicitSave(true))
 			.exceptionHandling(
-				errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+				errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+					.accessDeniedHandler(accessDeniedHandler))
 			.logout(logout -> logout.logoutUrl("/api/auth/logout")
 				.invalidateHttpSession(true)
 				.clearAuthentication(true)
