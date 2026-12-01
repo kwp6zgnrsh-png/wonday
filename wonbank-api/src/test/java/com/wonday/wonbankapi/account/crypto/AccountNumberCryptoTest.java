@@ -11,12 +11,30 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.wonday.wonbankapi.support.TestFixtures;
+import com.wonday.wonbankapi.support.AccountCryptoV1Vectors;
 
 @DisplayName("계좌번호 암호화 및 HMAC 단위 테스트")
 class AccountNumberCryptoTest {
 
 	private final AccountNumberCrypto crypto = TestFixtures.crypto();
 	private static final String NUMBER = TestFixtures.ACCOUNT_NUMBER;
+
+	@Test
+	@DisplayName("계좌 지문은 독립 계산한 기존 v1 HMAC 고정값과 일치한다")
+	void accountFingerprintMatchesPersistedV1Vector() {
+		AccountNumberCrypto v1Crypto = new AccountNumberCrypto(
+			AccountCryptoV1Vectors.ENCRYPTION_KEY, AccountCryptoV1Vectors.HMAC_KEY);
+		assertThat(v1Crypto.fingerprint(AccountCryptoV1Vectors.BANK_CODE, AccountCryptoV1Vectors.ACCOUNT_NUMBER))
+			.isEqualTo(AccountCryptoV1Vectors.ACCOUNT_HMAC);
+	}
+
+	@Test
+	@DisplayName("HMAC 키 검증값은 독립 계산한 기존 v1 고정값과 일치한다")
+	void keyVerificationMatchesPersistedV1Vector() {
+		AccountNumberCrypto v1Crypto = new AccountNumberCrypto(
+			AccountCryptoV1Vectors.ENCRYPTION_KEY, AccountCryptoV1Vectors.HMAC_KEY);
+		assertThat(v1Crypto.hmacKeyVerificationValue()).isEqualTo(AccountCryptoV1Vectors.KEY_VERIFICATION);
+	}
 
 	@Test
 	@DisplayName("같은 번호를 다른 암호문으로 암호화하고 각각 원문으로 복호화한다")

@@ -206,12 +206,15 @@ class AccountSecurityIntegrationTest {
 	void listsEmptyAccountsAndRejectsAnonymousRead() throws Exception {
 		mockMvc.perform(get("/api/accounts")).andExpect(status().isUnauthorized());
 		mockMvc.perform(get("/api/accounts").session(login()))
-			.andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$").isArray())
+			.andExpect(jsonPath("$.length()").value(0));
 	}
 
 	@Test
 	@DisplayName("두 고객이 각각 계좌를 개설해도 목록에는 본인 계좌만 마스킹하여 반환한다")
 	void isolatesAccountListsByAuthenticatedCustomer() throws Exception {
+		doReturn("1002123456789", "1002987654321").when(numberGenerator).generate(DepositType.SAVINGS_DEPOSIT);
 		MockHttpSession firstSession = login();
 		String firstRef = openAccount(firstSession);
 		BankCustomer secondCustomer = new BankCustomer("otheruser", passwordEncoder.encode(PASSWORD), "다른 고객", null,
@@ -228,6 +231,7 @@ class AccountSecurityIntegrationTest {
 	@Test
 	@DisplayName("본인 계좌 목록은 최근 개설 순서로 반환한다")
 	void listsNewestAccountFirst() throws Exception {
+		doReturn("1002123456789", "1002987654321").when(numberGenerator).generate(DepositType.SAVINGS_DEPOSIT);
 		MockHttpSession session = login();
 		String firstRef = openAccount(session);
 		String secondRef = openAccount(session);
