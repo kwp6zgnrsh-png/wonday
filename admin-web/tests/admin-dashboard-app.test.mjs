@@ -28,7 +28,7 @@ beforeEach(() => {
     .always("GET", "/api/insurance/admin/dashboard?days=14", () => json(200, dashboardFixture(14)))
     .always("GET", "/api/insurance/admin/customers?limit=20", () => json(200, page([])))
     .always("GET", "/api/insurance/admin/contracts?limit=20", () => json(200, page([])))
-    .always("GET", "/api/insurance/admin/claims?limit=20", () => json(200, page([CLAIM])))
+    .always("GET", "/api/insurance/admin/claims", () => json(200, page([CLAIM])))
     .always("GET", "/api/insurance/admin/customers/3", () => json(200, CUSTOMER_DETAIL))
     .always("GET", "/api/insurance/admin/customers/3/contracts?limit=20", () => json(200, page([CUSTOMER_CONTRACT])))
     .always("GET", "/api/insurance/admin/claims?limit=20&memberId=3", () => json(200, page([CLAIM])))
@@ -52,12 +52,12 @@ test("관리자 확인 중에는 집계를 요청하지 않으며 미인증·권
 test("최근 접수의 고객·계약·접수 링크는 실제 서버 상세를 열고 시연 ID로 대체하지 않음", async () => {
   await mount(); await press(".live-recent-claims button", "계약 #42"); assert.equal(location.hash, "#contracts/42"); assert.ok($(".admin-contract-detail"));
   await go("#dashboard"); await press(".live-recent-claims button", "회원 #3"); assert.equal(location.hash, "#customers/3"); assert.ok($(".admin-customer-detail"));
-  await go("#dashboard"); await press(".live-recent-claims button", "접수 #101"); assert.equal(location.hash, "#claims/101"); assert.ok($(".admin-claim-evidence"));
+  await go("#dashboard"); await press(".live-recent-claims button", "접수 #101"); assert.equal(location.hash, "#claims/101"); assert.match($(".live-claim-facts").textContent, /테스트 근로자/); assert.equal(fx.calls.filter(call => call.url.endsWith("/admin/claims/101")).length, 1);
 });
 test("전체 고객·계약·접수 링크는 실제 목록으로 이동", async () => {
   await mount(); await press("button", "고객 목록 보기"); assert.equal(location.hash, "#customers"); assert.ok($(".admin-customer-results"));
   await go("#dashboard"); await press("button", "계약 목록 보기"); assert.equal(location.hash, "#contracts"); assert.ok($(".admin-contract-results"));
-  await go("#dashboard"); await press("button", "접수 목록 보기"); assert.equal(location.hash, "#claims"); assert.ok($(".admin-claim-results"));
+  await go("#dashboard"); await press("button", "접수 목록 보기"); assert.equal(location.hash, "#claims"); assert.match($(".live-claims tbody").textContent, /테스트 근로자/); assert.ok(!$(".live-claims [role=alert]"));
 });
 test("7일·14일 변경은 서버 기간과 날짜 표를 함께 바꾸고 이전 요청을 취소", async () => {
   const reply = deferred(); reply.promise.ignoreAbort = true; fx.on("GET", "/api/insurance/admin/dashboard?days=7", reply.promise); await mount();

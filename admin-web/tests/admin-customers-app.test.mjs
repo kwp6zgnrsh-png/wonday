@@ -61,7 +61,7 @@ test("다음 고객 페이지 실패는 기존 고객·커서를 보존하고 �
 test("고객 상세의 계약·접수를 독립 조회하고 실제 접수 상세로 이동", async () => {
   await mount("#customers/3"); assert.match($(".admin-customer-detail").textContent, /현재 동의 유효/);
   assert.match($(".admin-customer-contracts").textContent, /계약 #42/); assert.match($(".admin-customer-claims").textContent, /접수 #101/);
-  await press("button", "접수 #101"); assert.equal(location.hash, "#claims/101"); assert.match($(".admin-claim-evidence").textContent, /약정 당시|약정 농장/); assert.ok($(".admin-claim-history"));
+  await press("button", "접수 #101"); assert.equal(location.hash, "#claims/101"); assert.match($(".live-claim-facts").textContent, /약정 당시|약정 농장/); assert.ok($(".live-claim-form"));
 });
 test("계약 실패가 접수 조회를 막지 않고 재조회로 복구", async () => {
   fx.on("GET", "/api/insurance/admin/customers/3/contracts?limit=20", empty(500)); await mount("#customers/3");
