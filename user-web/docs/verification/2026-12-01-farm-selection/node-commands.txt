@@ -1,0 +1,34 @@
+cwd: C:\Users\HCB\.codex\worktrees\farm-selection\wonday\user-web
+node_modules: 이 worktree의 user-web\node_modules는 C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web\node_modules를 가리키는 연결이다(작업 측이 만든 연결, 검증자는 변경하지 않음).
+
+[baseline] 영향 기존 테스트 4개(검증자 테스트 작성 전)
+command: node --test tests/farm-applicants-api.test.mjs tests/farm-applicants-screen.test.mjs tests/farm-applicants-app.test.mjs tests/farm-employer-app.test.mjs
+start: 2026-12-01T17:51:21+09:00
+end: 2026-12-01T17:51:31+09:00
+exit code: 0
+output: node-baseline-output.txt
+summary: tests 84, pass 84, fail 0, skipped 0, todo 0 (api 24, screen 36, app 6, employer-app 18)
+
+[run1] 공식 실행: 신규 4개 + 영향 기존 4개
+command: node --test tests/farm-selection-api.test.mjs tests/farm-selection-hook.test.mjs tests/farm-selection-screen.test.mjs tests/farm-selection-app.test.mjs tests/farm-applicants-api.test.mjs tests/farm-applicants-screen.test.mjs tests/farm-applicants-app.test.mjs tests/farm-employer-app.test.mjs
+start: 2026-12-01T17:59:24+09:00
+end: 2026-12-01T17:59:31+09:00
+exit code: 0
+output: node-run1-output.txt
+summary: tests 193, pass 190, fail 0, cancelled 0, skipped 0, todo 3
+todo 3개는 FIX_REQUEST F01 재현 테스트(실패 상태를 todo로 기록, 통과가 아님)
+
+[F01 원인 확인] 저장소 밖 임시 사본에서만 실행
+cwd: <scratchpad>\sel\mut (user-web의 src·tests·설정 복사본, node_modules는 같은 대상의 junction)
+copy-only change: src/FarmApplicantSelection.tsx의 useLayoutEffect가 마운트 시점에 이미 있던 세션 오류는 다시 올리지 않도록 바꿈(mountedError 비교)
+copy-only change: 두 테스트 파일의 F01 todo 옵션 제거
+command: node --test tests/farm-selection-screen.test.mjs tests/farm-selection-app.test.mjs
+exit code: 0
+output: f01-cause-check-output.txt
+summary: tests 39, pass 39, fail 0, todo 0
+이 변경은 원인 확인용이며 수정안으로 제시하지 않는다. 저장소의 운영 코드는 바꾸지 않았다.
+
+[로그 줄 끝 공백] 세 로그 모두 줄 끝 공백 0줄. 정리하지 않았다.
+sha1: node-baseline-output.txt 40c49b5bf99a574180526b38c1f1e91a78a89f46
+sha1: node-run1-output.txt 0962a36c5b0e511c57475765b578aa8ef870dc1f
+sha1: f01-cause-check-output.txt d29d9af9e0c8b9e8a62316b656538df7992f230f

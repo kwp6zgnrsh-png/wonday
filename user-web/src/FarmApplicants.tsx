@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { applicantFilters, FarmApplicantError, getApplicantContact, getApplicantDetail, getApplicants } from "./farmApplicantApi";
 import type { Applicant, ApplicantContact, ApplicantFilter } from "./farmApplicantApi";
 import { useApplicantResource } from "./useFarmApplicants";
+import FarmApplicantSelection from "./FarmApplicantSelection";
+import type { FarmSelection } from "./useFarmSelection";
 import { ConditionPanel } from "./FarmApplicationHistory";
 
 const labels:Record<string,string>={PENDING:"지원 대기",ALL:"전체",SELECTED:"선정",NOT_SELECTED:"미선정",CONFIRMED:"근무 확정",CANCELLED:"취소",EARLY_ENDED:"조기 종료",COMPLETED:"완료",UNKNOWN:"확인 필요"};
@@ -14,7 +16,7 @@ export function ApplicantError({error,onRetry,onCheckSession}:{error:FarmApplica
  return <div className="farm-auth-error" role="alert"><p>{error.message}</p><button type="button" className="secondary" onClick={error.sessionChanged?onCheckSession:onRetry}>{error.sessionChanged?"로그인 상태 확인":"다시 조회"}</button></div>;
 }
 type Scope={memberId:number;postingId:number;scheduleId:number;onCheckSession:()=>void};
-export default function FarmApplicants({memberId,postingId,scheduleId,workDate,onBack,onCheckSession}:Scope&{workDate:string;onBack:()=>void}){
+export default function FarmApplicants({memberId,postingId,scheduleId,workDate,onBack,onCheckSession,selectionActions,onSelectionChanged}:Scope&{workDate:string;onBack:()=>void;selectionActions?:FarmSelection;onSelectionChanged?:()=>void}){
  const [status,setStatus]=useState<ApplicantFilter>("PENDING"),[limit,setLimit]=useState(20),[cursor,setCursor]=useState<string|null>(null);
  const [selected,setSelected]=useState<number|null>(null),[blocked,setBlocked]=useState<FarmApplicantError|null>(null);
  const read=useCallback((signal:AbortSignal)=>getApplicants(memberId,postingId,scheduleId,status,limit,cursor,signal),[memberId,postingId,scheduleId,status,limit,cursor]);
@@ -27,7 +29,7 @@ export default function FarmApplicants({memberId,postingId,scheduleId,workDate,o
   <h3>{(query.data?.workDate??workDate).replaceAll("-",".")} 지원자</h3>
   <p className="fine">현재 회차의 지원자를 지원 시각순으로 조회해요. 같은 시각이면 지원 번호순이에요. 여러 날짜를 묶는 지원자별 보기는 후속으로 제공해요.</p>
   {selected!==null?<><button type="button" className="secondary" onClick={()=>{setSelected(null);query.refresh();}}>지원자 목록으로</button>
-   <ApplicantDetailView key={memberId+":"+postingId+":"+scheduleId+":"+selected} memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicationId={selected} onCheckSession={onCheckSession} onSessionBlocked={setBlocked}/></>:<>
+   <ApplicantDetailView key={memberId+":"+postingId+":"+scheduleId+":"+selected} memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicationId={selected} onCheckSession={onCheckSession} onSessionBlocked={setBlocked} selectionActions={selectionActions} recruitmentStatus={query.data?.recruitmentStatus} remainingSlots={query.data?.remainingSlots} onChanged={()=>{query.refresh();onSelectionChanged?.();}}/></>:<>
    <div className="farm-segmented farm-applicant-filters" role="group" aria-label="지원 상태 필터">{applicantFilters.map(value=><button type="button" key={value} aria-pressed={status===value} onClick={()=>{setStatus(value);setCursor(null);}}>{labels[value]}</button>)}</div>
    <label className="farm-query-caption">조회 인원<select value={limit} onChange={e=>{setLimit(Number(e.currentTarget.value));setCursor(null);}}>{[20,50,100].map(n=><option value={n} key={n}>{n}명</option>)}</select></label>
    <button type="button" className="secondary" onClick={reset}>처음부터 새로 조회</button>
@@ -46,7 +48,7 @@ export default function FarmApplicants({memberId,postingId,scheduleId,workDate,o
   </>}
  </section>;
 }
-function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onCheckSession,onSessionBlocked}:Scope&{applicationId:number;onSessionBlocked:(e:FarmApplicantError)=>void}){
+function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onCheckSession,onSessionBlocked,selectionActions,recruitmentStatus,remainingSlots,onChanged}:Scope&{applicationId:number;onSessionBlocked:(e:FarmApplicantError)=>void;selectionActions?:FarmSelection;recruitmentStatus?:string;remainingSlots?:number;onChanged:()=>void}){
  const read=useCallback((signal:AbortSignal)=>getApplicantDetail(memberId,postingId,scheduleId,applicationId,signal),[memberId,postingId,scheduleId,applicationId]);
  const query=useApplicantResource(read);
  useLayoutEffect(()=>{if(query.error?.sessionChanged)onSessionBlocked(query.error);},[query.error,onSessionBlocked]);
@@ -66,9 +68,10 @@ function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onChec
   {a.assignment&&<section><h3>확정 근무</h3><p>확정일시: {at(a.assignment.confirmedAt)}</p>{a.assignment.completedAt&&<p>완료일자: {at(a.assignment.completedAt)}</p>}
     <ConditionPanel title="확정 당시 약정 조건" values={a.assignment.agreedConditions}/>
     {a.assignment.change&&<p>{a.assignment.change.changeType==="CANCELLED"?"근무 취소":"조기 종료"} · 발생일시 {at(a.assignment.change.effectiveAt)}</p>}</section>}
+  {selectionActions&&<FarmApplicantSelection memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicant={a} actions={selectionActions} recruitmentStatus={recruitmentStatus} remainingSlots={remainingSlots} onChanged={()=>{query.refresh();onChanged();}} onSessionBlocked={onSessionBlocked} onCheckSession={onCheckSession}/>}
   <ApplicantContactView key={a.applicationId} memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicant={a} onCheckSession={onCheckSession} onSessionBlocked={onSessionBlocked} onReload={query.refresh}/>
   <button type="button" className="secondary" onClick={query.refresh}>상세 새로 조회</button>
-  <p className="fine">이 화면은 조회만 제공해요. 선정과 조건 재확인 요청은 아직 연결하지 않았어요.</p>
+  <p className="fine">{selectionActions?"선정은 한 명씩 처리해요. 근로자 조건 재확인 요청 연결은 후속으로 제공해요.":"이 화면은 조회만 제공해요. 선정과 조건 재확인 요청은 아직 연결하지 않았어요."}</p>
  </article>;
 }
 function ApplicantContactView({memberId,postingId,scheduleId,applicant,onCheckSession,onSessionBlocked,onReload}:Scope&{applicant:Applicant;onSessionBlocked:(e:FarmApplicantError)=>void;onReload:()=>void}){
