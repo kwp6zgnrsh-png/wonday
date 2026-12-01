@@ -1152,3 +1152,20 @@
 .payment-workspace .payment-history .timeline li p { margin-top:6px; line-height:1.5; }
 .payment-workspace .payment-history .timeline li:last-child { margin-bottom:0; padding-bottom:0; }
 }
+
+.contract-claims-sheet tr > :nth-child(-n+4) { position:sticky; box-sizing:border-box; }
+.management-shell .contract-claims-sheet tr > :nth-child(1) { left:0; width:110px; min-width:110px; max-width:110px; }
+.management-shell .contract-claims-sheet tr > :nth-child(2) { left:110px; width:88px; min-width:88px; max-width:88px; }
+.management-shell .contract-claims-sheet tr > :nth-child(3) { left:198px; width:88px; min-width:88px; max-width:88px; border-right:1px solid #edf1f7; }
+.management-shell .contract-claims-sheet tr > :nth-child(4) { left:286px; width:88px; min-width:88px; max-width:88px; padding-inline:10px; border-right:1px solid #8ca2bf; box-shadow:none; }
+.management-shell .contract-claims-sheet thead tr > :nth-child(-n+4) { z-index:4; background:#3670eb; color:white; }
+.management-shell .contract-claims-sheet tbody tr > :nth-child(-n+4) { z-index:1; background:#fff; }
+.management-shell .contract-claims-sheet tbody tr:nth-child(even) > :nth-child(-n+4) { background:#f8faff; }
+.management-shell .contract-claims-sheet tbody tr:hover > :nth-child(-n+4) { background:#edf3ff; }
+.management-shell .contract-claims-sheet tbody tr.contract-linked-row > :nth-child(-n+4) { background:#dce8ff; }
+.management-shell .contract-claims-sheet tr > :nth-child(15) { width:auto; min-width:180px; max-width:none; }
+
+.management-shell .contract-claims-sheet thead tr > :nth-child(3) { border-right:0; }
+
+.management-shell .contract-claims-sheet td.contract-rejection-reason { min-width:240px; max-width:360px; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; }
+.review-decision .notice { white-space:pre-wrap; overflow-wrap:anywhere; }
