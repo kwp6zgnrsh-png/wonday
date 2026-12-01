@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Icon from "./Icon";
 
-// 운영 데이터와 합성 시안이 같은 카드·목록·선택 상세 배치를 사용한다.
+// 운영 대시보드의 카드·목록·선택 상세 배치.
 export default function DashboardLayout({ className = "", toolbar, cards, heading, filters, list, detail }: {
   className?: string; toolbar?: ReactNode; cards: ReactNode; heading: ReactNode;
   filters: ReactNode; list: ReactNode; detail: ReactNode;

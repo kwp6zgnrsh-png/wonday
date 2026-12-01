@@ -34,24 +34,26 @@ beforeEach(() => {
 });
 afterEach(async () => { if (root) { await act(async () => root.unmount()); root = null; container.remove(); } timers.restore(); });
 
-test("공개 시연 세션은 합성 화면만 표시하고 운영 데이터 API는 호출하지 않음", async () => {
+test("공개 시연 세션은 운영 대시보드를 열거나 합성 대시보드로 대체하지 않음", async () => {
   fx.on("GET", ME, empty(401)).on("GET", ME, json(200, { ...ADMIN, role: "DEMO_ADMIN" })); await mount();
-  assert.ok(!$(".admin-live-dashboard")); assert.match($("#main-content").textContent, /합성 데이터 시연/);
+  assert.ok(!$(".admin-live-dashboard")); assert.ok($(".admin-access-error")); assert.equal($(".overview-cards"), null);
   assert.ok(!fx.calls.some(call => call.url.startsWith("/api/insurance/admin/")));
   assert.ok(!$('[name=password]')); assert.equal(fx.calls.filter(call => call.method === "POST").length, 1);
   assert.equal(localStorage.length, 0); assert.equal(sessionStorage.length, 0);
 });
 
-test("기본 비활성 서버에서도 추가 설정·세션 발급 없이 합성 화면은 사용 가능", async () => {
+test("운영 세션이 없는 비활성 서버에서는 합성 대시보드 대신 접근 오류 표시", async () => {
   fx.on("GET", ME, empty(401)).on("GET", DEMO, json(200, { enabled: false, publicPreview: true })); await mount();
-  assert.match($("#main-content").textContent, /합성 데이터 시연/); assert.equal(fx.calls.filter(call => call.url.includes("admin/dashboard")).length, 0);
+  assert.ok($(".admin-access-error")); assert.equal($(".overview-cards"), null); assert.equal(fx.calls.filter(call => call.url.includes("admin/dashboard")).length, 0);
   assert.equal(fx.calls.filter(call => call.method === "POST").length, 0);
 });
 
 test("자동 접속 실패 뒤 재확인으로 세션 준비를 다시 시도해 복구", async () => {
   fx.on("GET", ME, empty(401)).on("POST", DEMO, json(503, { code: "ADMIN_DEMO_UNAVAILABLE" })); await mount(); assert.ok($(".admin-access-error"));
-  fx.on("GET", ME, empty(401)).on("GET", ME, json(200, { ...ADMIN, role: "DEMO_ADMIN" })); await act(async () => click(byText(container, "button", "접근 상태 다시 확인"))); await settle();
-  assert.match($("#main-content").textContent, /합성 데이터 시연/); assert.equal(fx.calls.filter(call => call.method === "POST").length, 2);
+  fx.on("GET", ME, empty(401)).on("GET", ME, json(200, ADMIN))
+    .on("GET", DEMO, json(200, { enabled: false, publicAdmin: true })).on("POST", DEMO, json(200, ADMIN));
+  await act(async () => click(byText(container, "button", "접근 상태 다시 확인"))); await settle();
+  assert.ok($(".admin-live-dashboard")); assert.equal(fx.calls.filter(call => call.method === "POST").length, 2);
 });
 
 test("운영 세션 만료 후 보상 심사 진입은 자동 시연 전환 없이 로그인 화면을 표시", async () => {

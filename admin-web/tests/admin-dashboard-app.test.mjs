@@ -93,12 +93,14 @@ test("메뉴 이동 뒤 늦은 집계 응답은 다른 화면을 덮어쓰지 �
   const reply = deferred(); reply.promise.ignoreAbort = true; fx.on("GET", "/api/insurance/admin/dashboard?days=7", reply.promise); await mount();
   await go("#contracts"); reply.resolve(json(200, dashboardFixture())); await settle(); assert.ok($(".admin-contract-results")); assert.equal($(".admin-live-dashboard"), null);
 });
-test("시안 미리보기는 기존 대시보드를 유지하며 실제 API·브라우저 저장소를 사용하지 않음", async () => {
-  await mount("?preview=1#dashboard"); assert.equal($(".preview-banner"), null); assert.ok($(".collection-card")); assert.equal($(".admin-live-dashboard"), null); assert.equal(fx.calls.length, 0);
+test("기존 preview 주소도 별도 시안 없이 운영 대시보드와 실제 집계를 표시", async () => {
+  await mount("?preview=1#dashboard"); assert.equal($(".preview-banner"), null); assert.equal($(".collection-card"), null); assert.ok($(".admin-live-dashboard"));
+  assert.equal(fx.calls[0].url, "/api/insurance/auth/me");
+  assert.ok(fx.calls.some(call => call.url === "/api/insurance/admin/dashboard?days=7"));
   assert.equal(localStorage.length, 0); assert.equal(sessionStorage.length, 0);
 });
 
-test("운영 대시보드는 시안과 같은 3카드·고객 목록·선택 상세 배치를 사용", async () => {
+test("운영 대시보드는 3카드·고객 목록·선택 상세 배치를 사용", async () => {
   await mount();
   assert.equal(container.querySelectorAll(".overview-cards > .overview-card").length, 3);
   assert.ok($(".review-summary .summary-actions")); assert.ok($(".occurrence-card"));

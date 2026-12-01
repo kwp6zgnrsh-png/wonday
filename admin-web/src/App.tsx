@@ -25,7 +25,6 @@ import AdminWeather from "./pages/AdminWeather";
 import type { PendingWeatherCollection, PendingWeatherRetry } from "./api/adminWeatherApi";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
-import OperationsDashboard from "./pages/OperationsDashboard";
 import ManagementSummary from "./components/ManagementSummary";
 import "./App.css";
 import "./workflow.css";
@@ -237,7 +236,7 @@ export default function App() {
       "예시 작업이 수집 중으로 바뀌었어요. 실제 수집 요청은 보내지 않았습니다.",
     );
   }
-  const designPreview = publicPreview || new URLSearchParams(window.location.search).get("preview") === "1";
+  const designPreview = route.page !== "dashboard" && (publicPreview || new URLSearchParams(window.location.search).get("preview") === "1");
   const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts" || route.page === "weather" || route.page === "stations");
   const page = navigation.find((item) => item.id === route.page) ?? {
     title: "관측소 기준정보",
@@ -404,9 +403,6 @@ export default function App() {
             </section>
           ) : (
             <>
-              {route.page === "dashboard" && (
-                <OperationsDashboard key={dashboardVisit} cases={cases} jobs={jobs} navigate={navigate} act={act} />
-              )}
               {route.page === "customers" && <Customers cases={cases} selected={route.id} navigate={navigate} />}
               {route.page === "claims" && <Reviews cases={cases} selected={route.id} navigate={navigate} act={act} />}
               {route.page === "contracts" && (
