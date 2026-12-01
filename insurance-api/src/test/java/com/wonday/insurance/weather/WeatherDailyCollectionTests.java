@@ -49,5 +49,6 @@ class WeatherDailyCollectionTests {
 	@Test void scheduledTimeIsFixedAndNotAnIntervalLoop() throws Exception {
 		var scheduled=WeatherDailyScheduler.class.getDeclaredMethod("collect").getAnnotation(Scheduled.class);
 		assertThat(scheduled.cron()).isEqualTo("0 30 17 * * *"); assertThat(scheduled.zone()).isEqualTo("GMT+9");
+		assertThat(scheduled.scheduler()).isEqualTo("weatherDailyTaskScheduler");
 	}
 }

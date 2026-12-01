@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "insurance.weather.schedule.enabled", havingValue = "true", matchIfMissing = true)
 class WeatherDailyScheduler {
 	private final WeatherDailyCollection collecting;
-	@Scheduled(cron = "0 30 17 * * *", zone = "GMT+9")
+	@Scheduled(cron = "0 30 17 * * *", zone = "GMT+9", scheduler = "weatherDailyTaskScheduler")
 	public void collect() {
 		try { collecting.run(); }
 		catch (RuntimeException unavailable) { log.warn("Daily weather collection could not start; check database and batch actor configuration"); }

@@ -20,7 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @SpringBootTest(properties = {
-	"insurance.weather.service-key=test-only", "insurance.weather.schedule.enabled=false",
+	"insurance.weather.service-key=test-only", "insurance.weather.schedule.enabled=true",
 	"spring.datasource.url=jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_test_wdaily_${random.uuid}?createDatabaseIfNotExist=true"})
 class WeatherDailyCollectionDatabaseTests {
 	@Autowired WeatherDailyCollection runner;
@@ -32,6 +32,7 @@ class WeatherDailyCollectionDatabaseTests {
 	@Autowired WeatherCollectionRepository originals;
 	@Autowired WeatherProperties properties;
 	@Autowired JdbcTemplate jdbc;
+	@Autowired org.springframework.context.ApplicationContext context;
 	@MockitoBean RdaWeatherClient provider;
 	@MockitoBean Clock clock;
 	final LocalDate day=LocalDate.of(2026,11,27);
@@ -84,5 +85,10 @@ class WeatherDailyCollectionDatabaseTests {
 		jdbc.update("insert into member(login_id,password_hash,name,role,nationality_type) values ('__weather_collection_batch__','worker-hash','Worker','WORKER','DOMESTIC')");
 		assertThatThrownBy(runner::run).isInstanceOf(IllegalStateException.class);
 		assertThat(jdbc.queryForObject("select role from member where login_id='__weather_collection_batch__'",String.class)).isEqualTo("WORKER"); verifyNoInteractions(provider);
+	}
+	@Test void externalCollectionUsesDedicatedSchedulerAndKeepsTheOriginalSchedulerAvailable() {
+		Object daily=context.getBean("weatherDailyTaskScheduler");
+		assertThat(context.getBean("taskScheduler")).isNotSameAs(daily);
+		assertThat(((org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler)daily).getThreadNamePrefix()).isEqualTo("weather-daily-");
 	}
 }
