@@ -46,7 +46,7 @@ class WorkApplicantsDemoPageTest {
 	@Test
 	@DisplayName("SecurityConfig 선언: 화면 GET permitAll·준비 POST hasRole(EMPLOYER)은 farm-demo 블록 안, 정식 GET 3종 hasRole(EMPLOYER), 403 JSON 경로")
 	void security() throws Exception {
-		String config = Files.readString(Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"), StandardCharsets.UTF_8);
+		String config = Files.readString(Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"), StandardCharsets.UTF_8).replace("\r\n", "\n");
 		int demoStart = config.indexOf("environment.matchesProfiles(\"farm-demo\")");
 		int commonStart = config.indexOf("auth.requestMatchers(HttpMethod.GET, \"/\", \"/api/auth/csrf\")");
 		for (String line : new String[] {"auth.requestMatchers(HttpMethod.GET, \"/demo/work-applicants\").permitAll();",

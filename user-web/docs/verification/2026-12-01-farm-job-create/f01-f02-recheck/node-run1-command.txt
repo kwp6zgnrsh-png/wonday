@@ -1,0 +1,6 @@
+cwd: C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web
+command: node --test tests/farm-job-create-api.test.mjs tests/farm-job-create-hook.test.mjs tests/farm-job-create-app.test.mjs tests/farm-kakao-map.test.mjs
+start: 2026-12-01T17:05:25+09:00
+end: 2026-12-01T17:05:32+09:00
+exit code: 0
+output: node-run1-output.txt (stdout+stderr)
