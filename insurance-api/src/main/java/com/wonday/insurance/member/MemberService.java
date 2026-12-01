@@ -22,6 +22,7 @@ class MemberService implements UserDetailsService {
 
 	private final MemberRepository members;
 	private final PasswordEncoder passwordEncoder;
+	private final MemberLoginIdPolicy loginIds;
 
 	@Transactional
 	public Member register(String loginId, String name, String password, NationalityType nationalityType) {
@@ -29,6 +30,7 @@ class MemberService implements UserDetailsService {
 		if (normalizedLoginId.isBlank() || loginId.codePoints().anyMatch(Character::isISOControl)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid login ID");
 		}
+		if (loginIds.reserved(normalizedLoginId)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reserved login ID");
 		if (password.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_PASSWORD_BYTES) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be at most 72 UTF-8 bytes");
 		}

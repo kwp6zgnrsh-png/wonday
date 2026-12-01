@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Icon from "../components/Icon";
 import {
   Badge,
   Notice,
   Empty,
   Search,
-  SectionHead,
-  DetailHeader,
   Facts,
 } from "../components/ui";
 import type { CollectionJob, JobState, Page } from "../demo/types";
@@ -14,31 +12,20 @@ import { dateTime, jobLabels, stationName } from "../lib/presentation";
 
 function JobDetail({
   job,
-  close,
   retry,
 }: {
   job: CollectionJob;
-  close: () => void;
   retry: () => void;
 }) {
-  const summary = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      summary.current?.scrollIntoView({ block: "center", behavior: "instant" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [job.id]);
   return (
     <aside
       className="panel detail-panel"
       aria-label={`수집 작업 ${job.id} 상세`}
     >
-      <div ref={summary} className="weather-detail-summary">
-        <DetailHeader
-          eyebrow={`COLLECTION #${job.id}`}
-          title={stationName(job.stationCode)}
-          onClose={close}
-        />
+      <div className="detail-content operations-detail-columns">
+        <section className="operations-job-information"><h3>수집 작업 정보</h3>
+      <div className="weather-detail-summary">
+        <header className="operations-job-heading"><span className="eyebrow">COLLECTION #{job.id}</span><h2>{stationName(job.stationCode)}</h2></header>
         <div className="detail-badges">
           <Badge tone={jobLabels[job.state].tone}>
             {jobLabels[job.state].label}
@@ -46,8 +33,7 @@ function JobDetail({
           <span className="muted mono">{job.stationCode}</span>
         </div>
       </div>
-      <div className="detail-content">
-        <h3>수집 작업 정보</h3>
+
         <Facts
           items={[
             ["관측일", job.date],
@@ -61,17 +47,8 @@ function JobDetail({
             ],
           ]}
         />
-        {job.errorCode && (
-          <Notice tone="red">
-            <strong>기상 API 연결 실패</strong>
-            <p>
-              외부 요청을 완료하지 못한 예시입니다. 이전 시도 내역을 확인한 후
-              재시도할 수 있습니다.
-            </p>
-            <code>{job.errorCode}</code>
-          </Notice>
-        )}
-        <div className="divider" />
+        </section>
+        <section className="operations-job-history">
         <h3>수집 시도 이력</h3>
         <ol className="timeline">
           {[...job.attempts].reverse().map((attempt) => (
@@ -93,27 +70,25 @@ function JobDetail({
             </li>
           ))}
         </ol>
-        <Notice tone="neutral">
-          원본 수집 완료는 유효한 모델 입력 확보나 분석 완료를 뜻하지 않습니다.
-          관측값 결측은 별도로 확인해야 합니다.
-        </Notice>
+
+        {job.errorCode && (
+          <Notice tone="red">
+            <strong>기상 API 연결 실패</strong>
+            <p>
+              외부 요청을 완료하지 못한 예시입니다. 이전 시도 내역을 확인한 후
+              재시도할 수 있습니다.
+            </p>
+            <code>{job.errorCode}</code>
+          </Notice>
+        )}
         {job.state === "FAILED" ? (
           <button className="primary full-width" onClick={retry}>
             <Icon name="refresh" size={17} /> 재시도 흐름 미리보기
           </button>
-        ) : (
-          <p className="helper-text">
-            {job.state === "RUNNING"
-              ? "수집 중인 작업에 중복 실행을 요청하지 않습니다."
-              : "원본 수집이 완료된 작업입니다."}
-          </p>
-        )}
+        ) : null}
+        </section>
       </div>
-      <div className="detail-footnote">
-        <Icon name="info" size={15} /> 실제 외부 기상 API 요청은 발생하지
-        않습니다.
-      </div>
-    </aside>
+</aside>
   );
 }
 
@@ -129,177 +104,19 @@ export default function Weather({
   retry: (job: CollectionJob) => void;
 }) {
   const [state, setState] = useState<"ALL" | JobState>("ALL");
-  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("weatherStation") ?? "");
-  const [date, setDate] = useState(() => { const value = new URLSearchParams(window.location.search).get("weatherDate") ?? ""; return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ""; });
-  const filtered = jobs.filter(
-    (job) =>
-      (state === "ALL" || job.state === state) &&
-      `${job.stationCode} ${stationName(job.stationCode)}`.includes(
-        query.trim(),
-      ) &&
-      (!date || job.date === date),
-  );
-  const current = jobs.find((job) => job.id === selected);
-  return (
-    <>
-      <div className="mini-metrics">
-        {(["FAILED", "RUNNING", "SUCCEEDED"] as const).map((value) => (
-          <button
-            key={value}
-            className={state === value ? "active" : ""}
-            onClick={() => setState(state === value ? "ALL" : value)}
-          >
-            <span className={`status-icon icon-${jobLabels[value].tone}`}>
-              <Icon
-                name={
-                  value === "FAILED"
-                    ? "alert"
-                    : value === "RUNNING"
-                      ? "clock"
-                      : "check"
-                }
-                size={18}
-              />
-            </span>
-            <span>{jobLabels[value].label}</span>
-            <strong>
-              {jobs.filter((job) => job.state === value).length}
-              <small>건</small>
-            </strong>
-          </button>
-        ))}
-      </div>
-      <Notice tone="neutral">
-        날짜를 지정해 수집하는 작업의 시안입니다. 기상 자동 배치 시각과 분석
-        구간은 아직 확정하지 않았습니다.
-      </Notice>
-      <div className={`split-layout weather-layout ${selected ? "with-detail" : ""}`}>
-        {selected &&
-          (current ? (
-            <JobDetail
-              key={current.id}
-              job={current}
-              close={() => navigate("weather")}
-              retry={() => retry(current)}
-            />
-          ) : (
-            <section className="panel">
-              <Empty
-                title="수집 작업을 찾을 수 없어요"
-                description="시안에 없는 작업 ID입니다."
-                action={
-                  <button
-                    className="secondary"
-                    onClick={() => navigate("weather")}
-                  >
-                    목록으로
-                  </button>
-                }
-              />
-            </section>
-          ))}
-        <section className="panel list-panel">
-          <SectionHead
-            title="원본 수집 작업"
-            description="관측소·관측일별 수집 상태와 이력"
-          />
-          <div className="table-toolbar">
-            <Search
-              value={query}
-              onChange={setQuery}
-              label="수집 관측소 검색"
-              placeholder="관측소 이름 또는 코드 검색"
-            />
-            <label className="date-filter">
-              <span className="sr-only">관측일 필터</span>
-              <input
-                type="date"
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-              />
-            </label>
-            <label className="select-field">
-              <span className="sr-only">수집 상태 필터</span>
-              <select
-                value={state}
-                onChange={(event) =>
-                  setState(event.target.value as "ALL" | JobState)
-                }
-              >
-                <option value="ALL">전체 수집 상태</option>
-                {Object.entries(jobLabels).map(([value, item]) => (
-                  <option key={value} value={value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>관측소</th>
-                  <th>관측일</th>
-                  <th>수집 상태</th>
-                  <th>시도</th>
-                  <th>최근 갱신</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((job) => (
-                  <tr
-                    key={job.id}
-                    className={selected === job.id ? "selected-row" : ""}
-                  >
-                    <td>
-                      <button
-                        className="table-link"
-                        onClick={() => navigate("weather", job.id)}
-                      >
-                        <strong>
-                          {stationName(job.stationCode)}{" "}
-                          <Icon name="chevron" size={13} />
-                        </strong>
-                        <small className="mono">{job.stationCode}</small>
-                      </button>
-                    </td>
-                    <td>{job.date}</td>
-                    <td>
-                      <Badge tone={jobLabels[job.state].tone}>
-                        {jobLabels[job.state].label}
-                      </Badge>
-                    </td>
-                    <td>{job.attempts.length}회</td>
-                    <td className="date-cell">{dateTime(job.updatedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {filtered.length === 0 && (
-            <Empty
-              action={
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    setQuery("");
-                    setState("ALL");
-                    setDate("");
-                  }}
-                >
-                  필터 초기화
-                </button>
-              }
-            />
-          )}
-          <div className="table-footer">
-            <span>예시 검색 결과 {filtered.length}건</span>
-            <span>원본 XML 수집</span>
-          </div>
-        </section>
-
-      </div>
-    </>
-  );
+  const [query,setQuery] = useState(() => new URLSearchParams(window.location.search).get("weatherStation") ?? "");
+  const [date,setDate] = useState(() => new URLSearchParams(window.location.search).get("weatherDate") ?? "");
+  const [activeId,setActiveId] = useState<number | null>(selected);
+  const filtered=jobs.filter(job=>(state==="ALL" || job.state===state) && (job.stationCode+" "+stationName(job.stationCode)).includes(query.trim()) && (!date || job.date===date));
+  const current=jobs.find(job=>job.id===activeId);
+  return <div className="review-selection-workspace operations-workspace">
+    <div className="review-selection-left">
+      <section className="panel review-selection-summary"><div><span className="management-total-icon"><Icon name="folder" size={22}/></span><h2>수집 작업</h2><strong>{jobs.length}<small>건</small></strong></div><p className="operations-completion">수집 완료율 <strong>{jobs.length ? Math.round(jobs.filter(job=>job.state==="SUCCEEDED").length / jobs.length * 100) : 0}%</strong></p><div className="management-distribution-bar">{(["SUCCEEDED","RUNNING","FAILED"] as const).map(value=><i key={value} className={value==="SUCCEEDED"?"distribution-green":value==="RUNNING"?"distribution-blue":"distribution-red"} style={{flex:jobs.filter(job=>job.state===value).length}}/>)}</div><div className="operations-job-counts">{(["SUCCEEDED","RUNNING","FAILED"] as const).map(value=><span key={value}>{jobLabels[value].label} <strong>{jobs.filter(job=>job.state===value).length}</strong></span>)}</div><button className="text-button" onClick={()=>navigate("stations")}>관측소 기준정보 보기 <Icon name="arrow" size={15}/></button></section>
+      <section className="panel review-selection-list-panel"><h3>원본 수집 작업</h3><div className="table-toolbar"><Search label="수집 관측소 검색" value={query} onChange={setQuery} placeholder="관측소 이름 또는 코드 검색"/><label className="date-filter"><span className="sr-only">관측일 필터</span><input type="date" value={date} onChange={event=>setDate(event.target.value)}/></label></div>
+      <div className="review-selection-list">{filtered.map(job=><button key={job.id} className={activeId===job.id?"active":""} aria-pressed={activeId===job.id} onClick={()=>setActiveId(job.id)}><span><strong>{stationName(job.stationCode)}</strong><small>{job.stationCode}</small><small>{job.date} · {job.attempts.length}회 시도</small></span><Badge tone={jobLabels[job.state].tone}>{jobLabels[job.state].label}</Badge><Icon name="chevron" size={15}/></button>)}{!filtered.length && <Empty title="표시할 수집 작업이 없어요" action={<button className="secondary" onClick={()=>{setQuery("");setDate("");setState("ALL");}}>필터 초기화</button>}/>}</div></section>
+    </div>
+    <div className="review-selection-right"><div className="customer-filters">{(["ALL","FAILED","RUNNING","SUCCEEDED"] as const).map(value=><button key={value} className={state===value?"active":""} aria-pressed={state===value} onClick={()=>setState(value)}>{value==="ALL"?"전체 수집 작업":jobLabels[value].label}<span>{value==="ALL"?jobs.length:jobs.filter(job=>job.state===value).length}</span></button>)}</div>
+      {current ? <section className="review-selected-content operations-selected-content"><JobDetail key={current.id} job={current} retry={()=>retry(current)}/></section> : <div className="review-selection-placeholder"><span className="selection-empty-icon"><Icon name="folder" size={28}/></span><h3>좌측 리스트에서 수집 작업을 선택하세요</h3><p>선택한 작업의 수집 상태와 시도 이력을 확인할 수 있습니다.</p></div>}
+    </div>
+  </div>;
 }

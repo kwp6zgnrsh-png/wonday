@@ -58,7 +58,7 @@ R2는 6개 작업군 모두 `0.9 × 온열 점수 + 0.1 × AI2`다. 시설 강�
 ## 실행 파일
 
 - 정책: `worker/code/step06/shared_payout_rules.json`
-- 생성: `python worker/code/step06/build_payout_rules.py --shared-reference`
+- 생성: `python worker/code/step06/build_shared_payout_rules.py`
 - 지급 함수: `worker/code/step06/payout_rules.py`
 - 테스트: `python -m unittest discover -s worker/code/step06 -p "test_*.py"`
 - 다음 단계: [Step07 평가](../step07/FINAL_REPORT.md), [공통 표본 통합 금액표](../step07/COMMON_COHORT_TABLES.md)

@@ -528,7 +528,7 @@ export function Reviews({ cases, selected, navigate, act, payment = false }: Pro
   const shown=records.filter(item=>(item.claim.memberName+" "+item.claim.id).includes(query.trim()) && (filter==="all" || filter==="paid" && item.stage==="PAID" || filter==="review" && item.stage==="REVIEWING" || filter==="pending" && pending(item) || filter==="payment" && item.stage==="APPROVED"));
   const current=records.find(item=>item.claim.id===activeId);
   const tabs=payment ? [{value:"all",label:"전체 지급 건",count:records.length},{value:"payment",label:"지급 대기",count:records.filter(item=>item.stage==="APPROVED").length},{value:"paid",label:"지급 완료",count:records.filter(item=>item.stage==="PAID").length}] : [{value:"all",label:"전체 접수",count:records.length},{value:"review",label:"심사 대기",count:records.filter(item=>item.stage==="REVIEWING").length},{value:"pending",label:"자료 확인 필요",count:records.filter(pending).length},{value:"payment",label:"지급 대기",count:records.filter(item=>item.stage==="APPROVED").length}];
-  return <div className="review-selection-workspace">
+  return <div className={"review-selection-workspace" + (payment ? " payment-workspace" : "")}>
     <div className="review-selection-left">
       <section className="panel review-selection-summary"><div><span className="management-total-icon"><Icon name="folder" size={22}/></span><h2>{payment ? "지급 대상" : "보상 접수"}</h2><strong>{records.length}<small>건</small></strong></div><div className="management-distribution-bar">{tabs.slice(1).filter(tab=>tab.value!=="pending").map(tab=><i key={tab.value} className={tab.value==="payment"?"distribution-amber":"distribution-blue"} style={{flex:tab.count}}/>)}</div><div className="management-distribution-labels"><span><i className="distribution-blue"/>{payment ? "지급 완료" : "심사 대기"} <strong>{records.filter(item=>item.stage===(payment ? "PAID" : "REVIEWING")).length}</strong></span><span><i className="distribution-amber"/>지급 대기 <strong>{records.filter(item=>item.stage==="APPROVED").length}</strong></span></div></section>
       <section className="panel review-selection-list-panel"><SectionHead title="고객 리스트" description={payment ? "고객을 선택해 지급 내용을 확인하세요." : "고객을 선택해 보상 심사를 진행하세요."}/><div className="table-toolbar"><Search label="심사 검색" value={query} onChange={setQuery} placeholder="고객 이름, 접수번호 검색"/></div><div className="review-selection-list">{shown.map(item=><button key={item.claim.id} className={activeId===item.claim.id?"active":""} aria-pressed={activeId===item.claim.id} onClick={()=>setActiveId(item.claim.id)}><span><strong>{item.claim.memberName}<small>#{item.claim.id}</small></strong><small>{item.claim.workDate} · {reasonLabels[item.claim.reason]}</small></span><CaseBadge item={item}/><Icon name="chevron" size={15}/></button>)}{!shown.length && <Empty/>}</div></section>
@@ -542,13 +542,13 @@ export function Reviews({ cases, selected, navigate, act, payment = false }: Pro
 function PaymentDetail({item, navigate, act}: {item: ReviewCase; navigate: Navigate; act: (item: ReviewCase, action: CaseAction) => void}) {
   return <section className="payment-detail-columns">
     <section className="panel payment-information">
-      <h3 className="payment-detail-heading">지급 상세</h3>
+      <header className="payment-detail-top"><h3>지급 상세</h3><button className="payment-history-button" onClick={()=>navigate("customers",item.claim.memberId)}>고객 이력에서 확인</button></header>
       <div className="detail-content">
-        <div className="review-result"><div><span>승인 금액 · 예시</span><strong>{item.assessment ? money(item.assessment.amount) : "확인 대기"}</strong></div><button className="text-button" onClick={()=>navigate("claims",item.claim.id)}>심사 근거 보기</button></div>
+        <div className="payment-amount-box"><div><span>승인 금액 · 예시</span><strong>{item.assessment ? money(item.assessment.amount) : "확인 대기"}</strong></div><div className="payment-amount-action"><button className="payment-evidence-button" onClick={()=>navigate("claims",item.claim.id)}>심사 근거 보기</button>{item.stage === "APPROVED" ? <><button className="primary payment-execute-button" onClick={()=>act(item,"PAY")}>모의 지급 진행</button></> : <Notice tone="green">모의 지급이 완료되어 다시 지급할 수 없습니다.</Notice>}</div></div>
         <Facts items={[["고객",item.claim.memberName],["계약번호", "#"+item.claim.contractId],["지급 방식","모의 지급 · 실제 계좌 사용 안 함"],["지급 시각",item.paidAt ? dateTime(item.paidAt) : "지급 전"]]}/>
-        <div className="divider"/>
-        {item.stage === "APPROVED" ? <><button className="primary full-width" onClick={()=>act(item,"PAY")}>모의 지급 진행</button></> : <Notice tone="green">모의 지급이 완료되어 다시 지급할 수 없습니다.</Notice>}
-        <button className="secondary full-width customer-record" onClick={()=>navigate("customers",item.claim.memberId)}>고객 이력에서 확인</button>
+
+
+
 
       </div>
     </section>
