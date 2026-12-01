@@ -1,0 +1,10 @@
+실행 2 (테스트 도구 문제 수정 후, 공식 결과)
+작업 폴더: C:\Users\HCB\Desktop\wonday\user-web
+브랜치: codex/farm-salary-account
+HEAD: bf9156b2ad90a5570c854ff46cab75e196a30001
+Node: v26.13.1
+변경 사항(실행 1 → 실행 2): tests/farm-salary-api.test.mjs 4행 import에 flush 추가(운영 코드·기대값 변경 없음)
+명령(Bash, 지정 14개 파일과 같은 순서):
+node --test tests/farm-salary-api.test.mjs tests/farm-salary-hook.test.mjs tests/farm-salary-card.test.mjs tests/farm-salary-app.test.mjs tests/farm-auth-api.test.mjs tests/farm-auth-hook.test.mjs tests/farm-login-screen.test.mjs tests/farm-job-api.test.mjs docs/verification/2026-11-30-farm-job-list/farm-job-list-demo-page.test.mjs tests/farm-login-app.test.mjs tests/farm-insurance-guide-app.test.mjs tests/farm-signup-api.test.mjs tests/farm-job-query.test.mjs tests/farm-job-screens.test.mjs > node-run2-output.txt 2>&1
+종료 코드: 0
+결과: tests 522 / pass 522 / fail 0 / cancelled 0 / skipped 0 / todo 0

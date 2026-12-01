@@ -215,7 +215,7 @@ describe("시간 제한·중단 신호·정리", () => {
     assert.deepEqual(clock.delays(), [15000]);
     assert.equal(settled, false);
     clock.fire(15000);
-    await rejects(result, authError(null, /농업 서버에 연결하지 못했어요/));
+    await rejects(result, authError(null, /요청 시간이 초과됐어요/));
     assert.equal(fx.calls[0].signal.aborted, true);
     assert.equal(clock.timers.size, 0);
   });
@@ -228,7 +228,7 @@ describe("시간 제한·중단 신호·정리", () => {
     assert.equal(settled, false, "본문 대기 중");
     assert.deepEqual(clock.delays(), [15000], "본문 대기 중에도 타이머 유지");
     clock.fire(15000);
-    await rejects(result, authError());
+    await rejects(result, authError(null, /요청 시간이 초과됐어요/));
     assert.equal(clock.timers.size, 0);
   });
 

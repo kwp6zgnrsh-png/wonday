@@ -80,7 +80,7 @@ describe("최초 복원", () => {
     assert.deepEqual(clock.delays(), [AUTH_TIMEOUT]);
     await act(async () => { clock.fire(AUTH_TIMEOUT); await flush(8); });
     assert.equal(auth.status, "error");
-    assert.match(auth.error, /농업 서버에 연결하지 못했어요/);
+    assert.match(auth.error, /요청 시간이 초과됐어요/);
     assert.equal(clock.timers.size, 0);
   });
 });

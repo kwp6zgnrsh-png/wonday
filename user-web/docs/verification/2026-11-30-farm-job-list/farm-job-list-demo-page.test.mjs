@@ -344,3 +344,52 @@ describe("범위·민감정보", () => {
     assert.ok(!/password|비밀번호/i.test(SCRIPT));
   });
 });
+
+
+describe("시연 생성 응답 검증", () => {
+  for (const [label, body] of [["본문 없음", null], ["ID 누락", {}], ["문자열 ID", { jobPostingId: "501" }],
+    ["0", { jobPostingId: 0 }], ["음수", { jobPostingId: -1 }], ["소수", { jobPostingId: 1.5 }],
+    ["안전 정수 초과", { jobPostingId: Number.MAX_SAFE_INTEGER + 1 }]]) {
+    test(label + " → 성공 집계 제외·목록 확인 안내·추가 생성 중단", async () => {
+      const server = fakeServer(), handle = server.handle;
+      server.handle = (url, options) => url === "/api/job-postings" ? { status: 201, body } : handle(url, options);
+      const p = await page({ server }); await p.click("small");
+      assert.equal(p.posts().length, 1);
+      assert.equal(p.els.status.dataset.error, "true");
+      assert.match(p.els.status.textContent, /기존 공고 목록을 먼저 확인/);
+      assert.match(p.els.status.textContent, /현재까지 생성 0개/);
+      assert.ok(!p.els.status.textContent.includes("준비 완료"));
+    });
+  }
+  test("앞의 유효한 생성은 보존하고 잘못된 다음 응답은 집계하지 않음", async () => {
+    const server = fakeServer(), handle = server.handle;
+    server.handle = (url, options) => url === "/api/job-postings" && server.created.length === 1
+      ? { status: 201, body: {} } : handle(url, options);
+    const p = await page({ server }); await p.click("small");
+    assert.equal(p.posts().length, 2);
+    assert.match(p.els.status.textContent, /현재까지 생성 1개/);
+    assert.deepEqual(JSON.parse(p.els.result.textContent).map(row => row.jobPostingId), [501]);
+    assert.equal(server.created.length, 1);
+  });
+});
+
+
+// 검증자 추가(2026-12-01 ux-recheck): 201 이외 성공 상태는 유효한 ID가 있어도 집계하지 않는다.
+describe("검증자 추가: 생성 응답 상태 코드", () => {
+  for (const status of [200, 202]) {
+    test("HTTP " + status + " + 유효한 ID → 성공 집계 제외·추가 생성 중단", async () => {
+      const server = fakeServer(), handle = server.handle;
+      server.handle = (url, options) => {
+        const reply = handle(url, options);
+        return url === "/api/job-postings" && reply.status === 201 ? { ...reply, status } : reply;
+      };
+      const p = await page({ server }); await p.click("small");
+      assert.equal(p.posts().length, 1);
+      assert.equal(p.els.status.dataset.error, "true");
+      assert.match(p.els.status.textContent, /기존 공고 목록을 먼저 확인/);
+      assert.match(p.els.status.textContent, /현재까지 생성 0개/);
+      assert.ok(!p.els.result.textContent.includes("501"));
+      assert.equal(p.els.small.disabled, false, "실패 후 버튼 잠금 해제");
+    });
+  }
+});

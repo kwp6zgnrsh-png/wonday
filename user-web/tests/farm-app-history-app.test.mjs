@@ -42,6 +42,7 @@ beforeEach(() => {
     .always("GET", LIST_URL(), () => json(200, postingPage([posting(1)])))
     .always("GET", DETAIL_URL(1), () => json(200, postingDetail(1)))
     .always("GET", CSRF_URL, () => json(200, CSRF))
+    .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
     .always("GET", SUMMARY_URL, () => json(200, { totalCount: total }))
     .always("GET", LIST(), () => json(200, page([item(1), item(2)])));
 });

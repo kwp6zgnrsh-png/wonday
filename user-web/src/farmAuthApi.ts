@@ -25,7 +25,9 @@ async function request<T>(path: string, read: (response: Response) => Promise<T>
   const abort = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", abort, { once: true });
-  const timer = globalThis.setTimeout(abort, 15_000);
+  let timedOut = false;
+  let responseStatus: number | null = null;
+  const timer = globalThis.setTimeout(() => { timedOut = true; abort(); }, 15_000);
   try {
     const response = await fetch(authBase + path, {
       ...init,
@@ -35,9 +37,20 @@ async function request<T>(path: string, read: (response: Response) => Promise<T>
       signal: controller.signal,
       headers: { Accept: "application/json", ...init.headers },
     });
+    responseStatus = response.status;
     return await read(response);
   } catch (error) {
-    if (signal?.aborted || error instanceof FarmAuthError) throw error;
+    if (signal?.aborted) throw error;
+    if (timedOut) {
+      // 이미 받은 거절 상태나 가입 성공 응답은 본문 시간 초과로 미확정 처리하지 않는다.
+      if (responseStatus !== null && responseStatus >= 400) {
+        if (error instanceof FarmAuthError && error.status === responseStatus) throw error;
+        throw new FarmAuthError("요청이 거절됐어요. 입력 정보와 로그인 상태를 확인해 주세요.", responseStatus);
+      }
+      if (responseStatus === 201 && error instanceof FarmAuthError && error.status === 201) throw error;
+      throw new FarmAuthError("요청 시간이 초과됐어요. 다시 시도해 주세요.");
+    }
+    if (error instanceof FarmAuthError) throw error;
     throw new FarmAuthError("농업 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
   } finally {
     globalThis.clearTimeout(timer);
@@ -164,7 +177,9 @@ export async function signupFarm(input: FarmSignupRequest, signal?: AbortSignal)
     if (response.status !== 201) {
       if (response.status === 400) throw new FarmAuthError("필수 항목과 입력 형식을 확인해 주세요.", 400);
       if (response.status === 409) {
-        const body = await json(response);
+        let body: unknown;
+        try { body = await json(response); }
+        catch { throw new FarmAuthError("이미 가입된 정보가 있는지 확인해 주세요.", 409); }
         if (object(body) && body.code === "LOGIN_ID_ALREADY_EXISTS") {
           throw new FarmAuthError("이미 사용 중인 아이디예요. 다른 아이디를 입력하거나 로그인해 주세요.", 409);
         }

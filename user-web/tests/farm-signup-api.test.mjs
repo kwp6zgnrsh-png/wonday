@@ -2,7 +2,7 @@
 // 실제 네트워크·농업 서버·DB는 사용하지 않는다. 모의 201은 실제 DB 저장·암호화를 뜻하지 않는다.
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
-import { AUTH_TIMEOUT, CSRF, deferred, empty, flush, html, installFetch, installTimers, json, viteServer } from "./farm-login-support.mjs";
+import { AUTH_TIMEOUT, CSRF, deferred, empty, flush, html, installFetch, installTimers, json, stalledBody, viteServer } from "./farm-login-support.mjs";
 import { REQUEST, captureConsole, created } from "./farm-signup-support.mjs";
 
 const vite = await viteServer();
@@ -230,5 +230,49 @@ describe("가입 후 별도 로그인", () => {
     }
     assert.deepEqual(fx.auth(), ["GET /csrf", "POST /signup", "GET /csrf", "POST /login", "GET /me",
       "GET /csrf", "POST /signup", "GET /csrf", "POST /login", "GET /me"]);
+  });
+});
+
+
+describe("PR67 P3: 응답 헤더와 본문 시간 초과의 구분", () => {
+  test("409 헤더 수신 뒤 JSON 본문 시간 초과 → 409와 일반 중복 안내 보존", async () => {
+    signupReply(call => stalledBody(call.signal, 409));
+    let failure;
+    const done = signupFarm(REQUEST).catch(error => { failure = error; });
+    await flush();
+    assert.equal(posts().length, 1);
+    clock.fire(AUTH_TIMEOUT); await done;
+    authError(409, /이미 가입된 정보가 있는지 확인해 주세요/)(failure);
+    assert.ok(!failure.message.includes("가입 결과를 확인하지 못했어요"));
+    assert.ok(!failure.message.includes("아이디로 로그인해 본 뒤"));
+    noPersonalData(failure.message);
+    assert.equal(posts()[0].signal.aborted, true);
+    assert.equal(posts().length, 1);
+    assert.equal(clock.timers.size, 0);
+  });
+  test("POST 헤더 수신 전 시간 초과 → 기존 결과 미확정 안내 유지", async () => {
+    const reply = deferred(); signupReply(reply.promise);
+    let failure;
+    const done = signupFarm(REQUEST).catch(error => { failure = error; });
+    await flush(); clock.fire(AUTH_TIMEOUT); await done;
+    authError(null, /서버의 가입 결과를 확인하지 못했어요/)(failure);
+    assert.equal(posts().length, 1);
+    assert.equal(clock.timers.size, 0);
+  });
+  test("201 헤더 수신 뒤 본문 시간 초과 → 가입 처리 응답을 보존", async () => {
+    signupReply(call => stalledBody(call.signal, 201));
+    let failure;
+    const done = signupFarm(REQUEST).catch(error => { failure = error; });
+    await flush(); clock.fire(AUTH_TIMEOUT); await done;
+    authError(201, /가입 요청은 처리됐지만 결과를 확인하지 못했어요/)(failure);
+    assert.equal(posts().length, 1);
+    assert.equal(clock.timers.size, 0);
+  });
+  test("409 본문이 JSON이 아니거나 깨져도 상태와 일반 중복 안내 보존", async () => {
+    for (const response of [html(409), new Response("{", { status: 409, headers: { "Content-Type": "application/json" } })]) {
+      signupReply(response);
+      await assert.rejects(signupFarm(REQUEST), authError(409, /이미 가입된 정보가 있는지 확인해 주세요/));
+    }
+    assert.equal(posts().length, 2);
   });
 });
