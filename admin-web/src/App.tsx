@@ -20,6 +20,7 @@ import type { CaseAction, ReviewCase } from "./demo/workflow";
 import AdminClaims from "./pages/AdminClaims";
 import AdminCustomers from "./pages/AdminCustomers";
 import AdminContracts from "./pages/AdminContracts";
+import AdminDashboard from "./pages/AdminDashboard";
 import Weather from "./pages/Weather";
 import Stations from "./pages/Stations";
 import OperationsDashboard from "./pages/OperationsDashboard";
@@ -227,7 +228,7 @@ export default function App() {
     );
   }
   const designPreview = new URLSearchParams(window.location.search).get("preview") === "1";
-  const livePage = !designPreview && (route.page === "claims" || route.page === "customers" || route.page === "contracts");
+  const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts");
   const page = navigation.find((item) => item.id === route.page) ?? {
     title: "관측소 기준정보",
     subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
@@ -323,8 +324,9 @@ export default function App() {
           </div>
           {!livePage && route.page !== "dashboard" && route.page !== "contracts" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
           {!livePage && route.page === "customers" && route.id === null && <CustomerInsights cases={cases} navigate={navigate} />}
-                    
-          {livePage && route.page === "claims" ? (
+          {livePage && route.page === "dashboard" ? (
+            <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id, true)} />
+          ) : livePage && route.page === "claims" ? (
             <AdminClaims selectedId={route.id} invalidId={route.invalidId}
               onSelect={id => navigate("claims", id)} onBack={() => navigate("claims")} />
           ) : livePage && route.page === "customers" ? (

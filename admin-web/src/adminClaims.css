@@ -22,6 +22,21 @@
 .admin-contract-detail > .panel { padding: 24px; }
 .admin-contract-results .section-head { padding: 22px; }
 .admin-contract-detail .facts dd { overflow-wrap: anywhere; }
+.live-dashboard-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.live-dashboard-toolbar p, .live-dashboard-period { font-size: 14px; color: #526174; }
+.live-dashboard-period { display: flex; align-items: center; gap: 12px; }
+.live-dashboard-period select { padding: 10px; border: 1px solid #cbd7e1; border-radius: 7px; background: white; }
+.admin-live-dashboard .overview-card { min-height: 240px; }
+.admin-live-dashboard .overview-card > button { margin-top: 20px; }
+.live-status-counts { display: grid; gap: 8px; }
+.live-status-counts > div { display: flex; justify-content: space-between; gap: 12px; }
+.live-status-counts dt { color: #526174; font-size: 14px; }
+.live-status-counts dd { margin: 0; font-size: 14px; font-weight: 600; }
+.live-daily-claims, .live-recent-claims { padding: 24px; }
+.live-daily-claims details { margin-top: 20px; }
+.live-period-total { margin: 12px 0 24px; }
+.admin-live-dashboard .occurrence-chart { overflow-x: auto; }
+.admin-live-dashboard .occurrence-column { min-width: 34px; }
 @media (max-width: 680px) { .admin-claim-filters label { flex-basis: 100%; } .admin-claim-evidence > .panel { padding: 16px; } }
 @media (max-width: 680px) { .admin-customer-detail > .panel { padding: 16px; } }
 @media (max-width: 680px) { .admin-contract-detail > .panel { padding: 16px; } }

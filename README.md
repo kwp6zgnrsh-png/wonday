@@ -604,3 +604,17 @@ Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLIC
 - 실패: 미인증 401, 현재 DB 관리자 권한 없음 403, 잘못된 계약 ID 400 `INVALID_CONTRACT_ID`, 검색·페이지 형식/범위 오류 400 `INVALID_CONTRACT_QUERY`, 없는 계약 404 `CONTRACT_NOT_FOUND`. 고정 오류 DTO는 `{code,message}`다. 보상 API의 잘못된 계약 필터는 기존 `INVALID_CLAIM_QUERY`를 사용한다.
 - 계약 조회는 JPA projection·읽기 전용 트랜잭션·`Cache-Control: no-store`를 사용한다. 식별번호·암호문·연락처·로그인 정보는 계약 응답에 포함하지 않는다. 새 DB 테이블·마이그레이션·가입/해지/지급 처리는 없다.
 - 검증: 보험 모듈 `./gradlew test --tests '*AdminContractQueryTests' --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 저장소 루트 `node scripts/test_insurance_contract_proxy.mjs`.
+
+
+### 관리자 대시보드 집계
+
+`GET /api/admin/dashboard?days=7`은 기존 ADMIN 세션과 현재 DB 역할을 확인해 전체 현황을 읽는다. `days`는 기본 7이며 7·14만 허용한다. 웹 경로는 `/#dashboard`, Vite 프록시는 `/api/insurance/admin/dashboard`다.
+
+- 응답: `{generatedAt,timezone,days,fromDate,toDate,customerCount,contracts,claims,dailyClaims,recentClaims}`.
+- `customerCount`: WORKER 회원 전체 수. `contracts`·`claims`: `{total,byStatus:[{status,count}]}`. 계약은 기존 관리자 계약 목록의 현재 시각 상태 기준, 접수는 관리자 보상 목록과 동일한 소유·근무 연결 검사로 집계한다. 상태 코드를 임의 승인·지급 단계로 바꾸지 않는다.
+- `dailyClaims`: `{date,count}` 배열. GMT+9 기준 오늘을 포함한 7일·14일 전체 날짜를 오름차순으로 반환하며 빈 날짜는 0이다. UTC 저장 시각을 GMT+9로 변환해 묶고 시작일 00:00은 포함, 마지막 날 다음 날 00:00은 제외한다. DB 세션 시간대·시간대 테이블에 의존하지 않는다.
+- `recentClaims`: 기존 관리자 접수 요약 DTO 최대 10건, 등록 ID 내림차순. 전체 접수 수와 별개다. 고객·계약·접수 링크는 실제 상세로 연결한다.
+- `generatedAt`은 GMT+9 응답 생성 기준 시각이다. read-only REPEATABLE_READ 트랜잭션에서 집계와 최근 행을 읽어 동일 읽기 스냅샷을 사용하며 DB 상태를 변경하지 않는다. 테이블·마이그레이션·외부 API 호출은 추가하지 않는다.
+- 잘못된 기간은 400 `{code:"INVALID_DASHBOARD_QUERY",message:...}`, 미인증은 401, 관리자 권한 없음은 403이다. 성공·고정 오류 응답은 `Cache-Control: no-store`다.
+- 프론트는 합계·상태 중복·일자 연속성·GMT+9 기준 날짜·최근 접수 ID 순서를 검증한다. 집계 실패를 0으로 처리하지 않으며 이동·기간 변경 취소, 15초 제한, 401·403 우선 처리를 적용한다.
+- 검증: 보험 모듈 `./gradlew test --tests '*AdminDashboardQueryTests' --tests '*AdminContractQueryTests' --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 루트 `node scripts/test_insurance_contract_proxy.mjs`.

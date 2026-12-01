@@ -361,7 +361,7 @@ export function Contracts({ cases, selected, navigate }: Props) {
     <section className="panel contract-customer-detail" aria-label="선택 고객 계약 상세">
       {current ? <>
         <header className="contract-selected-heading"><div><span>고객 세부 정보</span><h2>{current.claim.memberName}</h2><small>회원 #{current.claim.memberId}</small></div>          <section className="contract-information-card contract-header-history"><h3>보상 접수·지급 이력</h3>{cases.filter(item => item.claim.contractId === current.claim.contractId).map(item => <button className="customer-record contract-claim-record" key={item.claim.id} onClick={() => navigate("claims",item.claim.id)}><div><strong>#{item.claim.id}</strong><small>{item.claim.workDate} · {reasonLabels[item.claim.reason]}</small></div><CaseBadge item={item} /><Icon name="arrow" size={17} /></button>)}</section></header>
-                  
+
         <div className="contract-selected-body">
           <ClaimCalendar key={current.claim.memberId} cases={cases.filter(item => item.claim.memberId === current.claim.memberId)} />
           <section className="contract-information-card"><div className="review-section-title"><h3>가입 계약</h3><Badge tone="green">보장 중 · 예시</Badge></div><Facts items={[["상품",<span className="contract-product-inline"><span>{current.claim.productName}</span><span className="contract-product-number">#{current.claim.contractId}</span></span>],["보장 기간 · GMT+9","2026.11.01 00:00부터 2027.02.01 00:00 직전"],["약정 버전","v1 · 시연용"]]} /></section>
