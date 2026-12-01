@@ -1,0 +1,9 @@
+작업 폴더: C:\Users\HCB\.codex\worktrees\farm-employer-jobs\wonday\user-web
+브랜치: codex/farm-employer-jobs
+HEAD: f98572dbd837bee4e0ebb95e54a87f32392522f6 (구현 미커밋 상태)
+Node: v26.13.1
+명령(Bash):
+node --test tests/farm-employer-api.test.mjs tests/farm-employer-hook.test.mjs tests/farm-employer-app.test.mjs tests/farm-employer-jobs.test.mjs tests/farm-job-screens.test.mjs tests/farm-job-list-app.test.mjs tests/farm-login-app.test.mjs tests/farm-app-history-app.test.mjs tests/insurance-auth-app.test.mjs > node-run1-output.txt 2>&1
+종료 코드: 0
+결과: tests 185 / pass 184 / fail 0 / cancelled 0 / skipped 0 / todo 1
+todo 1 = FIX_REQUEST F01 재현 테스트(실패 상태, node:test todo는 종료 코드에 반영되지 않음)

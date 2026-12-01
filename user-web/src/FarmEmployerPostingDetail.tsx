@@ -1,0 +1,49 @@
+import { FarmJobOverview } from "./FarmDiscovery";
+import FarmWorkplaceMap from "./FarmWorkplaceMap";
+import { WorkplaceWeather } from "./TodayWeather";
+import { employerPostingCard } from "./farmEmployerJobPresentation";
+import { timeRange, workGroupName } from "./farmJobPresentation";
+import type { FarmEmployerJobsQuery } from "./useFarmEmployerJobs";
+
+export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: FarmEmployerJobsQuery; onCheckSession: () => void }) {
+  const session = query.error?.sessionChanged || query.error?.status === 401 || query.error?.status === 403;
+  return <div className="farm-employer-query">
+    {query.loading && <p className="farm-query-notice" role="status">내 공고와 모집 현황을 불러오고 있어요.</p>}
+    {query.error && <div className="farm-auth-error" role="alert"><p>{query.error.message}</p>
+      <button type="button" className="secondary" onClick={session ? onCheckSession : query.refresh}>{session ? "로그인 상태 다시 확인" : "다시 조회"}</button></div>}
+    {query.data && <p className="fine">조회 기준: {new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date(query.data.asOf))} (한국 시간)</p>}
+    {!query.error && <button type="button" className="secondary" disabled={query.loading} onClick={query.refresh}>내 공고 새로고침</button>}
+  </div>;
+}
+const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession }: {
+  query: FarmEmployerJobsQuery; postingId: number; memberId: number; onBack: () => void; onCheckSession: () => void;
+}) {
+  const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
+  return <article className="farm-job-detail farm-employer-job-detail">
+    <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
+    {query.data && !posting && <div className="farm-query-notice" role="alert"><p>내 공고에서 이 공고를 찾을 수 없어요. 목록을 다시 확인해 주세요.</p>
+      <button type="button" className="secondary" onClick={onBack}>내 공고로 돌아가기</button></div>}
+    {posting && <>
+      <FarmJobOverview job={employerPostingCard(posting, String(memberId))} openDays={posting.schedules.filter(x => x.recruiting).length} collapsible />
+      <section className="farm-detail-dates" aria-label="날짜별 모집 현황">
+        <h3>날짜별 모집 현황</h3>
+        <p className="farm-query-caption">지원자 {posting.applicantCount}명 · 지원 대기 {posting.pendingCount}명. 공고 안에서 같은 사람은 한 명으로 집계해요.</p>
+        <p className="fine">모집 중은 조회 시각에 아직 시작하지 않은 모집 열림 날짜예요. 정원이 차도 표시해요.</p>
+        <p className="fine">작업군: {workGroupName(posting.workGroupId)}</p>
+        {!posting.schedules.length && <p className="farm-empty">등록된 근무일이 없어요.</p>}
+        {posting.schedules.map(row => <section className="farm-employer-schedule" key={row.workScheduleId} aria-label={row.workDate + " 모집 현황"}>
+          <h4>{row.workDate.replaceAll("-", ".")} <span className="badge">{row.recruiting ? "모집 중" : names[row.status]}</span></h4>
+          {row.status === "OPEN" && !row.recruiting && <p className="fine">시작 시각 또는 시간대 확인이 필요하거나 이미 시작한 날짜예요.</p>}
+          <p>근무 {row.plannedStartAt && row.plannedEndAt ? timeRange(row.plannedStartAt, row.plannedEndAt, row.workDate) : "시각 확인 필요"} ({posting.timeZone || "시간대 확인 필요"})</p>
+          <p>무급 휴게 {row.breakStartAt && row.breakEndAt ? timeRange(row.breakStartAt, row.breakEndAt, row.workDate) : "없음"}</p>
+          <dl className="farm-employer-counts"><div><dt>지원자</dt><dd>{row.applicantCount}명</dd></div><div><dt>지원 대기</dt><dd>{row.pendingCount}명</dd></div>
+            <div><dt>확정 인원</dt><dd>{row.confirmedCount}명</dd></div><div><dt>남은 정원</dt><dd>{row.remainingSlots}명</dd></div></dl>
+        </section>)}
+        <p className="fine">지원자 명단·선정·모집 변경은 다음 연결에서 제공해요.</p>
+      </section>
+      <FarmWorkplaceMap address={posting.workLocation} registeredPin={posting.latitude !== null && posting.longitude !== null ? { latitude: posting.latitude, longitude: posting.longitude } : undefined} />
+      <WorkplaceWeather address={posting.workLocation} />
+    </>}
+  </article>;
+}

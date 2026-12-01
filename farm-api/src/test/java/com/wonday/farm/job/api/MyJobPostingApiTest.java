@@ -24,13 +24,20 @@ class MyJobPostingApiTest {
 	private final JobPostingQueryService service = mock(JobPostingQueryService.class);
 	private final MyJobPostingApi api = new MyJobPostingApi(service);
 
+	// 2026-12-01 farm-employer-jobs 갱신: 컨트롤러가 ResponseEntity로 Cache-Control: no-store를 붙인다.
+	// 이전 기대: 반환값 자체가 서비스 결과와 같은 객체. 바꾼 기대: 200 본문이 같은 객체이고 Cache-Control이 no-store.
+	// 세션 회원 ID 전달·추가 호출 없음 단언은 유지.
 	@Test
 	void passesSessionMemberIdToServiceAndReturnsItsResult() {
 		FarmPrincipal principal = principal(42L);
 		var expected = new MyJobPostingsResponse(List.of());
 		given(service.findMine(42L)).willReturn(expected);
 
-		assertThat(api.mine(principal)).isSameAs(expected);
+		var response = api.mine(principal);
+
+		assertThat(response.getStatusCode().value()).isEqualTo(200);
+		assertThat(response.getBody()).isSameAs(expected);
+		assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
 		verify(service).findMine(42L);
 		verifyNoMoreInteractions(service);
 	}
