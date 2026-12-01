@@ -1,0 +1,24 @@
+{
+  "previous_algorithm": "Isolation Forest",
+  "current_algorithm": "FrozenECOD_training_frozen_v1",
+  "previous_commit": "bb4ee33360ef4ce0602a525d57dacbb82995b8b2",
+  "unchanged_physical_weather_label_rows": 74215,
+  "policy_bytes_unchanged": true,
+  "weights_bytes_unchanged": true,
+  "changed_AI1_rows": 74207,
+  "changed_AI2_rows": 74207,
+  "previous_snapshot_sha256": "34a933e4848ed22e3392c93d862490d12b5e2239be83713460a240ac5939ade2",
+  "current_snapshot_sha256": "e9b0008cc778ba6b6a6c3b63cedb88e7ebb4c80e4b79ee6749b663c774c317ad",
+  "previous_harvest_proxy_metrics": {
+    "precision": "0.9904153354632588",
+    "recall": "0.18607442977190877",
+    "f1": "0.31328954017180394",
+    "macro_grade_f1": "0.49756583309491115"
+  },
+  "current_harvest_proxy_metrics": {
+    "precision": "0.9905362776025236",
+    "recall": "0.18847539015606243",
+    "f1": "0.3166918809884014",
+    "macro_grade_f1": "0.49875378300405165"
+  }
+}

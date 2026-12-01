@@ -1,5 +1,5 @@
 {
-  "version": "frozen-comparator-rules-v1",
+  "version": "frozen-comparator-rules-ecod-v2",
   "calibration_period": "2016-2023",
   "policy": "Keep previously frozen open-field comparator cuts; use harvest reference for facility comparisons.",
   "work_groups": {
@@ -19,7 +19,7 @@
           53.196274
         ]
       },
-      "C_unified_IF": {
+      "C_unified_ECOD": {
         "U": "0.5*R1+0.5*R2",
         "cuts": [
           48.354088999999995,
@@ -44,7 +44,7 @@
           53.232208500000006
         ]
       },
-      "C_unified_IF": {
+      "C_unified_ECOD": {
         "U": "0.5*R1+0.5*R2",
         "cuts": [
           48.552685499999995,
@@ -69,7 +69,7 @@
           52.617435
         ]
       },
-      "C_unified_IF": {
+      "C_unified_ECOD": {
         "U": "0.5*R1+0.5*R2",
         "cuts": [
           48.885554,
@@ -78,5 +78,6 @@
         ]
       }
     }
-  }
+  },
+  "ai_cut_provenance": "Existing numeric comparator cuts retained without recalibration while replacing AI scores with ECOD. These are not newly fitted ECOD-optimal cuts."
 }

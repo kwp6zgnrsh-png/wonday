@@ -49,3 +49,29 @@ test("날짜 누락·역전·존재하지 않는 날짜는 전체 조회로 바�
   }
   assert.equal(workDateRangeError({ from: "2026-11-24", to: "2026-11-24" }), "");
 });
+
+// 2026-12-01 APP-04 갱신(검증자 추가): 조회 기간에 "전체 기간"이 추가됐다. 기존 1일·7일·30일·직접 설정 단언은 그대로 둔다.
+const { workPeriods } = await vite.ssrLoadModule("/src/farmWorkPeriod.ts");
+
+test("기간 선택지는 전체 기간·1일·7일·30일·직접 설정 순서", () => {
+  assert.deepEqual([...workPeriods], ["전체 기간", "1일", "7일", "30일", "직접 설정"]);
+});
+
+test("전체 기간은 방향·직접 설정 값과 무관하게 날짜 조건 없음(빈 범위)", () => {
+  for (const direction of ["past", "upcoming"]) {
+    assert.deepEqual(workDateRange("전체 기간", custom, "2026-11-24", direction), { from: "", to: "" });
+  }
+});
+
+test("전체 기간(빈 범위)은 날짜와 무관하게 상태만 적용, 한쪽만 빈 범위는 여전히 빈 결과", () => {
+  const works = [
+    { id: 1, date: "2020-01-01", status: "지원 중" },
+    { id: 2, date: "2026-11-24", status: "근무 취소" },
+    { id: 3, date: "2030-12-31", status: "지원 중" },
+  ];
+  const all = workDateRange("전체 기간", custom, "2026-11-24", "past");
+  assert.deepEqual(filterWorkDates(works, all, "전체").map(({ id }) => id), [1, 2, 3]);
+  assert.deepEqual(filterWorkDates(works, all, "지원 중").map(({ id }) => id), [1, 3]);
+  assert.deepEqual(filterWorkDates(works, { from: "", to: "2026-11-24" }, "전체"), []);
+  assert.deepEqual(filterWorkDates(works, { from: "2026-11-24", to: "" }, "전체"), []);
+});

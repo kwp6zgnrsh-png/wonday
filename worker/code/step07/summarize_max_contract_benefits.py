@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from common import digest, load_snapshot, number, read, weighted, write_csv
+from common import digest, load_ecod_snapshot, number, read, weighted, write_csv
 from price_ten_year_contracts import HERE, LABELS, money
 sys.path.insert(0, str(HERE.parent/'step06'))
 from payout_rules import weather_rate
@@ -37,7 +37,7 @@ def run():
     rules = json.loads(rules_path.read_text(encoding='utf-8'))
     assert rules['weights_sha256'] == digest(weights_path)
     weights = json.loads(weights_path.read_text(encoding='utf-8-sig'))['profiles']['plan2']
-    rows, manifest = load_snapshot(HERE/'reference/evaluation_inputs.csv.gz', HERE/'reference/input_manifest.json')
+    rows, manifest = load_ecod_snapshot(HERE/'reference/evaluation_inputs.csv.gz', HERE/'reference/input_manifest.json')
     groups = list(rules['work_groups'])
     wage, days = assumptions['daily_wage_krw'], assumptions['scheduled_workdays_per_month']
     assert days == 20 and assumptions['contract_months'] == 3
@@ -96,7 +96,7 @@ def run():
                     theoretical_max_daily_payout_krw=max(payments)))
     write_csv(out/'historical_contract_maxima.csv', maxima)
     write_csv(out/'historical_contract_windows.csv', windows)
-    report = dict(snapshot_sha256=manifest['snapshot_sha256'],policy_sha256=digest(rules_path),
+    report = dict(algorithm=manifest['algorithm'],snapshot_sha256=manifest['snapshot_sha256'],policy_sha256=digest(rules_path),
         stations=23,period='2016-2025',method_definitions={
             'fixed_days_1_to_20':'Each month day 1..20 is scheduled before weather. Complete scores required on all 60 scheduled dates. Excludes incomplete windows; not actual worker schedules.',
             'hindsight_top20_observed_days':'Select the 20 highest-payment observed dates in each actual calendar month after seeing weather. Requires at least 20 valid dates per month. Illustrative observed-sample upper scenario, not ex-ante cover, real claims, or upper bound on missing dates.'},
@@ -115,7 +115,7 @@ def run():
             summary.append(max((r for r in maxima if r['work_group']==g and r['method']==method),key=lambda r:r['potential_payout_krw']))
     print(json.dumps(summary, ensure_ascii=True,indent=2))
     lines=['# 3개월 최대 잠재 보험금','',
-        '정리일: 2026-12-01. 이 문서는 10년·매월 1~20일 일정의 과거 최대 분석이다. 현재 동일 표본 비교는 [공통 표본 통합표](COMMON_COHORT_TABLES.md)를 따른다. 실제 지급 이력이 아닌 2016~2025년 기상자료의 시뮬레이션이다. 지급 기준·가중치·월 20일·3개월 60일은 유지했다.', '',
+        '정리일: 2026-12-01. 최종 AI1·AI2는 ECOD이며 이전 IF 수치를 대체한다. 이 문서는 10년·매월 1~20일 일정의 과거 최대 분석이다. 현재 동일 표본 비교는 [공통 표본 통합표](COMMON_COHORT_TABLES.md)를 따른다. 실제 지급 이력이 아닌 2016~2025년 기상자료의 시뮬레이션이다. 지급 기준·가중치·월 20일·3개월 60일은 유지했다.', '',
         '## 최대값의 구분','',
         f'- 1회 이론상 최대: {max(payments):,}원(일급 {wage:,}원 × 70%).',
         f'- 3개월 이론상 최대: {theoretical:,}원(60일 모두 70% 단계). 별도 계약 총한도가 없고 매일 적격 취소가 확인되는 경우의 산식상 한도다.',

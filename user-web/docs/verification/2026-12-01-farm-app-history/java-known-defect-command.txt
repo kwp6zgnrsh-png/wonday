@@ -1,0 +1,7 @@
+branch: codex/farm-history
+HEAD: bf9156b2ad90a5570c854ff46cab75e196a30001
+started: 2026-12-01T09:56:03+09:00
+command: ./gradlew knownDefectTest --tests com.wonday.farm.application.service.ApplicationConditionMapperTest --console=plain
+note: @Tag(known-defect) 재현 테스트만 실행한다(APP04-F01). 운영 코드 수정 전까지 실패가 기대 결과다.
+finished: 2026-12-01T09:56:07+09:00
+exit code: 1

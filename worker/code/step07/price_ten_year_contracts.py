@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 
-from common import digest, load_snapshot, number, read, weighted, write_csv
+from common import digest, load_ecod_snapshot, number, read, weighted, write_csv
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/'step06'))
@@ -51,7 +51,7 @@ def run(output_dir):
     weights = json.loads(files['weights'].read_text(encoding='utf-8-sig'))['profiles']['plan2']
     assumptions = json.loads(files['assumptions'].read_text(encoding='utf-8'))
     assert assumptions['contract_months'] == 3
-    rows, _ = load_snapshot(files['inputs'], files['manifest'])
+    rows, manifest = load_ecod_snapshot(files['inputs'], files['manifest'])
     years = sorted({int(r['work_date'][:4]) for r in rows})
     assert years == list(range(2016, 2026))
     assert all(0 <= number(r[c]) <= 100 for r in rows for c in ['S_R','S_W','S_H','S_AI1','S_AI2'])
@@ -112,7 +112,7 @@ def run(output_dir):
     write_csv(output_dir/'ten_year_contract_prices.csv', output)
     write_csv(output_dir/'ten_year_monthly_basis.csv', [dict(work_group=g, month=m, **monthly[g,m]) for g in groups for m in range(1,13)])
     write_csv(output_dir/'ten_year_year_month_basis.csv', [dict(work_group=g, year=y, month=m, **yearly[g,y,m]) for g in groups for y in years for m in range(1,13)])
-    report = dict(period='2016-2025', valid_station_days=len(rows),
+    report = dict(algorithm=manifest['algorithm'],period='2016-2025', valid_station_days=len(rows),
         stations=len({r['station_code'] for r in rows}),
         weighting='Same month pooled valid station-days, unchanged from previous pricing except expanded period. Equal-year sensitivity also exported.',
         years={str(y): sum(r['work_date'].startswith(str(y)) for r in rows) for y in years},
@@ -137,13 +137,13 @@ def run(output_dir):
             ['| '+f'{start}월 | '+' | '.join(f"{next(r for r in output if r['start_month']==start and r['work_group']==g)[field]:,}" for g in groups)+' |' for start in range(1,13)])
     document = '''# 10년 자료 기반 3개월 보험료 및 판매 제안가
 
-정리일: 2026-12-01. 이 문서는 10년·전체 유효 표본의 과거 가격 분석이다. 평균·최대·보험료를 같은 계약으로 맞춘 현재 비교는 [공통 표본 통합표](COMMON_COHORT_TABLES.md)를 따른다. 기존 FINAL_REPORT의 2024~2025년 표는 과거 평가기간 예시로 보존한다. 성능평가 결과는 변경하지 않았다.
+정리일: 2026-12-01. 최종 AI1·AI2는 ECOD이며 이전 IF 수치를 대체한다. 이 문서는 10년·전체 유효 표본의 ECOD 가격 분석이다. 평균·최대·보험료를 같은 계약으로 맞춘 현재 비교는 [공통 표본 통합표](COMMON_COHORT_TABLES.md), 재계산한 성능은 [ECOD 최종 보고서](FINAL_REPORT.md)를 따른다. 아래 2년 비교값도 ECOD로 다시 계산한 값이다.
 
-2016~2025년 공통 유효 관측소·날짜 74,215개, 총 23개 관측소의 기존 점수와 IF를 사용했다. 관측소별 완전한 10년 자료나 전국 요율이 아니다. 월별 유효 관측소일을 합산해 해당 월의 평균 지급액을 계산하고 월 20작업일씩 3개월, 총 60작업일로 환산했다. 모든 기상 발동에 적격 취소가 발생한다고 가정한다. 11·12월 시작 계약은 다음 해 월을 계절 평균으로 연결한다. 기상 추세나 실제 취소율은 반영하지 않았다.
+2016~2025년 공통 유효 관측소·날짜 74,215개, 총 23개 관측소의 기존 점수와 ECOD를 사용했다. 관측소별 완전한 10년 자료나 전국 요율이 아니다. 월별 유효 관측소일을 합산해 해당 월의 평균 지급액을 계산하고 월 20작업일씩 3개월, 총 60작업일로 환산했다. 모든 기상 발동에 적격 취소가 발생한다고 가정한다. 11·12월 시작 계약은 다음 해 월을 계절 평균으로 연결한다. 기상 추세나 실제 취소율은 반영하지 않았다.
 
 ## 유지한 지급 기준
 
-Step05 plan2 가중치 및 IF, 시설 k=1.0 유지. R1 61.1/66.4/73, R2 88/93.3/98.7, 지급률 20/40/70%, 일급 142,300원. 1회 보험금은 28,460/56,920/99,610원이며 R1·R2 중 높은 단계 하나만 적용한다. 실제 지급은 적격 취소 확인이 필요하다.
+Step05 plan2 가중치 및 ECOD, 시설 k=1.0 유지. R1 61.1/66.4/73, R2 88/93.3/98.7, 지급률 20/40/70%, 일급 142,300원. 1회 보험금은 28,460/56,920/99,610원이며 R1·R2 중 높은 단계 하나만 적용한다. 실제 지급은 적격 취소 확인이 필요하다.
 
 ## 용어: 보험료와 보험금
 

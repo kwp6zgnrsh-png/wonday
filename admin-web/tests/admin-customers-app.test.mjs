@@ -102,20 +102,30 @@ test("이전 모의 자료를 무시하고 조회 자료를 브라우저 저장�
   assert.equal(localStorage.getItem("wonday-admin"), "old-demo"); assert.equal(localStorage.length, 1); assert.equal(sessionStorage.length, 0);
 });
 
-test("UI 미리보기 고객 메뉴는 계약 관리로 통합되고 선택한 고객 상세가 같은 화면에 표시됨", async () => {
-  await mount("?preview=1#customers");
-  assert.ok($(".contract-workspace"));
-  assert.equal(container.querySelectorAll(".contract-customer-list > button").length, 6);
-  assert.equal($(".preview-banner"), null);
-  assert.equal(fx.calls.length, 0);
-  await press(".contract-customer-list button", "김하루");
-  assert.equal(location.hash, "#customers");
-  assert.match($(".contract-selected-heading").textContent, /김하루/);
-  assert.ok($(".calendar-day-details"));
-  assert.equal($(".calendar-entry-heading h4").textContent, "2026-11-28");
-  assert.ok($(".calendar-address-link").href.includes("weatherStation=017421F029"));
-  assert.ok($(".calendar-address-link").href.includes("weatherDate=2026-11-29"));
-  assert.equal(fx.calls.length, 0);
+test("미리보기 계약 표는 전체 정보와 42행을 제공하고 행 선택으로 해당 심사에 이동", async () => {
+  await mount("?preview=1#contracts/208");
+  assert.ok($(".contract-sheet"));
+  assert.equal(container.querySelectorAll(".contract-sheet tbody tr").length,42);
+  assert.equal($(".contract-customer-detail"),null);
+  assert.match($(".contract-linked-row").textContent,/김하루/);
+  assert.equal($(".contract-sheet thead th:nth-child(2)").textContent,"회원 번호");
+  await press(".contract-sheet tbody tr", "강지우");
+  assert.equal(location.hash,"#claims/1001");
+  assert.match($(".review-page").textContent,/강지우/);
+  assert.equal(fx.calls.length,0);
+});
+
+test("미리보기 계약 해지는 확인 취소 시 유지되며 확인 후 로컬 상태만 변경", async () => {
+  await mount("?preview=1#contracts");
+  window.confirm=()=>false;
+  await press(".contract-terminate-button","계약 해지");
+  assert.equal(location.hash,"#contracts");
+  assert.equal(container.querySelectorAll(".contract-terminate-button").length,42);
+  window.confirm=()=>true;
+  await press(".contract-terminate-button","계약 해지");
+  assert.equal(container.querySelectorAll(".contract-terminate-button").length,41);
+  assert.match($(".contract-sheet").textContent,/해지 완료/);
+  assert.equal(fx.calls.length,0);
 });
 
 test("UI 미리보기 심사 상세는 처리 이력과 근거를 한 화면에 표시함", async () => {

@@ -113,7 +113,7 @@ export default function OperationsDashboard({ cases, jobs, navigate, act }: {
             <aside className="customer-profile-summary" aria-label="고객 상세 정보">
               <span className="customer-profile-label">고객 상세 정보</span>
               <div className="customer-profile-identity">
-                
+
                 <div><h3>{selected.claim.memberName}</h3><span className="customer-profile-id">회원 #{selected.claim.memberId}</span></div>
               </div>
               <dl>

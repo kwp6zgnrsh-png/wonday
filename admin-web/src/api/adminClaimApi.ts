@@ -18,6 +18,7 @@ export type ClaimHistory = { id: number; action: string; fromStatus: string | nu
   actorId: number | null; assessmentId: number | null; createdAt: string };
 export type CursorPage<T> = { items: T[]; hasMore: boolean; nextBeforeId: number | null };
 export type ClaimFilters = { status: string; memberId: string; contractId?: string; limit: number };
+export { summary as parseClaimSummary };
 type Validator = (value: unknown) => boolean;
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const id = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
