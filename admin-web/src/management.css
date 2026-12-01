@@ -964,3 +964,31 @@
 .review-contract-card > button.review-contract-link:hover { background:transparent; }
 .review-contract-card > button.review-contract-link:hover .review-contract-arrow { background:#e3ecff; }
 .review-contract-card > button.review-contract-link:focus-visible { outline-color:#fff; }
+
+.payment-detail-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.payment-detail-columns > .panel { margin:0; min-width:0; border-radius:20px; overflow:hidden; }
+.payment-history { padding:24px; background:#f8faff; }
+.payment-history .timeline { display:block; overflow:visible; }
+.payment-history .timeline li { margin-bottom:24px; }
+.payment-information .detail-content { padding:24px; }
+.payment-information .detail-header { padding:24px; }
+@media(max-width:760px) { .payment-detail-columns { grid-template-columns:minmax(0,1fr); } }
+
+.payment-history > h3 { margin:0 0 28px; }
+.payment-history .timeline { margin:0; }
+.payment-history .timeline li { margin-bottom:28px; }
+.payment-history .timeline li strong { display:block; line-height:1.6; margin-bottom:8px; }
+.payment-history .timeline li time { display:block; line-height:1.7; }
+.payment-history .timeline li p { margin:10px 0 0; line-height:1.8; }
+
+.payment-detail-heading { margin:0; padding:24px 24px 0; color:#294f83; font-size:18px; line-height:1.5; }
+
+.payment-information .review-result { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.payment-information .review-result > .text-button { white-space:nowrap; text-decoration:underline; text-underline-offset:3px; }
+
+.payment-detail-columns { align-items:stretch; }
+.payment-detail-columns > .panel { align-self:stretch; height:auto; max-height:none; }
+.payment-information .review-result > .text-button { padding:10px 16px; border:1px solid #4778ed; border-radius:999px; background:#4778ed; color:#fff; text-decoration:none; font-size:14px; line-height:20px; }
+.payment-information .review-result > .text-button:hover { background:#3568d9; border-color:#3568d9; }
+
+.payment-information .review-result > .text-button { margin-right:20px; }

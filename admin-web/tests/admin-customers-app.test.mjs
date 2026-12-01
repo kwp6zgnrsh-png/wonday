@@ -138,3 +138,14 @@ test("UI 미리보기 심사는 계약·근거·분석을 표시하고 중복 �
   assert.equal($(".review-work-weather-link").hash, "#weather");
   assert.equal(fx.calls.length, 0);
 });
+
+test("지급 미리보기는 고객 선택과 지급 상세·처리 이력을 한 화면에 표시", async () => {
+ await mount("?preview=1#payments/104");
+ assert.ok($(".review-selection-list"));
+ assert.match($(".payment-information").textContent,/지급 상세/);
+ assert.match($(".payment-information").textContent,/계약번호/);
+ assert.match($(".payment-information").textContent,/60,000원/);
+ assert.match($(".payment-information").textContent,/모의 지급 진행/);
+ assert.match($(".payment-history").textContent,/승인/);
+ assert.equal(fx.calls.length,0);
+});
