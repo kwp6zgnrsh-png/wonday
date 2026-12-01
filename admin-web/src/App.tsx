@@ -31,6 +31,7 @@ import "./workflow.css";
 import "./dashboard.css";
 import "./adminClaims.css";
 import "./management.css";
+import "./operationsPresentation.css";
 
 const navigation: {
   id: Page;
@@ -238,10 +239,13 @@ export default function App() {
   }
   const designPreview = route.page !== "dashboard" && (publicPreview || new URLSearchParams(window.location.search).get("preview") === "1");
   const livePage = !designPreview && (route.page === "dashboard" || route.page === "claims" || route.page === "customers" || route.page === "contracts" || route.page === "weather" || route.page === "stations");
-  const page = navigation.find((item) => item.id === route.page) ?? {
+  const page = navigation.find((item) => item.id === route.page) ?? (route.page === "customers" ? {
+    title: "고객 관리",
+    subtitle: "고객 정보와 가입 계약·보상 접수 이력을 확인하세요.",
+  } : {
     title: "관측소 기준정보",
-    subtitle: "운영 관리를 위한 고정 경기 24개 관측소입니다.",
-  };
+    subtitle: "보험 서버에 등록된 관측소 기준정보를 확인하세요.",
+  });
   return (
     <div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : "management-shell"}`}>
       <a
@@ -319,7 +323,7 @@ export default function App() {
       </aside>
       <div className="admin-main">
 
-        <main key={menuVisit} id="main-content" className={`main-content ${(route.page === "contracts" || (!livePage && route.page === "stations")) ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
+        <main key={menuVisit} id="main-content" className={`main-content ${livePage && route.page !== "dashboard" ? `operations-design live-${route.page}-design` : ""} ${(route.page === "contracts" || (!livePage && route.page === "stations")) ? "contract-page" : ""} ${!livePage && route.page === "customers" && route.id === null ? "customer-list-balanced" : ""}`} tabIndex={-1}>
           {designPreview && <Notice tone="amber">합성 데이터 시연 · 실제 고객·계약·접수 데이터가 아닙니다. 화면의 처리는 서버에 저장되지 않습니다.</Notice>}
           <div className="page-heading">
             <div>

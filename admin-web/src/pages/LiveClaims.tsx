@@ -5,6 +5,8 @@ import type { FormEvent } from "react";
 import { insuranceClaimStatus, insuranceGet, insurancePost, insuranceStatus } from "../../../shared/insuranceApi";
 import type { InsuranceClaimEvidence, InsuranceClaimSummary, InsuranceMember } from "../../../shared/insuranceApi";
 import { Badge, DetailHeader, Empty, SectionHead } from "../components/ui";
+import { OperationsWorkspace, OperationsSummary, OperationsPlaceholder } from "../components/OperationsPresentation";
+import Icon from "../components/Icon";
 import { dateTime } from "../lib/presentation";
 
 type Summary = InsuranceClaimSummary & { memberName: string };
@@ -150,46 +152,54 @@ export default function LiveClaims({ selected, select }: { selected: number | nu
   );
 
   const active = detail?.detail.claim.id === selected ? detail : undefined;
-  return (
-    <section className="panel live-claims">
-      <SectionHead title="보험 접수 내역" description={member.name} action={<button className="secondary" onClick={logout} disabled={busy}>로그아웃</button>} />
-      {error && <p role="alert">{error} <button className="text-button" onClick={refresh} disabled={busy}>다시 조회</button></p>}
-      {notice && <p role="status">{notice}</p>}
-      {selected === null ? (
-        page ? <>
-          {page.items.length ? <div className="table-scroll"><table>
-            <thead><tr><th scope="col">접수 번호</th><th scope="col">고객</th><th scope="col">상품</th><th scope="col">접수 시각</th><th scope="col">상태</th></tr></thead>
-            <tbody>{page.items.map((claim) => <tr key={claim.id}>
-              <td><button className="text-button" onClick={() => { setDetail(undefined); setNotice(""); select(claim.id); }}>#{claim.id}</button></td>
-              <td>{claim.memberName}</td><td>{claim.productName}</td><td>{dateTime(claim.openedAt)}</td>
-              <td><Badge>{insuranceClaimStatus(claim.status)}</Badge></td>
-            </tr>)}</tbody>
-          </table></div> : <Empty title="보험 접수 내역이 없어요" description="자동 접수된 건이 여기에 표시됩니다." />}
+  const visibleClaims = page?.items ?? (active ? [active.detail.claim] : []);
+  return <div className="live-claims live-claims-workspace">
+    <OperationsWorkspace left={<>
+      <OperationsSummary title="보상 접수" count={visibleClaims.length}>
+        <p className="live-loaded-scope">현재 불러온 접수 기준</p>
+        <div className="operations-job-counts">{["REVIEWING", "APPROVED", "REJECTED"].map(status => <span key={status}>{insuranceClaimStatus(status)} <strong>{visibleClaims.filter(claim => claim.status === status).length}</strong></span>)}</div>
+        <button className="text-button" onClick={logout} disabled={busy}><Icon name="exit" size={16} /> 로그아웃</button>
+      </OperationsSummary>
+      <section className="panel review-selection-list-panel live-claim-list">
+        <SectionHead title="보험 접수 내역" description={member.name} />
+        {visibleClaims.length ? <div className="table-scroll"><table className="live-selectable-table">
+          <thead><tr><th scope="col">접수 번호</th><th scope="col">고객</th><th scope="col">상품</th><th scope="col">접수 시각</th><th scope="col">상태</th></tr></thead>
+          <tbody>{visibleClaims.map(claim => <tr key={claim.id} className={selected === claim.id ? "selected-row" : ""}>
+            <td><button className="text-button" aria-pressed={selected === claim.id} onClick={() => { if (!busy) { setDetail(undefined); setNotice(""); select(claim.id); } }}>#{claim.id}</button></td>
+            <td><strong>{claim.memberName}</strong></td><td>{claim.productName}</td><td>{dateTime(claim.openedAt)}</td><td><span data-stage={claim.status}><Badge>{insuranceClaimStatus(claim.status)}</Badge></span></td>
+          </tr>)}</tbody>
+        </table></div> : selected === null && page ? <Empty title="보험 접수 내역이 없어요" description="자동 접수된 건이 여기에 표시됩니다." /> : <p role="status">접수 내역을 불러오는 중…</p>}
+        {selected === null && page && <div className="live-page-controls">
           {cursor !== null && <button className="secondary" onClick={() => { setPage(undefined); setCursor(null); }}>첫 페이지</button>}
           {page.nextBeforeId !== null && <button className="secondary" onClick={() => { setPage(undefined); setCursor(page.nextBeforeId); }}>다음 페이지</button>}
-        </> : !error && <p role="status">접수 내역을 불러오는 중…</p>
-      ) : active ? (
-        <>
-          <DetailHeader eyebrow="보상 접수" title={`#${selected}`} onClose={() => { if (!busy) select(); }} />
-          <dl className="live-claim-facts">
-            <dt>상태</dt><dd><Badge>{insuranceClaimStatus(active.detail.claim.status)}</Badge></dd>
+        </div>}
+      </section>
+    </>}>
+      <div className="live-workspace-toolbar"><span>보상 심사</span><span>{member.name}</span></div>
+      {error && <div className="panel" role="alert">{error} <button className="text-button" onClick={refresh} disabled={busy}>다시 조회</button></div>}
+      {notice && <div className="notice notice-green" role="status">{notice}</div>}
+      {selected === null ? <OperationsPlaceholder title="좌측 리스트에서 접수를 선택하세요" description="고객의 근무 약정과 취소 근거를 확인하고 보상 접수를 심사할 수 있습니다." /> : active ? <section className="panel detail-panel review-selected-content live-review-detail">
+        <DetailHeader eyebrow="보상 접수" title={`#${selected}`} onClose={() => { if (!busy) select(); }} />
+        <div className="detail-content review-detail-columns">
+          <section className="live-evidence-column"><h3>접수 근거</h3><dl className="live-claim-facts">
+            <dt>상태</dt><dd><span data-stage={active.detail.claim.status}><Badge>{insuranceClaimStatus(active.detail.claim.status)}</Badge></span></dd>
             <dt>고객</dt><dd>{active.detail.claim.memberName}</dd>
             <dt>상품 · 계약</dt><dd>{active.detail.claim.productName} · #{active.detail.claim.contractId}</dd>
             <dt>근무</dt><dd>{active.detail.work.agreedWorkDate} · {active.detail.work.agreedWorkLocation}</dd>
             <dt>취소 시각</dt><dd>{dateTime(active.detail.intakeSource.occurredAt)}</dd>
             <dt>근무 취소 사유</dt><dd>{active.detail.intakeSource.reasonDetail || "기록 없음"}</dd>
             {active.detail.claim.status === "REJECTED" && <><dt>반려 사유</dt><dd>{active.rejection?.reason || "기록 없음"}</dd><dt>반려 시각</dt><dd>{dateTime(active.rejection?.createdAt ?? active.detail.claim.updatedAt)}</dd></>}
-          </dl>
-          {active.detail.claim.status === "REVIEWING" && <form className="live-claim-form" onSubmit={reject}>
-            <label>반려 사유<textarea name="reason" required maxLength={1000} rows={4} /></label>
-            <small>입력한 사유가 고객의 청구 상세에 표시됩니다.</small>
-            <button className="primary" disabled={busy}>반려 처리</button>
-          </form>}
-        </>
-      ) : <>
-        <button className="secondary" onClick={() => select()} disabled={busy}>목록으로</button>
-        {!error && <p role="status">접수 상세를 불러오는 중…</p>}
-      </>}
-    </section>
-  );
+          </dl></section>
+          <section className="live-decision-column"><h3>심사 결정</h3>
+            <div className="live-status-surface"><span>현재 접수 상태</span><strong>{insuranceClaimStatus(active.detail.claim.status)}</strong></div>
+            {active.detail.claim.status === "REVIEWING" ? <form className="live-claim-form" onSubmit={reject}>
+              <label>반려 사유<textarea name="reason" required maxLength={1000} rows={4} /></label>
+              <small>입력한 사유가 고객의 청구 상세에 표시됩니다.</small>
+              <button className="primary full-width" disabled={busy}>반려 처리</button>
+            </form> : <p className="supporting-copy">처리된 접수의 상태와 사유를 확인하세요.</p>}
+          </section>
+        </div>
+      </section> : <section className="panel"><button className="secondary" onClick={() => select()} disabled={busy}>목록으로</button>{!error && <p role="status">접수 상세를 불러오는 중…</p>}</section>}
+    </OperationsWorkspace>
+  </div>;
 }
