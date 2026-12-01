@@ -997,7 +997,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
@@ -1189,7 +1189,7 @@ function App() {
                             openDays={countOpenDays} availableDates={availableFarmDates} />
                           {!isEmployer && <FarmPostingQueryPages query={farmPostingQuery} />}
                         </>)}
-                        {isEmployer && tab === "이력서 알림" && <div className="farm-query-notice"><p>지원자 알림 연결을 준비하고 있어요. 공고별 지원자 수와 지원 대기 수는 내 공고에서 확인할 수 있어요.</p><button type="button" className="secondary" onClick={() => nav("내 공고")}>내 공고 확인</button></div>}
+                        {isEmployer && tab === "이력서 알림" && <div className="farm-query-notice"><p>지원자 알림 연결을 준비하고 있어요. 날짜별 지원자 명단·상세·연락처는 내 공고 → 공고 상세에서 확인할 수 있어요.</p><button type="button" className="secondary" onClick={() => nav("내 공고")}>내 공고 확인</button></div>}
                         {tab === "공고 등록" && (
                           <>
                             <h2>농작업 공고 등록</h2>

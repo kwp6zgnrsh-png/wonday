@@ -105,7 +105,7 @@ export default function FarmApplicationHistory({ memberId, onCheckSession, onOpe
     </div>
   </section>;
 }
-function ConditionPanel({ title, values, changed = [] }: { title: string; values: ConditionValues; changed?: string[] }) {
+export function ConditionPanel({ title, values, changed = [] }: { title: string; values: ConditionValues; changed?: string[] }) {
   function text(field: keyof ConditionValues): string {
     if (values.availability === "UNAVAILABLE" || values.unavailableFields.includes(field)) return "기록 확인 불가";
     if (field === "workDate") return day(values.workDate);

@@ -133,7 +133,10 @@ describe("고용주 홈 집계·목록", () => {
 });
 
 describe("내 공고·MY", () => {
-  test("내 공고: 지역 지도·농장 선택 유지, 농장 카드는 서버 인원·모집 상태, 지원 현황 메뉴는 준비 중(0건 표시 안 함)", async () => {
+  // 2026-12-01 farm-applicants(WORK-01) 갱신(검증자): 지원 현황 메뉴가 날짜별 지원자 조회 진입으로 연결됐다(user-web/docs/farm-applicants-api.md).
+  // 이전 기대: 지원 현황 버튼 비활성·"준비 중". 바꾼 기대: 버튼 활성·"날짜 선택", 누르면 공고 선택 목록만 표시하고
+  // 여러 날짜를 합친 모의 명단·모의 상태 필터·지원자 조회 요청은 없음. 유지한 보호 단언: 지도·농장 선택, 서버 인원·모집 상태, 0건 표시 안 함, 쓰기 없음.
+  test("내 공고: 지역 지도·농장 선택 유지, 농장 카드는 서버 인원·모집 상태, 지원 현황은 날짜 선택 진입(0건·모의 명단 표시 안 함)", async () => {
     await mount(); await openFarm(); await nav("내 공고");
     const farms = () => [...container.querySelectorAll(".farm-management-farms button")];
     assert.deepEqual(farms().map(b => b.textContent.replace(/^\d/, "")), ["경기 이천시 가상 농장 1등록 공고 1건 · 모집 중 1건", "경기 이천시 가상 농장 2등록 공고 1건 · 모집 중 0건"]);
@@ -142,9 +145,15 @@ describe("내 공고·MY", () => {
     assert.ok(cards.some(c => c.includes("[가상] 사과 수확") && c.includes("지원자 2명 · 지원 대기 1명") && c.includes("2일 모집")), JSON.stringify(cards));
     const status = byText(container, ".farm-management-menu button", "지원 현황");
     assert.ok(status);
-    assert.equal(status.disabled, true);
-    assert.match(status.textContent, /준비 중/);
+    assert.equal(status.disabled, false);
+    assert.match(status.textContent, /날짜 선택/);
     assert.ok(!/0건/.test(status.textContent));
+    await press(status);
+    assert.deepEqual([...container.querySelectorAll(".farm-schedule-posting strong")].map(s => s.textContent), ["[가상] 사과 수확"]);
+    assert.equal($(".farm-schedule-farm-day"), null, "여러 날짜를 합친 모의 명단 없음");
+    assert.equal($(".farm-management-status"), null, "모의 지원 상태 필터 없음");
+    assert.ok(!fx.calls.some(c => /\/applications/.test(c.url)), "공고·날짜 선택 전 지원자 조회 없음");
+    await press(byText(container, ".farm-management-menu button", "등록 공고"));
     await press(farms()[1]);
     cards = [...container.querySelectorAll(".farm-job-card")].map(c => c.textContent);
     assert.ok(cards.some(c => c.includes("[가상] 배 선별") && c.includes("모집 중인 날짜 없음")), JSON.stringify(cards));
