@@ -24,6 +24,7 @@ def check_rates(row,truth,pred):
 
 def run(out,publish_dir=None):
     report=json.loads((out/'run_report.json').read_text(encoding='utf-8'))
+    assert report['algorithm']=='FrozenECOD_training_frozen_v1'
     for path,h in report['source_files'].items():assert hashlib.sha256((REPO/path).read_bytes()).hexdigest()==h
     daily=read(out/'daily_model_predictions.csv');bygroup=defaultdict(list)
     for r in daily:bygroup[r['work_group']].append(r)
@@ -45,7 +46,7 @@ def run(out,publish_dir=None):
         check_rates(r,[int(d['reference_grade'])>=level for d in part],[int(d[r['model']])>=level for d in part])
     payouts=read(out/'expected_payouts_and_premiums.csv')
     monthly=defaultdict(list)
-    for r in daily:monthly[(r['work_group'],int(r['work_date'][5:7]))].append([0,28460,56920,99610][int(r['C_split_IF'])])
+    for r in daily:monthly[(r['work_group'],int(r['work_date'][5:7]))].append([0,28460,56920,99610][int(r['C_split_ECOD'])])
     for r in payouts:
         months=[(int(r['start_month'])-1+i)%12+1 for i in range(3)]
         expected=sum(Decimal(sum(monthly[(r['work_group'],m)]))/Decimal(len(monthly[(r['work_group'],m)]))*20 for m in months)
@@ -55,7 +56,7 @@ def run(out,publish_dir=None):
     nb=nbformat.read(nbpath,as_version=4);nbformat.validate(nb)
     NotebookClient(nb,timeout=120,kernel_name='python3',resources={'metadata':{'path':str(out.resolve())}}).execute()
     nbformat.write(nb,nbpath)
-    result=dict(status='passed',daily_rows=96660,model_metric_rows=len(metrics),stage_metric_rows=len(stages),
+    result=dict(status='passed',algorithm=report['algorithm'],daily_rows=96660,model_metric_rows=len(metrics),stage_metric_rows=len(stages),
         expected_payout_contracts=len(payouts),notebook_executed_code_cells=sum(c.cell_type=='code' for c in nb.cells),
         final_policy_reproduced=True,macro_and_binary_f1_checked_separately=True,
         evaluation_code_sha256=hashlib.sha256(Path(__file__).with_name('evaluate_final_design.py').read_bytes()).hexdigest())

@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import sys
 import numpy as np
-from common import digest,load_snapshot,model_values,number,weighted,write_csv
+from common import digest,load_ecod_snapshot,model_values,number,weighted,write_csv
 from ordinal_weather_reference import reference_grades
 HERE=Path(__file__).resolve().parent
 WORKER=HERE.parent.parent
@@ -15,9 +15,9 @@ REPO=WORKER.parent
 sys.path.insert(0,str(HERE.parent/'step06'))
 from payout_rules import weather_rate
 
-MODELS=['A_rain_only','D_equal_three','D_equal_three_fixed_cut','B_unified','B_split','C_unified_IF','C_split_IF']
+MODELS=['A_rain_only','D_equal_three','D_equal_three_fixed_cut','B_unified','B_split','C_unified_ECOD','C_split_ECOD']
 LABELS=['노지 수확','노지 정식','노지 농약 살포','시설 수확','시설 정식','시설 농약 살포']
-MODEL_LABELS=['강수 단독','동일비중 통합·학습 참조 발동규모 보정','동일비중 통합·기존 가중통합 경계 그대로 적용','기존 가중 통합·AI 제외','R1·R2 분리·AI 제외','기존 가중 통합·IF 추가','현재 최종 R1·R2 분리·IF 추가']
+MODEL_LABELS=['강수 단독','동일비중 통합·학습 참조 발동규모 보정','동일비중 통합·기존 가중통합 경계 그대로 적용','기존 가중 통합·AI 제외','R1·R2 분리·AI 제외','기존 가중 통합·ECOD 추가','현재 최종 R1·R2 분리·ECOD 추가']
 PAYMENTS=[0,28460,56920,99610]
 
 
@@ -58,8 +58,8 @@ def predict(scores,rain,table,config,baseline):
          'D_equal_three_fixed_cut':bands([(scores['S_R']+scores['S_W']+scores['S_H'])/3],[baseline['B_unified']['cuts']]),
          'B_unified':bands([sum(bv)/2],[baseline['B_unified']['cuts']]),
          'B_split':bands(bv,cuts),
-         'C_unified_IF':bands([sum(cv)/2],[baseline['C_unified_IF']['cuts']]),
-         'C_split_IF':bands(cv,cuts)}
+         'C_unified_ECOD':bands([sum(cv)/2],[baseline['C_unified_ECOD']['cuts']]),
+         'C_split_ECOD':bands(cv,cuts)}
     return out,bv,cv
 
 
@@ -73,9 +73,9 @@ def make_notebook(out):
        '관측 단계 대리기준과 실제 경보 일치 평가를 분리한다. 시설도 외부 관측소 기준이며 실제 시설 작업 취소 성능이 아니다.')
     code("from pathlib import Path\nimport csv,json\nfrom IPython.display import display,Markdown\nroot=Path.cwd()\ndef read(name):\n    with (root/name).open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))\ndef table(rows,columns):\n    display(Markdown('| '+' | '.join(columns)+' |\\n| '+' | '.join(['---']*len(columns))+' |\\n'+'\\n'.join('| '+' | '.join(str(r[c]) for c in columns)+' |' for r in rows)))\nreport=json.loads((root/'run_report.json').read_text(encoding='utf-8'))\ndisplay(report['comparison_protocol'])\ndisplay(report['limitations'])")
     md('## 위험일 지급 발동 성능\n\nPrecision·Recall·F1은 위험1단계 이상과 지급20% 이상을 비교한다. 4단계Macro-F1과 다르다. 동일비중 통합은(S_R+S_W+S_H)/3이며 기존 가중 통합과 구분한다. D_equal_three는2016–2023년 수확 참조에서 기존B통합과 비슷한 단계별 발동규모가 되도록 경계를 한 번 산출해 고정했다. D_equal_three_fixed_cut은기존통합경계를 그대로 쓴 보조 대조다. 검증 라벨로 경계를 선택하지 않았다.')
-    code("metrics=read('model_comparison.csv')\ntable([r for r in metrics if r['period']=='validation' and r['work_group']=='OPEN_FIELD_HARVEST'],['reference','model','reference_positive_days','trigger_days','tp','fp','fn','precision','recall','f1','macro_grade_f1'])\ntable([r for r in metrics if r['period']=='validation' and r['model']=='C_split_IF'],['work_group','reference','precision','recall','f1','macro_grade_f1'])")
+    code("metrics=read('model_comparison.csv')\ntable([r for r in metrics if r['period']=='validation' and r['work_group']=='OPEN_FIELD_HARVEST'],['reference','model','reference_positive_days','trigger_days','tp','fp','fn','precision','recall','f1','macro_grade_f1'])\ntable([r for r in metrics if r['period']=='validation' and r['model']=='C_split_ECOD'],['work_group','reference','precision','recall','f1','macro_grade_f1'])")
     md('## 단계별 평가\n\n기준2단계 이상에는 지급40% 이상, 기준3단계에는 지급70%를 배정했는지 본다. 실제 손실률의 정답은 아니다. 연도·표본수도 함께 읽는다.')
-    code("stage=read('stage_metrics.csv')\ntable([r for r in stage if r['period']=='validation' and r['model']=='C_split_IF'],['work_group','minimum_stage','reference_positive_days','tp','fp','fn','precision','recall','f1'])\ntable([r for r in metrics if r['period']!='validation' and r['model']=='C_split_IF'],['work_group','period','reference','precision','recall','f1'])")
+    code("stage=read('stage_metrics.csv')\ntable([r for r in stage if r['period']=='validation' and r['model']=='C_split_ECOD'],['work_group','minimum_stage','reference_positive_days','tp','fp','fn','precision','recall','f1'])\ntable([r for r in metrics if r['period']!='validation' and r['model']=='C_split_ECOD'],['work_group','period','reference','precision','recall','f1'])")
     md('## 예상 보험금과 보험료\n\n기상조건 발동일에 모두 지급한다는 가정. 월20작업일·3개월60일이며 계약 전체 금액이다. 보험료는 예상 보험금÷0.8의 설명용 부가분20% 가정이다.0원은 무료 판매 요율이 아니다.')
     code("payout=read('expected_payouts_and_premiums.csv')\ntable([r for r in payout if r['start_month']=='6'],['label','expected_total_payout_krw','illustrative_total_premium_krw','expected_trigger_days'])\ntable([r for r in read('model_financial_comparison.csv') if r['work_group']=='OPEN_FIELD_HARVEST'],['model','expected_60_day_payout_krw','illustrative_premium_krw'])\nassert report['checks']['current_daily_design_reproduced']\nassert report['checks']['ordinal_reference_reproduced']\nassert report['checks']['all_final_premiums_reproduced']\nprint('현재 지급정책·동일 관측표본·독립 관측 기준·보험료 재현 통과')")
     nb=dict(nbformat=4,nbformat_minor=5,metadata={'kernelspec':{'name':'python3','display_name':'Python 3','language':'python'}},cells=cells)
@@ -88,7 +88,7 @@ def run(args):
     if out.exists():raise ValueError('Choose a new result folder')
     policy=json.loads(args.rules.read_text(encoding='utf-8'))
     assert policy['weights_sha256']==digest(args.weights)
-    all_rows,manifest=load_snapshot(args.inputs,args.input_manifest)
+    all_rows,manifest=load_ecod_snapshot(args.inputs,args.input_manifest)
     rows=[r for r in all_rows if r['period']=='validation' and all(math.isfinite(number(r[c])) for c in ['S_R','S_W','S_H','S_AI1','S_AI2','work_rain_mm'])]
     assert len(rows)==16110
     rows.sort(key=lambda r:(r['station_code'],r['work_date']))
@@ -125,10 +125,10 @@ def run(args):
         for row,key in zip(rows,keys):
             scores={c:number(row[c]) for c in ['S_R','S_W','S_H','S_AI1','S_AI2']}
             pred,bv,cv=predict(scores,number(row['work_rain_mm']),weights[g],policy['work_groups'][g],cuts[g])
-            assert PAYMENTS[pred['C_split_IF']]==round(142300*weather_rate(policy['work_groups'][g],*cv))
+            assert PAYMENTS[pred['C_split_ECOD']]==round(142300*weather_rate(policy['work_groups'][g],*cv))
             for m,p in pred.items():preds[m].append(p);monthly[(g,m,int(key[1][5:7]))][p]+=1
             r1flags.append(cv[0]>=policy['work_groups'][g]['R1'][0]);r2flags.append(cv[1]>=policy['work_groups'][g]['R2'][0])
-            daily.append(dict(station_code=key[0],work_date=key[1],work_group=g,reference_grade=actual[len(preds['C_split_IF'])-1],any_actual_warning=warning[len(preds['C_split_IF'])-1],**pred))
+            daily.append(dict(station_code=key[0],work_date=key[1],work_group=g,reference_grade=actual[len(preds['C_split_ECOD'])-1],any_actual_warning=warning[len(preds['C_split_ECOD'])-1],**pred))
         predictions[g]=preds
         for hazard,pred in [('rain',r1flags),('heat',r2flags)]:
             truth=[float(alignment[k][hazard+'_warning_minutes'])>=1 for k in keys]
@@ -164,7 +164,7 @@ def run(args):
     for start in range(1,13):
         for g in groups:
             months=[(start-1+i)%12+1 for i in range(3)]
-            pure,count=expected(g,'C_split_IF',months)
+            pure,count=expected(g,'C_split_ECOD',months)
             premiums.append(dict(start_month=start,covered_months='/'.join(map(str,months)),work_group=g,label=labels[g],
                 insured_workdays=60,expected_total_payout_krw=krw(pure),illustrative_total_premium_krw=krw(pure/Decimal('.8')),
                 expected_trigger_days=float(count),expected_payout_unrounded=str(pure),
@@ -180,12 +180,12 @@ def run(args):
                       ('daily_model_predictions',daily),('expected_payouts_and_premiums',premiums),
                       ('model_financial_comparison',finance),('current_cause_warning_metrics',cause_metrics)]:write_csv(out/(name+'.csv'),data)
     primary=Counter(actual)
-    report=dict(status='final_design_evaluated',rule_version=policy['rule_version'],work_groups=groups,models=dict(zip(MODELS,MODEL_LABELS)),
+    report=dict(status='final_design_evaluated',algorithm=manifest['algorithm'],rule_version=policy['rule_version'],work_groups=groups,models=dict(zip(MODELS,MODEL_LABELS)),
         comparison_protocol=dict(final_split_cuts={g:policy['work_groups'][g] for g in groups},
             comparator_cuts=cuts,comparator_source='Previously frozen A/unified cuts; facilities use harvest reference where no unified calibration existed.',
             equal_three='(S_R+S_W+S_H)/3; train-only reference-frequency-matched common cuts; fixed-cut ablation also reported.',
             equal_three_calibration=equal_calibration,
-            weighted_unified='0.5*R1+0.5*R2; B removes AI and renormalizes physical weights; C retains frozen IF.',
+            weighted_unified='0.5*R1+0.5*R2; B removes AI and renormalizes physical weights; C retains frozen ECOD.',
             data='2024-2025 common16110 station-days; observed labels and dates identical across all models and groups.',
             proxy_positive='Independent observed weather grade>=1; payout tier>=1. Stage2/3 also reported.',
             warning_positive='Official heat OR rain warning active at least1min in08:00-17:00; final payout tier>=1.',
@@ -213,7 +213,7 @@ def run(args):
                 print(r['model'],r['tp'],r['fp'],r['fn'],r['precision'],r['recall'],r['f1'],r['macro_grade_f1'])
     print('CURRENT SIX GROUPS')
     for r in metrics:
-        if r['model']=='C_split_IF' and r['period']=='validation':print(r['work_group'],r['reference'],r['precision'],r['recall'],r['f1'],r['macro_grade_f1'])
+        if r['model']=='C_split_ECOD' and r['period']=='validation':print(r['work_group'],r['reference'],r['precision'],r['recall'],r['f1'],r['macro_grade_f1'])
     print('JUNE EXPECTED PAYOUT',[(r['label'],r['expected_total_payout_krw'],r['illustrative_total_premium_krw']) for r in premiums if r['start_month']==6])
 
 

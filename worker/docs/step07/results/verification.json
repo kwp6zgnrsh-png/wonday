@@ -1,5 +1,6 @@
 {
   "status": "passed",
+  "algorithm": "FrozenECOD_training_frozen_v1",
   "daily_rows": 96660,
   "model_metric_rows": 252,
   "stage_metric_rows": 378,
@@ -7,5 +8,5 @@
   "notebook_executed_code_cells": 4,
   "final_policy_reproduced": true,
   "macro_and_binary_f1_checked_separately": true,
-  "evaluation_code_sha256": "e2b3fb62d250ebd248a05c2687fed9c68c5225a785f1c268e9cc0375d75c6c5c"
+  "evaluation_code_sha256": "9bd776589610fcaa95392b9fe9b13df3c3f6ea55dbc1249f9089b29069ab91f1"
 }

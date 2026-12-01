@@ -557,7 +557,7 @@ python scripts/test_insurance_auth_browser.py
 
 `worker/`에는 Python 기상 분석 코드와 로컬 데이터가 있다. STEP03 실행 코드는 `worker/code/step03/`에 있으며, [기상 분석 안내](worker/docs/weather_analysis.md)와 [STEP03 사용법](worker/docs/step03/README.md)을 참고한다.
 
-STEP07의 현재6개 작업군 지급 기준·성능과 Recall 해석은 [최종 보고서](worker/docs/step07/FINAL_REPORT.md), 평균·최대 잠재 보험금과 보험료의 동일 표본 비교는 [2020~2025년·12개 관측소 통합표](worker/docs/step07/COMMON_COHORT_TABLES.md)에 정리했다. [10년 전체 유효 표본의 과거 가격 분석](worker/docs/step07/TEN_YEAR_PRICING.md)도 별도 보존했다. [실행 안내](worker/code/step07/README.md)의 고정 입력으로 같은 결과를 재현할 수 있다. 실제 취소·손실 검증이나 판매 요율의 운영 반영을 뜻하지 않는다.
+STEP07의 현재 ECOD 모델·6개 작업군 지급 기준·성능과 Recall 해석은 [최종 보고서](worker/docs/step07/FINAL_REPORT.md), 평균·최대 잠재 보험금과 보험료의 동일 표본 비교는 [2020~2025년·12개 관측소 통합표](worker/docs/step07/COMMON_COHORT_TABLES.md)에 정리했다. [10년 전체 유효 표본의 과거 가격 분석](worker/docs/step07/TEN_YEAR_PRICING.md)도 별도 보존했다. [실행 안내](worker/code/step07/README.md)의 고정 입력으로 같은 결과를 재현할 수 있다. 실제 취소·손실 검증이나 판매 요율의 운영 반영을 뜻하지 않는다.
 
 Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLICY.md)을 따른다. 노션 복사용 문서는 [Step06](worker/docs/step06/NOTION.md), [Step07](worker/docs/step07/NOTION.md)로 분리했다. 작업군별 금액표는 한 작업군으로60일 일하는 시나리오이며, 여러 작업을 하는 개인은 날짜별로 별도 산정해야 한다.
 
@@ -618,3 +618,5 @@ Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLIC
 - 잘못된 기간은 400 `{code:"INVALID_DASHBOARD_QUERY",message:...}`, 미인증은 401, 관리자 권한 없음은 403이다. 성공·고정 오류 응답은 `Cache-Control: no-store`다.
 - 프론트는 합계·상태 중복·일자 연속성·GMT+9 기준 날짜·최근 접수 ID 순서를 검증한다. 집계 실패를 0으로 처리하지 않으며 이동·기간 변경 취소, 15초 제한, 401·403 우선 처리를 적용한다.
 - 검증: 보험 모듈 `./gradlew test --tests '*AdminDashboardQueryTests' --tests '*AdminContractQueryTests' --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 루트 `node scripts/test_insurance_contract_proxy.mjs`.
+
+최종 AI1·AI2는 동결 ECOD다. 이전 IF 금액·성능은 현재 결과로 사용하지 않는다. [새 기상자료 계산 안내](worker/docs/step07/NEW_WEATHER_INPUT.md)는 전처리 특성 입력과 계산 범위를 설명한다.

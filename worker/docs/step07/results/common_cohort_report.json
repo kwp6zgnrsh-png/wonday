@@ -1,5 +1,6 @@
 {
-  "version": "common-cohort-2020-2025-v1",
+  "version": "common-cohort-ecod-2020-2025-v2",
+  "algorithm": "FrozenECOD_training_frozen_v1",
   "common_first_valid_score_date": "2019-10-14",
   "period": "2020-2025",
   "station_codes": [
@@ -58,7 +59,7 @@
     }
   },
   "source_hashes": {
-    "inputs": "34a933e4848ed22e3392c93d862490d12b5e2239be83713460a240ac5939ade2",
+    "inputs": "e9b0008cc778ba6b6a6c3b63cedb88e7ebb4c80e4b79ee6749b663c774c317ad",
     "policy": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
     "weights": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e"
   },

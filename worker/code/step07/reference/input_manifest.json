@@ -1,71 +1,107 @@
 {
-  "version": "step07-final-inputs-v1",
-  "snapshot_sha256": "34a933e4848ed22e3392c93d862490d12b5e2239be83713460a240ac5939ade2",
+  "version": "step07-final-ecod-inputs-v2",
+  "algorithm": "FrozenECOD_training_frozen_v1",
+  "snapshot_sha256": "e9b0008cc778ba6b6a6c3b63cedb88e7ebb4c80e4b79ee6749b663c774c317ad",
   "rows": 74215,
   "period_rows": {
     "train": 58105,
     "validation": 16110
   },
   "work_window": "08:00-17:00",
+  "ecod_model_manifest_sha256": "0801d90d4e3b86552f270fee65ae33c9da78fd3e4fba608688ba06e36f903dc0",
+  "ecod_models": {
+    "AI1": {
+      "filename": "ai1_ecod_reference.npz",
+      "sha256": "e4cf654ba5b1b507787e2d4059e092d5343759e41bebd019c8496e054a93c8a5",
+      "train_start": "2016-01-01",
+      "train_end": "2023-12-31",
+      "columns": [
+        "work_rain_mm",
+        "prior_24h_rain_mm",
+        "work_max_mean_wind_mps",
+        "work_rain_minutes",
+        "work_strong_wind_minutes"
+      ],
+      "train_rows": 58654,
+      "skew_sign": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "eligible_by_period": {
+        "train": 58654,
+        "validation": 16205,
+        "after_validation": 6354
+      },
+      "training_matrix_sha256": "a8efec46f1299590963bbde736fd3c350d2e8fd9bb248f14fc97eb317b1d238e"
+    },
+    "AI2": {
+      "filename": "ai2_ecod_reference.npz",
+      "sha256": "415a11865beb66fd97817beb4e5f042a526e14bcfa96f9aca58abfdd079a4287",
+      "train_start": "2016-01-01",
+      "train_end": "2023-12-31",
+      "columns": [
+        "work_max_temperature_c",
+        "work_mean_humidity_pct",
+        "work_heat_minutes_ge31"
+      ],
+      "train_rows": 63584,
+      "skew_sign": [
+        -1,
+        1,
+        1
+      ],
+      "eligible_by_period": {
+        "train": 63584,
+        "validation": 17206,
+        "after_validation": 7311
+      },
+      "training_matrix_sha256": "1fdffa9194e0623c158db973217318bbfe81273176485fc02269076556b71bde"
+    }
+  },
   "original_sources": {
-    "physical_scores": {
+    "ecod_wide": {
       "filename": "composite_ecod_recalculated_wide.csv",
       "sha256": "32fc6b862eb8b60dc918b17a226f0b064a03c957a9b7c99c5ec8ab1103fdbb02"
     },
-    "if_scores": {
-      "filename": "weather_ai_scores.csv",
-      "sha256": "e15509b50ffa9a79016282203d957c2841a59f1da58e6214b618e5bfd0713ac5"
+    "training_query_features": {
+      "filename": "weather_ai_features.csv",
+      "sha256": "adb13b71bbe9b2e13f568dea316ce9eb58cb5b92e240f8450417485efd0e70ec"
     },
-    "raw_components": {
-      "filename": "weather_component_scores.csv",
-      "sha256": "3215961b0220cdaed7a78644ca6675ece274cfb525f5f93500b8a54f70e1ad18"
+    "original_ecod_implementation": {
+      "filename": "models.py",
+      "sha256": "2de5301b96d4acb1abb69fc2ca4a4e33184b5e49e5d0376f751c5605e1e630e5"
     },
-    "if_model_manifest": {
-      "filename": "run_report.json",
-      "sha256": "7dbd51ecbb8ecba1eff8a658539c96a0c790792e5704d3dbaa2370bca538b62f"
+    "weather_evaluation_basis.csv.gz": {
+      "filename": "weather_evaluation_basis.csv.gz",
+      "sha256": "a516ca1a090ac5c9eb2d1fd05d7a57429c7ccbf9d5d4071db831b5646eafdb6c"
     },
-    "if_r1_model": {
-      "filename": "isolation_forest_r1.pkl",
-      "sha256": "f0230dbb1a1edb35af2d34fde08636ca0d900a560502b6b60c5bf9e3da72b1f7"
+    "ecod_query_features.csv.gz": {
+      "filename": "ecod_query_features.csv.gz",
+      "sha256": "5b652a07a06f4396d05a52b641134f14ec2df5d46c466a2d3289d3516579ed32"
     },
-    "if_r2_model": {
-      "filename": "isolation_forest_r2.pkl",
-      "sha256": "bd3b30cd4c89939ad058a5b6fedc7d91deadc41d2620a53a8733015a3a47bdde"
+    "ecod_rain_calibrations.json": {
+      "filename": "ecod_rain_calibrations.json",
+      "sha256": "2843cd18f44383e60c5c18dae0dfa24a1f92eb60985c00ef922379cdc55e015f"
     },
-    "independent_exposure": {
-      "filename": "independent_weather_exposure.csv",
-      "sha256": "26ea05c28c348e887d14f40a248cf5bbdf1dff72480c18342d1b75d07644deec"
-    },
-    "official_warning_alignment": {
-      "filename": "warning_day_alignment.csv",
-      "sha256": "82aa492a5d07b2ea520fef16deacd9a2d8e91b86a8b805bd4fb2850ba740b6e9"
-    }
-  },
-  "if_models": {
-    "AI1": {
-      "model_id": "f8d899739056e9fc27abce32",
-      "train_start": "2016-01-01",
-      "train_end": "2023-12-31",
-      "actual_train_end": "2023-12-31"
-    },
-    "AI2": {
-      "model_id": "a1b30e55298857a4a4060843",
-      "train_start": "2016-01-01",
-      "train_end": "2023-12-31",
-      "actual_train_end": "2023-12-31"
+    "ecod_model_manifest": {
+      "filename": "ecod_model_manifest.json",
+      "sha256": "0801d90d4e3b86552f270fee65ae33c9da78fd3e4fba608688ba06e36f903dc0"
     }
   },
   "sources": [
     "https://weather.rda.go.kr/weather/observationInfo.do",
     "https://data.kma.go.kr/data/weatherReport/wsrList.do"
   ],
-  "transformation": "Exact join of prior verified component scores, frozen IF scores, independent observed-weather features and official warning overlap. No threshold/model refit.",
+  "transformation": "Preserve the previous 74215 weather/label rows and all physical inputs; recompute AI1/AI2 only with frozen ECOD. No threshold or model refit.",
   "grade_distribution_validation": {
     "0": 14444,
     "1": 1423,
     "2": 230,
     "3": 13
   },
-  "missingness": "Only jointly valid score/exposure rows included. Missing weather is not zero risk. Training warning labels intentionally absent.",
-  "privacy": "Public weather-derived station/date features only; no users, employers, actual claims or credentials."
+  "missingness": "No imputation or cohort expansion. Training warning labels remain absent.",
+  "privacy": "Public weather-derived station/date features only; no personal or claim records."
 }

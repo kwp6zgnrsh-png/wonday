@@ -7,7 +7,7 @@ import io
 import json
 import sys
 
-from common import digest, load_snapshot, number, read, weighted, write_csv
+from common import digest, load_ecod_snapshot, number, read, weighted, write_csv
 from price_ten_year_contracts import HERE, LABELS, money, proposed_price
 from summarize_max_contract_benefits import contract_months
 sys.path.insert(0,str(HERE.parent/'step06'))
@@ -28,7 +28,7 @@ def select_stations(months, stations, start_year=2020, end_year=2025):
 def run():
     docs=HERE.parents[1]/'docs/step07';out=docs/'results'
     inputs=HERE/'reference/evaluation_inputs.csv.gz'
-    rows,manifest=load_snapshot(inputs,HERE/'reference/input_manifest.json')
+    rows,manifest=load_ecod_snapshot(inputs,HERE/'reference/input_manifest.json')
     policy_path=HERE.parent/'step06/shared_payout_rules.json'
     weights_path=HERE.parent/'step05/weights.json'
     policy=json.loads(policy_path.read_text(encoding='utf-8'))
@@ -104,7 +104,7 @@ def run():
                 writer=csv.DictWriter(stream,fieldnames=list(daily[0]))
                 writer.writeheader();writer.writerows(daily)
     write_csv(out/'common_cohort_station_coverage.csv',coverage)
-    report=dict(version='common-cohort-2020-2025-v1',common_first_valid_score_date=common_start,
+    report=dict(version='common-cohort-ecod-2020-2025-v2',algorithm=manifest['algorithm'],common_first_valid_score_date=common_start,
         period='2020-2025',station_codes=selected,stations=12,
         excluded_stations=[s for s in sorted(station_rows) if s not in selected],
         valid_scores_in_selected_station_months=sum(len(months[s,y,m]) for s in selected for y in range(2020,2026) for m in range(1,13)),
@@ -131,7 +131,7 @@ def run():
         return header+'\n'.join('| '+str(m)+'월 | '+' | '.join(f"{next(r for r in totals if r['start_month']==m and r['work_group']==g)[field]:,}" for g in groups)+' |' for m in range(1,13))
     text='''# 공통 관측기간·동일 계약 기준 통합 보험금·가격표
 
-정리일: 2026-12-01. 평균·최대·판매 제안가를 같은 계약 표본으로 맞춘 현재 통합 비교표다. 이전 10년 가격표와 매월 1~20일 최대표는 표본과 일정이 다른 과거 분석으로 보존한다. 지급 기준·가중치·일급은 변경하지 않았다.
+정리일: 2026-12-01. 최종 AI1·AI2는 ECOD이며 이전 IF 수치를 대체한다. 평균·최대·판매 제안가를 같은 계약 표본으로 맞춘 현재 통합 비교표다. 이전 10년 가격표와 매월 1~20일 최대표는 표본과 일정이 다른 과거 분석으로 보존한다. 지급 기준·가중치·일급은 변경하지 않았다.
 
 ## 왜 이전 최대표의 계약 사례가 제외됐는가
 

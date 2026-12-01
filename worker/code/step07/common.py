@@ -52,3 +52,13 @@ def load_snapshot(path,manifest_path):
     for period,expected in manifest['period_rows'].items():
         if sum(r['period']==period for r in rows)!=expected:raise ValueError('Period count mismatch')
     return rows,manifest
+
+
+def load_ecod_snapshot(path,manifest_path):
+    rows,manifest=load_snapshot(path,manifest_path)
+    if manifest.get('algorithm')!='FrozenECOD_training_frozen_v1' or not manifest.get('ecod_models'):
+        raise ValueError('Final calculations require verified ECOD scores; IF snapshots are rejected')
+    meta=Path(manifest_path).parent/'ecod_model_manifest.json'
+    if digest(meta)!=manifest['ecod_model_manifest_sha256']:
+        raise ValueError('ECOD model manifest checksum mismatch')
+    return rows,manifest
