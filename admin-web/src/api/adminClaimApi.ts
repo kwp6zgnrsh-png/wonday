@@ -1,5 +1,6 @@
 import { AdminApiError as AdminClaimError, adminRequest } from "./adminApi";
 import { prepareAdminDemoSession, showPublicAdminPreview } from "./adminSessionApi";
+import { announceAdminDenied, announceAdminIdentity } from "./adminSessionEvents";
 export { AdminApiError as AdminClaimError } from "./adminApi";
 export type AdminIdentity = { id: number; name: string; role: "ADMIN" };
 export type ClaimSummary = { id: number; memberId: number; memberName: string; contractId: number; productName: string;
@@ -95,8 +96,9 @@ export function validateClaimFilters(filters: ClaimFilters) {
 function readAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
   return adminRequest("auth/me", value => {
     if (object(value) && value.role === "DEMO_ADMIN") { showPublicAdminPreview(signal); throw new AdminClaimError("합성 데이터 시연으로 전환합니다.", 403, "ADMIN_DEMO_PREVIEW"); }
-    if (!object(value) || value.role !== "ADMIN") throw new AdminClaimError("관리자 조회 권한이 없어요. 계정 권한을 확인해 주세요.", 403);
-    return pick<AdminIdentity>(value, { id, name: text, role: value => value === "ADMIN" });
+    if (!object(value) || value.role !== "ADMIN") { announceAdminDenied(); throw new AdminClaimError("관리자 조회 권한이 없어요. 계정 권한을 확인해 주세요.", 403); }
+    const member = pick<AdminIdentity>(value, { id, name: text, role: value => value === "ADMIN" });
+    announceAdminIdentity(member); return member;
   }, signal, messages);
 }
 export async function getAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
