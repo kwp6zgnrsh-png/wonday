@@ -98,7 +98,7 @@ test("홈 조회 중·실패는 0건으로 표시하지 않고 목록에서 재�
 });
 
 test("목록 시간 초과·HTML 응답도 오류로 표시하고 자동 재시도하지 않음", async () => {
-  await mount(); fx.on("GET", "/api/insurance/claims", deferred().promise); await history();
+  await mount(); const pending = deferred(); fx.always("GET", "/api/insurance/claims", () => pending.promise); await history();
   assert.match($(".insurance-claim-list [role=status]").textContent, /불러오는 중/);
   const before = requests().length; await act(async () => timers.fire(15000)); await settle();
   assert.ok($(".insurance-claim-list [role=alert]")); assert.equal(requests().length, before);
@@ -107,7 +107,7 @@ test("목록 시간 초과·HTML 응답도 오류로 표시하고 자동 재시�
 });
 
 test("조회 세션 만료 시 로그인 확인으로 이동하고 다른 회원의 보상 결과를 재사용하지 않음", async () => {
-  await mount(); fx.on("GET", "/api/insurance/claims", empty(401)); await history();
+  await mount(); fx.always("GET", "/api/insurance/claims", () => empty(401)); await history();
   assert.match($(".insurance-claim-list [role=alert]").textContent, /로그인이 만료/);
   fx.on("GET", "/api/insurance/auth/me", empty(401)); await press(".insurance-claim-list button", "보험 로그인 다시 확인");
   assert.ok($(".insurance-server-login")); assert.equal($(".insurance-claim-list"), null);
