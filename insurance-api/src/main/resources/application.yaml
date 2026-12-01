@@ -8,6 +8,13 @@ server:
         same-site: lax
 
 insurance:
+  # 공개 화면은 합성 시안만 사용한다. 서버 시연 세션도 운영 ADMIN 권한을 갖지 않는다.
+  admin-demo:
+    enabled: ${INSURANCE_ADMIN_DEMO_ENABLED:false}
+    allowed-origins:
+      - https://wonday-admin.kwp6zgnrsh.com
+      - http://localhost:5174
+      - http://127.0.0.1:5174
   internal:
     # 농업 → 보험 전용 자격증명. 기존 FARM_API_SERVICE_TOKEN(보험 → 농업)과 구분한다.
     farm-service-token: ${FARM_TO_INSURANCE_SERVICE_TOKEN:}
