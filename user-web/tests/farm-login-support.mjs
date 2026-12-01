@@ -122,8 +122,8 @@ export function installDom() {
 }
 
 // ── vite SSR 모듈 로더 (기존 tests의 방식과 같음) ──
-// 2026-12-01 farm-applicants 검증(검증자): Vite가 user-web의 .env·.env.local과 셸의 VITE_* 값을 테스트 모듈에 넣지 않도록
-// envDir:false로 고정하고 VITE_* 값을 지운 뒤 테스트가 넘긴 가상 값(env)만 사용한다. 이전: createServer 기본값(.env* 자동 로드).
+// 테스트의 Vite 모듈에는 실제 .env·.env.local·셸 VITE_* 값을 주입하지 않는다.
+// envDir:false와 셸 값 정리로 격리하고, 각 테스트가 지정한 가상 값만 사용한다.
 export async function viteServer(env = {}) {
   for (const key of Object.keys(process.env)) if (key.startsWith("VITE_")) delete process.env[key];
   Object.assign(process.env, env);

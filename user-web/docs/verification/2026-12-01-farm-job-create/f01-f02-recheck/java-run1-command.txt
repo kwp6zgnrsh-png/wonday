@@ -1,0 +1,10 @@
+cwd: C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\farm-api
+env: JAVA_HOME=C:\Users\HCB\Desktop\woori-workspace\00.sw\jdk-21.0.12.1+1
+command: ./gradlew unitTest --offline --rerun --tests 'com.wonday.farm.demo.applicant.WorkApplicantsDemoPageTest' --tests 'com.wonday.farm.demo.application.MyApplicationsDemoPageTest'
+start: 2026-12-01T17:05:57+09:00
+end: 2026-12-01T17:06:09+09:00
+exit code: 0
+output: java-run1-output.txt (stdout+stderr)
+counts: build/test-results/unitTest XML (17:06:09)
+  TEST-com.wonday.farm.demo.applicant.WorkApplicantsDemoPageTest.xml     tests=3 skipped=0 failures=0 errors=0
+  TEST-com.wonday.farm.demo.application.MyApplicationsDemoPageTest.xml   tests=4 skipped=0 failures=0 errors=0

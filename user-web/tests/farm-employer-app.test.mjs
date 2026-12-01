@@ -261,15 +261,32 @@ describe("계정·수명·쓰기 차단", () => {
     assert.ok(text().includes("[가상] 복원 후 공고"));
   });
 
-  test("공고 등록 제출 → 저장 성공으로 표시하지 않음, POST·브라우저 공고 저장 없음", async () => {
+  // 2026-12-01 farm-job-create 갱신(검증자): 공고 등록이 실제 POST /api/farm/job-postings로 연결됐다
+  // (user-web/docs/farm-job-create-api.md). 이전 기대: 어떤 제출이든 "아직 저장되지 않았어요" 안내, POST 없음.
+  // 바꾼 기대: 서버 선택지(GET options)를 모의하고, 빈 양식 제출은 앱 검증에서 막혀 입력 오류 안내·POST 없음.
+  // 선택지 조회 실패(모의 없음 599) 상태에서는 양식이 잠겨 제출해도 요청 없음. 정상 등록은 farm-job-create-app.test.mjs에서 확인.
+  // 유지한 보호 단언: 쓰기 요청 없음, localStorage 변경 없음(브라우저 공고 저장 없음), 가짜 등록 성공 표시 없음.
+  test("공고 등록: 잘못된 입력·선택지 조회 실패는 저장 성공으로 표시하지 않음, POST·브라우저 공고 저장 없음", async () => {
+    const OPTIONS_URL = "/api/farm/job-postings/options";
+    const snapshot = () => JSON.stringify(Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])));
+    const createForm = () => [...container.querySelectorAll("form")].find(f => f.querySelector("input[name=title]"));
+    const rawSubmit = async () => { await act(async () => { createForm().dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); }); await settle(); };
+    // 1) 선택지 조회 실패(모의하지 않은 GET options → 599): 양식 잠김, 제출해도 요청 없음
     await mount(); await openFarm(); await nav("공고 등록");
-    const stored = JSON.stringify(Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])));
-    const form = [...container.querySelectorAll("form")].find(f => f.closest("main, .farm-ui, body"));
-    assert.ok(form);
-    await act(async () => { form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); }); await settle();
-    assert.match(text(), /아직 저장되지 않았어요/);
+    const stored = snapshot();
+    assert.ok(createForm());
+    assert.equal(createForm().querySelector("fieldset").disabled, true);
+    await rawSubmit();
     assert.deepEqual(writes(), []);
-    assert.equal(JSON.stringify(Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))), stored);
+    await unmount();
+    // 2) 선택지 정상: 빈 양식 제출은 앱 검증 안내, POST 없음
+    fx.always("GET", OPTIONS_URL, () => json(200, { crops: [{ code: "FT01010100010100", name: "사과(가상 코드)" }], workTypes: [{ code: "0058", name: "수확" }] }));
+    await mount(); await openFarm(); await nav("공고 등록");
+    assert.equal(createForm().querySelector("fieldset").disabled, false);
+    await rawSubmit();
+    assert.match(text(), /공고 제목은 200자 이내로, 작업 내용은 필수로 입력해 주세요/);
+    assert.deepEqual(writes(), []);
+    assert.equal(snapshot(), stored);
     assert.ok(!/공고를 등록했어요|등록 완료/.test(text()));
   });
 });

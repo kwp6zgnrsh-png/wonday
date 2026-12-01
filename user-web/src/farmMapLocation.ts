@@ -8,8 +8,8 @@ const demoTownships = {
   "양평군 양서면": [37.53847, 127.378],
 } as const;
 
-function isGyeonggiPin({ latitude, longitude }: WorkplacePin) {
-  return latitude >= 36.8 && latitude <= 38.4 && longitude >= 126.25 && longitude <= 128;
+export function isGyeonggiPin({ latitude, longitude }: WorkplacePin) {
+  return Number.isFinite(latitude) && Number.isFinite(longitude) && latitude >= 36.8 && latitude <= 38.4 && longitude >= 126.25 && longitude <= 128;
 }
 
 export function parseWorkplacePin(value: string): WorkplacePin | undefined {
