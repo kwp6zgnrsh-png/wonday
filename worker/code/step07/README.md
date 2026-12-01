@@ -26,6 +26,8 @@ python -m unittest discover -s worker/code/step07 -p "test_*.py"
 
 ## 새 날짜의 기상 특성 계산
 
+원본 10분 관측 CSV부터 계산하려면 [통합 파이프라인](../pipeline/README.md)을 사용한다. 원시 정제·작업일 집계·물리점수·ECOD·계약별 지급액을 한 명령으로 연결한다. 아래 `score_ecod_weather.py`는 이미 준비된 특징을 직접 넣는 저수준 입력 방식으로 유지한다. 혼합 일정의 일별 지급 합산은 통합 파이프라인에서 지원하며 판매 보험료 자동 견적과는 구분한다.
+
 ```powershell
 python worker/code/step07/score_ecod_weather.py --features worker/code/step07/reference/new_weather_example.csv --output output/ecod_prediction_example.csv --work-group OPEN_FIELD_HARVEST --cancellation unknown
 ```
