@@ -1,4 +1,4 @@
-package com.wonday.wonbankapi;
+package com.wonday.wonbankapi.migration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,9 +19,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @Testcontainers
-class WonbankApiApplicationTests {
+class BankSchemaMigrationTest {
 
 	// 개발 DB의 URL·계정을 사용하지 않는다. 테스트 종료 시 컨테이너와 데이터가 함께 폐기된다.
 	@Container
