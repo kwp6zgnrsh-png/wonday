@@ -24,9 +24,16 @@ public class MyApplicationApi {
 	@GetMapping
 	public ResponseEntity<MyApplicationResponses.Page> list(@AuthenticationPrincipal FarmPrincipal worker,
 			@RequestParam MultiValueMap<String, String> query) {
-		return ok(service.list(workerId(worker), parameter(query, "status"),
-			parameter(query, "limit"), parameter(query, "cursor")));
+        String from = parameter(query, "fromDate");
+        String to = parameter(query, "toDate");
+        return ok(from == null && to == null
+            ? service.list(workerId(worker), parameter(query, "status"), parameter(query, "limit"), parameter(query, "cursor"))
+            : service.list(workerId(worker), parameter(query, "status"), parameter(query, "limit"), parameter(query, "cursor"), from, to));
 	}
+	@GetMapping("/summary")
+    public ResponseEntity<MyApplicationResponses.Count> summary(@AuthenticationPrincipal FarmPrincipal worker) {
+        return ok(service.count(workerId(worker)));
+    }
 	@GetMapping("/{applicationId}")
 	public ResponseEntity<MyApplicationResponses.Detail> detail(@AuthenticationPrincipal FarmPrincipal worker,
 			@PathVariable String applicationId) {

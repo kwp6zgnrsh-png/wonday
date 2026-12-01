@@ -36,8 +36,36 @@ public class ApplicationConditionMapper {
 			utc(row.getAppliedAtUtc()), row.getAppliedAtUtc() == null ? row.getLegacyAppliedAt() : null,
 			row.getAppliedAtUtc() == null ? "LEGACY_LOCAL_UNKNOWN_ZONE" : "UTC",
 			row.getApplicationStatus(), row.getDisplayStatus(), cancellationType(row), row.getAssignmentId(),
-			utc(row.getCompletedAtUtc()), row.getAppliedTermsVersion(), row.getLatestTermsVersion(), comparisonStatus(row), ConditionConfirmationMapper.from(row), row.getNotSelectedReasonCode());
+			utc(row.getCompletedAtUtc()), row.getAppliedTermsVersion(), row.getLatestTermsVersion(), comparisonStatus(row), ConditionConfirmationMapper.from(row), row.getNotSelectedReasonCode(), card(row));
 	}
+
+
+    private MyApplicationResponses.CardSummary card(Row row) {
+        boolean agreed = row.getAssignmentId() != null;
+        LocalDate day = agreed ? row.getAgreedWorkDate() : row.getWorkDate();
+        String timeZone = agreed ? row.getAgreedTimeZone() : row.getTimeZone();
+        String location = agreed ? row.getAgreedWorkLocation() : row.getWorkLocation();
+        String crop = agreed ? row.getAgreedCropCode() : row.getCropCode();
+        String type = agreed ? row.getAgreedWorkTypeCode() : row.getWorkTypeCode();
+        String group = agreed ? row.getAgreedWorkGroupId() : row.getWorkGroupId();
+        // 양쪽을 Long으로 맞춰 누락된 약정 일급이 기본형으로 언박싱되지 않게 한다.
+        Long wage = agreed ? row.getAgreedDailyWage() : Long.valueOf(row.getDailyWage());
+        var missing = new LinkedHashSet<String>();
+        if (day == null) missing.add("workDate");
+        if (location == null) missing.add("workLocation");
+        if (crop == null) missing.add("cropCode");
+        if (type == null) missing.add("workTypeCode");
+        if (group == null) missing.add("workGroupId");
+        if (wage == null) missing.add("dailyWage");
+        var zone = zone(timeZone);
+        if (zone == null) missing.add("timeZone");
+        var start = local(agreed ? row.getAgreedStartAt() : row.getPlannedStartAt(), zone, "plannedStartAt", missing);
+        var end = local(agreed ? row.getAgreedEndAt() : row.getPlannedEndAt(), zone, "plannedEndAt", missing);
+        return new MyApplicationResponses.CardSummary(agreed ? "AGREED" : "LATEST", day, timeZone,
+            location, crop, codes.cropName(crop), type, codes.workTypeName(type), group, wage, start, end,
+            missing.isEmpty() ? "AVAILABLE" : "PARTIAL", List.copyOf(missing), row.getChangeType(),
+            row.getReasonCode(), row.getWeatherReasonCode(), utc(row.getEffectiveAtUtc()));
+    }
 
 	public MyApplicationResponses.Detail detail(Row row) {
 		var item = item(row);

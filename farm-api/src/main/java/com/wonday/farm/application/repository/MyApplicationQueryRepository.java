@@ -106,6 +106,30 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 		""", nativeQuery = true)
 	Optional<Long> findCurrentId(@Param("workerId") long workerId, @Param("scheduleId") long scheduleId);
 
+
+    // 약정이 있는 행의 누락 근무일을 현재 모집일로 보완하지 않는다.
+    String CARD_WORK_DATE = "case when assignment.id is not null then assignment.agreed_work_date else schedule.work_date end";
+
+    @Query(value = SELECT_ROW + FROM_ROW + """
+        where app.worker_id = :workerId and app.is_current = 1
+         and (:filter = 'ALL' or (""" + DISPLAY_STATUS + """
+         ) = :filter)
+         and (""" + CARD_WORK_DATE + """
+         ) >= :fromDate and (""" + CARD_WORK_DATE + """
+         ) <= :toDate
+         and (:beforeId is null or coalesce(app.applied_at_utc, app.applied_at) < :beforeAt
+          or (coalesce(app.applied_at_utc, app.applied_at) = :beforeAt and app.id < :beforeId))
+        order by coalesce(app.applied_at_utc, app.applied_at) desc, app.id desc
+        limit :fetchLimit
+        """, nativeQuery = true)
+    List<Row> findCurrentInRange(@Param("workerId") long workerId, @Param("filter") String filter,
+        @Param("beforeAt") LocalDateTime beforeAt, @Param("beforeId") Long beforeId,
+        @Param("fetchLimit") int fetchLimit, @Param("fromDate") LocalDate fromDate,
+        @Param("toDate") LocalDate toDate);
+
+    @Query(value = "select count(*) from application where worker_id = :workerId and is_current = 1", nativeQuery = true)
+    long countCurrent(@Param("workerId") long workerId);
+
 	interface Row {
 		long getApplicationId(); long getWorkScheduleId(); int getApplicationRound(); int getCurrentFlag();
 		String getApplicationStatus(); LocalDateTime getLegacyAppliedAt(); LocalDateTime getAppliedAtUtc();

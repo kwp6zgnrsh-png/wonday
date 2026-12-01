@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="[APP04-F01 회귀] 약정 일급 누락 시 카드 요약" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-01T01:03:22.466Z" hostname="DESKTOP-AREU9S4" time="0.004">
+  <properties/>
+  <testcase name="약정 일급 null → NPE 없이 cardSummary.dailyWage=null·unavailableFields=[dailyWage]·PARTIAL, 최신 일급(120000)으로 채우지 않음" classname="com.wonday.farm.application.service.ApplicationConditionMapperTest$AgreedWageRegression" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

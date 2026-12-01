@@ -1,0 +1,18 @@
+> Task :compileJava
+> Task :processResources UP-TO-DATE
+> Task :classes
+
+> Task :compileTestJava
+Note: C:\Users\HCB\Desktop\wonday\farm-api\src\test\java\com\wonday\farm\work\service\WorkApplicantQueryServiceTest.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+> Task :unitTest
+
+[Incubating] Problems report is available at: file:///C:/Users/HCB/Desktop/wonday/farm-api/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 9s
+4 actionable tasks: 3 executed, 1 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
+exit code: 0

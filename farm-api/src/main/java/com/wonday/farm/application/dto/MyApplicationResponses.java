@@ -12,6 +12,20 @@ public final class MyApplicationResponses {
 	private MyApplicationResponses() {}
 
 	public record Page(List<Item> items, String nextCursor, boolean hasMore) {}
+
+    // 전체 현재 회차 집계는 기간·상태·페이지와 독립적이다.
+    public record Count(long totalCount) {}
+
+    // 기존 workDate는 최신 모집값으로 유지하고 카드·검색은 이 요약의 근무일을 사용한다.
+    public record CardSummary(String source, LocalDate workDate, String timeZone,
+        String workLocation, String cropCode, String cropName, String workTypeCode,
+        String workTypeName, String workGroupId, Long dailyWage,
+        @JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime plannedStartAt,
+        @JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime plannedEndAt,
+        String availability, List<String> unavailableFields, String changeType,
+        String reasonCode, String weatherReasonCode,
+        @JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime effectiveAt) {}
+
 	public record History(Long currentApplicationId, List<Item> items, String nextCursor, boolean hasMore) {}
 
 	public record Item(long applicationId, int applicationRound, boolean current, long jobPostingId,
@@ -21,7 +35,10 @@ public final class MyApplicationResponses {
 		String cancellationType, Long assignmentId,
 		@JsonFormat(shape = JsonFormat.Shape.STRING, without = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE) OffsetDateTime completedAt,
 		Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus,
-        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation, String notSelectedReasonCode) {
+        com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation, String notSelectedReasonCode, CardSummary cardSummary) {
+        public Item(long applicationId, int applicationRound, boolean current, long jobPostingId, String title, long workScheduleId, LocalDate workDate, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, String applicationStatus, String displayStatus, String cancellationType, Long assignmentId, OffsetDateTime completedAt, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation, String notSelectedReasonCode) {
+            this(applicationId, applicationRound, current, jobPostingId, title, workScheduleId, workDate, appliedAt, legacyAppliedAt, appliedTimeBasis, applicationStatus, displayStatus, cancellationType, assignmentId, completedAt, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, conditionConfirmation, notSelectedReasonCode, null);
+        }
         // 기존 응답 생성자는 사유 미상(null)을 유지한다.
         public Item(long applicationId, int applicationRound, boolean current, long jobPostingId, String title, long workScheduleId, LocalDate workDate, OffsetDateTime appliedAt, LocalDateTime legacyAppliedAt, String appliedTimeBasis, String applicationStatus, String displayStatus, String cancellationType, Long assignmentId, OffsetDateTime completedAt, Integer appliedTermsVersion, int latestTermsVersion, String conditionComparisonStatus, com.wonday.farm.application.dto.ConditionConfirmation conditionConfirmation) {
             this(applicationId, applicationRound, current, jobPostingId, title, workScheduleId, workDate, appliedAt, legacyAppliedAt, appliedTimeBasis, applicationStatus, displayStatus, cancellationType, assignmentId, completedAt, appliedTermsVersion, latestTermsVersion, conditionComparisonStatus, conditionConfirmation, null);

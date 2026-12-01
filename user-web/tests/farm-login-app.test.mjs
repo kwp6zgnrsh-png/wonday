@@ -94,19 +94,29 @@ describe("서버 회원 연결", () => {
   test("재마운트(새로고침 해당): /me 200으로 로그인 복원, 자격 증명 재입력 없음, 근로자 이름·역할 표시", async () => {
     // 2026-11-30 farm-job-list: 근로자 로그인 후 공고 목록 API를 요청하고 요청 전후 /me로 같은 근로자인지 확인하는
     // 신규 계약(user-web/docs/farm-job-list-api.md). 세션 복원 /me 1회 + 공고 목록 전후 /me 2회, 고용주는 공고 목록 요청 없음.
-    fx.on("GET", "/api/farm/auth/me", json(200, WORKER)).on("GET", "/api/farm/auth/me", json(200, WORKER))
-      .on("GET", "/api/farm/job-postings?page=0&size=20", json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }))
-      .on("GET", "/api/farm/auth/me", json(200, WORKER));
+    // 2026-12-01 APP-04 갱신: 근로자 홈·MY는 전체 지원 건수(summary)를 요청 전후 /me로 확인하며 조회한다
+    // (user-web/docs/farm-app-history-api.md). MY 기본 화면 '지원한 일자리'도 실제 지원 내역 첫 페이지를 같은 방식으로 조회한다.
+    // 기대 /me 횟수 = 기존 4회 + (근로자 summary 요청 수 + 지원 내역 목록 요청 수) × 2. 고용주는 두 API 모두 요청 없음.
+    // 이전 기대값: ["GET /me" × 4]. 두 API를 모의하지 않으면 599 응답으로 /me 횟수가 실패 지점에 따라 달라져 정상 응답으로 고정했다.
+    let current = WORKER;
+    fx.always("GET", "/api/farm/auth/me", () => json(200, current))
+      .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
+      .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }))
+      .on("GET", "/api/farm/job-postings?page=0&size=20", json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
+    const historyCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/applications")).length;
     await mount(); await openFarm();
     assert.equal(loginInput(), null);
     await openMy();
     assert.match(profileText(), /근로자 계정/);
     assert.match(profileText(), /가상 근로자님/);
+    const workerHistoryCalls = historyCalls();
+    assert.ok(workerHistoryCalls >= 1, "근로자 홈·MY 전체 건수·지원 내역 조회");
     await unmount();
-    fx.on("GET", "/api/farm/auth/me", json(200, EMPLOYER));
+    current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
     assert.match(profileText(), /가상 고용주님/);
-    assert.deepEqual(fx.auth(), ["GET /me", "GET /me", "GET /me", "GET /me"]);
+    assert.equal(historyCalls(), workerHistoryCalls, "고용주는 summary·지원 내역 요청 없음");
+    assert.deepEqual(fx.auth(), Array(4 + workerHistoryCalls * 2).fill("GET /me"));
     assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings")).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
     assert.ok(!fx.auth().some(x => x.includes("login")));
   });

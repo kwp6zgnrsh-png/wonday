@@ -40,7 +40,10 @@ beforeEach(() => {
   fx.always("GET", ME_URL, () => json(200, member))
     .always("GET", LIST_URL(), () => json(200, page([posting(1)])))
     .always("GET", DETAIL_URL(1), () => json(200, detail(1)))
-    .always("GET", CSRF_URL, () => json(200, CSRF));
+    .always("GET", CSRF_URL, () => json(200, CSRF))
+    // 2026-12-01 APP-04: 근로자 홈·MY의 전체 지원 건수 조회. 모의하지 않으면 599 오류 안내가 화면 이동 단언과 섞인다.
+    // 건수 조회 중 문구도 p.fine[role=status]라 guideNotice()와 겹치므로 즉시 0건으로 응답한다.
+    .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }));
 });
 afterEach(async () => { if (root) await unmount(); clock.restore(); });
 

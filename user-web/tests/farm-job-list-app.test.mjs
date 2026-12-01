@@ -38,6 +38,9 @@ const nonAuthWrites = () => fx.calls.filter(c => c.method !== "GET").map(c => c.
 beforeEach(() => {
   localStorage.clear(); fx = installFetch(); clock = installTimers(); member = WORKER;
   fx.always("GET", ME_URL, () => json(200, member));
+  // 2026-12-01 APP-04: 근로자 홈·MY는 전체 지원 건수(summary)를 조회한다. 모의하지 않으면 599 오류의 '다시 조회' 버튼이
+  // 공고 목록 오류 단언과 섞일 수 있어 정상 0건으로 응답한다. 공고 목록 단언(jobCalls)은 /api/farm/job-postings만 센다.
+  fx.always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }));
 });
 afterEach(async () => { if (root) await unmount(); clock.restore(); });
 

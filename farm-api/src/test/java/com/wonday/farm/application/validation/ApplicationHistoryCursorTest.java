@@ -103,4 +103,19 @@ class ApplicationHistoryCursorTest {
 	void notSigned() {
 		assertThat(ApplicationHistoryCursor.decode(raw("1|5|LIST|0|ALL|777"), 5, "LIST", 0, "ALL")).isEqualTo(777L);
 	}
+	// 2026-12-01 APP-04 프런트 연결(검증자 추가): 기간 조회 커서는 필터 자리에 "상태@시작일@종료일"을 묶는다.
+	@Test
+	@DisplayName("기간 커서: 같은 상태·기간이면 앵커 ID 반환, 기간·상태·계정·범위가 다르면 INVALID_CURSOR")
+	void rangedFilterBinding() {
+		String filter = "ALL@2026-12-01@2026-12-31";
+		String token = ApplicationHistoryCursor.encode(5, "LIST", 0, filter, 501);
+		assertThat(ApplicationHistoryCursor.decode(token, 5, "LIST", 0, filter)).isEqualTo(501L);
+		invalid(token, 5, "LIST", 0, "ALL");
+		invalid(token, 5, "LIST", 0, "ALL@2026-12-01@2026-12-30");
+		invalid(token, 5, "LIST", 0, "ALL@2026-11-30@2026-12-31");
+		invalid(token, 5, "LIST", 0, "PENDING@2026-12-01@2026-12-31");
+		invalid(token, 6, "LIST", 0, filter);
+		invalid(token, 5, "HISTORY", 0, filter);
+		invalid(ApplicationHistoryCursor.encode(5, "LIST", 0, "ALL", 501), 5, "LIST", 0, filter);
+	}
 }

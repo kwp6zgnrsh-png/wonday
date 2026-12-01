@@ -1,4 +1,4 @@
-export const workPeriods = ["1일", "7일", "30일", "직접 설정"] as const;
+export const workPeriods = ["전체 기간", "1일", "7일", "30일", "직접 설정"] as const;
 export type WorkPeriod = (typeof workPeriods)[number];
 export type WorkPeriodDirection = "upcoming" | "past";
 export type WorkDateRange = { from: string; to: string };
@@ -14,6 +14,7 @@ function shiftDate(date: string, offset: number) {
 }
 
 export function workDateRange(period: WorkPeriod, custom: WorkDateRange, today: string, direction: WorkPeriodDirection): WorkDateRange {
+  if (period === "전체 기간") return { from: "", to: "" };
   if (period === "직접 설정") return custom;
   const days = Number.parseInt(period, 10);
   return direction === "past" ? { from: shiftDate(today, 1 - days), to: today }
@@ -27,6 +28,7 @@ export function workDateRangeError(range: WorkDateRange) {
 }
 
 export function filterWorkDates<T extends { date: string; status: string }>(works: T[], range: WorkDateRange, status: string) {
+  if (!range.from && !range.to) return works.filter(work => status === "전체" || work.status === status);
   if (workDateRangeError(range)) return [];
   return works.filter((work) => work.date >= range.from && work.date <= range.to && (status === "전체" || work.status === status));
 }

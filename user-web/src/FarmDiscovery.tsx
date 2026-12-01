@@ -113,7 +113,7 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
   availableDates: (job: FarmJob) => string[];
   onSettings: () => void;
   onOpen: (job: FarmJob) => void;
-  applicationCount: number;
+  applicationCount: number | string;
   favoriteCount: number;
   onManage: () => void;
   onCreate: () => void;
@@ -220,7 +220,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
   registerSalaryAccount?: boolean;
   employer: boolean;
   displayName?: string;
-  metrics: ReadonlyArray<readonly [string, number]>;
+  metrics: ReadonlyArray<readonly [string, number | string]>;
   children?: ReactNode;
   activeMetric?: string;
   onMetricSelect?: (index: number) => void;
