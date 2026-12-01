@@ -111,7 +111,7 @@ test("미리보기 계약 표는 전체 정보와 42행을 제공하고 행 선�
   assert.equal($(".contract-sheet thead th:nth-child(2)").textContent,"회원 번호");
   await press(".contract-sheet tbody tr", "강지우");
   assert.equal(location.hash,"#claims/1001");
-  assert.match($(".review-page").textContent,/강지우/);
+  assert.match($(".review-progress-identity").textContent,/강지우.*접수 #1001/);
   assert.equal(fx.calls.length,0);
 });
 
@@ -128,11 +128,24 @@ test("미리보기 계약 해지는 확인 취소 시 유지되며 확인 후 �
   assert.equal(fx.calls.length,0);
 });
 
-test("UI 미리보기 심사 상세는 처리 이력과 근거를 한 화면에 표시함", async () => {
+test("UI 미리보기 심사는 계약·근거·분석을 표시하고 중복 처리 이력을 숨김", async () => {
   await mount("?preview=1#claims/108");
-  assert.ok($(".review-history-strip"));
+  assert.equal($(".review-history-strip"), null);
   assert.equal($(".detail-tabs"), null);
-  assert.equal(container.querySelectorAll(".review-section").length, 3);
+  assert.equal(container.querySelectorAll(".review-section").length, 2);
   assert.ok($(".review-decision"));
+  assert.match($(".review-contract-link").textContent, /계약번호 #208/);
+  assert.equal($(".review-work-weather-link").hash, "#weather");
   assert.equal(fx.calls.length, 0);
+});
+
+test("지급 미리보기는 고객 선택과 지급 상세·처리 이력을 한 화면에 표시", async () => {
+ await mount("?preview=1#payments/104");
+ assert.ok($(".review-selection-list"));
+ assert.match($(".payment-information").textContent,/지급 상세/);
+ assert.match($(".payment-information").textContent,/계약번호/);
+ assert.match($(".payment-information").textContent,/60,000원/);
+ assert.match($(".payment-information").textContent,/모의 지급 진행/);
+ assert.match($(".payment-history").textContent,/승인/);
+ assert.equal(fx.calls.length,0);
 });

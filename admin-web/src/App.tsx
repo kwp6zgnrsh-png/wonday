@@ -331,7 +331,7 @@ export default function App() {
               <Icon name="clock" size={15} /> 시연 기준 2026.11.29
             </span>}
           </div>
-          {!livePage && route.page !== "dashboard" && route.page !== "contracts" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
+          {!livePage && route.page !== "dashboard" && route.page !== "contracts" && route.page !== "claims" && route.page !== "payments" && <ManagementSummary page={route.page} cases={cases} jobs={jobs} navigate={navigate} />}
           {!livePage && route.page === "customers" && route.id === null && <CustomerInsights cases={cases} navigate={navigate} />}
           {livePage && route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id, true)} />
