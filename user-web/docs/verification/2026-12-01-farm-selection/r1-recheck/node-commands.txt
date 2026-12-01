@@ -1,0 +1,32 @@
+# R-1 재검증 실행 명령 (2026-12-01, 검증자)
+# 위치: C:\Users\HCB\.codex\worktrees\farm-selection\wonday\user-web
+# 격리: 셸 VITE_* 변수 제거, viteServer()는 envDir:false(실제 .env·.env.local 미로드), HTTP는 테스트 모의 fetch만 사용.
+# node_modules는 기존 링크(farm-job-create worktree) 그대로 사용, 재설치 없음.
+
+[run1] 2026-12-01T20:06:17+09:00 ~ 20:06:22  exit=0
+node --test tests/farm-selection-api.test.mjs tests/farm-selection-hook.test.mjs tests/farm-selection-screen.test.mjs tests/farm-selection-app.test.mjs
+-> node-run1-output.txt : tests 128, pass 128, fail 0, cancelled 0, skipped 0, todo 0
+
+[run2] 2026-12-01T20:06:22+09:00 ~ 20:06:32  exit=0  (순차 실행, 안정성 확인)
+node --test --test-concurrency=1 (같은 4개 파일)
+-> node-run2-output.txt : tests 128, pass 128, fail 0, cancelled 0, skipped 0, todo 0
+
+[파일별] 각 파일 단독 실행, 모두 exit=0
+node --test tests/farm-selection-api.test.mjs     -> node-file-api-output.txt    : 50/50
+node --test tests/farm-selection-hook.test.mjs    -> node-file-hook-output.txt   : 32/32
+node --test tests/farm-selection-screen.test.mjs  -> node-file-screen-output.txt : 40/40
+node --test tests/farm-selection-app.test.mjs     -> node-file-app-output.txt    : 6/6
+
+# 로그 줄 끝: 모든 로그가 Node 출력 그대로 CRLF, CR 앞 공백·탭 0줄(줄 끝 공백 없음).
+
+# O-1 재현 테스트 추가 후(사용자 요청, 2026-12-01). 위 128건 기록은 추가 전 결과로 그대로 둔다.
+# farm-selection-hook.test.mjs 끝에 todo 2건(401·403) 추가. 운영 코드는 수정하지 않았다.
+[o1-hook] 2026-12-01T20:09:57+09:00 ~ 20:09:59  exit=0
+node --test tests/farm-selection-hook.test.mjs
+-> o1-hook-output.txt : tests 34, pass 32, fail 0, todo 2 (todo 2건 모두 실제 실패 = 재현됨)
+
+[o1-run] 2026-12-01T20:09:59+09:00 ~ 20:10:02  exit=0
+node --test (같은 4개 파일)
+-> o1-run-output.txt : tests 130, pass 128, fail 0, todo 2
+# 로그 줄 끝(o1-*): 각 4줄이 공백만 있는 줄(Node 단언 실패 출력의 들여쓰기 빈 줄 "  "). 원본 보존을 위해 정리하지 않았다.
+# 그 밖의 줄과 기존 로그(node-run*, node-file-*)는 줄 끝 공백 0줄.
