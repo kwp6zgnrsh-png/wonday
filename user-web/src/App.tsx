@@ -1397,7 +1397,7 @@ function App() {
                     <>
                       <div className="insurance-page-intro claim-intro"><h2>청구현황</h2></div>
                       <button className="back claim-guide-back" onClick={() => nav("보험금 청구")}>← 사고 유형 안내</button>
-                      <ServerClaims selectedId={serverClaimId} />
+                      <ServerClaims auth={insuranceAuth} selectedId={serverClaimId} />
                       <InsuranceClaimList key={insuranceAuth.member?.id} query={claimQuery} filter={filter}
                         onFilter={setFilter} onSessionCheck={handlePlatformSessionCheck} />
                     </>
@@ -1698,7 +1698,7 @@ function App() {
                   <button className="primary" onClick={() => { setModal(""); openClaimHistory(); }}>접수된 보상 내역 확인</button>
                 </>
               ) : modal === "알림" && app === "insurance" ? (
-                <ServerClaims notifications onOpen={(id) => { setServerClaimId(id); setModal(""); openClaimHistory(); }} />
+                <ServerClaims auth={insuranceAuth} notifications onOpen={(id) => { setServerClaimId(id); setModal(""); openClaimHistory(); }} />
               ) : modal === "보험 회원가입" ? (
                 <InsuranceSignup auth={insuranceAuth} onSuccess={handleInsuranceSignupSuccess}/>
               ) : (
