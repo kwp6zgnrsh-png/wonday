@@ -41,8 +41,8 @@ function Attempts({ jobId, onDenied }: { jobId: number; onDenied: Denied }) {
   return <section className="panel admin-weather-attempts"><SectionHead title="수집 시도 이력" action={<button className="secondary small" onClick={query.refresh}>이력 새로고침</button>} />
     {query.status === "loading" ? <p role="status">시도 이력을 불러오는 중이에요.</p> : query.status === "error" ? <QueryError error={query.error} retry={query.refresh} /> : <>
       {!query.data.items.length ? <Empty title="저장된 시도 이력이 없어요" /> : <ol className="timeline">{query.data.items.map(item => <li key={item.id}><span className="timeline-point" /><div>
-        <strong>{item.attemptNumber}차 · {item.triggerType === "RETRY" ? "재시도" : "수집 요청"} · {labels[item.state]}</strong><time>{claimTime(item.startedAt)}</time>
-        <p>종료: {item.finishedAt === null ? "진행 중" : claimTime(item.finishedAt)} · 요청자: 회원 #{item.requestedByMemberId}</p>
+        <strong>{item.attemptNumber}차 · {item.systemRequest ? "자동 수집" : item.triggerType === "RETRY" ? "재시도" : "수집 요청"} · {labels[item.state]}</strong><time>{claimTime(item.startedAt)}</time>
+        <p>종료: {item.finishedAt === null ? "진행 중" : claimTime(item.finishedAt)} · 요청자: {item.systemRequest ? "시스템 배치" : `회원 #${item.requestedByMemberId}`}</p>
         {item.errorCode && <p>{reason(item.errorCode)} <code>{item.errorCode}</code></p>}{item.collectionId !== null && <p>저장 원본 #{item.collectionId}</p>}
       </div></li>)}</ol>}
       {query.moreError && <p role="alert">{query.moreError.message}</p>}

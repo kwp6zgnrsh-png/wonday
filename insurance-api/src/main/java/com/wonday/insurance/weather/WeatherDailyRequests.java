@@ -1,0 +1,55 @@
+package com.wonday.insurance.weather;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 외부 호출 전 회차를 저장한다. 충돌·서버 재시작 이후에도 같은 키로 결과를 확인하거나 재개한다. */
+@Service
+@RequiredArgsConstructor
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+class WeatherDailyRequests {
+	private final JdbcTemplate jdbc;
+	private final Clock clock;
+	public void register(long memberId, LocalDate runDate, Collection<String> codes) {
+		var now = now();
+		for (LocalDate date : List.of(runDate.minusDays(1), runDate)) for (String code : codes) jdbc.update("""
+			insert into weather_daily_request(run_date,station_code,observation_date,requested_by_member_id,request_key,state,created_at)
+			values (?,?,?,?,?,'PENDING',?) on duplicate key update id=id
+			""", runDate, code, date, memberId, WeatherDailyCollection.requestKey(runDate,code,date), now);
+	}
+	@Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+	public List<Request> pending(long memberId) {
+		// 아직 검사하지 않은 요청과 오래 기다린 요청을 우선한다. 전날 회차를 오늘 날짜로 다시 만들지 않는다.
+		return jdbc.query("""
+			select id,run_date,station_code,observation_date,request_key from weather_daily_request
+			where requested_by_member_id=? and finished_at is null order by last_checked_at,id limit 100
+			""", (rs, i) -> new Request(rs.getLong("id"), rs.getObject("run_date",LocalDate.class), rs.getString("station_code"),
+				rs.getObject("observation_date",LocalDate.class),rs.getString("request_key")), memberId);
+	}
+	public void finish(long id, boolean success, String code, Long jobId, Long attemptId) {
+		var now = now();
+		jdbc.update("""
+			update weather_daily_request set state=?,wait_reason=null,last_error_code=?,last_job_id=?,last_attempt_id=?,last_checked_at=?,finished_at=?
+			where id=? and finished_at is null
+			""", success ? "SUCCEEDED" : "FAILED", code, jobId, attemptId, now, now, id);
+	}
+	public void defer(long id, String reason, String code, Long jobId, Long attemptId) {
+		// 다른 서버가 먼저 완료한 결과를 늦게 도착한 대기 응답이 다시 열지 못하게 한다.
+		jdbc.update("""
+			update weather_daily_request set state='WAITING',wait_reason=?,last_error_code=?,last_job_id=?,last_attempt_id=?,last_checked_at=?
+			where id=? and finished_at is null
+			""", reason, code, jobId, attemptId, now(), id);
+	}
+	private LocalDateTime now() { return LocalDateTime.ofInstant(clock.instant(),ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS); }
+	record Request(long id, LocalDate runDate, String stationCode, LocalDate observationDate, String requestKey) {}
+}
