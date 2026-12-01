@@ -6,14 +6,16 @@ export class AdminApiError extends Error {
     super(message); this.name = "AdminApiError"; this.status = status; this.code = code;
   }
 }
-// 모든 관리자 조회는 같은 권한 오류·시간 초과·화면 이동 취소 규칙을 사용한다.
-export async function adminRequest<T>(path: string, parse: (value: unknown) => T, signal?: AbortSignal, messages: Record<string, string> = {}): Promise<T> {
+// 관리자 요청은 같은 권한 오류·시간 초과·화면 이동 취소 규칙을 사용한다. POST는 호출부가 CSRF·요청 키를 제공한다.
+type RequestOptions = { method?: "GET" | "POST"; headers?: Record<string, string>;
+  error?: (message: string, status: number, code: string | null, body: unknown) => AdminApiError };
+export async function adminRequest<T>(path: string, parse: (value: unknown) => T, signal?: AbortSignal, messages: Record<string, string> = {}, options: RequestOptions = {}): Promise<T> {
   const controller = new AbortController(); const abort = () => controller.abort();
   if (signal?.aborted) controller.abort(); else signal?.addEventListener("abort", abort, { once: true });
   const timer = globalThis.setTimeout(abort, 15_000);
   try {
-    const response = await fetch("/api/insurance/" + path, { method: "GET", credentials: "same-origin", cache: "no-store",
-      redirect: "error", headers: { Accept: "application/json" }, signal: controller.signal });
+    const response = await fetch("/api/insurance/" + path, { method: options.method ?? "GET", credentials: "same-origin", cache: "no-store",
+      redirect: "error", headers: { Accept: "application/json", ...options.headers }, signal: controller.signal });
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     if (response.status === 401 || response.status === 403) {
       // 권한 거부는 헤더만으로 확정한다. 본문 대기·시간 초과가 권한 상태를 덮어쓰지 않게 한다.
@@ -24,13 +26,14 @@ export async function adminRequest<T>(path: string, parse: (value: unknown) => T
     }
     if (response.status !== 200) {
       let code: string | null = null;
+      let body: unknown = null;
       if (response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
-        try { const value: unknown = await response.json(); if (object(value) && typeof value.code === "string" && Object.hasOwn(messages, value.code)) code = value.code; }
+        try { body = await response.json(); if (object(body) && typeof body.code === "string" && Object.hasOwn(messages, body.code)) code = body.code; }
         catch { /* 오류 원문 대신 HTTP 상태와 허용한 코드만 사용한다. */ }
       }
       if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
-      throw new AdminApiError(code ? messages[code] :
-        response.status === 404 && messages.NOT_FOUND ? messages.NOT_FOUND : "자료를 불러오지 못했어요. 다시 조회해 주세요.", response.status, code);
+      const message = code ? messages[code] : response.status === 404 && messages.NOT_FOUND ? messages.NOT_FOUND : "자료를 불러오지 못했어요. 다시 조회해 주세요.";
+      throw options.error ? options.error(message, response.status, code, body) : new AdminApiError(message, response.status, code);
     }
     if (!response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) throw invalid();
     const value: unknown = await response.json();

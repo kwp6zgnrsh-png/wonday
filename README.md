@@ -620,3 +620,17 @@ Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLIC
 - 검증: 보험 모듈 `./gradlew test --tests '*AdminDashboardQueryTests' --tests '*AdminContractQueryTests' --tests '*AdminCustomerQueryTests' --tests '*AdminClaimQueryTests'`, 관리자 웹 `npm test`, 루트 `node scripts/test_insurance_contract_proxy.mjs`.
 
 최종 AI1·AI2는 동결 ECOD다. 이전 IF 금액·성능은 현재 결과로 사용하지 않는다. [새 기상자료 계산 안내](worker/docs/step07/NEW_WEATHER_INPUT.md)는 전처리 특성 입력과 계산 범위를 설명한다.
+
+### 관리자 기상 운영 화면 연결
+
+관리자 웹의 `/#weather`, `/#weather/{작업ID}`, `/#stations`는 기존 ADMIN 세션으로 보험 서버의 수집 작업·시도·원본 메타데이터·관측소를 조회한다. 기존 API·DB 스키마 변경은 없다.
+
+- 목록: `GET /api/admin/weather/collection-jobs?state=FAILED&stationCode=477802A001&date=2026-11-30&limit=20&beforeId=302`. 필터는 선택이며 ID 커서 페이지를 사용한다. 표시 건수는 불러온 작업 수이고 전체 수집률·결측률을 계산하지 않는다.
+- 상세·시도: `GET /api/admin/weather/collection-jobs/{id}`, `GET /api/admin/weather/collection-jobs/{id}/attempts?limit=20&beforeId=...`. 요청 실패를 정상 빈 결과로 바꾸지 않고 목록·시도 다음 페이지 실패 시 기존 자료·커서를 보존한다.
+- 마지막 저장 원본은 `GET /api/admin/weather/collections/{lastCollectionId}`의 collection 메타데이터만 사용한다. 원본 ID·관측소·관측일을 검증하고 XML pages와 추가 필드는 화면 상태에 보존하지 않는다. 이전 성공의 원본이 남을 수 있으므로 현재 시도 성공으로 간주하지 않는다.
+- 관측소: `GET /api/weather/stations`의 고정 기준정보를 조회·검색하며 편집·동기화하지 않는다. 기준정보 조회 실패는 수집 작업 조회와 구분해 복구한다.
+- 재시도: 사용자가 확인한 뒤 `POST /api/admin/weather/collection-jobs/{id}/retry`. 현재 관리자 ID를 CSRF 조회 전후로 확인하고 CSRF 토큰·UUID 요청 키를 보낸다. 신규 수집 POST나 자동 수집 배치를 화면에서 실행하지 않는다.
+- 요청 키는 관리자 ID·작업 ID별 앱 메모리에 유지한다. 중복 클릭을 막고, 결과 미확인 시 동일 키로만 수동 재전송한다. 자기 요청이 진행 중인 응답에는 키를 유지하고, 다른 실행에 막혔거나 실패 이력이 확정된 경우 새 시도는 다시 확인한다. 권한 오류 시 키를 폐기하고 접근 재확인·새 상태 조회 전까지 실행하지 않는다.
+- 재시도는 서버 `retryable` 판단을 따른다. SUCCEEDED와 정상 RUNNING에는 새 시도를 제공하지 않고 FAILED·만료 RUNNING에서 복구한다. 화면 이동으로 전송을 취소해도 서버 작업이 중단됐다고 간주하지 않는다. 늦은 응답으로 다른 화면·입력을 변경하지 않는다.
+- 원본 RECEIVED/EMPTY와 작업 SUCCEEDED/FAILED를 구분한다. 수집 성공은 분석 완료·결측 해소·모델 입력 적격성을 뜻하지 않는다. UI는 허용된 오류 코드만 고정 문구로 안내하며 원격 오류 원문을 표시하지 않는다.
+- 검증: 관리자 웹 `npm test`, `npm run build`, `npm run lint`, 루트 `node scripts/test_insurance_contract_proxy.mjs`. 모의 응답·jsdom과 실제 Vite 프록시 기준이며 운영 기상 API·실제 재시도는 별도 검증이다.
