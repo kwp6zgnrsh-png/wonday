@@ -171,6 +171,54 @@ describe("버튼·최신 상세·확인창", () => {
   });
 });
 
+describe("PR #94: 같은 상세의 조회 전환과 요청·포커스 유지", () => {
+  test("POST 대기 중 상세 재조회 → GET 먼저 완료해도 동일 패널·신호 유지, 성공 표시", async () => {
+    await openApplicant(); await openDialog(); await fillAll();
+    const post = deferred(); fx.on("POST", EARLY_END_URL(), post.promise);
+    await act(async () => { click(confirmButton()); }); await waitFor(() => earlyEndCalls(fx).length === 1);
+    const original = panel(), get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    assert.ok(panel() === original); get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok(panel() === original); assert.equal(earlyEndCalls(fx)[0].signal.aborted, false);
+    post.resolve(json(200, receiptBody())); await settle(); assert.match(text(), /조기 종료를 기록했어요/);
+  });
+  test("미확정 → 상세 GET 대기 중 재확인 → GET 먼저 완료해도 최초 내용 POST 유지", async () => {
+    await openApplicant(); fx.on("POST", EARLY_END_URL(), json(503, {})); await confirmNow();
+    const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(button("최신 근무 상세 다시 조회"));
+    const original = panel(), post = deferred(); fx.on("POST", EARLY_END_URL(), post.promise);
+    await press(button(RETRY)); await waitFor(() => earlyEndCalls(fx).length === 2);
+    get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok(panel() === original); assert.equal(earlyEndCalls(fx)[1].signal.aborted, false);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.match(text(), /조기 종료를 기록했어요/); assert.equal(earlyEndCalls(fx)[1].init.body, earlyEndCalls(fx)[0].init.body);
+  });
+  for (const moveFocus of [false, true]) {
+    test("성공 뒤 자동 상세 재조회 완료까지 " + (moveFocus ? "사용자가 옮긴 포커스 유지" : "결과 패널 포커스 유지"), async () => {
+      await openApplicant(); await openDialog(); await fillAll();
+      const post = deferred(); fx.on("POST", EARLY_END_URL(), post.promise);
+      await act(async () => { click(confirmButton()); }); await waitFor(() => earlyEndCalls(fx).length === 1);
+      const original = panel(); assert.ok(document.activeElement === original);
+      const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+      post.resolve(json(200, receiptBody())); await settle();
+      assert.ok(panel() === original); assert.ok(document.activeElement === original);
+      const other = byText(container, "button", "지원자 목록으로");
+      if (moveFocus) other.focus();
+      get.resolve(json(200, selectedDetail(1, { change: earlyEndedChange() }))); await settle();
+      assert.ok(panel() === original); assert.match(text(), /조기 종료를 기록했어요/);
+      assert.ok(document.activeElement === (moveFocus ? other : original), "자동 갱신 후 포커스 보존");
+    });
+  }
+  test("실제 상세 이탈은 POST 중단·늦은 성공 표시 차단", async () => {
+    await openApplicant(); await openDialog(); await fillAll();
+    const post = deferred(); fx.on("POST", EARLY_END_URL(), post.promise);
+    await act(async () => { click(confirmButton()); }); await waitFor(() => earlyEndCalls(fx).length === 1);
+    await press(byText(container, "button", "지원자 목록으로"));
+    assert.equal(earlyEndCalls(fx)[0].signal.aborted, true); assert.equal(panel(), null);
+    post.resolve(json(200, receiptBody())); await settle(); assert.equal(panel(), null);
+  });
+});
+
 describe("실제 종료 시각 입력", () => {
   test("약정 범위: 시작 정각·종료 1초 전 허용, 시작 1초 전·종료 정각·종료 이후 거절(확정 비활성)", async () => {
     await openApplicant(); await openDialog(); await fillWeather();
@@ -448,5 +496,180 @@ describe("계정 변경", () => {
     assert.ok(!$(".farm-applicant-detail")); assert.ok(!container.textContent.includes("가상 지원자 1"));
     assert.ok(byText(container, "button", "로그인 상태 확인"));
     await settle(30); assert.equal(earlyEndCalls(fx).length, 1);
+  });
+});
+
+// PR #94 피드백 재검증 보강(검증자, 2026-12-02): 같은 상세의 조회 전환에서 요청 수명·정보 숨김·재확인 본문을 함께 단언한다.
+// DOM 객체 비교 실패 시 차이 계산이 메모리를 소모하므로 요소 부재는 불리언으로 단언한다(기대값 동일).
+describe("PR #94 피드백 재검증 보강", () => {
+  const personal = () => container.textContent.includes("가상 지원자 1") || container.textContent.includes("010-****-5671");
+  // 조회·실패 대기 중 이전 개인정보와 선정·연락처 조작이 없는지
+  function hiddenInfo(label) {
+    assert.ok(!personal(), label + ": 이름·마스킹 번호 없음");
+    assert.ok($(".farm-selection-controls") === null, label + ": 선정 영역 없음");
+    assert.ok($(".farm-applicant-contact") === null, label + ": 연락처 영역 없음");
+  }
+  async function postPending() {
+    await openApplicant(); await openDialog(); await fillAll();
+    const post = deferred(); fx.on("POST", EARLY_END_URL(), post.promise);
+    await act(async () => { click(confirmButton()); }); await waitFor(() => earlyEndCalls(fx).length === 1);
+    return post;
+  }
+  test("POST 대기 + 재조회(GET 먼저): 대기 중 개인정보·선정·연락처 숨김, 완료 뒤 복구, 신호·결과 유지", async () => {
+    const post = await postPending(); const original = panel(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    hiddenInfo("GET 대기"); assert.ok(panel() === original); assert.equal(earlyEndCalls(fx)[0].signal.aborted, false);
+    get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok(personal(), "새 조회 뒤 복구"); assert.ok(panel() === original);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.match(text(), /조기 종료를 기록했어요/); assert.equal(earlyEndCalls(fx).length, 1);
+  });
+  test("POST 대기 + 재조회(POST 먼저 완료): 신호 유지·성공 표시, 자동 갱신이 수동 GET을 대체, 늦은 수동 응답 무시", async () => {
+    const post = await postPending(); const original = panel(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    const auto = deferred(); fx.on("GET", DETAIL_URL(101), auto.promise);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.equal(earlyEndCalls(fx)[0].signal.aborted, false); assert.match(text(), /조기 종료를 기록했어요/);
+    hiddenInfo("POST 완료 뒤 GET 대기"); assert.ok(panel() === original);
+    get.resolve(json(200, selectedDetail())); await settle();
+    hiddenInfo("대체된 수동 GET의 늦은 응답 무시");
+    auto.resolve(json(200, selectedDetail(1, { change: earlyEndedChange() }))); await settle();
+    assert.ok(personal()); assert.ok(panel() === original); assert.match(text(), /조기 종료를 기록했어요/); assert.equal(earlyEndCalls(fx).length, 1);
+  });
+  test("POST 대기 + 재조회 500: 오류 안내·정보 숨김·요청 유지 → '다시 조회' 뒤 복구, 같은 POST 결과", async () => {
+    const post = await postPending(); const original = panel();
+    fx.on("GET", DETAIL_URL(101), json(500, {}));
+    await press(byText(container, "button", "상세 새로 조회"));
+    hiddenInfo("조회 실패"); assert.ok(byText(container, "button", "다시 조회")); assert.ok(panel() === original);
+    assert.equal(earlyEndCalls(fx)[0].signal.aborted, false);
+    await press(byText(container, "button", "다시 조회"));
+    assert.ok(personal()); assert.ok(panel() === original);
+    post.resolve(json(200, receiptBody())); await settle(); assert.match(text(), /조기 종료를 기록했어요/);
+  });
+  test("미확정 → 재조회 대기 중 재확인 → POST 먼저 완료: 최초 시각·사유·본문 유지, 자동 POST 없음", async () => {
+    await openApplicant(); fx.on("POST", EARLY_END_URL(), json(503, {})); await confirmNow("14:00");
+    const first = bodyOf(earlyEndCalls(fx)[0]);
+    const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(button("최신 근무 상세 다시 조회"));
+    hiddenInfo("미확정 재조회 대기"); assert.ok(button(RETRY)); await settle(30); assert.equal(earlyEndCalls(fx).length, 1, "자동 POST 없음");
+    const original = panel(), auto = deferred(); fx.on("GET", DETAIL_URL(101), auto.promise);
+    fx.on("POST", EARLY_END_URL(), json(200, receiptBody()));
+    await press(button(RETRY));
+    assert.deepEqual(bodyOf(earlyEndCalls(fx)[1]), first, "최초 본문 그대로");
+    assert.equal(earlyEndCalls(fx)[1].init.body, earlyEndCalls(fx)[0].init.body);
+    assert.match(JSON.stringify(first), /14:00:00\+09:00|05:00:00Z/, "최초 입력 시각(14:00)");
+    assert.match(JSON.stringify(first), /WEATHER/, "최초 사유");
+    get.resolve(json(200, selectedDetail())); auto.resolve(json(200, selectedDetail(1, { change: earlyEndedChange() }))); await settle();
+    assert.ok(panel() === original); assert.match(text(), /조기 종료를 기록했어요/);
+  });
+  test("재조회 대기 중 실제 상세 이탈 → POST 중단, 늦은 POST·GET 응답 미표시, 재진입 시 미확정", async () => {
+    const post = await postPending(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    await press(byText(container, "button", "지원자 목록으로"));
+    assert.equal(earlyEndCalls(fx)[0].signal.aborted, true); assert.ok(panel() === null);
+    post.resolve(json(200, receiptBody())); get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok(panel() === null); assert.ok(!container.textContent.includes("조기 종료를 기록했어요"));
+    await press(byText(container, ".farm-management-applicant", "가상 지원자 1"));
+    assert.match(text(), /아직 확정되지 않았어요/); assert.ok(!/조기 종료를 기록했어요/.test(text())); assert.equal(earlyEndCalls(fx).length, 1);
+  });
+  test("POST 대기 중 재조회 401(세션 변경) → 패널 내림·POST 중단, 늦은 응답 미표시", async () => {
+    const post = await postPending();
+    fx.on("GET", DETAIL_URL(101), json(401, {})); await press(byText(container, "button", "상세 새로 조회"));
+    assert.ok(panel() === null); assert.equal(earlyEndCalls(fx)[0].signal.aborted, true); assert.ok(!personal());
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.ok(panel() === null); assert.ok(!container.textContent.includes("조기 종료를 기록했어요"));
+  });
+  test("재조회 대기 중 pagehide → POST 중단, 늦은 성공 미표시, 복귀 시 미확정·같은 내용 재확인만", async () => {
+    const post = await postPending(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    await windowEvent("pagehide");
+    assert.equal(earlyEndCalls(fx)[0].signal.aborted, true);
+    post.resolve(json(200, receiptBody())); await settle(); await windowEvent("pageshow");
+    assert.ok(!/조기 종료를 기록했어요/.test(text())); assert.match(text(), /아직 확정되지 않았어요/);
+    assert.ok(button(RETRY)); assert.ok(!button(TRIGGER)); assert.equal(earlyEndCalls(fx).length, 1);
+    get.resolve(json(200, selectedDetail())); await settle();
+  });
+  // 기존 지원자 화면 기대값("조회·세션 확인 대기 중 실제 상세 영역 없음")을 조기 종료 진행 중 흐름에서도 확인한다.
+  test("POST 대기 중 재조회: 실제 상세 영역(.farm-applicant-detail)은 없고 패널만 같은 DOM으로 유지", async () => {
+    const post = await postPending(); const original = panel(), host = $(".farm-applicant-detail-host"), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    assert.ok(panel() === original, "패널 같은 DOM");
+    assert.ok(host && $(".farm-applicant-detail-host") === host, "요청 수명용 컨테이너 유지");
+    assert.equal(earlyEndCalls(fx)[0].signal.aborted, false, "상세 숨김이 POST를 중단하지 않음");
+    const area = $(".farm-applicant-detail");
+    assert.ok(area === null, "조회 대기 중 실제 상세 영역 없음: " + (area?.textContent ?? "").replace(panel()?.textContent ?? "", "").slice(0, 80));
+    get.resolve(json(200, selectedDetail())); post.resolve(json(200, receiptBody())); await settle();
+    assert.ok(panel() === original, "상세 복구 후에도 같은 패널 유지");
+    assert.ok($(".farm-applicant-detail"), "새 조회 완료 후 실제 상세 복구");
+    assert.match(text(), /조기 종료를 기록했어요/);
+  });
+});
+
+// E-1·E-2 재검증 보강(검증자, 2026-12-02): 바깥 컨테이너 분리 뒤 실제 상세·조작 영역·약정 부재를 요청 수명·포커스와 함께 단언한다.
+// 요소 부재는 불리언으로 단언한다(DOM 객체 비교 실패 시 메모리 오류 방지, 기대값 동일). 포커스·DOM은 jsdom 결과다.
+describe("PR #94 E-1·E-2 재검증 보강", () => {
+  const personal = () => container.textContent.includes("가상 지원자 1") || container.textContent.includes("010-****-5671");
+  const host = () => $(".farm-applicant-detail-host");
+  function noDetail(label) {
+    assert.ok($(".farm-applicant-detail") === null, label + ": 실제 상세 영역 없음");
+    assert.ok($(".farm-applicant-detail-controls") === null, label + ": 조작 영역 없음");
+    assert.ok($(".farm-selection-controls") === null && $(".farm-applicant-contact") === null, label + ": 선정·연락처 없음");
+    assert.ok(!personal(), label + ": 이름·마스킹 번호 없음");
+    assert.ok(!container.textContent.includes("확정 당시 약정 조건"), label + ": 약정 없음");
+  }
+  async function postPending() {
+    await openApplicant(); await openDialog(); await fillAll();
+    const post = deferred(); fx.on("POST", EARLY_END_URL(), post.promise);
+    await act(async () => { click(confirmButton()); }); await waitFor(() => earlyEndCalls(fx).length === 1);
+    return post;
+  }
+  test("POST 대기 + 재조회 대기·일시 500: 실제 상세·조작·약정 없음, 바깥 컨테이너·패널 같은 DOM, 신호 유지 → '다시 조회' 뒤 복구·성공", async () => {
+    const post = await postPending(); const outer = host(), original = panel(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    noDetail("GET 대기"); assert.ok(host() === outer && panel() === original);
+    get.resolve(json(500, {})); await settle();
+    noDetail("GET 500"); assert.ok(byText(container, "button", "다시 조회")); assert.ok(host() === outer && panel() === original);
+    assert.equal(earlyEndCalls(fx)[0].signal.aborted, false);
+    await press(byText(container, "button", "다시 조회"));
+    assert.ok($(".farm-applicant-detail") && personal(), "새 조회 완료 뒤 복구");
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.ok(panel() === original); assert.match(text(), /조기 종료를 기록했어요/); assert.equal(earlyEndCalls(fx).length, 1);
+  });
+  test("미확정 → 재조회 대기(GET 먼저 완료) 중 재확인: 대기 중 실제 상세 없음, 최초 본문 유지, 자동 POST 없음", async () => {
+    await openApplicant(); fx.on("POST", EARLY_END_URL(), json(503, {})); await confirmNow("14:00");
+    const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(button("최신 근무 상세 다시 조회"));
+    noDetail("미확정 재조회 대기"); const original = panel();
+    const post = deferred(); fx.on("POST", EARLY_END_URL(), post.promise);
+    await press(button(RETRY)); await waitFor(() => earlyEndCalls(fx).length === 2);
+    get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok($(".farm-applicant-detail") && panel() === original); assert.equal(earlyEndCalls(fx)[1].signal.aborted, false);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.equal(earlyEndCalls(fx)[1].init.body, earlyEndCalls(fx)[0].init.body); assert.match(text(), /조기 종료를 기록했어요/);
+    await settle(30); assert.equal(earlyEndCalls(fx).length, 2, "자동 POST 없음");
+  });
+  test("성공 뒤 자동 재조회 대기 중 실제 상세 없음·결과 패널 포커스 유지 → 완료 뒤 상세 복구, 포커스 유지", async () => {
+    const post = await postPending(); const original = panel(), outer = host();
+    assert.ok(document.activeElement === original, "전송 중 패널 포커스");
+    const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    post.resolve(json(200, receiptBody())); await settle();
+    noDetail("자동 재조회 대기"); assert.ok(panel() === original && host() === outer);
+    assert.ok(document.activeElement === original, "대기 중 패널 포커스: " + where(document.activeElement));
+    get.resolve(json(200, selectedDetail(1, { change: earlyEndedChange() }))); await settle();
+    assert.ok($(".farm-applicant-detail") && personal()); assert.ok(document.activeElement === original, "완료 뒤 패널 포커스: " + where(document.activeElement));
+  });
+  test("상세 재조회 401(세션 변경) → 개인정보·실제 상세·패널 없음, 자동 상세 재조회로 되살아나지 않음", async () => {
+    await openApplicant();
+    fx.on("GET", DETAIL_URL(101), json(401, {})); await press(byText(container, "button", "상세 새로 조회"));
+    assert.ok(panel() === null); assert.ok($(".farm-applicant-detail") === null); assert.ok(!personal());
+    const calls = detailCalls(fx).length; await settle(30);
+    assert.equal(detailCalls(fx).length, calls, "세션 확인 전 자동 상세 GET 없음");
+    assert.ok($(".farm-applicant-detail") === null && !personal(), "세션 확인 전 복구되지 않음");
   });
 });

@@ -57,6 +57,30 @@ async function fill(time = "14:00", reason = "FARM_CIRCUMSTANCES", detail = "농
 async function recordNow() { await press(button(TRIGGER)); assert.ok(dialog(), "확인창"); await fill(); await press(dialog().querySelector("button.primary")); }
 const FARM = { reasonCode: "FARM_CIRCUMSTANCES", weatherReasonCode: null, reasonDetail: "농장 사정으로 중단" };
 
+describe("PR #94: App의 성공 후 상세·집계 재조회와 포커스", () => {
+  for (const moveFocus of [false, true]) {
+    test("상세 응답 지연 중에도 패널을 보존하고 " + (moveFocus ? "외부 포커스를 유지" : "결과 포커스를 유지"), async () => {
+      await toApplicant(); await press(button(TRIGGER)); await fill();
+      const post = deferred(); fx.on("POST", EARLY_END_URL(), post.promise);
+      await act(async () => { click(dialog().querySelector("button.primary")); });
+      for (let i = 0; i < 30 && earlyEndCalls(fx).length === 0; i++) await settle(2);
+      assert.equal(earlyEndCalls(fx).length, 1);
+      const original = panel(); assert.ok(document.activeElement === original);
+      const d = detailCalls(fx).length, l = listCalls(fx).length, m = mineCalls(fx).length;
+      const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+      post.resolve(json(200, receiptBody({}, FARM))); await settle();
+      assert.ok(panel() === original); assert.ok(document.activeElement === original);
+      assert.ok(detailCalls(fx).length > d); assert.ok(listCalls(fx).length > l); assert.ok(mineCalls(fx).length > m);
+      const other = byText(container, "button", "지원자 목록으로");
+      if (moveFocus) other.focus();
+      get.resolve(json(200, selectedDetail())); await settle();
+      assert.ok(panel() === original); assert.match(panel().textContent, /조기 종료를 기록했어요/);
+      assert.ok(document.activeElement === (moveFocus ? other : original));
+      assert.equal(earlyEndCalls(fx).length, 1);
+    });
+  }
+});
+
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
   fx = installFetch(); clock = installApplyTimers([EARLY_END_TIMEOUT, 15000]); member = EMPLOYER; meMode = "member"; meGate = null; detailBody = () => selectedDetail();

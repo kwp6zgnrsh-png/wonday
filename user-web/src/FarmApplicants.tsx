@@ -56,10 +56,13 @@ function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onChec
  const query=useApplicantResource(read);
  useLayoutEffect(()=>{if(query.error?.sessionChanged)onSessionBlocked(query.error);},[query.error,onSessionBlocked]);
  const earlyEnd=(data:ApplicantDetail|null)=>earlyEndActions&&<FarmApplicantEarlyEnd memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicationId={applicationId} applicant={data} actions={earlyEndActions} onChanged={()=>{query.refresh();onChanged();}} onCheckSession={onCheckSession}/>;
- if(query.loading)return <><p role="status">지원자 상세를 불러오고 있어요.</p>{earlyEnd(null)}</>;
- if(query.error)return <><ApplicantError error={query.error} onRetry={query.refresh} onCheckSession={onCheckSession}/>{!query.error.sessionChanged&&earlyEnd(null)}</>;
- const a=query.data;if(!a)return null;
- return <article className="farm-applicant-detail" aria-label="지원자 상세">
+ const a=query.data;
+ // 같은 상세의 조회 세대가 바뀌어도 쓰기 패널은 같은 위치·키로 유지한다.
+ // 이름·연락처·약정은 조회 중 제거하고, 인증 차단과 실제 이탈에서만 패널을 내린다.
+ return <div className="farm-applicant-detail-host">
+  {query.loading&&<p role="status">지원자 상세를 불러오고 있어요.</p>}
+  {query.error&&<ApplicantError error={query.error} onRetry={query.refresh} onCheckSession={onCheckSession}/>}
+  {a&&<article key="detail-information" className="farm-applicant-detail" aria-label="지원자 상세">
   <h3>{a.name||"이름 미등록"}</h3><p>{labels[a.status]??"상태 확인 필요"} · {a.applicationRound}회차 · 지원 번호 {a.applicationId}</p>
   <p>연락처: {a.maskedPhone??(a.phoneState==="NOT_REGISTERED"?"미등록":"형식 확인 필요")}</p><p>지원일시: {applied(a)}</p>
   <p role="status">{confirmation(a)}</p><p>지원 당시 조건 버전 {a.appliedTermsVersion??"미확인"} · 최신 버전 {a.latestTermsVersion}</p>
@@ -71,12 +74,16 @@ function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onChec
   <div className="farm-application-comparison"><ConditionPanel title="지원 당시 조건" values={a.appliedConditions} changed={a.changedFields}/><ConditionPanel title="최신 모집 조건" values={a.latestConditions} changed={a.changedFields}/></div>
   {a.assignment&&<section><h3>확정 근무</h3><p>확정일시: {at(a.assignment.confirmedAt)}</p>{a.assignment.completedAt&&<p>완료일자: {at(a.assignment.completedAt)}</p>}
     <ConditionPanel title="확정 당시 약정 조건" values={a.assignment.agreedConditions}/>
-    {a.assignment.change&&<p>{a.assignment.change.changeType==="CANCELLED"?"근무 취소":"조기 종료"} · 발생일시 {at(a.assignment.change.effectiveAt)}</p>}{earlyEnd(a)}</section>}
+    {a.assignment.change&&<p>{a.assignment.change.changeType==="CANCELLED"?"근무 취소":"조기 종료"} · 발생일시 {at(a.assignment.change.effectiveAt)}</p>}</section>}
+  </article>}
+  {!query.error?.sessionChanged&&<div key="work-change-panel">{earlyEnd(a)}</div>}
+  {a&&<section key="detail-controls" className="farm-applicant-detail-controls" aria-label="지원자 상세 조작">
   {selectionActions&&<fieldset className="farm-selection-controls" disabled={!!earlyEndActions?.busy}><FarmApplicantSelection memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicant={a} actions={selectionActions} recruitmentStatus={recruitmentStatus} remainingSlots={remainingSlots} onChanged={()=>{query.refresh();onChanged();}} onSessionBlocked={onSessionBlocked} onCheckSession={onCheckSession}/></fieldset>}
   <ApplicantContactView key={a.applicationId} memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicant={a} onCheckSession={onCheckSession} onSessionBlocked={onSessionBlocked} onReload={query.refresh}/>
   <button type="button" className="secondary" onClick={query.refresh}>상세 새로 조회</button>
   <p className="fine">{earlyEndActions?"선정과 조기 종료는 이 날짜의 한 사람씩 처리해요. 조건 재확인은 근로자가 직접 진행해요.":selectionActions?"선정은 한 명씩 처리해요. 근로자 조건 재확인 요청 연결은 후속으로 제공해요.":"이 화면은 조회만 제공해요. 선정과 조건 재확인 요청은 아직 연결하지 않았어요."}</p>
- </article>;
+  </section>}
+ </div>;
 }
 function ApplicantContactView({memberId,postingId,scheduleId,applicant,onCheckSession,onSessionBlocked,onReload}:Scope&{applicant:Applicant;onSessionBlocked:(e:FarmApplicantError)=>void;onReload:()=>void}){
  const [contact,setContact]=useState<ApplicantContact|null>(null),[error,setError]=useState<FarmApplicantError|null>(null),[busy,setBusy]=useState(false);

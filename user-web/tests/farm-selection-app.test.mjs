@@ -49,7 +49,7 @@ async function select() {
 // 상세 조회 401로 세션 확인 안내를 띄운 뒤 '로그인 상태 확인'(farmAuth.refresh) → 지정한 회원으로 확인
 async function recheckSessionAs(next) {
   fx.on("GET", DETAIL_URL(101), json(401, {}));
-  await press(byText(container, ".farm-applicant-detail > button", "상세 새로 조회"));
+  await press(byText(container, ".farm-applicant-detail-host button", "상세 새로 조회"));
   member = next;
   await press(byText(container, "button", "로그인 상태 확인"));
 }
