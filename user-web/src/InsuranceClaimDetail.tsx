@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import ClaimDocuments from "./ClaimDocuments";
 import { getInsuranceClaim } from "./insuranceClaimApi";
 import { claimSource, claimStatus, claimWorkGroup } from "./insuranceClaimPresentation";
 import { contractTime } from "./insuranceContractPresentation";
@@ -19,6 +20,12 @@ export default function InsuranceClaimDetail({ claimId, onSessionCheck, onRefres
   const { claim, intakeSource: source, work, weatherStation: station } = query.data;
   return <section className="claim-record-detail" aria-label={`보상 ${claim.id} 상세`}>
     <h3>{claimStatus(claim.status)}</h3>
+    <section className={`claim-decision ${claim.status === "REJECTED" ? "is-rejected" : ""}`} aria-label="승인·반려 여부 확인">
+      <h4>심사 결과 확인</h4>
+      <strong>{claim.status === "REJECTED" ? "반려" : claim.status === "APPROVED" ? "승인 · 지급 대기" : claim.status === "PAID" ? "승인 · 지급 완료" : "승인·반려 결과 확인 대기"}</strong>
+      {claim.status === "REJECTED" && <p>반려 사유: {query.data.rejectionReason || "등록된 사유가 없어요."}</p>}
+    </section>
+    <ClaimDocuments claimId={claim.id} title="필요 서류 등록" />
     <dl><dt>접수 번호</dt><dd>{claim.id}</dd><dt>계약 번호</dt><dd>{claim.contractId}</dd>
       <dt>접수 경로</dt><dd>{claimSource(claim.openedVia)}</dd><dt>접수 시각</dt><dd>{contractTime(claim.openedAt)}</dd>
       <dt>최근 변경</dt><dd>{contractTime(claim.updatedAt)}</dd></dl>

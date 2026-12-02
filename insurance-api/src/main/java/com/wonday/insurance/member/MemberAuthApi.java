@@ -20,11 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 class MemberAuthApi {
 
 	private final MemberService members;
+    private final MemberSignupService signupService;
 
 	@PostMapping("/signup")
 	@ResponseStatus(HttpStatus.CREATED)
 	MemberResponse signup(@Valid @RequestBody SignupRequest request) {
-		Member member = members.register(request.loginId(), request.name(), request.password(), request.nationalityType());
+		Member member = signupService.signup(request);
 		return response(member);
 	}
 
@@ -47,7 +48,8 @@ class MemberAuthApi {
 		@NotBlank @Size(max = 100) String loginId,
 		@NotBlank @Size(max = 100) String name,
 		@NotBlank @Size(min = 8, max = 72) String password,
-		NationalityType nationalityType
+		NationalityType nationalityType,
+        MemberConsentDraftService.Draft platformConsentDraft
 	) {
 		SignupRequest {
 			// 기존 3개 필드 요청은 내국인 가입으로 유지한다. 잘못된 enum 값은 역직렬화 단계에서 거부된다.

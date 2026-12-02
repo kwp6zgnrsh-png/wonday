@@ -5,10 +5,9 @@ import { emptyFarmFilters, hasFarmFilters } from "./farmSearch";
 import type { FarmFilters, FarmProfilePage, FarmResume } from "./farmSearch";
 import type { FarmJob } from "./FarmDiscovery";
 
-export default function FarmProfileJobs({ page, onPageChange, applied, saved, matched, jobs, preferences, onSavePreferences, resume, onSaveResume, onBrowse }: {
+export default function FarmProfileJobs({ page, onPageChange, saved, matched, jobs, preferences, onSavePreferences, resume, onSaveResume, onBrowse }: {
   page: FarmProfilePage;
   onPageChange: (page: FarmProfilePage) => void;
-  applied: ReactNode;
   saved: ReactNode;
   matched: ReactNode;
   jobs: FarmJob[];
@@ -20,8 +19,9 @@ export default function FarmProfileJobs({ page, onPageChange, applied, saved, ma
 }) {
   const [draft, setDraft] = useState(preferences);
   const settingsForm = useRef<HTMLFormElement>(null);
+  const resumeForm = useRef<HTMLFormElement>(null);
   useLayoutEffect(() => {
-    const form = settingsForm.current;
+    const form = page === "맞춤 설정" ? settingsForm.current : page === "이력서·경력" ? resumeForm.current : null;
     const screen = form?.closest<HTMLElement>(".farm-screen");
     if (!form || !screen) return;
     const formBounds = form.getBoundingClientRect();
@@ -30,12 +30,7 @@ export default function FarmProfileJobs({ page, onPageChange, applied, saved, ma
     screen.scrollTo({ top: screen.scrollTop + formBounds.top - screenBounds.top - inset, behavior: "instant" });
   }, [page]);
   return (
-    <section className="farm-profile-section farm-profile-jobs" aria-label="내 일자리와 프로필 설정">
-      <div className="farm-profile-tools">
-        <button type="button" aria-pressed={page === "맞춤 설정"} onClick={() => { setDraft(preferences); onPageChange("맞춤 설정"); }}>맞춤 설정</button>
-        <button type="button" aria-pressed={page === "이력서·경력"} onClick={() => onPageChange("이력서·경력")}>이력서·경력</button>
-      </div>
-      {page === "지원한 일자리" && (applied || <p className="farm-empty">지원한 일자리가 없어요.</p>)}
+    <div className="farm-profile-jobs" aria-label="내 일자리와 프로필 설정">
       {page === "제안받은 일자리" && <p className="farm-empty">받은 일자리 제안이 없어요.</p>}
       {page === "찜한 일자리" && (saved || (
         <div className="farm-empty">
@@ -49,17 +44,12 @@ export default function FarmProfileJobs({ page, onPageChange, applied, saved, ma
           <button className="secondary" onClick={() => { setDraft(preferences); onPageChange("맞춤 설정"); }}>관심 조건 설정</button>
         </div>
       ))}
-      {page === "맞춤 설정" && (
-        <form ref={settingsForm} aria-label="맞춤 설정" className="farm-profile-form" onSubmit={(event) => { event.preventDefault(); onSavePreferences(draft); }}>
-          <FarmFilterFields fields={["region", "group", "crop", "experience", "type"]} filters={draft} jobs={jobs} onChange={setDraft} />
-          <div className="farm-filter-actions">
-            <button type="button" className="secondary" onClick={() => setDraft(emptyFarmFilters)}>조건 초기화</button>
-            <button type="submit" className="primary">관심 조건 저장</button>
-          </div>
-        </form>
-      )}
+      <section className="farm-profile-section farm-profile-editor-section">
+      <h3>이력서·경력</h3>
+      <div className="farm-salary-card">
+      {page !== "이력서·경력" && <button type="button" className="primary" aria-expanded={false} onClick={() => onPageChange("이력서·경력")}>이력서 수정</button>}
       {page === "이력서·경력" && (
-        <form ref={settingsForm} aria-label="이력서·경력" className="farm-profile-form" onSubmit={(event) => {
+        <form ref={resumeForm} aria-label="이력서·경력" className="farm-profile-form" onSubmit={(event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
           onSaveResume({
@@ -82,6 +72,23 @@ export default function FarmProfileJobs({ page, onPageChange, applied, saved, ma
           <button type="submit" className="primary">이력서 저장</button>
         </form>
       )}
-    </section>
+      </div>
+      </section>
+      <section className="farm-profile-section farm-profile-editor-section">
+      <h3>맞춤 설정</h3>
+      <div className="farm-salary-card">
+      {page !== "맞춤 설정" && <button type="button" className="primary" aria-expanded={false} onClick={() => { setDraft(preferences); onPageChange("맞춤 설정"); }}>맞춤 설정</button>}
+      {page === "맞춤 설정" && (
+        <form ref={settingsForm} aria-label="맞춤 설정" className="farm-profile-form" onSubmit={(event) => { event.preventDefault(); onSavePreferences(draft); }}>
+          <FarmFilterFields fields={["region", "group", "crop", "experience", "type"]} filters={draft} jobs={jobs} onChange={setDraft} />
+          <div className="farm-filter-actions">
+            <button type="button" className="secondary" onClick={() => setDraft(emptyFarmFilters)}>조건 초기화</button>
+            <button type="submit" className="primary">관심 조건 저장</button>
+          </div>
+        </form>
+      )}
+      </div>
+      </section>
+    </div>
   );
 }

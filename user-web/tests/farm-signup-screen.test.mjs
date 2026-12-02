@@ -29,6 +29,11 @@ const replies = reply => fx.on("GET", "/api/farm/auth/csrf", json(200, CSRF)).on
 const posts = () => fx.calls.filter(c => c.method === "POST");
 const body = (index = 0) => JSON.parse(posts()[index].init.body);
 const $ = selector => container.querySelector(selector);
+async function verifyAccount() {
+  await ui.clickButton("1원 인증 요청");
+  await ui.type("accountDemoCode", "1234");
+  await act(async () => $(".farm-account-verification button:last-of-type").click());
+}
 
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
@@ -129,6 +134,25 @@ describe("전화번호 체험 인증", () => {
 });
 
 describe("가입 요청", () => {
+  test("계좌 체험 인증 전에는 가입을 막고 계좌 정보 변경 시 재인증한다", async () => {
+    await mount(); await ui.fill();
+    await ui.account({ bank: "020", number: "1002123456789", holder: "가상 예금주" });
+    await ui.submit();
+    assert.equal(posts().length, 0);
+    assert.match(ui.alert(), /1원 체험 인증/);
+    await ui.clickButton("1원 인증 요청");
+    await ui.type("accountDemoCode", "9999");
+    await act(async () => $(".farm-account-verification button:last-of-type").click());
+    assert.match($(".farm-account-verification [role=alert]").textContent, /일치하지/);
+    await ui.type("accountDemoCode", "1234");
+    await act(async () => $(".farm-account-verification button:last-of-type").click());
+    assert.equal(ui.field("accountDemoVerified").value, "verified");
+    await ui.type("accountHolderName", "변경한 예금주");
+    assert.equal(ui.field("accountDemoVerified").value, "");
+    await ui.submit();
+    assert.equal(posts().length, 0);
+    assert.match(ui.alert(), /1원 체험 인증/);
+  });
   test("직접 입력(고용주·외국인)+선택 계좌: CSRF → signup 201, 서버 필드 본문·onRegister 1회·폼 초기화, 로그인·저장소 사용 없음", async () => {
     await mount();
     await ui.fill({}, { role: "고용주", nationality: "외국인" });
@@ -140,6 +164,7 @@ describe("가입 요청", () => {
     await ui.type("accountNumber", "00123412123456");
     assert.equal(ui.field("accountNumber").value, "001234-12-123456", "대표 형식 하이픈 표시, 앞자리 0 유지");
     await ui.type("accountHolderName", " 가상 예금주 ");
+    await verifyAccount();
     const expected = { ...REQUEST, role: "EMPLOYER", nationalityType: "FOREIGN",
       salaryAccount: { bankCode: "004", accountNumber: "00123412123456", accountHolderName: "가상 예금주" } };
     replies(json(201, created(expected)));
@@ -184,6 +209,7 @@ describe("가입 요청", () => {
     await ui.type("accountNumber", "0012345678901234567");
     assert.equal(ui.field("accountNumber").value, "0012345678901234567");
     await ui.type("accountHolderName", "가상 예금주");
+    await verifyAccount();
     replies(json(201, created(REQUEST)));
     await ui.submit();
     assert.deepEqual(body().salaryAccount, { bankCode: "007", accountNumber: "0012345678901234567", accountHolderName: "가상 예금주" });

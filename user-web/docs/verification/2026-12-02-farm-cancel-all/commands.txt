@@ -1,0 +1,35 @@
+CHANGE-05 날짜 전체 작업 취소 프런트 단위 검증 — 실행 명령과 환경 (2026-12-02, 검증자)
+작업 폴더: C:\Users\HCB\.codex\worktrees\farm-recruitment-close\wonday (명령은 user-web 기준, Git Bash)
+브랜치: codex/farm-cancel-all, HEAD ad06020(PR #90 병합본), 구현은 미커밋. 폴더 이름(farm-recruitment-close)과 브랜치 이름이 다름을 확인했다.
+  (참고: 로컬 main 참조는 78869f1로 오래된 상태다. HEAD가 ad06020임을 직접 확인했다.)
+환경(env.txt):
+  FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/.vite/cancel-all-verification (모든 Node 테스트 실행에 지정)
+  user-web/node_modules는 farm-job-create worktree로 가는 junction이다. 읽기만 했다. 패키지 설치·업데이트 없음.
+테스트·검사 출력은 `| sed 's/[ \t]*$//'`로 줄 끝 공백을 제거해 저장했고, 종료 코드는 PIPESTATUS[0]로 기록했다.
+
+1) 시작 전 상태: preserve-before.txt, src-hashes-before.txt(src 전체 + 계약 문서 + README, 153개)
+2) 기존 영향 범위 기준선(전달 상태, 파일별 단독): baseline/<파일>-output.txt, baseline/summary.txt — 12:24~12:25, 5개 모두 exit 0
+   node --test --test-concurrency=1 tests/<파일>.test.mjs
+   (farm-recruitment-close-screen, farm-recruitment-close-app, farm-applicants-app, farm-selection-app, farm-employer-app)
+3) 새 테스트 작성 중 개별 실행(기록용 아님): node --test tests/farm-work-cancel-all-*.test.mjs, 필요 시 --test-name-pattern
+   작성 중 검증자 테스트 쪽 오류(도우미가 Response를 200으로 다시 감쌈, 공유 Response 재사용, 잘못된 버튼 이름 기대)를 고쳤다. 운영 코드는 바꾸지 않았다.
+   임시 진단 스크립트 tests/zz-dbg.test.mjs를 한 번 만들어 실행하고 바로 지웠다.
+4) 타입 검사: tsc-output.txt(빈 출력), tsc-meta.txt — exit 0
+   node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit --incremental false
+5) ESLint: eslint-output.txt(빈 출력), eslint-meta.txt — exit 0(최종 테스트 파일 기준으로 12:40:49 재실행)
+   node node_modules/eslint/bin/eslint.js --no-cache src/farmWorkCancelAllApi.ts src/useFarmWorkCancelAll.ts src/FarmWorkCancelAllPanel.tsx src/farmEmployerModalOwners.ts src/FarmEmployerPostingDetail.tsx src/FarmRecruitmentClosePanel.tsx src/App.tsx tests/farm-work-cancel-all-support.mjs tests/farm-work-cancel-all-api.test.mjs tests/farm-work-cancel-all-hook.test.mjs tests/farm-work-cancel-all-screen.test.mjs tests/farm-work-cancel-all-app.test.mjs
+   (설정상 .mjs 테스트는 구문 확인 수준)
+6) 변이 확인: mutation-script.sh → mutation-output.txt (exit 0, 기준 192/192). 저장소 밖 scratchpad 사본, 새 4개 파일 전체(필터·skip 없음)
+   재실행: mutation-script-rerun.sh → mutation-rerun-output.txt (exit 0, 기준 193/193)
+   - M8은 1차에서 여러 줄 기준 문자열이 맞지 않아 적용되지 않았다. 한 줄 기준으로 다시 적용했다.
+   - M10은 1차에서 미검출이었다. 훅 보완 테스트 1건을 추가한 뒤 재실행했다.
+7) 무효 실행: invalid-attempt1-oom-output.txt·meta.txt
+   - 변이 확인과 동시에 묶음 실행을 시작했다. 메모리 부족("Zone Allocation failed - process out of memory")으로 화면 파일 프로세스가 테스트를 시작하기 전에 종료됐다.
+   - 공식 결과로 쓰지 않는다. 이후 다른 실행 없이 8)·9)를 다시 실행했다.
+8) 공식 최종(파일별 단독): per-file-final/<파일>-output.txt, per-file-final/summary.txt — 12:40:00~12:40:17, 9개 모두 exit 0
+   node --test tests/<파일>.test.mjs
+9) 공식 최종(순차 묶음): node-final-output.txt, node-final-meta.txt — start 12:40:20 / end 12:40:40 / exit 0 (294/294)
+   node --test --test-concurrency=1 tests/farm-work-cancel-all-api.test.mjs tests/farm-work-cancel-all-hook.test.mjs tests/farm-work-cancel-all-screen.test.mjs tests/farm-work-cancel-all-app.test.mjs tests/farm-recruitment-close-screen.test.mjs tests/farm-recruitment-close-app.test.mjs tests/farm-applicants-app.test.mjs tests/farm-selection-app.test.mjs tests/farm-employer-app.test.mjs
+10) 종료 상태: preserve-after.txt, src-hashes-after.txt (12:40:54) — 해시 cmp 동일(153), index 해시·스테이징 0 동일, git diff --check(src·tests) 통과
+
+실행하지 않은 것: 백엔드 테스트, 실제 서버·DB·외부 API, 전체 npm test, 통합 테스트, 지정 외 테스트 파일, 실제 브라우저.

@@ -12,7 +12,7 @@
   --farm-surface: #fff;
   --farm-card-radius: 20px;
   --farm-inset: 19px;
-  background: radial-gradient(ellipse at 78% 24%, #ccebc7, transparent 55%), #eef5ed;
+  background: var(--studio-home-background);
 }
 .farm-ui .phone {
   --farm-font-scale: 1;
@@ -102,6 +102,9 @@
 .farm-ui .secondary { background: var(--farm-mint); color: var(--farm-dark); }
 
 .farm-home { padding: 0 var(--farm-inset) 16px; }
+.farm-ui .phone:has(.farm-home),
+.farm-ui .farm-screen:has(.farm-home),
+.farm-ui .farm-home { background-color: #fff; }
 .farm-home-spotlight {
   margin-inline: calc(-1 * var(--farm-inset));
   padding: 14px var(--farm-inset) 16px;
@@ -593,7 +596,8 @@
 .farm-filter-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 9px; }
 .farm-filter-actions button { justify-content: center; margin: 0; padding: 7px; line-height: 1.3; }
 .farm-profile-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.farm-profile-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.farm-profile-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.farm-profile-tools > button { width: 100%; min-width: 0; min-height: 44px; }
 .farm-profile-tools button {
   min-height: 36px;
   padding: 4px 8px;
@@ -730,6 +734,7 @@
 .farm-work-period-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; margin-bottom: 10px; }
 .farm-ui .farm-work-period-heading h3 { font-size: calc(15px * var(--farm-font-scale, 1)); font-weight: 600; }
 .farm-work-period-heading > span { color: var(--farm-muted); font-size: calc(12px * var(--farm-font-scale, 1)); }
+.farm-ui .farm-work-period-heading .farm-work-period-select { width: 84px; min-height: 36px; margin: 0; padding: 7px 25px 7px 10px; border: 1px solid var(--farm-green); border-radius: 8px; background-color: #fff; color: var(--farm-green); font-size: 12px; }
 .farm-work-direction { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; padding: 4px; border-radius: 12px; background: #f0f4ef; }
 .farm-work-direction button { min-width: 0; min-height: 42px; padding: 8px 6px; border: 1px solid transparent; border-radius: 9px; color: var(--farm-muted); font-size: calc(14px * var(--farm-font-scale, 1)); line-height: 1.4; }
 .farm-work-direction button[aria-pressed="true"] { border-color: var(--farm-line); background: #fff; box-shadow: 0 2px 5px #183c280c; color: var(--farm-green); font-weight: 650; }
@@ -807,7 +812,9 @@
 .farm-job-item > .farm-job-list-actions { margin: 0 13px; border-top: 1px solid var(--farm-line); }
 .farm-home-job-item > .farm-job-list-actions { padding: 0 14px 8px 16px; border-left: 4px solid var(--farm-green); }
 .farm-home-job-item .farm-home-job-row { padding-bottom: 8px; }
-.farm-home-job-item > .farm-job-list-actions { border-top: 1px dashed var(--farm-line); }
+.farm-home-job-item { position: relative; }
+.farm-home-job-item > .farm-job-list-actions { position: absolute; top: 8px; right: 8px; padding: 0; border: 0; }
+.farm-home-job-item .farm-home-job-place { padding-right: 80px; }
 .farm-ui .login-page .segmented { background: var(--farm-mint); }
 
 .farm-profile-hero {
@@ -1368,8 +1375,8 @@
   color: #0162a6;
   font-weight: 600;
 }
-.farm-profile-links .farm-profile-insurance-link .farm-icon-line { color: #0162a6; }
-.farm-profile-links .farm-profile-insurance-link:hover { background: #d9edfc; }
+.farm-profile-links .farm-profile-insurance-link .farm-icon-line { color: #fff; }
+.farm-profile-links .farm-profile-insurance-link:hover { background: #004d85; }
 .farm-profile-links .farm-profile-insurance-link:focus-visible { outline-color: #0162a6; }
 .farm-profile-logout {
   position: absolute;
@@ -1400,7 +1407,8 @@
   margin: 0;
   padding: 14px 16px;
   border-radius: var(--farm-card-radius);
-  background: #e4f1fc;
+  background: #0162a6;
+  color: #fff;
 }
 .farm-ui .app-header:has(.farm-header-page-title) .farm-header-back { grid-column: 1; grid-row: 2; }
 .farm-header-page-title { grid-column: 2; grid-row: 2; justify-self: end; margin: 0; color: var(--farm-dark); font-size: calc(14px * var(--farm-font-scale, 1)); font-weight: 600; }
@@ -1412,7 +1420,8 @@
 .farm-signup legend { margin-bottom: 7px; color: var(--farm-dark); font-weight: 600; font-size: calc(14px * var(--farm-font-scale, 1)); }
 .farm-signup-choice > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .farm-signup-choice label { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; margin: 0; padding: 10px; border: 1px solid var(--farm-line); border-radius: 12px; background: #fff; cursor: pointer; }
-.farm-signup-choice label:has(input:checked) { border-color: var(--farm-green); background: var(--farm-mint); color: var(--farm-dark); font-weight: 600; }
+.farm-signup-choice label:has(input:checked) { border-color: var(--farm-green); background: var(--farm-green); color: #fff; font-weight: 600; }
+.farm-ui .farm-signup-choice label:has(input:checked) input[type="radio"] { accent-color: #fff; }
 .farm-ui .farm-signup-choice input[type="radio"] { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; }
 .farm-signup-identity > div { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.15fr); align-items: center; gap: 8px; }
 .farm-signup-identity input { width: 100%; margin: 0; }
@@ -1421,8 +1430,25 @@
 .farm-signup .primary { justify-content: center; }
 .farm-signup .text-button { display: block; margin: 12px auto 0; }
 
-.farm-home-list-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.farm-ui .farm-home-list-toolbar .farm-home-results { margin: 0 0 0 auto; padding: 0; text-align: right; font-size: calc(12px * var(--farm-font-scale, 1)); }
+.farm-home-list-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; }
+.farm-home-list-toolbar .farm-home-view-toggle { grid-column: 1; grid-row: 1; }
+.farm-home-list-toolbar .farm-home-refresh, .farm-work-result-toolbar .farm-home-refresh { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-height: 40px; margin: 0; padding: 9px 10px; border: 1px solid var(--farm-green); border-radius: 8px; background: #fff; color: var(--farm-green); font-size: 12px; white-space: nowrap; }
+.farm-work-result-toolbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0; }
+.farm-ui .farm-work-result-toolbar .farm-work-result-count { margin: 0; }
+.farm-ui .farm-work-result-toolbar .farm-work-page-size { margin: 0; flex-shrink: 0; }
+.farm-work-result-toolbar .farm-work-info { margin: 0 0 0 auto; flex-shrink: 0; }
+.farm-work-result-toolbar .farm-work-info summary { white-space: nowrap; }
+.farm-work-result-toolbar .farm-work-info > p { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; margin-top: 6px; box-shadow: 0 6px 20px #183c2818; }
+.farm-ui .farm-work-result-toolbar .farm-work-page-size select { width: 60px; min-height: 40px; margin: 0; padding: 8px 22px 8px 10px; border: 1px solid var(--farm-green); border-radius: 8px; background-color: #fff; color: var(--farm-green); font-size: 12px; }
+.farm-work-info { margin: 8px 0 16px; }
+.farm-work-info > summary { display: flex; align-items: center; gap: 6px; width: fit-content; padding: 5px 0; color: var(--farm-green); font-size: 12px; cursor: pointer; list-style: none; }
+.farm-work-info > summary::-webkit-details-marker { display: none; }
+.farm-work-info > summary .farm-icon-line { width: 17px; height: 17px; }
+.farm-work-info > p { padding: 10px 12px; border: 1px solid var(--farm-line); border-radius: 10px; background: #fff; }
+.farm-home-refresh .farm-icon-line { width: 17px; height: 17px; flex-shrink: 0; }
+.farm-home-refresh:hover:not(:disabled) { background: var(--farm-mint); }
+.farm-home-refresh:disabled { opacity: .45; cursor: default; }
+.farm-ui .farm-home-list-toolbar .farm-home-results { grid-column: 1 / -1; margin: 0; padding: 0; text-align: left; font-size: calc(12px * var(--farm-font-scale, 1)); }
 .farm-home-job-controls .farm-region-map-heading { margin-bottom: 8px; }
 .farm-ui .login-page .farm-signup-link {
   display: block;
@@ -1448,6 +1474,31 @@
 .farm-salary-fields legend > span { color: var(--farm-muted); font-size: calc(12px * var(--farm-font-scale, 1)); font-weight: 400; }
 .farm-salary-card { padding: 16px; border: 1px solid var(--farm-line); border-radius: var(--farm-card-radius); background: #fff; }
 .farm-salary-card .farm-salary-fields { margin: 0; }
+.farm-ui .farm-salary-card .farm-signup-account-reward { margin: 10px 0 0; color: var(--farm-green); text-align: left; font-size: 13px; }
+.farm-salary-card > .farm-salary-actions { margin-top: 0; }
+.farm-salary-card > form { margin-top: 16px; }
+.farm-profile-editor-section .farm-salary-card > button.primary { margin: 0; justify-content: center; }
+.farm-ui .farm-salary-card > .farm-salary-actions > button.primary,
+.farm-ui .farm-profile-editor-section .farm-salary-card > button.primary { background: #d0e6c4; color: #183c28; font-weight: 700; }
+.farm-ui .farm-salary-card > .farm-salary-actions > button.primary:hover,
+.farm-ui .farm-profile-editor-section .farm-salary-card > button.primary:hover { background: #c4ddb8; }
+.farm-profile-editor-section .farm-salary-card > form { margin-top: 0; }
+.farm-profile-editor-section .farm-salary-card > button + form { margin-top: 20px; }
+.farm-profile-editor-section .farm-profile-form { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.farm-profile-editor-section .farm-profile-form > button.primary { justify-content: center; text-align: center; }
+.farm-ui .farm-profile-editor-section .farm-profile-form textarea { background: #edf6e9; }
+.farm-profile-editor-section .farm-profile-form > label:first-child { margin-top: 0; }
+.farm-profile-editor-section .farm-profile-form > .farm-filter-fields { margin-top: 0; }
+.farm-profile-editor-section .farm-filter-fields { gap: 20px 14px; }
+.farm-profile-editor-section .farm-filter-fields label { line-height: 1.5; }
+.farm-profile-editor-section .farm-filter-fields select { margin-top: 8px; min-height: 46px; padding: 10px 12px; }
+.farm-profile-editor-section .farm-filter-fields > label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.farm-profile-editor-section .farm-filter-actions { margin-top: 24px; gap: 10px; }
+.farm-profile-editor-section .farm-filter-actions button { min-height: 44px; padding: 10px 12px; }
+.farm-ui .farm-salary-card .farm-my-account-fields { padding: 14px; border: 1px solid #c2dfb9; border-radius: 12px; background: #fff; }
+.farm-ui .farm-my-account-fields :is(input:not([type="hidden"]), .farm-bank-picker > summary) { background-color: #edf6e9; }
+.farm-ui .farm-my-account-fields .farm-account-verification { background: #fff; border-color: #c2dfb9; }
+.farm-ui .farm-my-account-fields .farm-account-verification button.secondary { background: var(--farm-green); border: 1px solid var(--farm-green); color: #fff; }
 .farm-salary-summary { display: flex; flex-wrap: wrap; gap: 5px 10px; align-items: center; color: var(--farm-dark); }
 .farm-ui .farm-screen .farm-salary-note { margin: 10px 0; color: var(--farm-green); font-size: calc(13px * var(--farm-font-scale, 1)); line-height: 1.5; }
 .farm-ui .farm-screen .farm-salary-error { color: #aa3434; margin-top: 8px; font-size: calc(13px * var(--farm-font-scale, 1)); }
@@ -1617,10 +1668,51 @@
 
 .farm-signup-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
 .farm-signup-fields:disabled { opacity: .65; }
-.farm-ui .farm-signup-account-toggle { display: flex; align-items: center; gap: 9px; margin-block: 18px; }
+.farm-ui .farm-signup-account-toggle { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px 9px; margin: 18px 0; padding: 16px; min-height: 54px; border: 1px solid #c2dfb9; border-radius: 12px; background: var(--farm-mint); color: var(--farm-dark); cursor: pointer; }
+.farm-ui .farm-signup-account-reward { grid-column: 2 / -1; margin: 0; color: var(--farm-green); font-size: 13px; font-weight: 400; line-height: 1.6; text-align: left; }
+.farm-ui .farm-signup-account-title { min-width: 0; }
+.farm-ui .farm-signup-account-optional { margin-left: auto; flex-shrink: 0; color: var(--farm-muted); font-size: 12px; font-weight: 400; }
 .farm-ui .farm-signup-account-toggle input { width: 18px; min-height: 18px; height: 18px; margin: 0; padding: 0; }
 .farm-signup-account { min-width: 0; padding: 14px; margin: 0 0 16px; border: 1px solid var(--farm-line); border-radius: 12px; background: #f4f8f3; }
 .farm-signup-account input:disabled { opacity: .55; cursor: not-allowed; }
+.farm-ui .phone:has(.farm-signup),
+.farm-ui .farm-screen:has(.farm-signup),
+.farm-ui .farm-signup { background: #edf6e9; }
+.farm-ui .farm-signup :is(.demo-sms, .farm-signup-account, .farm-account-verification, .farm-signup-account-toggle) {
+  background: #fff;
+  border-color: #c2dfb9;
+}
+.farm-ui .farm-signup :is(.demo-sms, .farm-account-verification) button.secondary {
+  background: #246847;
+  border: 1px solid #246847;
+  color: #fff;
+}
+.farm-ui .farm-signup :is(.demo-sms, .farm-account-verification) button.secondary:hover:not(:disabled) { background: #1b5237; }
+.farm-ui .farm-signup :is(.demo-sms, .farm-account-verification) button.secondary:disabled { background: #a2bcab; border-color: #a2bcab; color: #fff; }
+.farm-ui .farm-signup :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+  background-color: #fff;
+}
+.farm-ui .farm-signup :is(.farm-signup-account, .farm-account-verification) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+  background-color: #edf6e9;
+}
+.farm-ui .farm-signup fieldset.demo-sms { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.farm-ui .farm-signup .demo-sms legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.farm-ui .farm-signup .demo-sms > label { margin-bottom: 0; }
+.farm-ui .farm-signup .demo-sms > label > input { margin-bottom: 0; }
+.farm-ui .farm-signup .demo-sms > button.secondary { margin-top: 8px; }
+.farm-ui .farm-signup .demo-sms button.demo-sms-verified:disabled { background: #fff; border: 1px solid var(--farm-green); color: var(--farm-green); opacity: 1; }
+.farm-ui .farm-signup-heading { margin-bottom: 20px; }
+.farm-ui .farm-signup-fields { display: grid; gap: 20px; }
+.farm-ui .farm-signup-fields > :is(label, fieldset, button),
+.farm-ui .farm-signup-reveal > label,
+.farm-ui .farm-signup-reveal > .farm-signup-identity,
+.farm-ui .farm-signup-reveal > .demo-sms { margin: 0; }
+.farm-ui .farm-signup label > :is(input:not([type="radio"]):not([type="checkbox"]), select) { display: block; width: 100%; margin: 8px 0 0; }
+.farm-ui .farm-signup .demo-sms-phone-row > label { margin: 0; }
+.farm-ui .farm-signup .demo-sms > label { margin: 20px 0 0; }
+.farm-ui .farm-signup .demo-sms-code-heading { margin-top: 0; }
+.farm-ui .farm-signup .demo-sms > button.secondary { margin: 8px 0 0; }
+.farm-ui .farm-signup .farm-signup-account { margin: 16px 0 0; }
 
 
 /* 실제 공고 조회 상태와 날짜별 일정 */
@@ -1648,9 +1740,22 @@
 .farm-ui .farm-application-receipt li small { color: var(--farm-muted); line-height: 1.6; }
 
 /* 실제 APP-04 조회: 기존 근무 카드와 기간 선택의 배치를 재사용한다. */
-.farm-server-applications .farm-work-status-filter { flex-wrap: wrap; gap: .4rem; }
-.farm-server-applications .farm-work-status-filter button { padding: .55rem .8rem; border-radius: 1rem; }
-.farm-server-applications .farm-work-period-buttons { flex-wrap: wrap; }
+.farm-server-applications .farm-work-status-filter { display: grid; grid-template-columns: minmax(48px, .65fr) repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(44px, auto)); align-items: stretch; gap: 0; border: 1px solid var(--farm-line); border-radius: 12px; overflow: hidden; background: #fff; }
+.farm-server-applications .farm-work-status-filter button { align-self: stretch; width: 100%; margin: 0; min-width: 0; min-height: 44px; padding: 10px 3px; border: 0; border-right: 1px solid var(--farm-line); border-bottom: 1px solid var(--farm-line); border-radius: 0; background: #fff; font-size: 13px; white-space: nowrap; }
+.farm-server-applications .farm-work-status-filter button:first-child { grid-column: 1; grid-row: 1 / 3; border-bottom: 0; }
+.farm-server-applications .farm-work-status-filter button:nth-child(4) { border-right: 0; }
+.farm-server-applications .farm-work-status-filter button:nth-child(n+5) { border-bottom: 0; }
+.farm-server-applications .farm-work-status-filter button:last-child { border-right: 0; }
+.farm-server-applications .farm-work-status-filter button[aria-pressed="true"] { background: var(--farm-mint); color: var(--farm-green); font-weight: 700; }
+.farm-work-filters { margin: 16px 0 12px; padding: 14px; border: 1px solid var(--farm-line); border-radius: 17px; background: #fff; }
+.farm-work-filters .farm-work-period { margin: 0; padding: 0; border: 0; border-radius: 0; }
+.farm-work-filters .farm-work-direction { margin-bottom: 0; }
+.farm-server-applications .farm-work-filters .farm-work-status-filter { margin: 16px 0 0; border: 0; border-top: 1px solid var(--farm-line); border-radius: 0; }
+.farm-ui .farm-server-applications :is(.farm-work-period-select, .farm-work-page-size select) { position: relative; box-sizing: border-box; height: 40px; min-height: 40px; padding: 8px 18px 8px 10px; line-height: 22px; text-align: center; text-align-last: center; justify-content: center; gap: 0; vertical-align: middle; }
+.farm-ui .farm-server-applications :is(.farm-work-period-select, .farm-work-page-size select)::picker-icon { position: absolute; right: 6px; top: 50%; translate: 0 -50%; margin: 0; line-height: 1; font-size: 10px; }
+.farm-server-applications .farm-work-period-buttons { grid-template-columns: 1.2fr .7fr .7fr .8fr 1.2fr; gap: 0; border: 1px solid var(--farm-line); border-radius: 9px; overflow: hidden; }
+.farm-server-applications .farm-work-period-buttons button { border: 0; border-right: 1px solid var(--farm-line); border-radius: 0; padding: 8px 2px; font-size: 12px; white-space: nowrap; }
+.farm-server-applications .farm-work-period-buttons button:last-child { border-right: 0; }
 .farm-server-applications [hidden] { display: none; }
 .farm-server-application-card .farm-work-summary { width: 100%; text-align: left; }
 .farm-server-application-card .farm-application-condition-note { display: block; margin-top: .7rem; color: #47634e; line-height: 1.6; }
@@ -1703,3 +1808,12 @@
 .farm-applicant-cancellation .sheet textarea { min-height: 100px; resize: vertical; }
 .farm-cancellation-description { white-space: pre-wrap; overflow-wrap: anywhere; }
 .farm-selection-controls { min-width: 0; border: 0; margin: 0; padding: 0; }
+
+/* 날짜 전체 취소: 기존 날짜 카드·모달 배치를 유지하며 모집 마감과 구분한다. */
+.farm-work-cancel-all { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3d6d1; }
+.farm-ui .farm-work-cancel-all-trigger { border: 1px solid #b94c40; color: #913b32; background: #fff8f5; }
+.farm-ui .farm-work-cancel-all-confirm { background: #9a3f34; }
+.farm-work-cancel-all .sheet form { display: grid; gap: 12px; }
+.farm-work-cancel-all .sheet label { display: grid; gap: 8px; }
+.farm-work-cancel-all .sheet textarea { min-height: 100px; resize: vertical; }
+.farm-work-cancel-all li { overflow-wrap: anywhere; }

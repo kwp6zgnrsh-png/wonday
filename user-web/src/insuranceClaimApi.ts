@@ -12,6 +12,7 @@ export type ClaimStation = Readonly<{
   distanceMeters: number; selectedAt: string;
 }>;
 export type InsuranceClaimDetail = Readonly<{
+  rejectionReason: string | null;
   claim: InsuranceClaim;
   intakeSource: Readonly<{ changeId: number; sourceVersion: string; changeType: string; reasonCode: string; reasonDetail: string | null; occurredAt: string }>;
   work: ClaimWork; weatherStation: ClaimStation | null;
@@ -56,7 +57,7 @@ function parseDetail(value: unknown, claimId: number): InsuranceClaimDetail {
       distanceMeters: station.distanceMeters, selectedAt: station.selectedAt };
   }
   // 화면에 필요한 약정·관측소 필드만 사용한다. 원문 JSON과 추가 개인정보는 상태에 보관하지 않는다.
-  return { claim, intakeSource: { changeId: source.changeId, sourceVersion: source.sourceVersion, changeType: source.changeType,
+  return { claim, rejectionReason: typeof value.rejectionReason === "string" ? value.rejectionReason : null, intakeSource: { changeId: source.changeId, sourceVersion: source.sourceVersion, changeType: source.changeType,
     reasonCode: source.reasonCode, reasonDetail: source.reasonDetail, occurredAt: source.occurredAt },
     work: { assignmentId: claim.assignmentId, agreedWorkDate: work.agreedWorkDate, agreedTimeZone: work.agreedTimeZone,
       agreedWorkLocation: work.agreedWorkLocation, agreedCropCode: work.agreedCropCode, agreedWorkTypeCode: work.agreedWorkTypeCode,

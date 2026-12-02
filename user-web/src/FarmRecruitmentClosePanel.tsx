@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState} from "react";
+import {farmEmployerModalOwners as modalOwners} from "./farmEmployerModalOwners";
 import {FarmRecruitmentCloseError,getRecruitmentClosePreview,prepareRecruitmentClose} from "./farmRecruitmentCloseApi";
 import type {ClosePreview,CloseRequest,CloseStatus} from "./farmRecruitmentCloseApi";
 import {recruitmentCloseKey} from "./useFarmRecruitmentClose";
 import type {FarmRecruitmentClose} from "./useFarmRecruitmentClose";
 
 const at=(value:string|null)=>value?new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"}).format(new Date(value)):"기존 기록 없음";
-const modalOwners=new WeakMap<Document,object>();
+
 export default function FarmRecruitmentClosePanel({memberId,postingId,scheduleId,title,status,actions,onChanged,onCheckSession}:{
  memberId:number;postingId:number;scheduleId:number;title:string;status:CloseStatus;actions:FarmRecruitmentClose;onChanged:()=>void;onCheckSession:()=>void;
 }){

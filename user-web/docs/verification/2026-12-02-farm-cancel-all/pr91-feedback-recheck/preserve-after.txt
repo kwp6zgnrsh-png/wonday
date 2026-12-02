@@ -1,0 +1,16 @@
+branch codex/farm-cancel-all
+HEAD 21af825783c6ce7a7c0549eff0f823ad1fb8f490
+staged: 0
+index C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday4/index e665fa2d0f9c7ff987d87354b6a345f63617e2e6518517546c1554fd5edf74a1
+--- status
+ M user-web/docs/farm-cancel-all-api.md
+ M user-web/src/App.tsx
+ M user-web/src/useFarmEmployerJobs.ts
+ M user-web/src/useFarmWorkCancelAll.ts
+ M user-web/tests/farm-employer-hook.test.mjs
+ M user-web/tests/farm-work-cancel-all-app.test.mjs
+ M user-web/tests/farm-work-cancel-all-hook.test.mjs
+?? user-web/docs/verification/2026-12-02-farm-cancel-all/pr91-feedback-recheck/
+?? user-web/tests/farm-cancel-all-pr91-recheck.test.mjs
+--- git diff --check
+diff-check exit 0

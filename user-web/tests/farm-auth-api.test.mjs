@@ -342,6 +342,7 @@ describe("개발 프록시 vite.config.ts (설정값·rewrite 함수만)", () =>
   test("기존 보험 프록시 10개 경로·대상·rewrite 결과 유지, 농업 경로와 겹치지 않음", async () => {
     const proxy = await load(undefined);
     const expected = {
+      "/api/insurance/member/": ["/api/insurance/member/consent-draft", "/api/member/consent-draft"],
       "/api/insurance/admin/claims": ["/api/insurance/admin/claims/1", "/api/admin/claims/1"],
       "/api/insurance/admin/weather/": ["/api/insurance/admin/weather/x", "/api/admin/weather/x"],
       "/api/insurance/weather/": ["/api/insurance/weather/today", "/api/weather/today"],

@@ -105,7 +105,9 @@ function FarmCropBackground() {
         </div>);
 }
 
-export function FarmHome({ displayName, employer, jobs, preferences, availableDates, onSettings, onOpen, applicationCount, favoriteCount, onManage, onCreate, onBookmarks, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false, employerSummary }: {
+export function FarmHome({ displayName, employer, jobs, preferences, availableDates, onSettings, onOpen, applicationCount, favoriteCount, onManage, onCreate, onBookmarks, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false, employerSummary, onRefresh, refreshDisabled }: {
+  onRefresh?: () => void;
+  refreshDisabled?: boolean;
   employerSummary?: import("./farmEmployerJobApi").EmployerSummary;
   serverMode?: boolean;
   serverPending?: boolean;
@@ -157,7 +159,7 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
         </div>}
       </section>
       <div className="farm-home-content farm-worker-content">
-        <FarmHomeJobs serverMode={serverMode} serverPending={serverPending} employer={employer} jobs={jobs} preferences={preferences} availableDates={availableDates}
+        <FarmHomeJobs serverMode={serverMode} serverPending={serverPending} onRefresh={onRefresh} refreshDisabled={refreshDisabled} employer={employer} jobs={jobs} preferences={preferences} availableDates={availableDates}
           onSettings={onSettings} onOpen={onOpen} favoriteIds={favoriteIds} onToggleFavorite={onToggleFavorite} />
       </div>
     </div>
@@ -268,8 +270,8 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
         </div>
         <div className="farm-profile-metrics" role="group" aria-label="내 일자리 현황">
           {metrics.map(([label, count, unit], index) => (
-            <button key={label} type="button" aria-pressed={onMetricSelect ? activeMetric === label : undefined}
-              aria-controls={!employer ? "farm-profile-content" : undefined}
+            <button key={label} type="button" aria-pressed={onMetricSelect && (employer || index !== 0) ? activeMetric === label : undefined}
+              aria-controls={!employer && index !== 0 ? "farm-profile-content" : undefined}
               onClick={() => {
                 if (onMetricSelect) {
                   onMetricSelect(index);
@@ -281,6 +283,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           ))}
         </div>
       </section>
+      {!employer && (salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} value={salaryAccount} onSave={onSaveSalaryAccount} />))}
       {employer ? <section className="farm-profile-section" aria-labelledby="farm-profile-work">
         <h3 id="farm-profile-work">공고 관리</h3>
         <FarmShortcuts items={[
@@ -289,7 +292,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           ["이력서 관리", "clipboard", onResumeManagement],
         ]} />
       </section> : <div ref={jobSection} id="farm-profile-content">{children}</div>}
-      {salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} employer={employer} value={salaryAccount} onSave={onSaveSalaryAccount} />)}
+      {employer && (salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} employer value={salaryAccount} onSave={onSaveSalaryAccount} />))}
       <section className="farm-profile-section" aria-labelledby="farm-profile-services">
         <h3 id="farm-profile-services">서비스 및 계정</h3>
         <div className="farm-profile-links">

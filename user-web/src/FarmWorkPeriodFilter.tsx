@@ -13,15 +13,16 @@ export default function FarmWorkPeriodFilter({ period, range, direction, onDirec
   const error = period === "전체 기간" ? "" : workDateRangeError(range);
   return (
     <section className="farm-work-period" aria-label="내 근무 조회 기간">
-      <div className="farm-work-period-heading"><h3>조회 기간</h3><span>근무일 기준</span></div>
+      <div className="farm-work-period-heading"><h3>조회 기간</h3>
+        <select className="farm-work-period-select" aria-label="근무 기간 선택" value={period} onChange={event => onPeriodChange(event.target.value as WorkPeriod)}>
+          {workPeriods.map(value => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </div>
       <div className="farm-work-direction" role="group" aria-label="근무 조회 구분">
         <button type="button" aria-pressed={direction === "past"} onClick={() => { onDirectionChange("past"); if (period === "직접 설정" || period === "전체 기간") onPeriodChange("30일"); }}>지난 근무</button>
         <button type="button" aria-pressed={direction === "upcoming"} onClick={() => { onDirectionChange("upcoming"); if (period === "직접 설정" || period === "전체 기간") onPeriodChange("30일"); }}>예정 근무</button>
       </div>
-      <div className="farm-work-period-buttons" role="group" aria-label="근무 기간 선택">
-        {workPeriods.map((value) => <button key={value} type="button" aria-pressed={period === value} onClick={() => onPeriodChange(value)}>{value}</button>)}
-      </div>
-      {period === "전체 기간" ? <p className="farm-work-period-hint">전체 기간의 현재 지원 내역을 보여드려요. 근무일 미확인 내역도 포함해요.</p> : period === "직접 설정" ? <div className="form-grid farm-work-custom-range">
+      {period === "전체 기간" ? null : period === "직접 설정" ? <div className="form-grid farm-work-custom-range">
         <label>조회 시작일<input type="date" value={range.from} max={range.to || undefined}
           aria-invalid={!!error} aria-describedby={error ? "farm-work-period-error" : undefined}
           onInput={(event) => onRangeChange({ ...range, from: event.currentTarget.value })}
