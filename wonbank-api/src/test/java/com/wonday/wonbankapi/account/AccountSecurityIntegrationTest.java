@@ -42,6 +42,7 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.support.TestFixtures;
 
 import jakarta.servlet.http.Cookie;
 
@@ -64,6 +65,7 @@ class AccountSecurityIntegrationTest {
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {
+		properties.add("wonbank.one-won.code-hmac-key", () -> TestFixtures.key(31));
 		properties.add("spring.datasource.url", MYSQL::getJdbcUrl);
 		properties.add("spring.datasource.username", MYSQL::getUsername);
 		properties.add("spring.datasource.password", MYSQL::getPassword);
@@ -71,6 +73,8 @@ class AccountSecurityIntegrationTest {
 		properties.add("wonbank.account.encryption-key", () -> ENCRYPTION_KEY);
 
 		properties.add("wonbank.account.hmac-key", () -> HMAC_KEY);
+		properties.add("wonbank.customer-identity.encryption-key", () -> TestFixtures.key(21));
+		properties.add("wonbank.customer-identity.hmac-key", () -> TestFixtures.key(22));
 
 		properties.add("wonbank.account.initialize-existing-key", () -> false);
 

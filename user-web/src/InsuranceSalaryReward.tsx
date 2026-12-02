@@ -10,8 +10,8 @@ const unavailableReasons: Record<string, string> = {
   INVALID_PLATFORM_RESPONSE: "급여계좌 등록 상태를 확인하지 못했어요. 잠시 후 다시 확인해 주세요.",
   SALARY_ACCOUNT_QUERY_NOT_READY: "급여계좌 조회가 아직 준비되지 않았어요. 나중에 다시 확인해 주세요.",
 };
-function RewardCheck({ onSessionCheck, onRefreshLink }: { onSessionCheck: () => void; onRefreshLink: () => void }) {
-  const reward = useSalaryRewardCheck();
+function RewardCheck({ onSessionCheck, onRefreshLink, onSessionExpired }: { onSessionCheck: () => void; onRefreshLink: () => void; onSessionExpired?: () => void }) {
+  const reward = useSalaryRewardCheck(onSessionExpired);
   const sessionError = reward.error?.status === 401 || reward.error?.status === 403;
   const linkError = reward.error?.status === 409;
   return <>
@@ -34,12 +34,12 @@ function RewardCheck({ onSessionCheck, onRefreshLink }: { onSessionCheck: () => 
       </button>}
   </>;
 }
-export default function InsuranceSalaryReward({ link, onSessionCheck, onRefreshLink }: {
-  link: PlatformLinkStatus | null; onSessionCheck: () => void; onRefreshLink: () => void;
+export default function InsuranceSalaryReward({ link, onSessionCheck, onRefreshLink, onSessionExpired }: {
+  link: PlatformLinkStatus | null; onSessionCheck: () => void; onRefreshLink: () => void; onSessionExpired?: () => void;
 }) {
   return <section className="insurance-salary-reward card" aria-label="급여계좌 리워드 대상 확인">
     <h3>급여계좌 리워드 대상 확인</h3>
-    {link?.linked ? <RewardCheck key={`${link.consentVersion}:${link.consentedAt}`} onSessionCheck={onSessionCheck} onRefreshLink={onRefreshLink} /> :
+    {link?.linked ? <RewardCheck key={`${link.consentVersion}:${link.consentedAt}`} onSessionCheck={onSessionCheck} onRefreshLink={onRefreshLink} onSessionExpired={onSessionExpired} /> :
       <><p role="status">{link ? "농업 계정을 먼저 연동해 주세요." : "농업 계정 연동 상태를 먼저 확인해 주세요."}</p>
         <button className="text-button" onClick={onRefreshLink}>농업 연동 다시 확인</button></>}
     <p className="fine">대상 여부만 확인하며, 혜택 내용은 추후 안내돼요.</p>

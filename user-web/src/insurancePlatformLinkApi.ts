@@ -53,6 +53,7 @@ async function request(init: RequestInit, signal?: AbortSignal): Promise<Platfor
     const response = await fetch("/api/insurance/platform/link", { ...init, credentials: "same-origin", cache: "no-store",
       redirect: "error", signal: controller.signal, headers: { Accept: "application/json", ...init.headers } });
     if (response.status !== 200) {
+      if (response.status === 401) throw new PlatformLinkError("보험 로그인이 만료됐어요. 다시 로그인해 주세요.", 401);
       let code: string | null = null;
       if (response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
         try {

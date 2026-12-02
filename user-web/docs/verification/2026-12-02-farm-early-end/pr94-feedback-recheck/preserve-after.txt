@@ -1,0 +1,20 @@
+date: 2026-12-02 17:40:38
+path: /c/Users/HCB/.codex/worktrees/farm-work-early-end/wonday
+branch: codex/farm-work-early-end
+HEAD: bee9f8fd1029fb543b5a7db59db73e745b9d3d55
+staged: 0
+index sha256: fcda3c82626b848efc0736db0bda37450abf616a61d5815ba623a5c8523ed1c4
+--- status -uall (기록 폴더 제외)
+ M user-web/docs/farm-early-end-api.md
+ M user-web/src/FarmApplicants.tsx
+ M user-web/tests/farm-early-end-app.test.mjs
+ M user-web/tests/farm-early-end-screen.test.mjs
+--- diff --stat
+warning: in the working copy of 'user-web/docs/farm-early-end-api.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-early-end-app.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-early-end-screen.test.mjs', LF will be replaced by CRLF the next time Git touches it
+ user-web/docs/farm-early-end-api.md           |   9 ++
+ user-web/src/FarmApplicants.tsx               |  15 ++-
+ user-web/tests/farm-early-end-app.test.mjs    |  24 ++++
+ user-web/tests/farm-early-end-screen.test.mjs | 154 ++++++++++++++++++++++++++
+ 4 files changed, 198 insertions(+), 4 deletions(-)

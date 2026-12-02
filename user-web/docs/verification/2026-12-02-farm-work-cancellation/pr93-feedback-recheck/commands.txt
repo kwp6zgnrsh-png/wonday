@@ -1,0 +1,22 @@
+PR #93 개인별 취소 피드백 재검증 — 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+공통
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-work-cancellation/wonday/user-web/.vite/pr93-feedback-recheck
+  node v26.13.1, node_modules = 기존 설치 junction(C:\Users\HCB\Desktop\wonday\user-web\node_modules, 읽기만) — env.txt
+
+1. 보존 상태(전): branch / HEAD / 스테이징 / index sha256 / status / diff --stat → preserve-before.txt, src-hashes-before.txt, codex-tests-before.txt
+2. 기준선: baseline-script.sh(요청 8파일 단독) → baseline/ (겹친 실행으로 summary 무효, baseline/NOTE.md)
+   기존 회귀 4파일 단독 재실행: node --test --test-timeout=60000 tests/<file>.test.mjs → baseline-regression-rerun/
+3. 원인 진단(저장소 밖 scratchpad 사본 pr93-diag/copy, 작업 폴더 테스트는 바꾸지 않음):
+   selection 2파일 선택자 '.farm-applicant-detail > button' → '.farm-applicant-detail button' 치환 후 실행
+   applicants-screen의 assert.equal(DOM, null)을 같은 기대값의 assert.ok(=== null, 메시지)로 바꿔 실패 메시지 확인
+   → diagnosis/*-scratch-output.txt
+4. 검증자 테스트 보강(작업 폴더): farm-work-cancellation-screen.test.mjs(+9), farm-work-cancellation-app.test.mjs(+3) 끝에 describe 추가
+5. 최종 실행 — final-run-script.sh(순차)
+   tsc -p tsconfig.app.json --noEmit --incremental false → tsc-output.txt
+   eslint --no-cache <관련 src 4개 + 개인별 취소 테스트 4개> → eslint-output.txt
+   파일별 8개 단독 → per-file-final/, 묶음 --test-concurrency=1 → node-final-output.txt, meta.txt
+6. 보존 상태(후): preserve-after.txt, src-hashes-after.txt(cmp 동일), tests-hashes-after.txt
+
+실행하지 않은 것: 요청 외 테스트, 전체 테스트, 통합 테스트, 실제 브라우저 E2E, 실제 서버·DB·외부 API, 변이 확인(메모리 부족),
+다른 worktree 접근(CHANGE-04 포함), 스테이징·커밋·푸시·병합·브랜치 전환, 패키지 설치

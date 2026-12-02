@@ -48,6 +48,8 @@ async function request<T>(path: string, parse: (value: unknown) => T, init: Requ
     const response = await fetch("/api/insurance/contracts" + path, { ...init, credentials: "same-origin", cache: "no-store", redirect: "error",
       headers: { Accept: "application/json", ...init.headers }, signal: controller.signal });
     if (response.status !== (mutation ? 201 : 200)) {
+      // 만료 상태는 오류 본문 수신을 기다리지 않고 앱 인증에 전달한다.
+      if (response.status === 401) throw new InsuranceContractError("보험 로그인이 만료됐어요. 다시 로그인해 주세요.", 401);
       let code: string | null = null;
       if (response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
         try { const value: unknown = await response.json(); if (object(value) && typeof value.code === "string" && Object.hasOwn(errorMessages, value.code)) code = value.code; }

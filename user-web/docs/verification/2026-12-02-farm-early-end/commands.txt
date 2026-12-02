@@ -1,0 +1,34 @@
+CHANGE-03 개인별 조기 종료 — 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+공통
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-work-early-end/wonday/user-web/.vite/early-end-verification
+  node v26.13.1, node_modules = 기존 설치 junction(읽기만, 설치·업데이트 없음), 기본 TZ Asia/Seoul(env.txt)
+
+1. 보존 상태(전): git branch --show-current / git rev-parse HEAD / git diff --cached --name-only / sha256sum <index> / git status --porcelain -uall / git diff --stat
+   → preserve-before.txt, src-hashes-before.txt(README.md, docs/farm-early-end-api.md, src 전체 sha256, 153줄)
+
+2. 기준선(구현 반영 상태, 검증자 테스트 수정 전) — baseline-script.sh, 기존 영향 7파일을 파일별 단독 실행
+   node --test tests/<file>.test.mjs → baseline/<file>-output.txt, baseline/summary.txt
+   대상(실제 파일명 확인): farm-applicants-screen, farm-applicants-app, farm-selection-screen, farm-selection-app, farm-employer-app, farm-recruitment-close-app, farm-login-app
+
+3. 작성 중 개별 확인(공식 수치 아님): node --test tests/farm-early-end-{time,api,hook,screen,app}.test.mjs, node --test tests/farm-login-app.test.mjs
+
+4. 최종 실행 — final-run-script.sh(순차, 다른 실행과 동시 실행 없음)
+   node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit --incremental false                 → tsc-output.txt
+   node node_modules/eslint/bin/eslint.js --no-cache <관련 src 7개 + 신규 테스트·픽스처 6개 + farm-login-app> → eslint-output.txt
+   파일별 12개: node --test tests/<file>.test.mjs                                                            → per-file-final/<file>-output.txt, summary.txt
+   묶음: node --test --test-concurrency=1 <12개 파일>                                                         → node-final-output.txt
+   시작·종료 시각과 종료 코드 → meta.txt
+
+5. 변이 확인 — mutation-script.sh(저장소 밖 scratchpad 사본에서 실행, 작업 폴더는 복사 원본으로 읽기만)
+   사본: scratchpad/ee-mutation/copy(package.json·tsconfig*·vite.config.ts·index.html·src·tests 복사, ../shared 복사,
+         node_modules는 C:\Users\HCB\Desktop\wonday\user-web\node_modules junction)
+   캐시: scratchpad/ee-mutation/vite-cache(작업 폴더·다른 worktree 캐시에 쓰지 않음)
+   변이마다 src·tests를 새로 복사 → 한 곳만 바꿈 → node --test --test-concurrency=1 <신규 5파일>
+   → mutation-output.txt
+
+6. 보존 상태(후): preserve-after.txt(git diff --check 포함), src-hashes-after.txt, cmp src-hashes-before.txt src-hashes-after.txt
+
+추가 범위: 없음(요청한 기존 영향 7파일 외 실행하지 않음).
+실행하지 않은 것: 백엔드 테스트, 통합 테스트, 전체 테스트, 실제 서버·DB·외부 API, 다른 worktree 접근(개인별 취소 worktree 포함),
+스테이징·커밋·푸시·병합·브랜치 전환, 패키지 설치

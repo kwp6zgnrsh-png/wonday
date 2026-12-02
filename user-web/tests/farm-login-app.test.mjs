@@ -113,6 +113,8 @@ describe("서버 회원 연결", () => {
     assert.match(profileText(), /가상 근로자님/);
     const workerHistoryCalls = historyCalls();
     assert.ok(workerHistoryCalls >= 1, "근로자 홈·MY 전체 건수·지원 내역 조회");
+    const workerAuthCalls = fx.auth().length;
+    assert.equal(workerAuthCalls, 3 + (workerHistoryCalls + salaryCalls()) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
     await unmount();
     current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
@@ -121,7 +123,17 @@ describe("서버 회원 연결", () => {
     const mineCalls = fx.calls.filter(c => c.url === MINE).length;
     assert.ok(mineCalls >= 1, "고용주 재마운트 후 본인 공고 조회");
     assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
-    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls() + mineCalls) * 2).fill("GET /me"));
+    const EMPLOYER_CANCELLATION_MOUNT_CHECKS = 1;
+    const EMPLOYER_EARLY_END_MOUNT_CHECKS = 1;
+    assert.deepEqual(
+      fx.auth(),
+      Array(
+        4 +
+        (workerHistoryCalls + salaryCalls() + mineCalls) * 2 +
+        EMPLOYER_CANCELLATION_MOUNT_CHECKS +
+        EMPLOYER_EARLY_END_MOUNT_CHECKS
+      ).fill("GET /me")
+    );
     assert.deepEqual(fx.pending(), [], "준비한 응답을 모두 사용");
     assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings") && c.url !== MINE).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
     assert.ok(!fx.auth().some(x => x.includes("login")));
@@ -232,7 +244,9 @@ describe("다른 앱 이동·회원가입·보험", () => {
 
   test("가입 뒤 자동 로그인 실패 시 세션을 임의 생성하지 않고 로그인 화면 유지", async () => {
     const expected = { ...SIGNUP_REQUEST, role: "EMPLOYER", nationalityType: "FOREIGN" };
-    await signupThroughApp(expected, async () => { loginReplies(empty(401), empty(401)); });
+    await signupThroughApp(expected, async () => {
+      loginReplies(empty(401), empty(401));
+    });
     assert.ok(loginInput());
     assert.equal(profileText(), "");
     assert.equal(localStorage.getItem("onday-farm-login"), null);

@@ -1,0 +1,26 @@
+PR #94 피드백 재검증 — 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+공통
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-work-early-end/wonday/user-web/.vite/pr94-feedback-recheck
+  node, node_modules = 기존 설치(읽기만, 설치·업데이트 없음) — env.txt
+
+1. 보존 상태(전): branch / HEAD / 스테이징 / index sha256 / status -uall / diff --stat → preserve-before.txt
+   src-hashes-before.txt, tests-hashes-before.txt, prior-records-hashes-before.txt(같은 날짜 폴더의 기존 기록 32개)
+2. 코드 검토: git diff -- src/FarmApplicants.tsx docs/farm-early-end-api.md tests/farm-early-end-app.test.mjs tests/farm-early-end-screen.test.mjs
+3. 기준선(Codex 수정 상태, 검증자 보강 전): bash baseline-script.sh — 6파일 단독 순차 → baseline/
+4. 원인 진단(저장소 밖 scratchpad 사본: 이 작업 폴더의 user-web과 shared만 복사, node_modules는 junction, 작업 폴더 테스트는 바꾸지 않음)
+   selection 2파일: '.farm-applicant-detail > button' → '.farm-applicant-detail button'
+   applicants-screen: assert.equal($(".farm-applicant-detail"), null, …) → 같은 기대값의 불리언 단언(실제 내용 메시지 포함)
+   결과 → diagnosis/
+5. 검증자 테스트 보강: tests/farm-early-end-screen.test.mjs 끝에 8건 추가
+   초안 확인: node --test --test-timeout=60000 --test-name-pattern="PR #94 피드백 재검증 보강" tests/farm-early-end-screen.test.mjs
+   (미확정 재확인 사례의 입력 시각을 모의 응답과 맞춤, OBSERVATIONS O-2)
+6. 최종 실행: bash final-run-script.sh(순차)
+   tsc -p tsconfig.app.json --noEmit --incremental false → tsc-output.txt
+   eslint --no-cache src/FarmApplicants.tsx src/FarmApplicantEarlyEnd.tsx tests/farm-early-end-screen.test.mjs tests/farm-early-end-app.test.mjs → eslint-output.txt
+   6파일 단독 → per-file-final/, 묶음 --test-concurrency=1 → node-final-output.txt, meta.txt
+7. 보존 상태(후): preserve-after.txt, src-hashes-after.txt(cmp 동일), tests-hashes-after.txt(조기 종료 화면 테스트 1파일만 변경),
+   prior-records-hashes-after.txt(cmp 동일)
+
+실행하지 않은 것: 요청 6파일 외 테스트(시간 변환·API·훅 포함), 전체 npm test, 변이 검사, 통합 테스트, 실제 브라우저 E2E,
+실제 서버·DB·외부 API, 다른 worktree 접근(PR #93, CHANGE-04 포함), 스테이징·커밋·푸시·병합·브랜치 전환, 패키지 설치

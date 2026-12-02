@@ -22,6 +22,8 @@ import { useFarmConditionConfirmation } from "./useFarmConditionConfirmation";
 import { useFarmChangeReason } from "./useFarmChangeReason";
 import { useFarmSelection } from "./useFarmSelection";
 import { useFarmRecruitmentClose } from "./useFarmRecruitmentClose";
+import { useFarmEarlyEnd } from "./useFarmEarlyEnd";
+import { useFarmWorkCancellation } from "./useFarmWorkCancellation";
 import { useFarmWorkCancelAll } from "./useFarmWorkCancelAll";
 import { useFarmAuth } from "./useFarmAuth";
 import { useFarmInsuranceGuide } from "./useFarmInsuranceGuide";
@@ -302,7 +304,10 @@ function App() {
   const farmChangeReason = useFarmChangeReason(farmLogin && farmMember && !farmAuth.operation ? farmMember.id : null, farmLogin && farmMember && !farmAuth.operation ? farmMember.role : null);
   const farmSelection = useFarmSelection(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmRecruitmentClose = useFarmRecruitmentClose(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmEarlyEnd = useFarmEarlyEnd(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmWorkCancellation = useFarmWorkCancellation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancelAll = useFarmWorkCancelAll(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+
   const restoreCancelAllSession = farmWorkCancelAll.restoreVerifiedSession;
   // 인증 훅이 /me·로그인으로 새로 검증한 회원만 전달한다. POST 오류만으로는 실행하지 않는다.
   useEffect(() => {
@@ -392,7 +397,6 @@ function App() {
       (tab === "보험금 청구" && !isClaimGuide)));
   const claimLocation = app === "insurance" && insLogin && !isEnrolling
     ? tab === "홈" ? "home" : tab === "보험금 청구" && claimView === "history" ? "history" : null : null;
-  const claimQuery = useInsuranceClaims(insuranceAuth.member?.id ?? null, claimLocation, insuranceAuth.expireSession);
   const [insuranceLaunching, setInsuranceLaunching] = useState(false);
   const [platformLaunching, setPlatformLaunching] = useState(false);
   const platformLaunchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -405,6 +409,27 @@ function App() {
     if (tabScrollRequest) screenRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [tabScrollRequest]);
   const farmScreenHistory = useRef<FarmScreenState[]>([]);
+  const expireInsuranceSession = insuranceAuth.expireSession;
+  const handleInsuranceSessionExpired = useCallback(() => {
+    expireInsuranceSession();
+    setPlatformLink(null);
+    setCreatedContract(null);
+    setEnrollmentComplete(false);
+    setPendingJoin(false);
+    // 취소된 이전 화면의 요청 때문에 다른 앱을 강제로 이동시키지 않는다.
+    if (insuranceContext.current !== "insurance") return;
+    setModal("");
+    setStep(-1);
+    // 청구 내역은 재로그인 후 같은 목록으로 복귀한다. 공개 화면·가입 단계에서는 MY 로그인을 연다.
+    if (tab !== "보험금 청구" || claimView !== "history" || isEnrolling) {
+      setClaimView("guide");
+      setTab("MY");
+    }
+    setTabScrollRequest(value => value + 1);
+  }, [expireInsuranceSession, setModal, tab, claimView, isEnrolling,
+    setPlatformLink, setCreatedContract, setEnrollmentComplete, setPendingJoin,
+    setStep, setClaimView, setTab, setTabScrollRequest]);
+  const claimQuery = useInsuranceClaims(insuranceAuth.member?.id ?? null, claimLocation, handleInsuranceSessionExpired);
   useEffect(() => () => {
     window.clearTimeout(toastTimer.current);
     window.clearTimeout(insuranceLaunchTimer.current);
@@ -1014,7 +1039,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
@@ -1277,13 +1302,13 @@ function App() {
                   <Card>
                     {step === 0 ? (
                       insuranceAuth.member && <InsurancePlatformLink key={insuranceAuth.member.id} member={insuranceAuth.member}
-                        onStatus={handlePlatformLinkStatus} onComplete={handlePlatformLinkComplete} onSessionCheck={handlePlatformSessionCheck} />
+                        onStatus={handlePlatformLinkStatus} onComplete={handlePlatformLinkComplete} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />
                     ) : step === 1 ? (
                       <div className="identity-success" role="status"><h3>{linked ? "농업 본인 확인과 연동을 완료했어요" : "농업 계정 연동을 다시 확인해 주세요"}</h3>
                         {!linked && <button className="secondary" onClick={() => setStep(0)}>연동 확인으로 돌아가기</button>}</div>
                     ) : productId !== null && insuranceAuth.member ? (
                       <InsuranceEnrollment key={`${insuranceAuth.member.id}:${productId}`} productId={productId} member={insuranceAuth.member}
-                        onCreated={handleContractCreated} onBrowseProducts={browseEnrollmentProducts} onLink={confirmEnrollmentLink} onSessionCheck={handlePlatformSessionCheck} />
+                        onCreated={handleContractCreated} onBrowseProducts={browseEnrollmentProducts} onLink={confirmEnrollmentLink} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />
                     ) : <p role="alert">상품 목록에서 가입할 상품을 다시 선택해 주세요.</p>}
                   </Card>
                 </>
@@ -1323,7 +1348,7 @@ function App() {
                         <div className="home-insurance-counts">
                           <button onClick={() => nav("MY")}>
                             <span>가입한 보험</span>
-                            {insLogin && insuranceAuth.member ? <InsuranceContractCount key={insuranceAuth.member.id} /> : <strong>계약 조회</strong>}
+                            {insLogin && insuranceAuth.member ? <InsuranceContractCount key={insuranceAuth.member.id} onSessionExpired={handleInsuranceSessionExpired} /> : <strong>계약 조회</strong>}
                           </button>
                           <button onClick={() => openClaimHistory("진행 중")}>
                             <span>진행 중 청구</span>
@@ -1367,7 +1392,7 @@ function App() {
                           <EnrollmentProgress step={enrollmentSteps.length} />
                         </>
                       )}
-                      {insuranceAuth.member && <InsuranceContractList key={insuranceAuth.member.id} onSessionCheck={handlePlatformSessionCheck} />}
+                      {insuranceAuth.member && <InsuranceContractList key={insuranceAuth.member.id} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />}
                       <div className="insurance-settings">
  {insuranceAuth.member && <InsuranceConsentDraftSummary key={`consent-draft:${insuranceAuth.member.id}`} />}
                         <button className="list-link" onClick={() => nav("보험료 납입")}>
@@ -1376,10 +1401,10 @@ function App() {
                           <span aria-hidden="true">›</span>
                         </button>
                         {insuranceAuth.member && <InsurancePlatformLink key={`${insuranceAuth.member.id}:${platformLinkRevision}`} member={insuranceAuth.member}
-                          onStatus={handlePlatformLinkStatus} onSessionCheck={handlePlatformSessionCheck} />}
+                          onStatus={handlePlatformLinkStatus} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />}
                         {insuranceAuth.member && <InsuranceSalaryReward key={insuranceAuth.member.id}
                           link={platformLink?.memberId === insuranceAuth.member.id ? platformLink.status : null}
-                          onSessionCheck={handlePlatformSessionCheck} onRefreshLink={handleRewardLinkRefresh} />}
+                          onSessionCheck={handlePlatformSessionCheck} onRefreshLink={handleRewardLinkRefresh} onSessionExpired={handleInsuranceSessionExpired} />}
                       </div>
                       <button
                         className="secondary"

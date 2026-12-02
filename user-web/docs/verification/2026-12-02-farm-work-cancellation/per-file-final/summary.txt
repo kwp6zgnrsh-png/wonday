@@ -1,0 +1,11 @@
+farm-work-cancellation-api | start 14:08:50 | exit 0 | tests=59 pass=59 fail=0 cancelled=0 skipped=0 todo=0
+farm-work-cancellation-hook | start 14:08:52 | exit 0 | tests=40 pass=40 fail=0 cancelled=0 skipped=0 todo=0
+farm-work-cancellation-screen | start 14:08:53 | exit 0 | tests=28 pass=28 fail=0 cancelled=0 skipped=0 todo=0
+farm-work-cancellation-app | start 14:08:56 | exit 0 | tests=11 pass=11 fail=0 cancelled=0 skipped=0 todo=0
+farm-applicants-screen | start 14:08:59 | exit 0 | tests=54 pass=54 fail=0 cancelled=0 skipped=0 todo=0
+farm-applicants-app | start 14:09:01 | exit 0 | tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-selection-screen | start 14:09:04 | exit 0 | tests=50 pass=50 fail=0 cancelled=0 skipped=0 todo=0
+farm-selection-app | start 14:09:07 | exit 0 | tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-employer-app | start 14:09:10 | exit 0 | tests=18 pass=18 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-app | start 14:09:13 | exit 0 | tests=20 pass=20 fail=0 cancelled=0 skipped=0 todo=0
+farm-login-app | start 14:09:20 | exit 0 | tests=14 pass=14 fail=0 cancelled=0 skipped=0 todo=0

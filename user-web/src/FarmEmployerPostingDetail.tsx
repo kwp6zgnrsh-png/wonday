@@ -3,6 +3,8 @@ import FarmRecruitmentClosePanel from "./FarmRecruitmentClosePanel";
 import FarmWorkCancelAllPanel from "./FarmWorkCancelAllPanel";
 import type { FarmWorkCancelAll } from "./useFarmWorkCancelAll";
 import type { FarmRecruitmentClose } from "./useFarmRecruitmentClose";
+import type { FarmEarlyEnd } from "./useFarmEarlyEnd";
+import type { FarmWorkCancellation } from "./useFarmWorkCancellation";
 import type { FarmSelection } from "./useFarmSelection";
 import type { FarmChangeReason } from "./useFarmChangeReason";
 import FarmApplicants from "./FarmApplicants";
@@ -24,17 +26,30 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, workCancelAllActions, changeReasonActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
   changeReasonActions?: FarmChangeReason;
   selectionActions?: FarmSelection;
   recruitmentCloseActions?: FarmRecruitmentClose;
+  earlyEndActions?: FarmEarlyEnd;
+  workCancellationActions?: FarmWorkCancellation;
   workCancelAllActions?: FarmWorkCancelAll;
   query: FarmEmployerJobsQuery; postingId: number; memberId: number; onBack: () => void; onCheckSession: () => void;
 }) {
   const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string } | null>(null);
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
-  const actionSessionError = workCancelAllActions?.sessionError?.sessionChanged ? workCancelAllActions.sessionError : recruitmentCloseActions?.sessionError;
-  const actionBusy = !!(recruitmentCloseActions?.busy || workCancelAllActions?.busy);
+  const actionSessionError = [
+    earlyEndActions?.sessionError,
+    workCancellationActions?.sessionError,
+    workCancelAllActions?.sessionError,
+    recruitmentCloseActions?.sessionError,
+  ].find(error => error?.sessionChanged) ?? recruitmentCloseActions?.sessionError;
+
+  const actionBusy = !!(
+    recruitmentCloseActions?.busy ||
+    earlyEndActions?.busy ||
+    workCancellationActions?.busy ||
+    workCancelAllActions?.busy
+  );
   const closeSessionNotice = <section className="farm-auth-error" aria-label="모집 현황 로그인 확인">
     <p role={actionSessionError ? "alert" : "status"}>{actionSessionError?.message ?? "로그인 상태를 확인하고 있어요."}</p>
     {actionSessionError && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>}
@@ -47,7 +62,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     <h2>{posting?.title??selectedDate.title}</h2>
     <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
-      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
+      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
   </article>;
   return <article className="farm-job-detail farm-employer-job-detail">
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
