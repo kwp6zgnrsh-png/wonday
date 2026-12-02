@@ -13,7 +13,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmApplicationCount, useFarmApplicationDetail, useFarmApplicationPage } = await vite.ssrLoadModule("/src/useFarmApplicationHistory.ts");
+const { useFarmApplicationCount, useFarmApplicationDetail, useFarmApplicationPage } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmApplicationHistory.ts");
 
 const B = { ...WORKER, id: 1002, name: "가상 근로자 B" };
 const Q = (extra = {}) => ({ kind: "list", status: "ALL", from: null, to: null, limit: 20, ...extra });

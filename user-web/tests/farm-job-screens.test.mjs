@@ -14,12 +14,12 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const P = await vite.ssrLoadModule("/src/farmJobPresentation.ts");
-const { default: FarmPostingDetail } = await vite.ssrLoadModule("/src/FarmPostingDetail.tsx");
-const { default: FarmCursorList } = await vite.ssrLoadModule("/src/FarmCursorList.tsx");
-const { FarmJobCard, FarmJobList } = await vite.ssrLoadModule("/src/FarmDiscovery.tsx");
-const { default: FarmHomeJobs } = await vite.ssrLoadModule("/src/FarmHomeJobs.tsx");
-const { emptyFarmFilters, emptyFarmSearchFilters } = await vite.ssrLoadModule("/src/farmSearch.ts");
+const P = await vite.ssrLoadModule("/src/domains/farm/model/farmJobPresentation.ts");
+const { default: FarmPostingDetail } = await vite.ssrLoadModule("/src/domains/farm/components/FarmPostingDetail.tsx");
+const { default: FarmCursorList } = await vite.ssrLoadModule("/src/domains/farm/components/FarmCursorList.tsx");
+const { FarmJobCard, FarmJobList } = await vite.ssrLoadModule("/src/domains/farm/components/FarmDiscovery.tsx");
+const { default: FarmHomeJobs } = await vite.ssrLoadModule("/src/domains/farm/components/FarmHomeJobs.tsx");
+const { emptyFarmFilters, emptyFarmSearchFilters } = await vite.ssrLoadModule("/src/domains/farm/model/farmSearch.ts");
 
 let fx, clock, root, container;
 const settle = async (n = 10) => { await act(async () => { await flush(n); }); };

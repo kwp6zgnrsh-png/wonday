@@ -4,8 +4,8 @@ import { deferred, empty, html, installFetch, installTimers, json, stalledBody, 
 import { CLAIM, CLAIMS, CLAIM_DETAIL } from "./insurance-claim-fixtures.mjs";
 
 const vite = await viteServer(); after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/insuranceClaimApi.ts");
-const view = await vite.ssrLoadModule("/src/insuranceClaimPresentation.ts");
+const api = await vite.ssrLoadModule("/src/domains/insurance/api/insuranceClaimApi.ts");
+const view = await vite.ssrLoadModule("/src/domains/insurance/model/insuranceClaimPresentation.ts");
 let fx, timers;
 beforeEach(() => { fx = installFetch(); timers = installTimers(); }); afterEach(() => timers.restore());
 
@@ -26,6 +26,11 @@ test("빈 목록은 정상이며 응답의 추가 개인정보 필드는 보관�
   fx.on("GET", "/api/insurance/claims/501", json(200, { ...CLAIM_DETAIL, secret: "do-not-keep",
     work: { ...CLAIM_DETAIL.work, workerId: 77, identityNumber: "do-not-keep" }, weatherStation: { ...CLAIM_DETAIL.weatherStation, stationId: 99 } }));
   assert.deepEqual(await api.getInsuranceClaim(501), CLAIM_DETAIL);
+});
+
+test("반려 사유는 청구 상세에서 보존한다", async () => {
+  fx.on("GET", "/api/insurance/claims/501", json(200, { ...CLAIM_DETAIL, claim: { ...CLAIM, status: "REJECTED" }, rejectionReason: "추가 근무 확인서가 필요합니다." }));
+  assert.equal((await api.getInsuranceClaim(501)).rejectionReason, "추가 근무 확인서가 필요합니다.");
 });
 
 test("알 수 없는 상태는 진행 중·종료로 추측하지 않고 별도 확인 대상으로 분리", async () => {

@@ -5,8 +5,8 @@ import { PRODUCT, DETAIL } from "./insurance-product-fixtures.mjs";
 
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/insuranceProductApi.ts");
-const presentation = await vite.ssrLoadModule("/src/insuranceProductPresentation.ts");
+const api = await vite.ssrLoadModule("/src/domains/insurance/api/insuranceProductApi.ts");
+const presentation = await vite.ssrLoadModule("/src/domains/insurance/model/insuranceProductPresentation.ts");
 let fx, timers;
 beforeEach(() => { fx = installFetch(); timers = installTimers(); });
 afterEach(() => timers.restore());

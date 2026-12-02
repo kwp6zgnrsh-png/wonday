@@ -8,7 +8,7 @@ import { AS_OF, MINE_URL, empPosting, empSchedule, mineBody, mineCalls } from ".
 
 const vite = await viteServer();
 after(() => vite.close());
-const { FarmEmployerJobError, getEmployerPostings } = await vite.ssrLoadModule("/src/farmEmployerJobApi.ts");
+const { FarmEmployerJobError, getEmployerPostings } = await vite.ssrLoadModule("/src/domains/farm/api/farmEmployerJobApi.ts");
 
 let fx, clock;
 beforeEach(() => { fx = installFetch(); clock = installTimers(); });

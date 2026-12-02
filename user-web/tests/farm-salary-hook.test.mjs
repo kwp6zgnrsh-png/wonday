@@ -13,7 +13,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmSalaryAccount } = await vite.ssrLoadModule("/src/useFarmSalaryAccount.ts");
+const { useFarmSalaryAccount } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmSalaryAccount.ts");
 
 const B = { ...WORKER, id: 1002, name: "가상 근로자 B" };
 let fx, root, container, hook, logs, session;

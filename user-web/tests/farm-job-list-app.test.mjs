@@ -13,8 +13,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 
 // 기존 브라우저 시연 공고 제목(App.tsx의 초기 모의 공고). 실제 조회 모드에서 대체 표시되면 안 된다.
 const LOCAL_TITLES = ["햇살 아래, 사과 수확 함께해요", "싱그러운 딸기 농장의 하루", "우리 밭에 새싹을 심는 일"];
@@ -52,7 +52,7 @@ describe("근로자 홈·일자리에 실제 공고 전달", () => {
     assert.ok(text().includes("[가상] 공고 1") && text().includes("[가상] 두 번째"));
     for (const title of LOCAL_TITLES) assert.ok(!text().includes(title), "시연 공고 미표시: " + title);
     assert.match(container.querySelector(".farm-home-results").textContent, /조회한 모집 공고 2건/);
-    assert.match(text(), /현재 조회한 공고 기준으로 표시해요/);
+    assert.ok(!text().includes("현재 조회한 공고 기준으로 표시해요"));
     assert.ok([...container.querySelectorAll(".farm-home-job-facts")].some(f => f.textContent.includes("상세에서 확인")));
     assert.deepEqual(nonAuthWrites(), []);
     assert.ok(!fx.calls.some(c => c.url.includes("/csrf")));
@@ -175,4 +175,18 @@ describe("실제 공고 찜", () => {
     await mount(); await openFarm();
     assert.equal(container.querySelector(".farm-home-job-item .farm-list-favorite").getAttribute("aria-pressed"), "false");
   });
+});
+
+
+test("홈 새로고침 아이콘은 보기 방식 옆에 표시되고 목록을 다시 조회한다", async () => {
+  fx.on("GET", LIST_URL(), json(200, page([])));
+  await mount(); await openFarm();
+  const toolbar = container.querySelector(".farm-home-list-toolbar");
+  const refresh = toolbar.querySelector('button[aria-label="목록 새로고침"]');
+  assert.ok(refresh && refresh.querySelector("svg"));
+  assert.ok(!byText(container, ".farm-query-pages button", "목록 새로고침"));
+  fx.on("GET", LIST_URL(), json(200, page([posting(1)])));
+  await press(refresh);
+  assert.match(toolbar.querySelector(".farm-home-results").textContent, /1건/);
+  assert.equal(jobCalls(fx).length, 2);
 });

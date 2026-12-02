@@ -6,7 +6,7 @@ import { DETAIL_URL, LIST_URL, ME_URL, detail, detailSchedule, jobCalls, meAlway
 
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/farmJobApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/farm/api/farmJobApi.ts");
 const { FarmJobApiError, getFarmPosting, getFarmPostings, isFarmJobSessionError } = api;
 
 let fx, clock;

@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false } });
 after(() => vite.close());
-const { workDateRange, workDateRangeError, filterWorkDates } = await vite.ssrLoadModule("/src/farmWorkPeriod.ts");
+const { workDateRange, workDateRangeError, filterWorkDates } = await vite.ssrLoadModule("/src/domains/farm/model/farmWorkPeriod.ts");
 const custom = { from: "2026-11-01", to: "2026-12-15" };
 
 test("1일은 오늘 하루이고 7일·30일은 오늘을 포함한다", () => {
@@ -51,7 +51,7 @@ test("날짜 누락·역전·존재하지 않는 날짜는 전체 조회로 바�
 });
 
 // 2026-12-01 APP-04 갱신(검증자 추가): 조회 기간에 "전체 기간"이 추가됐다. 기존 1일·7일·30일·직접 설정 단언은 그대로 둔다.
-const { workPeriods } = await vite.ssrLoadModule("/src/farmWorkPeriod.ts");
+const { workPeriods } = await vite.ssrLoadModule("/src/domains/farm/model/farmWorkPeriod.ts");
 
 test("기간 선택지는 전체 기간·1일·7일·30일·직접 설정 순서", () => {
   assert.deepEqual([...workPeriods], ["전체 기간", "1일", "7일", "30일", "직접 설정"]);

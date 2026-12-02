@@ -1,4 +1,45 @@
-# React + TypeScript + Vite
+# User Web
+
+## 소스 디렉터리
+
+`src` 최상위에는 `main.tsx` 진입점만 두고, 앱 구성과 기능 도메인을 구분합니다.
+
+```text
+src/
+  main.tsx
+  app/                  # App, 전체 화면 구성·가이드, 아이폰 홈 UI
+  domains/
+    farm/               # 농업 일자리·지원·근무·급여계좌
+      api/
+      assets/
+      components/
+      hooks/
+      model/
+      styles/
+    insurance/          # 보험 인증·상품·가입·계약·청구·납부
+      api/
+      components/
+      hooks/
+      model/
+    banking/            # WON뱅킹·WON글로벌·꿀머니·뱅킹 내 일자리
+    weather/            # 날씨 화면·경기 지역 좌표
+  shared/
+    assets/             # 공용 글꼴·브랜드 이미지
+    components/         # 공용 SMS·계좌 체험 인증
+    styles/             # 전역 스타일
+```
+
+새 기능은 해당 도메인에 추가합니다. `api`는 서버 통신, `hooks`는 React 상태·조회 훅, `model`은 타입·데이터·표시 및 검증 로직, `components`는 화면 UI를 담습니다. 도메인 전용 이미지는 해당 도메인의 `assets`에 둡니다.
+
+뱅킹 화면은 iframe 없이 `domains/banking`에서 직접 렌더링합니다. 테스트의 `/src/...` 모듈 경로와 이미지·CSS 참조도 이 구조를 사용합니다.
+
+## 실행과 검증
+
+- 개발 서버: `npm run dev`
+- 타입 검사 및 배포 빌드: `npm run build`
+- 테스트: `npm test`
+
+## Vite 참고
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

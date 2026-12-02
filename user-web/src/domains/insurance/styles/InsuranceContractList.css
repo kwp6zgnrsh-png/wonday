@@ -1,0 +1,7 @@
+.insurance-contract-list { width: 100%; }
+.insurance-contract-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.insurance-contract-heading h3 { margin: 0; font-size: 17px; }
+.insurance-contract-count { flex-shrink: 0; color: #58758c; font-size: 14px; }
+.insurance-contract-empty { padding: 18px 14px; background: #f3f8fc; border: 1px solid #dce8f1; border-radius: 12px; }
+.phone .insurance-contract-empty p { margin: 0; color: #58758c; font-size: 15px; line-height: 1.65; text-align: center; }
+.insurance-contract-list .insurance-contract-card:last-of-type { margin-bottom: 0; }

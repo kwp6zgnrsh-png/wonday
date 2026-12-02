@@ -13,7 +13,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: FarmApplicationHistory } = await vite.ssrLoadModule("/src/FarmApplicationHistory.tsx");
+const { default: FarmApplicationHistory } = await vite.ssrLoadModule("/src/domains/farm/components/FarmApplicationHistory.tsx");
 
 const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
 const shift = (date, days) => { const d = new Date(date + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };

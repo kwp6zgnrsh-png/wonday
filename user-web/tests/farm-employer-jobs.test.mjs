@@ -3,7 +3,7 @@ import { after, test } from "node:test";
 import { createServer } from "vite";
 const vite = await createServer({ server: { middlewareMode: true, ws: false } });
 after(() => vite.close());
-const { employerJobs, pendingEmployerApplications, groupEmployerFarms } = await vite.ssrLoadModule("/src/farmEmployerJobs.ts");
+const { employerJobs, pendingEmployerApplications, groupEmployerFarms } = await vite.ssrLoadModule("/src/domains/farm/model/farmEmployerJobs.ts");
 const jobs = [
   { id: 1, employerId: "farm-a" }, { id: 2, employerId: "farm-b" },
   { id: 3, demoPosting: true }, { id: 4 },
