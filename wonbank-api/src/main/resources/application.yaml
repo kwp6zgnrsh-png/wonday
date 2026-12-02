@@ -27,3 +27,15 @@ wonbank:
     encryption-key: ${WONBANK_ACCOUNT_ENCRYPTION_KEY}
     hmac-key: ${WONBANK_ACCOUNT_HMAC_KEY}
     initialize-existing-key: ${WONBANK_ACCOUNT_INITIALIZE_EXISTING_KEY:false}
+
+  customer-identity:
+    encryption-key: ${WONBANK_IDENTITY_ENCRYPTION_KEY}
+    hmac-key: ${WONBANK_IDENTITY_HMAC_KEY}
+
+  member-link:
+    farm-service-token: ${WONBANK_FARM_SERVICE_TOKEN:}
+    insurance-service-token: ${WONBANK_INSURANCE_SERVICE_TOKEN:}
+
+  one-won:
+    code-hmac-key: ${WONBANK_ONE_WON_CODE_HMAC_KEY}
+    source-account-ref: ${WONBANK_ONE_WON_SOURCE_ACCOUNT_REF:}

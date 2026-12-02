@@ -3,6 +3,9 @@ package com.wonday.wonbankapi.account.entity;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.wonday.wonbankapi.account.exception.AccountBalanceException;
+import com.wonday.wonbankapi.account.exception.AccountBalanceException.Reason;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -17,13 +20,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+
 @Entity
 @Table(name = "bank_account")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class BankAccount {
 
 	public enum AccountType {
-		CUSTOMER, INSURER_COLLECTION, INSURER_PAYOUT, REWARD_POOL, SYSTEM
+		CUSTOMER, INSURER_COLLECTION, INSURER_PAYOUT, REWARD_POOL, SYSTEM, INSURER_VERIFICATION
 	}
 
 	public enum AccountStatus {
@@ -103,5 +107,43 @@ public class BankAccount {
 		account.openedAt = nowUtc;
 
 		return account;
+	}
+
+	public void credit(long amount) {
+		validateAmount(amount);
+		requireActive();
+
+		long updatedBalance;
+
+		try {
+			updatedBalance = Math.addExact(balance, amount);
+		} catch (ArithmeticException exception) {
+			throw new AccountBalanceException(Reason.BALANCE_LIMIT_EXCEEDED);
+		}
+
+		balance = updatedBalance;
+	}
+
+	public void debit(long amount) {
+		validateAmount(amount);
+		requireActive();
+
+		if (balance < amount) {
+			throw new AccountBalanceException(Reason.INSUFFICIENT_BALANCE);
+		}
+
+		balance -= amount;
+	}
+
+	private void validateAmount(long amount) {
+		if (amount <= 0) {
+			throw new IllegalArgumentException("입출금 금액은 0보다 커야 합니다.");
+		}
+	}
+
+	private void requireActive() {
+		if (status != AccountStatus.ACTIVE) {
+			throw new AccountBalanceException(Reason.ACCOUNT_INACTIVE);
+		}
 	}
 }
