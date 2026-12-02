@@ -73,7 +73,7 @@ class ContractApiTests {
 			}
 			Object product = entity("product.InsuranceProduct");
 			field(product, "productCode", "DEMO");
-			field(product, "name", "분기 소득 보장");
+			field(product, "name", "연간 소득 보장");
 			field(product, "description", "가상 상품");
 			field(product, "status", "ACTIVE");
 			entities.persist(product);
@@ -96,7 +96,7 @@ class ContractApiTests {
 	}
 
 	@Test
-	void enrollmentAtomicallySavesContactLinkAndThreeMonthContract() throws Exception {
+	void enrollmentAtomicallySavesContactLinkAndAnnualContract() throws Exception {
 		Account account = account();
 		String result = mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true)))
@@ -104,7 +104,7 @@ class ContractApiTests {
 			.andExpect(header().string("Location", org.hamcrest.Matchers.matchesPattern("/api/contracts/[1-9][0-9]*")))
 			.andExpect(jsonPath("$.coverageFrom").value("2026-02-10T00:00:00+09:00"))
 			.andExpect(jsonPath("$.acceptedAt").value("2026-02-10T00:00:00+09:00"))
-			.andExpect(jsonPath("$.coverageTo").value("2026-05-10T00:00:00+09:00"))
+			.andExpect(jsonPath("$.coverageTo").value("2027-02-10T00:00:00+09:00"))
 			.andExpect(jsonPath("$.status").value("ACTIVE"))
 			.andExpect(jsonPath("$.termsText").value("시연 약관"))
 			.andExpect(jsonPath("$.residentRegistrationNumber").doesNotExist())
@@ -112,7 +112,7 @@ class ContractApiTests {
 		long id = ((Number) JsonPath.read(result, "$.id")).longValue();
 		tx(() -> {
 			assertThat(entities.find(InsuranceContract.class, id).getAcceptedAt()).isEqualTo(LocalDateTime.of(2026, 2, 9, 15, 0));
-			assertThat(entities.find(InsuranceContract.class, id).getCoverageTo()).isEqualTo(LocalDateTime.of(2026, 5, 9, 15, 0));
+			assertThat(entities.find(InsuranceContract.class, id).getCoverageTo()).isEqualTo(LocalDateTime.of(2027, 2, 9, 15, 0));
 			assertThat(entities.createQuery("select m.phone from Member m where m.id = :id", String.class)
 				.setParameter("id", account.id()).getSingleResult()).isEqualTo("01000000000");
 			String ciphertext = entities.createQuery("select m.identityNumberCiphertext from Member m where m.id = :id", String.class)
@@ -134,7 +134,10 @@ class ContractApiTests {
 		Account other = account();
 		mvc.perform(get("/api/contracts/{id}", id).session(other.session())).andExpect(status().isNotFound());
 		mvc.perform(get("/api/contracts").session(other.session())).andExpect(jsonPath("$.length()").value(0));
-		when(clock.instant()).thenReturn(Instant.parse("2026-05-09T15:00:00Z"));
+		when(clock.instant()).thenReturn(Instant.parse("2027-02-09T14:59:59.999999Z"));
+		mvc.perform(get("/api/contracts/{id}", id).session(account.session()))
+			.andExpect(jsonPath("$.status").value("ACTIVE"));
+		when(clock.instant()).thenReturn(Instant.parse("2027-02-09T15:00:00Z"));
 		mvc.perform(get("/api/contracts/{id}", id).session(account.session()))
 			.andExpect(jsonPath("$.status").value("EXPIRED"));
 	}
@@ -372,13 +375,42 @@ class ContractApiTests {
 	}
 
 	@Test
-	void threeMonthCoverageUsesKoreanMonthEnd() throws Exception {
+	void annualCoverageKeepsKoreanMonthEndAndMicroseconds() throws Exception {
 		Account account = account();
-		when(clock.instant()).thenReturn(Instant.parse("2026-01-30T15:00:00Z"));
+		when(clock.instant()).thenReturn(Instant.parse("2026-01-30T15:00:00.123456789Z"));
 		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true)))
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.coverageTo").value("2026-04-30T00:00:00+09:00"));
+			.andExpect(jsonPath("$.coverageFrom").value("2026-01-31T00:00:00.123456+09:00"))
+			.andExpect(jsonPath("$.coverageTo").value("2027-01-31T00:00:00.123456+09:00"));
+	}
+
+	@Test
+	void leapDayEnrollmentEndsOnLastDayOfNextFebruary() throws Exception {
+		Account account = account();
+		when(clock.instant()).thenReturn(Instant.parse("2028-02-28T15:00:00Z"));
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true)))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.coverageFrom").value("2028-02-29T00:00:00+09:00"))
+			.andExpect(jsonPath("$.coverageTo").value("2029-02-28T00:00:00+09:00"));
+	}
+
+	@Test
+	void existingContractKeepsItsStoredCoverageAndTerms() throws Exception {
+		Account account = account();
+		long id = tx(() -> {
+			var existing = new InsuranceContract(account.id(), versionId,
+				LocalDateTime.of(2026, 2, 9, 15, 0), LocalDateTime.of(2026, 2, 9, 15, 0),
+				LocalDateTime.of(2026, 5, 9, 15, 0));
+			entities.persist(existing);
+			entities.flush();
+			return existing.getId();
+		});
+		mvc.perform(get("/api/contracts/{id}", id).session(account.session()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.coverageTo").value("2026-05-10T00:00:00+09:00"))
+			.andExpect(jsonPath("$.termsText").value("시연 약관"));
 	}
 
 	@Test

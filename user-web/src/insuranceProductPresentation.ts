@@ -2,6 +2,9 @@ import type { ProductJson } from "./insuranceProductApi";
 
 // 금액·통화가 명시된 경우만 표시한다. 납입 주기·보장 기간은 별도 규격 없이 추정하지 않는다.
 export function productPremium(terms: ProductJson): string {
+  if (terms && typeof terms === "object" && !Array.isArray(terms) && terms.status === "PENDING_PRICING") {
+    return "산정 중";
+  }
   if (terms && typeof terms === "object" && !Array.isArray(terms) && terms.currency === "KRW" &&
       typeof terms.amount === "number" && Number.isSafeInteger(terms.amount) && terms.amount >= 0) {
     return new Intl.NumberFormat("ko-KR").format(terms.amount) + "원";

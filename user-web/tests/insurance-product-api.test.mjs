@@ -90,6 +90,8 @@ test("화면 종료 시 외부 중단을 전달하며 중단을 무시한 응답
 });
 
 test("보험료에 주기·보장 일수를 덧붙이지 않고 미정 JSON은 약관 확인으로 안내", () => {
+  assert.equal(presentation.productPremium({ status: "PENDING_PRICING", currency: "KRW", coveragePeriod: "P1Y" }), "산정 중");
+  assert.equal(presentation.productPremium({ status: "PENDING_PRICING", currency: "KRW", amount: 0 }), "산정 중");
   assert.equal(presentation.productPremium(PRODUCT.premiumTerms), "5,000원");
   assert.equal(presentation.productPremium({ amount: 0, currency: "KRW" }), "0원");
   for (const value of [null, {}, [], "미정", { amount: -1, currency: "KRW" }, { amount: 5000 },

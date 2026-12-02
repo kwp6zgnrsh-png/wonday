@@ -92,6 +92,7 @@ for (const nationalityType of ["DOMESTIC", "FOREIGN"]) {
   test(`${nationalityType} 실제 가입 성공은 서버 계약과 보장 기간으로 표시하고 로컬 모의 계약을 만들지 않음`, async () => {
     fx.on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, nationalityType })); await mount(); await finalStep();
     const form = await fill(); assert.equal(form.querySelector('[name=identityNumber]').type, "password");
+    assert.match($(".insurance-enrollment").textContent, /한국 시간 기준 1년/);
     assert.ok(form.textContent.includes(nationalityType === "FOREIGN" ? "외국인등록번호" : "주민등록번호"));
     const reply = deferred(); csrf().on("POST", "/api/insurance/contracts", reply.promise);
     fx.always("GET", "/api/insurance/contracts", () => json(200, [CONTRACT]));
@@ -99,7 +100,7 @@ for (const nationalityType of ["DOMESTIC", "FOREIGN"]) {
     assert.equal(form.querySelector("fieldset").disabled, true);
     reply.resolve(json(201, CONTRACT)); await settle();
     assert.ok(container.textContent.includes("보험 가입이 완료됐어요"));
-    assert.match($(".insurance-contract-list").textContent, /2027.*2.*28/);
+    assert.match($(".insurance-contract-list").textContent, /2027.*11.*30/);
     assert.ok($(".insurance-contract-list").textContent.includes("GMT+9"));
     assert.ok(!container.textContent.includes("모의 가입이 완료"));
     assert.deepEqual(JSON.parse(posts()[0].init.body), { ...ENROLLMENT, identity: { ...ENROLLMENT.identity, nationalityType } });
