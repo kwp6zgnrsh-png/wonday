@@ -1,0 +1,85 @@
+date: 2026-12-02 17:06:20
+path: /c/Users/HCB/.codex/worktrees/farm-work-cancellation/wonday
+branch: codex/farm-work-cancellation
+HEAD: b7a254f7e774a7fdc8c495124a9f6eec0b8b857e
+staged: 0
+index sha256: 81fd4b71432c79001aff773443c820f6b1b27ef7f1424c99e975845431f2c7ba
+--- status -uall (기록 폴더 제외)
+ M user-web/docs/farm-work-cancellation-api.md
+ M user-web/src/Farm.css
+ M user-web/src/FarmApplicantCancellation.tsx
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/farmWorkCancellationApi.ts
+ M user-web/tests/farm-applicants-app.test.mjs
+ M user-web/tests/farm-selection-app.test.mjs
+ M user-web/tests/farm-selection-screen.test.mjs
+ M user-web/tests/farm-work-cancellation-api.test.mjs
+ M user-web/tests/farm-work-cancellation-app.test.mjs
+ M user-web/tests/farm-work-cancellation-hook.test.mjs
+ M user-web/tests/farm-work-cancellation-screen.test.mjs
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/DEFECTS.md
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/OBSERVATIONS.md
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/R1-R2-fix-notes.md
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/VERIFICATION_REPORT.md
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline-regression-rerun/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline-regression-rerun/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline-regression-rerun/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline-regression-rerun/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline-regression-rerun/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline-script.sh
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/NOTE.md
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/farm-work-cancellation-api-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/farm-work-cancellation-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/farm-work-cancellation-hook-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/farm-work-cancellation-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/baseline/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/codex-tests-before.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/commands.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/diagnosis/farm-applicants-screen-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/diagnosis/farm-selection-app-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/diagnosis/farm-selection-screen-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/env.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/eslint-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/final-run-script.sh
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/meta.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/node-final-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/farm-work-cancellation-api-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/farm-work-cancellation-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/farm-work-cancellation-hook-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/farm-work-cancellation-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/per-file-final/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/preserve-after.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/preserve-before.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/src-hashes-after.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/src-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/tests-hashes-after.txt
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/tsc-output.txt
+--- diff --stat
+warning: in the working copy of 'user-web/docs/farm-work-cancellation-api.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/FarmApplicantCancellation.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/farmWorkCancellationApi.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-work-cancellation-api.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-work-cancellation-app.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-work-cancellation-hook.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-work-cancellation-screen.test.mjs', LF will be replaced by CRLF the next time Git touches it
+ user-web/docs/farm-work-cancellation-api.md        |  15 +-
+ user-web/src/Farm.css                              |   4 +-
+ user-web/src/FarmApplicantCancellation.tsx         |   4 +-
+ user-web/src/FarmApplicants.tsx                    |  19 +-
+ user-web/src/farmWorkCancellationApi.ts            |  14 +-
+ user-web/tests/farm-applicants-app.test.mjs        |   2 +-
+ user-web/tests/farm-selection-app.test.mjs         |   2 +-
+ user-web/tests/farm-selection-screen.test.mjs      |   4 +-
+ user-web/tests/farm-work-cancellation-api.test.mjs |  27 ++-
+ user-web/tests/farm-work-cancellation-app.test.mjs |  48 ++++
+ .../tests/farm-work-cancellation-hook.test.mjs     |  18 +-
+ .../tests/farm-work-cancellation-screen.test.mjs   | 248 +++++++++++++++++++++
+ 12 files changed, 385 insertions(+), 20 deletions(-)

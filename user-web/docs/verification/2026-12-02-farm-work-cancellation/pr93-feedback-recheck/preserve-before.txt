@@ -1,0 +1,25 @@
+작업 폴더 /c/Users/HCB/.codex/worktrees/farm-work-cancellation/wonday/user-web
+branch codex/farm-work-cancellation
+HEAD b7a254f7e774a7fdc8c495124a9f6eec0b8b857e
+staged: 0
+index C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday6/index 81fd4b71432c79001aff773443c820f6b1b27ef7f1424c99e975845431f2c7ba
+--- status
+ M user-web/docs/farm-work-cancellation-api.md
+ M user-web/src/FarmApplicantCancellation.tsx
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/farmWorkCancellationApi.ts
+ M user-web/tests/farm-work-cancellation-api.test.mjs
+ M user-web/tests/farm-work-cancellation-app.test.mjs
+ M user-web/tests/farm-work-cancellation-hook.test.mjs
+ M user-web/tests/farm-work-cancellation-screen.test.mjs
+?? user-web/docs/verification/2026-12-02-farm-work-cancellation/pr93-feedback-recheck/preserve-before.txt
+--- diff --stat
+ user-web/docs/farm-work-cancellation-api.md        | 12 +++-
+ user-web/src/FarmApplicantCancellation.tsx         |  4 +-
+ user-web/src/FarmApplicants.tsx                    | 15 +++--
+ user-web/src/farmWorkCancellationApi.ts            | 14 ++++-
+ user-web/tests/farm-work-cancellation-api.test.mjs | 27 +++++++-
+ user-web/tests/farm-work-cancellation-app.test.mjs | 23 +++++++
+ .../tests/farm-work-cancellation-hook.test.mjs     | 18 +++++-
+ .../tests/farm-work-cancellation-screen.test.mjs   | 73 ++++++++++++++++++++++
+ 8 files changed, 174 insertions(+), 12 deletions(-)
