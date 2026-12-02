@@ -1,0 +1,25 @@
+모집 마감 PR 피드백 3건 재검증 — 실행 명령과 환경 (2026-12-02, 검증자)
+작업 폴더: C:\Users\HCB\.codex\worktrees\farm-recruitment-close\wonday (명령은 user-web 기준, Git Bash)
+환경(env.txt):
+  FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/.vite/pr-feedback-recheck (모든 Node 테스트 실행에 지정)
+  user-web/node_modules는 다른 worktree로 가는 연결. 읽기만 했고 Vite 캐시는 위 경로에 썼다. 타입 검사는 --noEmit --incremental false
+모든 테스트·검사 출력은 `| sed 's/[ \t]*$//'`로 줄 끝 공백을 제거해 저장했고, 종료 코드는 PIPESTATUS[0]로 기록했다.
+
+1) 시작 전 상태: preserve-before.txt, src-hashes-before.txt (11:02:35)
+2) 기준선(전달 상태, 순차): node-baseline-output.txt — start 11:03:49 / end 11:04:02 / exit 1 (107 중 1 실패)
+   node --test --test-concurrency=1 tests/farm-recruitment-close-hook.test.mjs tests/farm-recruitment-close-screen.test.mjs tests/farm-recruitment-close-app.test.mjs tests/farm-employer-app.test.mjs tests/farm-applicants-app.test.mjs tests/farm-selection-app.test.mjs
+3) 검증자 보완 테스트 작성 뒤 개별 확인(기록용 아님): --test-name-pattern으로 보완 describe만 실행
+4) 변이 확인: mutation-output.txt, mutation-script.sh — 저장소 밖 scratchpad 사본에서 실행. 작업 폴더 파일은 바꾸지 않음
+   bash mutation-script.sh → exit 0
+   사본에서는 F-1 재현 3건(--test-skip-pattern "포커스 복원 대상|두 날짜: Tab")을 제외해 변이 없는 기준을 93/93 통과로 두었다.
+   G3 첫 실행은 여러 줄 기준 문자열이 CRLF와 맞지 않아 적용되지 않았다. 한 줄 기준으로 고친 재실행 결과만 보관했다.
+5) 공식 최종(검증자 보완 후, 순차): node-final-output.txt — start 11:11:54 / end 11:12:16 / exit 1 (126 중 3 실패 = F-1 재현)
+   2)와 같은 명령
+6) 파일별 단독 실행: per-file-final/<파일>-output.txt, per-file-final/summary.txt
+   node --test tests/<파일>.test.mjs (6개 각각)
+7) 타입 검사: tsc-output.txt(빈 출력) — start 11:12:52 / exit 0
+   node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit --incremental false
+8) ESLint: eslint-output.txt(빈 출력) — start 11:13:05 / exit 0
+   node node_modules/eslint/bin/eslint.js --no-cache src/FarmEmployerPostingDetail.tsx src/FarmRecruitmentClosePanel.tsx src/useFarmRecruitmentClose.ts tests/farm-recruitment-close-hook.test.mjs tests/farm-recruitment-close-screen.test.mjs tests/farm-recruitment-close-app.test.mjs
+   (설정상 .mjs 테스트는 구문 확인 수준)
+9) 종료 상태: preserve-after.txt, src-hashes-after.txt (11:13:16) — src 해시 cmp 동일(144), index 해시·스테이징 0 동일, git diff --check 통과

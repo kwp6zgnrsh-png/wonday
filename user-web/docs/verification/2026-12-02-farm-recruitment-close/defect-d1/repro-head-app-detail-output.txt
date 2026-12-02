@@ -1,0 +1,12 @@
+▶ 기존 지원자 선정 경로 영향
+  ✔ 선정 POST 진행 중 창 blur(다른 창 클릭)만으로 선정 요청이 중단되지 않고 지원자 상세가 유지됨 (211.2123ms)
+  ✔ 요청이 없을 때 창 blur→focus 뒤에도 보던 지원자 상세 위치가 유지됨 (79.8649ms)
+✔ 기존 지원자 선정 경로 영향 (292.5084ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1846.2773

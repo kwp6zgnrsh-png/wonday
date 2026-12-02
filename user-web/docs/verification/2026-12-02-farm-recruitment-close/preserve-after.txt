@@ -1,0 +1,23 @@
+date: 2026-12-02T09:46:57+09:00
+branch: codex/farm-recruitment-close
+HEAD: 6d02286a6b98cb60667cd91a411462928ea0d9a2
+staged:
+(end staged)
+index sha256: 622d1846c655698587d641356fb76c29b885c3e41ac67d7b3107217136269470
+status:
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/FarmEmployerPostingDetail.tsx
+ M user-web/tests/farm-login-support.mjs
+?? user-web/docs/farm-recruitment-close-api.md
+?? user-web/docs/verification/2026-12-02-farm-recruitment-close/
+?? user-web/src/FarmRecruitmentClosePanel.tsx
+?? user-web/src/farmRecruitmentCloseApi.ts
+?? user-web/src/useFarmRecruitmentClose.ts
+?? user-web/tests/farm-recruitment-close-api.test.mjs
+?? user-web/tests/farm-recruitment-close-app.test.mjs
+?? user-web/tests/farm-recruitment-close-hook.test.mjs
+?? user-web/tests/farm-recruitment-close-screen.test.mjs
+?? user-web/tests/farm-recruitment-close-support.mjs
+git diff --check:
+ok

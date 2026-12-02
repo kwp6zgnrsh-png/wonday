@@ -1,0 +1,255 @@
+▶ 진입 경로
+  ✔ 내 공고 → 지원 현황(날짜 선택) → 공고 → 상세의 근무일 → 그 날짜 지원자 조회, 돌아가기 (224.7469ms)
+  ✔ 등록 공고 카드 → 상세 → 둘째 근무일 선택 시 그 일정 ID로만 조회 (93.2974ms)
+  ✔ 지원자 상세를 연 뒤 다른 공고로 이동하면 이전 공고의 지원자·상세가 남지 않음 (104.5882ms)
+  ✔ 알림 메뉴는 내 공고 → 공고 상세에서 확인하도록 안내만 (29.2871ms)
+✔ 진입 경로 (453.3193ms)
+▶ 세션·계정 변경
+  ✔ 지원자 조회 중 세션 확인 실패 → 로그인 상태 확인 → 다른 고용주로 확인되면 이전 지원자·상세 제거 (107.5212ms)
+  ✔ 근로자에게는 고용주 지원자 API 요청 없음 (18.9953ms)
+✔ 세션·계정 변경 (126.9317ms)
+▶ 고용주 홈 집계·목록
+  ✔ 홈 집계는 서버 요약(지원자 3명, 공고 합 4명 아님), 카드는 공고별 서버 인원, 시연 공고 미표시, 조회만 (690.7842ms)
+  ✔ 조회 중: 집계 '—', 결과 '—건', 0건·빈 목록 안내 없음 (78.1634ms)
+  ✔ 조회 실패: 오류·다시 조회, 0건으로 바꾸지 않음 → 다시 조회 성공 시 표시 (51.6608ms)
+  ✔ 실제 0건: 집계 0과 빈 목록 안내 (23.5686ms)
+  ✔ 모집 중 필터는 서버 recruiting만 사용(브라우저 시계로 재계산하지 않음) (48.3189ms)
+  ✔ 다음 내역: 6건 중 4건 표시 → 다음 내역 불러오기로 6건, 추가 요청 없음 (43.9988ms)
+  ✔ 캘린더형: 전체 공고는 등록된 근무일 달력 (54.5551ms)
+✔ 고용주 홈 집계·목록 (992.8775ms)
+▶ 내 공고·MY
+  ✔ 내 공고: 지역 지도·농장 선택 유지, 농장 카드는 서버 인원·모집 상태, 지원 현황은 날짜 선택 진입(0건·모의 명단 표시 안 함) (124.8871ms)
+  ✔ MY 집계: 등록 공고·모집 중·지원 대기는 서버 요약 (51.8763ms)
+  ✔ MY 조회 실패 → 집계 '—', 0건으로 표시하지 않음 (43.6638ms)
+✔ 내 공고·MY (221.443ms)
+▶ 상세
+  ✔ 카드 → 상세 진입 시 재조회, 날짜별 서버 인원·다음 날 근무 시각·휴게 없음 표시 (55.5849ms)
+  ✔ 상세 재조회 중에는 이전 카드 자료를 상세로 표시하지 않고, 없어진 공고는 목록 확인 안내 (49.7379ms)
+  ✔ 시작 시각 null 날짜는 '시각 확인 필요', 모집 중 아님 (46.2965ms)
+✔ 상세 (152.0336ms)
+▶ F01 회귀: 기존 공고 시간대 표시
+  ✔ null 시간대 공고와 정상 공고를 함께 표시하고 상세에 확인 필요 안내 (45.4292ms)
+✔ F01 회귀: 기존 공고 시간대 표시 (45.7216ms)
+▶ 계정·수명·쓰기 차단
+  ✔ 근로자로 재접속 → /mine 요청 없음, 이전 고용주 공고·집계 미표시 (79.0105ms)
+  ✔ 다른 고용주로 재접속 → 그 회원 응답만 표시 (92.6932ms)
+  ✔ pagehide 뒤 늦은 응답 무시, pageshow(persisted)에서 재조회 (105.1994ms)
+  ✔ 공고 등록: 잘못된 입력·선택지 조회 실패는 저장 성공으로 표시하지 않음, POST·브라우저 공고 저장 없음 (274.3218ms)
+✔ 계정·수명·쓰기 차단 (552.0081ms)
+▶ 상세 연결
+  ✔ 공고 상세의 날짜마다 '이 날짜 지원자 조회'와 '모집 마감', 진입만으로 preview·POST 없음 (438.1057ms)
+  ✔ 명시적 확정 → POST 1회 → 내 공고 재조회로 날짜 상태 '마감'·대기 0, 요청 결과 표시 (271.4116ms)
+  ✔ '이 날짜 지원자 조회'(기존 경로)는 마감 요청 없이 그대로 동작 (158.1339ms)
+✔ 상세 연결 (870.1275ms)
+▶ 결과 미확정·409의 App 수준 보존
+  ✔ POST 503 → 미확정, 내 공고로 나갔다 다시 들어와도 미확정·같은 요청 확인만(자동 POST 없음) → 같은 키 재확인 200 (308.7834ms)
+  ✔ TARGETS_CHANGED 409 → 새 preview·새 확인창·새 키 (272.6846ms)
+✔ 결과 미확정·409의 App 수준 보존 (582.2448ms)
+▶ 계정 변경·이탈
+  ✔ 최초 POST 401 → 공고 상세·명단 숨김, 로그인 확인 안내 → '로그인 상태 확인'(같은 고용주) 뒤 '최신 명단으로 다시 준비', 자동 POST 없음 (375.0222ms)
+  ✔ 성공 뒤 다른 고용주로 바뀌면 이전 결과·마감 번호 미노출, 원래 고용주 복귀 시 자기 기록 (319.7571ms)
+  ✔ preview 조회 중 pagehide → 확인창 없음, pageshow 뒤 /me 확인만(자동 preview·POST 없음) (165.1279ms)
+✔ 계정 변경·이탈 (861.3064ms)
+▶ 기존 지원자 선정 경로 영향: D-1 회귀
+  ✔ 선정 POST 진행 중 창 blur(다른 창 클릭)만으로 선정 요청이 중단되지 않고 지원자 상세가 유지됨 (241.5802ms)
+  ✔ 요청이 없을 때 창 blur→focus 뒤에도 보던 지원자 상세 위치가 유지됨 (177.7689ms)
+  ✔ blur 없는 focus 확인 대기·응답 200도 기존 선정 요청·상세를 유지 (152.2142ms)
+  ✔ blur 없는 focus 확인 대기·응답 500도 기존 선정 요청·상세를 유지 (169.1499ms)
+  ✔ 선정 상세에서 포커스 복귀 후 다른 고용주 감지 시 이전 자료 숨김 (191.6725ms)
+  ✔ 선정 상세에서 포커스 복귀 후 로그아웃 감지 시 이전 자료 숨김 (169.1923ms)
+✔ 기존 지원자 선정 경로 영향: D-1 회귀 (1102.7151ms)
+▶ D-1 재검증 보완: 포커스 복귀 /me 403
+  ✔ 선정 상세에서 포커스 복귀 /me 403 → 이전 지원자 정보 숨김, 이후 500에도 유지, 같은 고용주 200 뒤 복구·자동 POST 없음 (209.8066ms)
+  ✔ 날짜 목록에서 포커스 복귀 /me 500(일시적) → 마감 패널만 잠시 가리고, 다음 같은 고용주 확인 뒤 미확정 기록 그대로 복구 (155.9567ms)
+✔ D-1 재검증 보완: 포커스 복귀 /me 403 (366.4221ms)
+▶ PR 리뷰: 마감 확인 차단 범위
+  ✔ 날짜 목록의 focus 확인 대기와 응답 500에서 지원자 진입·정보 숨김 (103.9869ms)
+  ✔ 날짜 목록의 focus 확인 대기와 응답 401에서 지원자 진입·정보 숨김 (82.7525ms)
+  ✔ 날짜 목록의 focus 확인 대기와 응답 403에서 지원자 진입·정보 숨김 (105.1689ms)
+  ✔ 날짜 목록의 focus 확인 대기와 응답 other에서 지원자 진입·정보 숨김 (119.8491ms)
+✔ PR 리뷰: 마감 확인 차단 범위 (412.4887ms)
+▶ 성공·같은 요청 재확인
+  ✔ 200 → success, result·lastSuccess 보관, 같은 요청 일반 제출은 다시 보내지 않음, 재확인은 최초 키·본문 (223.6875ms)
+  ✔ 성공 건 재확인 중 503(미확정)이 나도 기존 성공 유지(미확정으로 바꾸지 않음) (5.1754ms)
+  ✔ 재개·모집 취소 이후 과거 성공 키 재확인: 서버가 돌려준 최초 결과를 당시 스냅샷으로 검증해 표시 (5.6952ms)
+✔ 성공·같은 요청 재확인 (235.7151ms)
+▶ 중복 클릭·여러 날짜 동시 쓰기
+  ✔ 같은 틱 두 번 제출 → POST 1회, busy (4.2051ms)
+  ✔ 한 날짜 마감 진행 중 다른 날짜 제출 → 무시(동시 쓰기 없음) (3.6106ms)
+✔ 중복 클릭·여러 날짜 동시 쓰기 (8.0406ms)
+▶ 명확한 거절과 새 준비
+  ✔ 409 TARGETS_CHANGED → rejected·미확정 아님, 자동 POST·자동 키 변경 없음, 새 preview 키로만 다음 POST (7.7387ms)
+  ✔ 최초 POST 401 → 세션 차단(ready false·sessionError), 미확정 아님 → 같은 고용주 재확인 뒤 새 준비 요청만 전송 (8.8421ms)
+✔ 명확한 거절과 새 준비 (16.8781ms)
+▶ 결과 미확정
+  ✔ POST 503 → uncertain, 새 키 제출로 우회 불가, 같은 키·본문 재확인만 (7.8165ms)
+  ✔ POST 통신 오류 → uncertain, 새 키 제출로 우회 불가, 같은 키·본문 재확인만 (2.4237ms)
+  ✔ POST 잘못된 성공 응답 → uncertain, 새 키 제출로 우회 불가, 같은 키·본문 재확인만 (2.2398ms)
+  ✔ 성공 응답 뒤 /me 실패 → 미확정 + 세션 차단, 같은 회원 재확인 뒤 같은 키 재확인으로 해소 (2.2231ms)
+  ✔ 재확인의 /me 401·CSRF 실패·POST 401·403·409가 선행 미확정을 지우지 않음, 최초 키·본문·당시 인원 유지 (6.3724ms)
+✔ 결과 미확정 (21.4617ms)
+▶ 이전 성공과 새 요청 분리
+  ✔ 이전 성공 뒤 새 요청 503 → 새 요청은 미확정(성공으로 덮지 않음), 이전 성공은 lastSuccess로 보존 (2.5673ms)
+  ✔ 이전 성공 뒤 새 요청 409·전송 중 이탈 → 이전 성공 유지, 현재 요청 상태는 별도 (3.1497ms)
+✔ 이전 성공과 새 요청 분리 (5.8805ms)
+▶ 이탈·계정 변경
+  ✔ 전처리(/me) 중 visibilitychange hidden → POST 없음, 미확정 아님, 늦은 /me 응답 뒤에도 POST 없음 (2.1318ms)
+  ✔ blur: CSRF 대기 중 이탈 → POST 없음, 화면 차단 → focus·pageshow 뒤 /me 확인으로 복귀 (2.0887ms)
+  ✔ pagehide: CSRF 대기 중 이탈 → POST 없음, 화면 차단 → focus·pageshow 뒤 /me 확인으로 복귀 (2.3802ms)
+  ✔ POST 전송 뒤 pagehide → 미확정, 늦은 200 응답이 숨긴 상태를 성공으로 덮지 않음 (2.4505ms)
+  ✔ 복귀 /me가 다른 고용주면 차단 유지(sessionError), 이전 기록 비노출 (2.1179ms)
+  ✔ 로그아웃(null)·다른 회원 훅에는 이전 회원의 성공·미확정 기록이 보이지 않음, 같은 회원 복귀 시 다시 보임 (3.1747ms)
+  ✔ 세션 차단 중 성공 건 재확인 401 → result·lastSuccess 모두 숨김, 같은 회원의 같은 키 재확인 성공 뒤에만 표시 (3.8331ms)
+  ✔ 숨김 상태(visibilityState hidden)·회원 없음에서는 제출하지 않음 (1.9314ms)
+  ✔ POST 대기 중 20초 제한 → 미확정 (3.1608ms)
+✔ 이탈·계정 변경 (23.9115ms)
+▶ D-1 재검증 보완: 포커스 복귀 확인 분류
+  ✔ /me 500(일시적) → ready false·세션 변경 아님, 기록 유지 → 다음 200에서 복구 (4.1112ms)
+  ✔ /me 401 → 확인된 세션 변경, 이후 blur·hidden·500에도 유지, 같은 고용주 200 뒤에만 해제 (3.4949ms)
+  ✔ /me 403 → 확인된 세션 변경, 이후 blur·hidden·500에도 유지, 같은 고용주 200 뒤에만 해제 (3.0052ms)
+✔ D-1 재검증 보완: 포커스 복귀 확인 분류 (10.8972ms)
+▶ PR 리뷰: 명단 변경으로 미확정 해소
+  ✔ 미확정 → 같은 키 TARGETS_CHANGED → 새 명단·새 키로 제출 (3.8024ms)
+✔ PR 리뷰: 명단 변경으로 미확정 해소 (3.9726ms)
+▶ PR 피드백 재검증 보완: TARGETS_CHANGED 외 재확인 거절
+  ✔ 미확정 재확인 409 WORK_STATE_CONFLICT → 미확정 유지, 새 키 제출 차단 (2.8437ms)
+  ✔ 미확정 재확인 409 RECRUITMENT_CANCELLED → 미확정 유지, 새 키 제출 차단 (1.9714ms)
+  ✔ 미확정 재확인 409 RECRUITMENT_CLOSE_NOT_ALLOWED → 미확정 유지, 새 키 제출 차단 (1.9831ms)
+  ✔ 미확정 재확인 404 WORK_SCHEDULE_NOT_FOUND → 미확정 유지, 새 키 제출 차단 (1.9601ms)
+  ✔ 미확정 재확인 400 INVALID_REQUEST → 미확정 유지, 새 키 제출 차단 (1.9722ms)
+  ✔ 미확정 재확인 409 null → 미확정 유지, 새 키 제출 차단 (1.8823ms)
+  ✔ 성공 건의 재확인이 TARGETS_CHANGED를 받아도 기존 성공 결과 유지 (2.2312ms)
+  ✔ 미확정 재확인 TARGETS_CHANGED 뒤에도 자동 POST 없음, 이전 키 재사용 일반 제출 거절 (2.574ms)
+✔ PR 피드백 재검증 보완: TARGETS_CHANGED 외 재확인 거절 (17.8352ms)
+▶ 사전 조회와 명시적 동의
+  ✔ '모집 마감' → /me·preview·/me 뒤 확인창(확정 2명 유지·대기 1명 미선정·제목·근무일), 확인창만으로는 CSRF·POST 없음 (92.1948ms)
+  ✔ 돌아가기 → 확인창 닫힘, POST·CSRF 없음 (7.1152ms)
+  ✔ 배경 클릭 → 확인창 닫힘, POST·CSRF 없음 (6.2298ms)
+  ✔ Escape → 확인창 닫힘, POST·CSRF 없음 (6.019ms)
+  ✔ 확인창 내부 클릭은 닫지 않음 (5.6617ms)
+  ✔ '모집 마감 확정' → /me·CSRF·/me·POST·/me, UUID v4 키, 본문은 명단 확인값만 → 결과 표시·onChanged 1회 (19.6923ms)
+  ✔ 확정 버튼 두 번 클릭(같은 틱) → POST 1회 (6.8659ms)
+  ✔ 0명(EMPTY) 마감: 확인창 확정 0명·대기 0명 → 미선정 0명 결과 (6.7863ms)
+  ✔ PAUSED·정원 미달(확정 1명·대기 0명)도 마감 가능, 브라우저 시각으로 막지 않음 (6.2199ms)
+  ✔ CLOSED: '마감 상태 확인' → 기존 상태 확인창 → '기존 마감 결과 확인' → 이력 없음(null 쌍) 표시 (7.021ms)
+  ✔ REMOVED: 새 마감 버튼 비활성·안내, 눌러도 요청 없음 (2.0036ms)
+  ✔ REMOVED로 바뀐 뒤에도 보관된 요청의 같은 키 재확인은 가능(최초 결과) (9.2791ms)
+  ✔ preview 응답 이상 → 오류·'최신 모집 현황 조회', 확인창 없음 (3.54ms)
+✔ 사전 조회와 명시적 동의 (180.2172ms)
+▶ 명단 변경 409
+  ✔ TARGETS_CHANGED → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (10.0051ms)
+  ✔ WORK_STATE_CONFLICT → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (22.1632ms)
+  ✔ IDEMPOTENCY_KEY_CONFLICT → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (9.5845ms)
+  ✔ RECRUITMENT_CANCELLED 409 → 모집 취소 안내 (4.3604ms)
+✔ 명단 변경 409 (46.3847ms)
+▶ 결과 미확정
+  ✔ POST 503 → 미확정 안내·'같은 요청으로 마감 결과 확인'만, 새 마감 버튼 없음 → 같은 키·본문 재확인 200 → 결과 (8.9742ms)
+  ✔ 이전 성공 뒤 재개(OPEN) → 새 마감 503: 이전 결과는 '요청 당시'로 유지, 현재 요청은 미확정으로 구분 (11.9518ms)
+✔ 결과 미확정 (21.1001ms)
+▶ 이탈·계정 변경
+  ✔ preview 조회 중 탭 숨김 → 늦은 preview 응답이 확인창을 열지 않음 (4.3986ms)
+  ✔ 확인창 열린 채 blur → 확인창 닫힘, POST 없음, 복귀 후 자동 POST 없음 (4.5207ms)
+  ✔ POST 전송 뒤 pagehide → 미확정(롤백으로 보지 않음), 복귀 시 같은 요청 재확인만 (5.9137ms)
+  ✔ 한 날짜 POST 진행 중 다른 날짜의 마감 버튼 비활성(여러 날짜 동시 쓰기 방지) (5.4521ms)
+  ✔ preview 401 → 패널이 로그인 확인 안내로 바뀜, '로그인 상태 확인'은 onCheckSession만 호출 (2.6908ms)
+  ✔ 최초 POST 401 → 결과·확인창 숨김 → 같은 고용주 복귀 뒤 '최신 명단으로 다시 준비'(자동 POST 없음) (6.1642ms)
+  ✔ 성공 뒤 다른 고용주로 복귀 → 이전 결과·마감 번호 미노출, 로그아웃(회원 없음)은 빈 화면 (11.0963ms)
+  ✔ 상세 이탈(패널 언마운트) 중 전처리 → POST 없음, 재진입은 같은 요청을 다시 보내지 않음 (6.4244ms)
+✔ 이탈·계정 변경 (47.1012ms)
+▶ PR 리뷰 회귀
+  ✔ 미확정 → 명단 변경 409 → 최신 명단·새 확인·새 키로 마감 (19.1918ms)
+  ✔ 저장 성공·응답 유실 뒤 같은 키는 변경된 현재 명단과 무관하게 최초 영수증 표시 (12.1698ms)
+  ✖ 두 날짜: Tab·Shift+Tab 순환·배경 비활성·중복 창 차단·Escape 포커스 복원 (9.5379ms)
+✖ PR 리뷰 회귀 (41.5279ms)
+▶ PR 피드백 재검증 보완: 포커스 복원 대상
+  ✖ Escape로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제 (7.8143ms)
+  ✖ 돌아가기로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제 (8.5396ms)
+✖ PR 피드백 재검증 보완: 포커스 복원 대상 (16.7054ms)
+▶ PR 피드백 재검증 보완: 날짜 준비 잠금 해제
+  ✔ A 조회 중 B 클릭 → B 조회 없음(한 날짜만 준비) (4.247ms)
+  ✔ A 조회 실패(500) 뒤 B 준비 가능 (4.4421ms)
+  ✔ A 확인창 '돌아가기' 뒤 B 준비 가능, 배경 inert 없음 (4.9593ms)
+  ✔ A 확인창이 열린 채 blur(이탈) → 확인창 닫힘·inert 해제 → 복귀 뒤 B 준비 가능 (5.7347ms)
+  ✔ A 조회 중 패널 언마운트(상세 재진입) → 새 패널에서 B 준비 가능 (4.1787ms)
+  ✔ A 확인창이 열린 채 언마운트 → 문서에 inert가 남지 않음, 재진입 뒤 B 준비 가능 (4.7272ms)
+  ✔ A 확정 성공 뒤 B 준비 가능(잠금 해제) (5.9609ms)
+✔ PR 피드백 재검증 보완: 날짜 준비 잠금 해제 (34.6263ms)
+▶ PR 피드백 재검증 보완: 확인창 포커스 가두기
+  ✔ 열리면 확인창 첫 버튼에 포커스, Tab은 마지막→첫, Shift+Tab은 첫→마지막, 중간 Tab은 다음 버튼 (3.8373ms)
+  ✔ 배경(다른 날짜 버튼·지원자 조회 등)으로 포커스가 이동하면 확인창 안으로 되돌림, 배경은 inert (3.5325ms)
+✔ PR 피드백 재검증 보완: 확인창 포커스 가두기 (7.5317ms)
+▶ 진입·선정
+  ✔ 내 공고 → 공고 → 근무일 → 지원자 상세 → 확인창 → 선정 확정: POST 1회, 상세 유지, 명단·내 공고 집계 재조회 (174.2948ms)
+  ✔ 근로자 로그인에서는 선정 요청·선정 화면 없음 (18.7983ms)
+✔ 진입·선정 (194.0596ms)
+▶ 재인증·계정 변경
+  ✔ 미확정 뒤 같은 고용주로 로그인 상태 확인 → 다시 들어가도 같은 건 '선정 결과 다시 확인' 유지, 재확인은 같은 지원 ID (149.8796ms)
+  ✔ 미확정 뒤 다른 고용주로 바뀌면 이전 고용주의 선정 안내·결과를 보이지 않음 (115.0002ms)
+  ✔ 선정 중 세션 확인 실패 → 같은 고용주로 로그인 상태 확인 → 같은 지원자 상세에 다시 들어갈 수 있음 (135.088ms)
+✔ 재인증·계정 변경 (400.3533ms)
+▶ R-1 App 회귀
+  ✔ 선정 POST 403 → 로그인 상태 확인 → 최신 확인창 → 명시적 확정 후에만 새 POST (135.6116ms)
+✔ R-1 App 회귀 (135.823ms)
+ℹ tests 126
+ℹ suites 33
+ℹ pass 123
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21414.8431
+
+✖ failing tests:
+
+test at tests\farm-recruitment-close-screen.test.mjs:391:3
+✖ 두 날짜: Tab·Shift+Tab 순환·배경 비활성·중복 창 차단·Escape 포커스 복원 (9.5379ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be reference-equal to "expected":
+  + actual - expected
+
+  + HTMLBodyElement {
+  +   Symbol(SameObject caches): [Object: null prototype] {
+  +     children: Proxy(HTMLCollection {})
+  +   }
+  + }
+  - HTMLButtonElement {}
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-screen.test.mjs:408:42)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {},
+    expected: {},
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-recruitment-close-screen.test.mjs:420:5
+✖ Escape로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제 (7.8143ms)
+  AssertionError [ERR_ASSERTION]: 포커스가 호출 버튼으로 복원돼야 함. 실제 activeElement: body
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-screen.test.mjs:429:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\farm-recruitment-close-screen.test.mjs:420:5
+✖ 돌아가기로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제 (8.5396ms)
+  AssertionError [ERR_ASSERTION]: 포커스가 호출 버튼으로 복원돼야 함. 실제 activeElement: body
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-screen.test.mjs:429:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
