@@ -12,6 +12,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
+      '/api/insurance/member/': { target: insuranceApiTarget, rewrite: path => path.replace('/api/insurance/member/', '/api/member/') },
       '/api/farm/': {
         target: farmApiTarget,
         rewrite: (path) => path.replace(/^\/api\/farm(?=\/)/, '/api'),

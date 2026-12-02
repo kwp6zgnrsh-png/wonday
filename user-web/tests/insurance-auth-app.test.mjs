@@ -49,6 +49,23 @@ async function refreshSession() {
   fx.on("GET", "/api/insurance/auth/me", json(200, WORKER));
   await act(async () => click(byText(container, "button", "로그인 상태 다시 확인"))); await settle();
 }
+
+for (const failure of ["로그인 거절", "세션 확인 실패"]) test(`가입 201 뒤 ${failure}은 가입한 아이디의 로그인으로 복구하고 가입을 재전송하지 않음`, async()=>{
+  await mount();
+  await act(async()=>click(byText(container,".insurance-server-login button","회원가입")));await settle();
+  const form=$(".insurance-server-signup");await fillSignup(form);
+  fx.on("GET","/api/insurance/auth/csrf",json(200,CSRF)).on("POST","/api/insurance/auth/signup",json(201,WORKER))
+    .on("GET","/api/insurance/auth/csrf",json(200,CSRF)).on("POST","/api/insurance/auth/login",empty(failure==="로그인 거절"?401:204));
+  if(failure==="세션 확인 실패")fx.on("GET","/api/insurance/auth/me",empty(503));
+  await act(async()=>form.requestSubmit());await settle();
+  assert.equal($(".insurance-server-signup"),null);assert.ok($(".insurance-server-login"));
+  assert.equal($('.insurance-server-login [name=loginId]').value,"signup-worker");
+  assert.equal($('.insurance-server-login [name=password]').value,"");
+  assert.match(container.textContent,/회원가입을 완료/);
+  loginReplies(WORKER);await submitLogin();
+  assert.equal(fx.calls.filter(c=>c.url.endsWith("/auth/signup")).length,1);
+  assert.equal($(".insurance-server-login"),null);
+});
 async function beginLogout() {
   const reply = deferred();
   fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF)).on("POST", "/api/insurance/auth/logout", reply.promise);

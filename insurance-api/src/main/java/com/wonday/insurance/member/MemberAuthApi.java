@@ -20,11 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 class MemberAuthApi {
 
 	private final MemberService members;
+    private final MemberSignupService signupService;
 
 	@PostMapping("/signup")
 	@ResponseStatus(HttpStatus.CREATED)
 	MemberResponse signup(@Valid @RequestBody SignupRequest request) {
-		Member member = members.register(request.loginId(), request.name(), request.password(), request.nationalityType());
+		Member member = signupService.signup(request);
 		return response(member);
 	}
 

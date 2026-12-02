@@ -1,3 +1,4 @@
+import InsuranceConsentDraftSummary from "./InsuranceConsentDraftSummary";
 import FarmJobCreate from "./FarmJobCreate";
 import { useFarmJobCreation } from "./useFarmJobCreation";
 import { useInsuranceAuth } from "./useInsuranceAuth";
@@ -299,6 +300,7 @@ function App() {
   const farmSelection = useFarmSelection(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmRecruitmentClose = useFarmRecruitmentClose(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
+  const [insuranceSignupLoginId,setInsuranceSignupLoginId]=useState("");
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
   const insuranceContext = useRef(app);
   useEffect(() => { insuranceContext.current = app; }, [app]);
@@ -720,7 +722,7 @@ function App() {
   function loginForm(insurance = false) {
     if (!insurance) return <FarmLogin auth={farmAuth} role={role} onRoleChange={setRole} initialLoginId={farmSignupLoginId}
       onSuccess={handleFarmLoginSuccess} onSignup={() => nav("회원가입")} />;
-    return <InsuranceLogin auth={insuranceAuth} onSignup={() => setModal("보험 회원가입")} onSuccess={handleInsuranceLoginSuccess} />;
+    return <InsuranceLogin key={insuranceSignupLoginId} initialLoginId={insuranceSignupLoginId} auth={insuranceAuth} onSignup={() => setModal("보험 회원가입")} onSuccess={handleInsuranceLoginSuccess} />;
   }
   function handlePlatformLinkStatus(status: PlatformLinkStatus | null) {
     const member = insuranceAuth.member;
@@ -1358,6 +1360,7 @@ function App() {
                       )}
                       {insuranceAuth.member && <InsuranceContractList key={insuranceAuth.member.id} onSessionCheck={handlePlatformSessionCheck} />}
                       <div className="insurance-settings">
+ {insuranceAuth.member && <InsuranceConsentDraftSummary key={`consent-draft:${insuranceAuth.member.id}`} />}
                         <button className="list-link" onClick={() => nav("보험료 납입")}>
                           <span aria-hidden="true">₩</span>
                           <b>보험료 납입</b>
@@ -1709,7 +1712,7 @@ function App() {
               ) : modal === "알림" && app === "insurance" ? (
                 <ServerClaims auth={insuranceAuth} notifications onOpen={(id) => { setServerClaimId(id); setModal(""); openClaimHistory(); }} />
               ) : modal === "보험 회원가입" ? (
-                <InsuranceSignup auth={insuranceAuth} onSuccess={handleInsuranceSignupSuccess}/>
+                <InsuranceSignup auth={insuranceAuth} onSuccess={handleInsuranceSignupSuccess} onLoginRequired={loginId=>{if(insuranceContext.current!=="insurance")return;setInsuranceSignupLoginId(loginId);setModal("");nav("MY");notify("회원가입을 완료했어요. 가입한 아이디로 로그인해 주세요.");}}/>
               ) : (
                 <p>
                   {modal === "알림"

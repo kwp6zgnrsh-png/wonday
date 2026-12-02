@@ -1,11 +1,12 @@
+import { readPlatformDraft } from "./platformConsentDraft";
 import PlatformPrivacyConsent from "./PlatformPrivacyConsent";
 import DemoSmsVerification from "./DemoSmsVerification";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { InsuranceAuthController } from "./useInsuranceAuth";
 
-export function InsuranceLogin({ auth, onSuccess, onSignup }: {
-  auth: InsuranceAuthController; onSuccess: () => void; onSignup: () => void;
+export function InsuranceLogin({ auth, onSuccess, onSignup, initialLoginId = "" }: {
+  auth: InsuranceAuthController; onSuccess: () => void; onSignup: () => void; initialLoginId?: string;
 }) {
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -26,7 +27,7 @@ export function InsuranceLogin({ auth, onSuccess, onSignup }: {
     <h2>안심의 시작,<br/>WONDAY 보험.</h2>
     <p>보험 서비스에 등록된 계정으로 로그인하세요.</p>
     <form method="post" onSubmit={submit} aria-busy={busy}>
-      <label>아이디<input name="loginId" autoComplete="username" required maxLength={100} disabled={busy} aria-invalid={!!credentialError} aria-describedby={credentialError ? "insurance-login-id-error" : undefined}/>
+      <label>아이디<input name="loginId" defaultValue={initialLoginId} autoComplete="username" required maxLength={100} disabled={busy} aria-invalid={!!credentialError} aria-describedby={credentialError ? "insurance-login-id-error" : undefined}/>
         {credentialError && <span id="insurance-login-id-error" className="insurance-field-error">아이디를 확인해 주세요.</span>}
       </label>
       <label>비밀번호<input name="password" type="password" autoComplete="current-password" required disabled={busy} aria-invalid={!!credentialError} aria-describedby={credentialError ? "insurance-login-password-error" : undefined}/>
@@ -47,7 +48,7 @@ export function InsuranceAuthMessage({ auth }: { auth: InsuranceAuthController }
   </>;
 }
 
-export function InsuranceSignup({ auth, onSuccess }: { auth: InsuranceAuthController; onSuccess: () => void }) {
+export function InsuranceSignup({ auth, onSuccess, onLoginRequired }: { auth: InsuranceAuthController; onSuccess: () => void; onLoginRequired?: (loginId: string) => void }) {
   const [foreign,setForeign]=useState(false);
   const [autoFill,setAutoFill]=useState(false);
   const fillVersion=useRef(0);
@@ -55,6 +56,7 @@ export function InsuranceSignup({ auth, onSuccess }: { auth: InsuranceAuthContro
   const [stage,setStage]=useState(0);
   const [smsVerified,setSmsVerified]=useState(false);
   const [formError,setFormError]=useState("");
+  const [createdLoginId,setCreatedLoginId]=useState("");
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const busy = auth.operation !== null;
@@ -78,20 +80,23 @@ export function InsuranceSignup({ auth, onSuccess }: { auth: InsuranceAuthContro
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || stage < 5 || !smsVerified) return;
+    if (busy || createdLoginId || stage < 5 || !smsVerified) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     if (fields.get("password") !== fields.get("confirmPassword")) return setFormError("비밀번호가 일치하지 않아요.");
     setFormError("");
     const success = await auth.signup({ loginId: String(fields.get("loginId") ?? ""), name: String(fields.get("name") ?? ""),
-      password: String(fields.get("password") ?? ""), nationalityType: fields.get("nationalityType") === "FOREIGN" ? "FOREIGN" : "DOMESTIC" });
+      password: String(fields.get("password") ?? ""), nationalityType: fields.get("nationalityType") === "FOREIGN" ? "FOREIGN" : "DOMESTIC", ...(platformConsentDraft?{platformConsentDraft}:{}) });
     const password = form.elements.namedItem("password");
     if (password instanceof HTMLInputElement) password.value = "";
     if (success && mounted.current) {
+      setCreatedLoginId(String(fields.get("loginId")??""));
       const member = await auth.login(String(fields.get("loginId") ?? ""), String(fields.get("password") ?? ""));
       if (member && mounted.current) onSuccess();
+      else if(mounted.current)onLoginRequired?.(String(fields.get("loginId")??""));
     }
   }
+  if(createdLoginId)return <><p role="status">회원가입을 완료했어요. 가입한 아이디로 로그인해 주세요.</p><InsuranceLogin auth={auth} initialLoginId={createdLoginId} onSuccess={onSuccess} onSignup={()=>{}} /></>;
   return <form ref={formRef} method="post" className="insurance-server-signup" onSubmit={submit} aria-busy={busy} onChange={event=>{
       const form=event.currentTarget;
       const names=["name","memberPhone","loginId","password","confirmPassword"];
