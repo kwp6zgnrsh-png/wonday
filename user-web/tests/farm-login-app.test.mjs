@@ -113,6 +113,10 @@ describe("서버 회원 연결", () => {
     assert.match(profileText(), /가상 근로자님/);
     const workerHistoryCalls = historyCalls();
     assert.ok(workerHistoryCalls >= 1, "근로자 홈·MY 전체 건수·지원 내역 조회");
+    // 2026-12-02 CHANGE-03 조기 종료(검증자 갱신): App의 useFarmEarlyEnd는 고용주 ID가 있을 때만 마운트·소유자 변경 시 /me를 1회 확인한다.
+    // 근로자 구간(세션 복원 1 + 공고 목록 전후 2 + 조회별 전후)에는 이 확인이 없어야 하므로 근로자 구간 횟수를 정확히 고정한다.
+    const workerAuthCalls = fx.auth().length;
+    assert.equal(workerAuthCalls, 3 + (workerHistoryCalls + salaryCalls()) * 2, "근로자 구간에는 조기 종료 /me 확인 없음");
     await unmount();
     current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
@@ -121,7 +125,9 @@ describe("서버 회원 연결", () => {
     const mineCalls = fx.calls.filter(c => c.url === MINE).length;
     assert.ok(mineCalls >= 1, "고용주 재마운트 후 본인 공고 조회");
     assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
-    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls() + mineCalls) * 2).fill("GET /me"));
+    // 이전 기대값: 4 + (조회 수) * 2. 고용주 재마운트의 조기 종료 훅 확인 1회를 더한다(기대값을 범위로 약화하지 않음).
+    const EMPLOYER_EARLY_END_MOUNT_CHECKS = 1;
+    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls() + mineCalls) * 2 + EMPLOYER_EARLY_END_MOUNT_CHECKS).fill("GET /me"));
     assert.deepEqual(fx.pending(), [], "준비한 응답을 모두 사용");
     assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings") && c.url !== MINE).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
     assert.ok(!fx.auth().some(x => x.includes("login")));
@@ -236,7 +242,8 @@ describe("다른 앱 이동·회원가입·보험", () => {
     setInput($("input[name=password]"), SIGNUP_REQUEST.password);
     await act(async () => { loginInput().form.requestSubmit(); await flush(); }); await settle();
     assert.deepEqual(fx.auth().slice(0, 6), ["GET /me", "GET /csrf", "POST /signup", "GET /csrf", "POST /login", "GET /me"]);
-    assert.deepEqual(fx.auth().slice(6), Array(fx.calls.filter(c => c.url === MINE).length * 2).fill("GET /me"), "추가 인증 요청은 /mine 전후 확인뿐");
+    // 2026-12-02 CHANGE-03(검증자 갱신): 이전 기대값은 /mine 전후 확인뿐. 고용주 로그인 후 조기 종료 훅의 마운트 /me 확인 1회를 더한다.
+    assert.deepEqual(fx.auth().slice(6), Array(fx.calls.filter(c => c.url === MINE).length * 2 + 1).fill("GET /me"), "추가 인증 요청은 /mine 전후 확인과 조기 종료 훅의 마운트 확인 1회뿐");
     const login = new URLSearchParams(fx.calls.find(c => c.url.endsWith("/login")).init.body);
     assert.equal(login.get("loginId"), SIGNUP_REQUEST.loginId);
     assert.equal(login.get("password"), SIGNUP_REQUEST.password, "다시 입력한 비밀번호 원문");
