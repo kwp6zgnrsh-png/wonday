@@ -1,0 +1,76 @@
+작업 폴더: C:\Users\HCB\.codex\worktrees\farm-condition-confirmation\wonday
+브랜치: codex/farm-condition-confirmation
+HEAD: 6112a480dbef195432d21c324cfb74af79a82925 + 미커밋 PR #85 피드백 수정(운영 6개·테스트 6개·안내 문서)
+시작 전 스테이징 0, 인덱스 sha1 a09c4be146df3a2528835715bae61b53b533cf94(종료 후 같음)
+JAVA_HOME=C:\Users\HCB\Desktop\woori-workspace\00.sw\jdk-21.0.12.1+1 (PATH에 Java 없음). Gradle은 --offline, 의존성 설치·업데이트 없음.
+user-web\node_modules는 기존 연결(공고 등록 worktree)을 그대로 사용, 재설치 없음.
+Gradle 로그에는 Windows 출력의 CR이 원본대로 들어 있다(줄 끝 공백 아님, 정리하지 않음).
+
+[A1] Gradle dry-run(컴파일)
+cwd: farm-api
+command: ./gradlew --offline --dry-run compileJava compileTestJava
+start 2026-12-02T08:57:15+09:00 / end 08:58:42 / exit 0
+output: gradle-dryrun-output.txt
+결과: :compileJava :processResources :classes :compileTestJava만 SKIPPED로 나열. 테스트·Flyway·DB 작업 없음.
+
+[A2] Gradle dry-run(지정 단위 테스트)
+command: ./gradlew --offline --dry-run unitTest --tests 'com.wonday.farm.job.api.WorkerJobPostingApiTest' --tests 'com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest'
+exit 0, output: gradle-dryrun-unittest-output.txt
+결과: compileJava … testClasses, unitTest만. integrationTest·knownDefectTest·jacoco 없음.
+
+[A3] 컴파일
+command: ./gradlew --offline compileJava compileTestJava
+start 2026-12-02T08:58:54+09:00 / end 09:00:59 / exit 0
+output: gradle-compile-output.txt (BUILD SUCCESSFUL, unchecked Note 2줄)
+
+[A4] TypeScript
+cwd: user-web
+command: node node_modules/typescript/bin/tsc -b --noEmit
+start 2026-12-02T09:01:05+09:00 / exit 0 / output: tsc-output.txt(빈 출력)
+
+[A5] ESLint(변경 소스·테스트)
+command: node node_modules/eslint/bin/eslint.js src/FarmConditionConfirmationPanel.tsx src/farmConditionConfirmationApi.ts src/farmJobApi.ts src/useFarmConditionConfirmation.ts tests/farm-condition-confirmation-api.test.mjs tests/farm-condition-confirmation-hook.test.mjs tests/farm-condition-confirmation-screen.test.mjs tests/farm-condition-confirmation-support.mjs tests/farm-job-api.test.mjs
+end 2026-12-02T09:01:16+09:00 / exit 0 / output: eslint-output.txt(빈 출력)
+주: 검증자가 이후 추가한 테스트는 ESLint를 다시 돌리지 않았다.
+
+[B1] 백엔드 기준선(검증자 추가 전)
+cwd: farm-api
+command: ./gradlew --offline unitTest --tests 'com.wonday.farm.job.api.WorkerJobPostingApiTest' --tests 'com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest'
+start 2026-12-02T09:02:14+09:00 / end 09:02:58 / exit 0
+output: gradle-unittest-output.txt, 결과 XML 요약: gradle-unittest-results-baseline.txt
+WorkerJobPostingApiTest 20/20, WorkerJobPostingQueryServiceTest 63/63 (skipped 0, failures 0, errors 0)
+
+[B2] 백엔드 최종(검증자 Java 보완 1개 추가 후)
+command: ./gradlew --offline compileJava compileTestJava unitTest --tests 'com.wonday.farm.job.api.WorkerJobPostingApiTest' --tests 'com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest'
+start 2026-12-02T09:07:20+09:00 / end 09:07:35 / exit 0
+output: gradle-unittest-final-output.txt, 결과 XML 요약: gradle-unittest-results-final.txt
+WorkerJobPostingApiTest 21/21, WorkerJobPostingQueryServiceTest 63/63
+
+[C1] 프런트 기준선(검증자 추가 전, 순차)
+cwd: user-web
+command: node --test --test-concurrency=1 tests/farm-condition-confirmation-api.test.mjs tests/farm-condition-confirmation-hook.test.mjs tests/farm-condition-confirmation-screen.test.mjs tests/farm-condition-confirmation-app.test.mjs tests/farm-job-api.test.mjs
+start 2026-12-02T09:03:20+09:00 / end 09:04:32 / exit 0
+output: node-baseline-output.txt
+summary: tests 274, pass 274, fail 0, cancelled 0, skipped 0, todo 0 (api 74, hook 43, screen 50, app 10, job-api 97)
+집계 보정: 같은 describe 이름("409·거절", "POST 인증 거절 재검증 보완(검증자)")이 여러 파일에 있어 스크립트 값을 출력 순서·소스 추가분으로 보정했다.
+
+[C2] 프런트 중간(검증자 hook·screen·job-api 보완 후, App 보완 전)
+같은 명령 / start 2026-12-02T09:15:14+09:00 / end 09:15:22 / exit 0
+output: node-final-output.txt
+summary: tests 288, pass 288, fail 0, cancelled 0, skipped 0, todo 0
+파일별 수 확인을 위한 단독 실행(같은 시각대, 결과 합산 안 함): api 74, hook 48, screen 55, app 10 → job-api 101
+
+[C3] 프런트 최종(검증자 App 보완 1개 추가 후)
+같은 명령 / start 2026-12-02T09:20:14+09:00 / end 09:20:25 / exit 0
+output: node-final2-output.txt
+summary: tests 289, pass 289, fail 0, cancelled 0, skipped 0, todo 0 (api 74, hook 48, screen 55, app 11, job-api 101)
+C1·C2·C3은 같은 테스트를 포함하므로 합산하지 않는다. 이전 337·126·143과도 합산하지 않는다.
+
+[D] 변이 확인(저장소 밖 임시 사본 <scratchpad>\mut, node_modules는 같은 대상의 junction, 운영 코드 변경 아님)
+output: mutation-output.txt
+- 1부: 5개 파일 대상 12종. 사본에 저장소 루트 shared/가 없어 App 파일이 로드 실패한 상태였다(tests 279 = 288 - App 10 + 파일 실패 1).
+- 2부: shared/를 사본 옆에 복사한 뒤 App 파일만 12종 재실행 → App은 0건 검출(PR #85 경로를 다루지 않음).
+- 3부: 검증자 App 보완 추가 뒤 P1·P9·P10을 App 파일만 재실행 → 3종 모두 검출.
+결과: 12종 모두 1부의 API·hook·screen·job-api 테스트로 검출됐다. 모든 변이 뒤 사본 소스를 원본으로 되돌렸다(cmp 일치).
+
+[E] 로그 줄 끝 공백: 모든 기록 로그 0줄. node 로그 CR 0, Gradle 로그는 CR 포함(원본).

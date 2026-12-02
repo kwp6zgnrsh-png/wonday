@@ -17,6 +17,7 @@ import FarmServerSalaryAccountCard from "./FarmServerSalaryAccountCard";
 
 import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
+import { useFarmConditionConfirmation } from "./useFarmConditionConfirmation";
 import { useFarmSelection } from "./useFarmSelection";
 import { useFarmRecruitmentClose } from "./useFarmRecruitmentClose";
 import { useFarmAuth } from "./useFarmAuth";
@@ -293,6 +294,7 @@ function App() {
   const farmMemberId = farmMember ? String(farmMember.id) : "";
   const role = farmMember ? (farmMember.role === "EMPLOYER" ? "고용주" : "근로자") : farmRoleChoice;
   const farmLogin = farmAuth.status === "authenticated" && farmMember !== null;
+  const farmConfirmation = useFarmConditionConfirmation(farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
   const farmSelection = useFarmSelection(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmRecruitmentClose = useFarmRecruitmentClose(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
@@ -1203,7 +1205,7 @@ function App() {
                         {tab === "내 근무" && farmMember && (
                           <>
                             <h2>차곡차곡, 나의 하루</h2>
-                            <FarmApplicationHistory key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
+                            <FarmApplicationHistory confirmationActions={farmConfirmation} key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
                               onCheckSession={() => { void farmAuth.refresh(); }} onOpenPosting={openFarmJob} />
                           </>
                         )}
@@ -1237,7 +1239,7 @@ function App() {
                             logoutPending={farmAuth.operation === "logout"}
                             onLogout={() => { void handleFarmLogout(); }}>
                             {!isEmployer && <FarmProfileJobs page={farmProfilePage} onPageChange={setFarmProfilePage}
-                              applied={farmMember && <FarmApplicationHistory key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
+                              applied={farmMember && <FarmApplicationHistory confirmationActions={farmConfirmation} key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
                                 onCheckSession={() => { void farmAuth.refresh(); }} onOpenPosting={openFarmJob} />}
                               saved={favoriteFarmJobs.length ? favoriteFarmJobs.map(farmJobCard) : null}
                               matched={isEmployer ? (matchedFarmJobs.length ? matchedFarmJobs.map(farmJobCard) : null) : <p className="farm-empty" role="status">맞춤 검색은 준비 중이에요.</p>}

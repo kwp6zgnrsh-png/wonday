@@ -154,6 +154,29 @@ class JobPostingReadContractMvcTest {
 		assertThat(other.getHeader(HEADER)).isNull();
 	}
 
+	// main 통합 재검증 보완(검증자 추가, 2026-12-02): 서버의 근무 시작 판단(beforeStart)은 이전 계약 변환과 버전 2에서 모두 값 그대로 전달된다.
+	@Test
+	void workerDetailKeepsServerBeforeStartInLegacyAndVersionTwo() throws Exception {
+		WorkerJobPostingResponse p = detail(null);
+		var s = p.schedules().getFirst();
+		var started = new WorkerJobPostingResponse(p.jobPostingId(), p.title(), p.description(), p.workLocation(), p.cropCode(), p.cropName(),
+			p.workTypeCode(), p.workTypeName(), p.timeZone(), p.headcount(), p.dailyWage(), List.of(new WorkerJobPostingResponse.Schedule(
+				s.workScheduleId(), s.workDate(), s.plannedStartAt(), s.plannedEndAt(), s.breakStartAt(), s.breakEndAt(), s.status(),
+				s.termsVersion(), s.confirmedCount(), s.remainingSlots(), s.canApply(), s.unavailableReason(), false)),
+			p.latitude(), p.longitude(), p.workGroupId());
+		given(workers.detail(5L, 7L)).willReturn(p, p, started, started);
+
+		for (boolean expected : new boolean[] {true, false}) {
+			var legacy = perform(get("/api/job-postings/7"));
+			var modern = perform(get("/api/job-postings/7").header(HEADER, "2"));
+			assertContractHeaders(legacy, "1");
+			assertContractHeaders(modern, "2");
+			for (JsonNode schedule : List.of(body(legacy).get("schedules").get(0), body(modern).get("schedules").get(0))) {
+				assertThat(schedule.get("beforeStart").isBoolean()).as("beforeStart는 boolean").isTrue();
+				assertThat(schedule.get("beforeStart").booleanValue()).isEqualTo(expected);
+			}
+		}
+	}
 	private MockHttpServletResponse perform(RequestBuilder request) throws Exception {
 		return mvc.perform(request).andReturn().getResponse();
 	}
@@ -191,7 +214,7 @@ class JobPostingReadContractMvcTest {
 	static WorkerJobPostingResponse detail(String code) {
 		return new WorkerJobPostingResponse(7, "공고 7", "설명", "경기 이천", "FC01", "사과", code, code == null ? null : "수확", "GMT+9",
 			3, 120000, List.of(new WorkerJobPostingResponse.Schedule(71, LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20).atTime(8, 0),
-				LocalDate.of(2026, 12, 20).atTime(17, 0), null, null, WorkSchedule.Status.OPEN, 1, 1, 2, true, null)),
+				LocalDate.of(2026, 12, 20).atTime(17, 0), null, null, WorkSchedule.Status.OPEN, 1, 1, 2, true, null, true)),
 			new BigDecimal("37.1"), new BigDecimal("127.1"), "OPEN_FIELD_HARVEST");
 	}
 	private static MyJobPostingsResponse.Posting mine(long id, String code) {
