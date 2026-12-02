@@ -84,6 +84,9 @@ export function InsuranceSignup({ auth, onSuccess, onLoginRequired }: { auth: In
     const form = event.currentTarget;
     const fields = new FormData(form);
     if (fields.get("password") !== fields.get("confirmPassword")) return setFormError("비밀번호가 일치하지 않아요.");
+    if (fields.get("smsVerified") !== "verified") { setFormError("현재 전화번호의 체험 인증을 완료해 주세요."); return; }
+    let platformConsentDraft;
+    try { platformConsentDraft = readPlatformDraft(form, foreign); } catch (failure) { setFormError((failure as Error).message); return; }
     setFormError("");
     const success = await auth.signup({ loginId: String(fields.get("loginId") ?? ""), name: String(fields.get("name") ?? ""),
       password: String(fields.get("password") ?? ""), nationalityType: fields.get("nationalityType") === "FOREIGN" ? "FOREIGN" : "DOMESTIC", ...(platformConsentDraft?{platformConsentDraft}:{}) });
