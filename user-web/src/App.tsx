@@ -21,6 +21,7 @@ import FarmLogin from "./FarmLogin";
 import { useFarmConditionConfirmation } from "./useFarmConditionConfirmation";
 import { useFarmSelection } from "./useFarmSelection";
 import { useFarmRecruitmentClose } from "./useFarmRecruitmentClose";
+import { useFarmWorkCancelAll } from "./useFarmWorkCancelAll";
 import { useFarmAuth } from "./useFarmAuth";
 import { useFarmInsuranceGuide } from "./useFarmInsuranceGuide";
 import FarmApplicationHistory, { ApplicationQueryError } from "./FarmApplicationHistory";
@@ -299,6 +300,12 @@ function App() {
   const farmConfirmation = useFarmConditionConfirmation(farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
   const farmSelection = useFarmSelection(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmRecruitmentClose = useFarmRecruitmentClose(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmWorkCancelAll = useFarmWorkCancelAll(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const restoreCancelAllSession = farmWorkCancelAll.restoreVerifiedSession;
+  // 인증 훅이 /me·로그인으로 새로 검증한 회원만 전달한다. POST 오류만으로는 실행하지 않는다.
+  useEffect(() => {
+    if (farmMember?.role === "EMPLOYER") restoreCancelAllSession(farmMember);
+  }, [farmMember, restoreCancelAllSession]);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const [insuranceSignupLoginId,setInsuranceSignupLoginId]=useState("");
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
@@ -1005,7 +1012,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} workCancelAllActions={farmWorkCancelAll}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}

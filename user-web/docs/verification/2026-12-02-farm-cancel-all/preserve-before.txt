@@ -1,0 +1,25 @@
+time: 2026-12-02 12:22:44
+pwd: /c/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday
+branch: codex/farm-cancel-all
+HEAD: ad06020987ac8c2094cdb0b74ceb4a9d5374799e
+staged: 0
+index sha256: 9220526e925e3d848f9be666226bf0d3be91a4367e6ee0b612ba5fa6b9b84f8e
+--- status
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/Farm.css
+ M user-web/src/FarmEmployerPostingDetail.tsx
+ M user-web/src/FarmRecruitmentClosePanel.tsx
+?? user-web/docs/farm-cancel-all-api.md
+?? user-web/docs/verification/2026-12-02-farm-cancel-all/
+?? user-web/src/FarmWorkCancelAllPanel.tsx
+?? user-web/src/farmEmployerModalOwners.ts
+?? user-web/src/farmWorkCancelAllApi.ts
+?? user-web/src/useFarmWorkCancelAll.ts
+--- diff stat
+ user-web/README.md                         |  4 ++++
+ user-web/src/App.tsx                       |  4 +++-
+ user-web/src/Farm.css                      |  9 +++++++++
+ user-web/src/FarmEmployerPostingDetail.tsx | 20 +++++++++++++-------
+ user-web/src/FarmRecruitmentClosePanel.tsx |  3 ++-
+ 5 files changed, 31 insertions(+), 9 deletions(-)

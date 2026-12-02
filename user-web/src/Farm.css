@@ -1799,3 +1799,12 @@
 .farm-applicant-detail { display: grid; gap: 12px; min-width: 0; }
 .farm-applicant-contact { padding: 16px; border: 1px solid #dce7dc; border-radius: 16px; display: grid; gap: 10px; }
 .farm-applicant-detail p, .farm-server-applicants small { overflow-wrap: anywhere; }
+
+/* 날짜 전체 취소: 기존 날짜 카드·모달 배치를 유지하며 모집 마감과 구분한다. */
+.farm-work-cancel-all { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3d6d1; }
+.farm-ui .farm-work-cancel-all-trigger { border: 1px solid #b94c40; color: #913b32; background: #fff8f5; }
+.farm-ui .farm-work-cancel-all-confirm { background: #9a3f34; }
+.farm-work-cancel-all .sheet form { display: grid; gap: 12px; }
+.farm-work-cancel-all .sheet label { display: grid; gap: 8px; }
+.farm-work-cancel-all .sheet textarea { min-height: 100px; resize: vertical; }
+.farm-work-cancel-all li { overflow-wrap: anywhere; }
