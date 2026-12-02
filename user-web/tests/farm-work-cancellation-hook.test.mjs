@@ -155,12 +155,24 @@ describe("결과 미확정", () => {
       assert.equal(await run("submit", input({ reasonCode: "OTHER", weatherReasonCode: null })), null);
     });
   }
-  test("미확정 → 재확인 POST 403 → 미확정 유지·세션 차단·기록 숨김, 같은 고용주 focus 확인 뒤 복구", async () => {
+  test("미확정 → 재확인 POST 403·다른 고용주 확인 → 미확정 유지·세션 차단, 같은 고용주 focus 뒤 복구", async () => {
     await unresolvedBy503();
-    fx.on("POST", CANCEL_URL(), json(403, {})); assert.equal(await run("retry"), null);
+    fx.on("POST", CANCEL_URL(), () => { session = OTHER; return json(403, {}); }); assert.equal(await run("retry"), null);
     assert.equal(hook.ready, false); assert.equal(hook.sessionError.sessionChanged, true); assert.deepEqual(hook.states, {});
-    await windowEvent("focus");
+    session = EMPLOYER; await windowEvent("focus");
     assert.equal(hook.ready, true); assert.equal(entry().unresolved, true);
+  });
+  test("미확정 → 재확인 POST 403·같은 고용주 → 본문·미확정 유지, 화면 차단·자동 POST 없음", async () => {
+    await unresolvedBy503();
+    const original = entry().request;
+    fx.on("POST", CANCEL_URL(), json(403, {})); await run("retry");
+    assert.equal(hook.ready, true); assert.equal(hook.sessionError, null);
+    assert.equal(entry().unresolved, true); assert.deepEqual(entry().request, original);
+    assert.equal(entry().error.sessionChanged, false);
+    await settle(30); assert.equal(cancelCalls(fx).length, 2);
+    fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await run("retry");
+    assert.equal(entry().result.changeId, 8001);
+    assert.equal(cancelCalls(fx)[2].init.body, cancelCalls(fx)[0].init.body);
   });
 });
 

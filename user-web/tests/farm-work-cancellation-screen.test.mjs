@@ -80,6 +80,81 @@ afterEach(async () => {
   assert.equal(document.querySelector("[inert]"), null, "inert 잔존 없음");
 });
 
+describe("PR #93: 상세 재조회와 취소 요청 수명", () => {
+  test("취소 POST 대기 중 같은 상세 재조회 → GET이 먼저 끝나도 요청·패널 유지", async () => {
+    await openApplicant(); await openDialog(); await fillWeather();
+    const post = deferred(); fx.on("POST", CANCEL_URL(), post.promise);
+    await act(async () => { click(confirmButton()); });
+    await waitFor(() => cancelCalls(fx).length === 1);
+    const original = panel(), call = cancelCalls(fx)[0], get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    assert.ok(panel() === original, "조회 중 같은 패널 DOM 유지");
+    assert.equal($(".farm-applicant-detail"), null, "조회 대기 중 실제 상세 영역 없음");
+    assert.ok($(".farm-applicant-detail-host"), "요청 수명용 바깥 컨테이너는 유지");
+    get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok(panel() === original, "조회 완료 뒤 같은 패널 DOM 유지");
+    assert.equal(call.signal.aborted, false);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.match(text(), /취소를 완료했어요/); assert.equal(cancelCalls(fx).length, 1);
+  });
+  test("미확정 → 상세 GET 대기 중 재확인 → GET 먼저 완료 → POST 응답 반영", async () => {
+    await openApplicant(); fx.on("POST", CANCEL_URL(), json(503, {})); await confirmNow();
+    const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(button("최신 근무 상세 다시 조회"));
+    const original = panel(), post = deferred(); fx.on("POST", CANCEL_URL(), post.promise);
+    await press(button("같은 내용으로 취소 결과 확인"));
+    await waitFor(() => cancelCalls(fx).length === 2);
+    get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok(panel() === original); assert.equal(cancelCalls(fx)[1].signal.aborted, false);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.match(text(), /취소를 완료했어요/);
+    assert.equal(cancelCalls(fx)[1].init.body, cancelCalls(fx)[0].init.body);
+  });
+  test("성공 후 자동 상세 갱신 중 재확인 → GET 완료가 후속 POST를 취소하지 않음", async () => {
+    await openApplicant(); await openDialog(); await fillWeather();
+    const first = deferred(); fx.on("POST", CANCEL_URL(), first.promise);
+    await act(async () => { click(confirmButton()); }); await waitFor(() => cancelCalls(fx).length === 1);
+    const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    first.resolve(json(200, receiptBody())); await settle();
+    assert.ok(button("같은 내용으로 취소 결과 확인"));
+    const retry = deferred(); fx.on("POST", CANCEL_URL(), retry.promise);
+    await press(button("같은 내용으로 취소 결과 확인")); await waitFor(() => cancelCalls(fx).length === 2);
+    get.resolve(json(200, selectedDetail(1, { change: cancelledChange() }))); await settle();
+    assert.equal(cancelCalls(fx)[1].signal.aborted, false);
+    retry.resolve(json(200, receiptBody())); await settle(); assert.match(text(), /변경 8001/);
+  });
+  test("실제 지원자 상세 이탈은 진행 중 POST를 중단하고 늦은 결과를 표시하지 않음", async () => {
+    await openApplicant(); await openDialog(); await fillWeather();
+    const post = deferred(); fx.on("POST", CANCEL_URL(), post.promise);
+    await act(async () => { click(confirmButton()); }); await waitFor(() => cancelCalls(fx).length === 1);
+    await press(byText(container, "button", "지원자 목록으로"));
+    assert.equal(cancelCalls(fx)[0].signal.aborted, true); assert.equal(panel(), null);
+    post.resolve(json(200, receiptBody())); await settle(); assert.equal(panel(), null);
+  });
+  test("선행 미확정의 재확인 403·같은 고용주 → 상세·최초 본문 보존, 명시적 재확인 성공", async () => {
+    await openApplicant(); fx.on("POST", CANCEL_URL(), json(503, {})); await confirmNow();
+    fx.on("POST", CANCEL_URL(), json(403, {})); await press(button("같은 내용으로 취소 결과 확인"));
+    assert.ok($(".farm-applicant-detail")); assert.ok(button("같은 내용으로 취소 결과 확인")); assert.ok(!button(TRIGGER));
+    assert.match(text(), /취소 여부가 아직 확정되지 않았어요/); assert.equal(checks, 0);
+    await settle(30); assert.equal(cancelCalls(fx).length, 2);
+    fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await press(button("같은 내용으로 취소 결과 확인"));
+    assert.match(text(), /취소를 완료했어요/);
+    assert.equal(cancelCalls(fx)[2].init.body, cancelCalls(fx)[0].init.body);
+  });
+  test("POST 403 뒤 같은 고용주면 상세·선택 유지, 확인창에 사유 복구·자동 POST 없음", async () => {
+    await openApplicant(); fx.on("POST", CANCEL_URL(), json(403, {})); await confirmNow();
+    assert.ok($(".farm-applicant-detail")); assert.match(container.textContent, /가상 지원자 1/);
+    assert.match(text(), /보안 확인 또는 요청 권한/); assert.equal(checks, 0);
+    await settle(30); assert.equal(cancelCalls(fx).length, 1);
+    await openDialog();
+    assert.equal(reasonSelect().value, "WEATHER"); assert.equal(weatherSelect().value, "RAIN"); assert.equal(textarea().value, "강수로 작업 불가");
+    assert.equal(cancelCalls(fx).length, 1, "확인창 복구만으로 전송하지 않음");
+    fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await press(confirmButton());
+    assert.match(text(), /취소를 완료했어요/);
+  });
+});
+
 describe("버튼·최신 상세·확인창", () => {
   test("선정·확정 근무 지원자 상세에 '개인별 근무 취소'와 버튼, 대기 지원자에게는 패널 없음, 진입만으로 CSRF·POST 없음", async () => {
     await openApplicant();
@@ -364,5 +439,178 @@ describe("계정 변경", () => {
     assert.ok(!$(".farm-applicant-detail")); assert.ok(!container.textContent.includes("가상 지원자 1"));
     assert.ok(byText(container, "button", "로그인 상태 확인"));
     await settle(30); assert.equal(cancelCalls(fx).length, 1);
+  });
+});
+
+// 검증자 보강(PR #93 피드백 재검증, 2026-12-02): 완료 순서 반대, 조회 중·오류 시 개인정보 숨김, 상세 인증 차단 시 중단,
+// 403 뒤 보안 정보 재조회·선택 유지, /me 500·403 분기.
+describe("PR #93 재검증 보강", () => {
+  const personal = () => container.textContent.includes("가상 지원자 1") || container.textContent.includes("010-****-5671");
+  async function postPending() {
+    await openApplicant(); await openDialog(); await fillWeather();
+    const post = deferred(); fx.on("POST", CANCEL_URL(), post.promise);
+    await act(async () => { click(confirmButton()); }); await waitFor(() => cancelCalls(fx).length === 1);
+    return post;
+  }
+  test("POST 대기 중 상세 재조회 → POST 먼저 완료 → GET 완료: 신호 유지·성공 표시·같은 패널 DOM", async () => {
+    const post = await postPending(); const original = panel(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.equal(cancelCalls(fx)[0].signal.aborted, false); assert.match(text(), /취소를 완료했어요/);
+    get.resolve(json(200, selectedDetail(1, { change: cancelledChange() }))); await settle();
+    assert.ok(panel() === original, "같은 패널 DOM"); assert.match(text(), /취소를 완료했어요|변경 8001/);
+    assert.equal(cancelCalls(fx).length, 1);
+  });
+  test("재조회 대기 중: 이름·마스킹 번호·선택·연락처 숨김, 새 확인창은 열 수 없음", async () => {
+    await openApplicant(); assert.ok(personal(), "조회 완료 시 표시");
+    const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    assert.ok(!personal(), "조회 중 이전 개인정보 숨김");
+    assert.equal($(".farm-applicant-detail"), null, "진행 요청 없는 조회에서도 상세 영역 없음");
+    assert.equal($(".farm-selection-controls"), null, "선정 영역 숨김"); // 진행 요청이 없으면 패널 컴포넌트는 자료 없이 아무것도 그리지 않는다
+    const trigger = button(TRIGGER); if (trigger && !trigger.disabled) { await press(trigger); }
+    assert.equal(dialog(), null, "자료 없는 상태에서 확인창 열지 않음");
+    get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok(personal());
+  });
+  test("재조회 500: 오류 안내·개인정보 숨김, 패널과 이전 성공 결과 유지", async () => {
+    await openApplicant(); fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await confirmNow();
+    assert.match(text(), /취소를 완료했어요/); const original = panel();
+    fx.on("GET", DETAIL_URL(101), json(500, {})); await press(byText(container, "button", "상세 새로 조회"));
+    assert.ok(!personal()); assert.equal($(".farm-applicant-detail"), null, "조회 실패에도 상세 영역 없음");
+    assert.ok(panel() === original); assert.match(text(), /취소를 완료했어요|변경 8001/);
+  });
+  test("POST 대기 중 상세 재조회가 401(세션 변경) → 패널 내림·POST 중단, 늦은 응답 미표시", async () => {
+    const post = await postPending();
+    fx.on("GET", DETAIL_URL(101), json(401, {})); await press(byText(container, "button", "상세 새로 조회"));
+    assert.equal(panel(), null); assert.equal(cancelCalls(fx)[0].signal.aborted, true);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.equal(panel(), null); assert.ok(!container.textContent.includes("취소를 완료했어요"));
+  });
+  test("403·같은 고용주 → 선택 영역 유지, 다시 확인 시 CSRF 새로 조회 후 전송", async () => {
+    await openApplicant(); fx.on("POST", CANCEL_URL(), json(403, {})); await confirmNow();
+    assert.ok($(".farm-selection-controls"), "선정 영역 유지"); assert.ok(personal());
+    const before = csrfCalls().length;
+    await openDialog(); fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await press(confirmButton());
+    assert.ok(csrfCalls().length > before, "새 CSRF 조회"); assert.equal(cancelCalls(fx).length, 2);
+    assert.deepEqual(bodyOf(cancelCalls(fx)[1]), bodyOf(cancelCalls(fx)[0]), "복구된 사유·설명으로 전송");
+  });
+  test("403 뒤 /me 500 → 회원 변경으로 단정하지 않음: 상세 유지, 재인증 요청 없음, 자동 POST 없음", async () => {
+    await openApplicant(); fx.on("POST", CANCEL_URL(), () => { fx.on("GET", ME_URL, json(500, {})); return json(403, {}); }); await confirmNow();
+    assert.ok($(".farm-applicant-detail")); assert.ok(personal()); assert.match(text(), /로그인 상태를 확인하지 못했어요/);
+    assert.equal(checks, 0); await settle(30); assert.equal(cancelCalls(fx).length, 1);
+  });
+  for (const [name, who] of [["근로자", { id: 1001, name: "가상 근로자", role: "WORKER", nationalityType: "DOMESTIC" }], ["같은 ID 근로자 역할", { ...EMPLOYER, role: "WORKER", nationalityType: "DOMESTIC" }]]) {
+    test("403 뒤 /me " + name + " → 지원자 상세·패널 숨김", async () => {
+      await openApplicant(); fx.on("POST", CANCEL_URL(), () => { session = who; return json(403, {}); }); await confirmNow();
+      assert.equal($(".farm-applicant-detail"), null); assert.equal(panel(), null); assert.ok(!personal());
+      await settle(30); assert.equal(cancelCalls(fx).length, 1);
+    });
+  }
+  test("403 뒤 /me 403(회원 조회 권한 거절) → 정보 숨김", async () => {
+    await openApplicant(); fx.on("POST", CANCEL_URL(), () => { fx.on("GET", ME_URL, json(403, {})); return json(403, {}); }); await confirmNow();
+    assert.equal($(".farm-applicant-detail"), null); assert.ok(!personal());
+  });
+});
+
+// R-1·R-2 재검증 보강(검증자, 2026-12-02): 바깥 컨테이너·실제 상세 영역 분리 뒤 요청 수명과 정보 보호를 한 흐름에서 동시에 단언한다.
+describe("PR #93 R-1·R-2 재검증 보강", () => {
+  const personal = () => container.textContent.includes("가상 지원자 1") || container.textContent.includes("010-****-5671");
+  const host = () => $(".farm-applicant-detail-host");
+  // 조회·실패 대기 중 실제 상세와 조작 영역(선정·연락처·새로 조회)이 모두 없는지
+  function hidden(label) {
+    // DOM 객체 비교 실패 시 차이 계산이 메모리를 소모하므로 불리언으로 단언한다(기대값 동일).
+    assert.ok($(".farm-applicant-detail") === null, label + ": 실제 상세 영역 없음");
+    assert.ok($(".farm-applicant-detail-controls") === null, label + ": 조작 영역 없음");
+    assert.ok($(".farm-selection-controls") === null, label + ": 선정 영역 없음");
+    assert.ok($(".farm-applicant-contact") === null, label + ": 연락처 영역 없음");
+    assert.ok(!personal(), label + ": 이름·마스킹 번호 없음");
+  }
+  async function postPending() {
+    await openApplicant(); await openDialog(); await fillWeather();
+    const post = deferred(); fx.on("POST", CANCEL_URL(), post.promise);
+    await act(async () => { click(confirmButton()); }); await waitFor(() => cancelCalls(fx).length === 1);
+    return post;
+  }
+  test("POST 대기 + 재조회(GET 먼저): 대기 중 실제 상세·조작 영역 없음, 바깥 컨테이너·패널 같은 DOM, 완료 뒤 복구·성공", async () => {
+    const post = await postPending(); const outer = host(), original = panel(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    hidden("GET 대기"); assert.ok(host() === outer, "바깥 컨테이너 같은 DOM"); assert.ok(panel() === original, "패널 같은 DOM");
+    assert.equal(cancelCalls(fx)[0].signal.aborted, false);
+    get.resolve(json(200, selectedDetail())); await settle();
+    assert.ok($(".farm-applicant-detail") && personal(), "새 조회 뒤 상세 복구"); assert.ok($(".farm-applicant-contact"), "연락처 영역 복구");
+    assert.ok(host() === outer && panel() === original);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.match(text(), /취소를 완료했어요/); assert.equal(cancelCalls(fx).length, 1);
+  });
+  test("POST 대기 + 재조회(POST 먼저 완료): GET 대기 중에도 실제 상세 없음·성공 결과 표시", async () => {
+    const post = await postPending(); const original = panel(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    // 성공은 상세 자동 갱신을 새로 시작해 앞선 수동 GET을 대체한다. 그 GET도 대기시켜 대기 구간을 관찰한다.
+    const auto = deferred(); fx.on("GET", DETAIL_URL(101), auto.promise);
+    post.resolve(json(200, receiptBody())); await settle();
+    hidden("POST 완료 뒤 GET 대기"); assert.match(text(), /취소를 완료했어요/); assert.ok(panel() === original);
+    assert.equal(detailCalls(fx).at(-2).signal.aborted, true, "대체된 수동 GET 중단");
+    get.resolve(json(200, selectedDetail())); await settle();
+    hidden("대체된 수동 GET의 늦은 응답 무시");
+    auto.resolve(json(200, selectedDetail(1, { change: cancelledChange() }))); await settle();
+    assert.ok($(".farm-applicant-detail") && personal()); assert.equal(cancelCalls(fx).length, 1);
+  });
+  test("POST 대기 + 재조회 500: 오류 안내·정보 숨김·요청 유지 → '다시 조회' 성공 뒤 상세 복구, 같은 POST 결과 반영", async () => {
+    const post = await postPending(); const original = panel();
+    fx.on("GET", DETAIL_URL(101), json(500, {}));
+    await press(byText(container, "button", "상세 새로 조회"));
+    hidden("조회 실패"); assert.ok(byText(container, "button", "다시 조회"), "일시 오류 안내");
+    assert.ok(panel() === original); assert.equal(cancelCalls(fx)[0].signal.aborted, false);
+    await press(byText(container, "button", "다시 조회"));
+    assert.ok($(".farm-applicant-detail") && personal(), "재조회 성공 뒤 복구"); assert.ok(panel() === original);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.match(text(), /취소를 완료했어요/); assert.equal(cancelCalls(fx).length, 1);
+  });
+  test("미확정 → 재조회 대기 중 실제 상세 없음·재확인 경로 유지 → 재확인 본문 = 최초 본문, 자동 POST 없음", async () => {
+    await openApplicant(); fx.on("POST", CANCEL_URL(), json(503, {})); await confirmNow();
+    const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(button("최신 근무 상세 다시 조회"));
+    hidden("미확정 재조회 대기"); assert.match(text(), /아직 확정되지 않았어요/); assert.ok(button("같은 내용으로 취소 결과 확인"));
+    await settle(30); assert.equal(cancelCalls(fx).length, 1, "자동 POST 없음");
+    fx.on("POST", CANCEL_URL(), json(200, receiptBody()));
+    await press(button("같은 내용으로 취소 결과 확인"));
+    assert.equal(cancelCalls(fx)[1].init.body, cancelCalls(fx)[0].init.body);
+    get.resolve(json(200, selectedDetail(1, { change: cancelledChange() }))); await settle();
+    assert.ok($(".farm-applicant-detail")); assert.match(text(), /취소를 완료했어요|변경 8001/);
+  });
+  test("성공 뒤 자동 상세 갱신 대기 중 실제 상세 없음·정보 숨김, 결과는 같은 패널에 유지", async () => {
+    await openApplicant(); const outer = host(), original = panel(), refetch = deferred();
+    fx.on("POST", CANCEL_URL(), () => { fx.on("GET", DETAIL_URL(101), refetch.promise); return json(200, receiptBody()); });
+    await confirmNow();
+    hidden("자동 갱신 대기"); assert.ok(host() === outer && panel() === original); assert.match(text(), /취소를 완료했어요/);
+    refetch.resolve(json(200, selectedDetail(1, { change: cancelledChange() }))); await settle();
+    assert.ok($(".farm-applicant-detail") && personal());
+  });
+  test("재조회 대기 중 실제 상세 이탈 → POST 중단, 늦은 POST·GET 응답 미표시, 재진입 시 미확정", async () => {
+    const post = await postPending(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    await press(byText(container, "button", "지원자 목록으로"));
+    assert.equal(cancelCalls(fx)[0].signal.aborted, true); assert.equal(panel(), null); assert.equal(host(), null);
+    post.resolve(json(200, receiptBody())); get.resolve(json(200, selectedDetail())); await settle();
+    assert.equal(panel(), null); assert.ok(!container.textContent.includes("취소를 완료했어요"));
+    await press(byText(container, ".farm-management-applicant", "가상 지원자 1"));
+    assert.match(text(), /아직 확정되지 않았어요/); assert.ok(!/취소를 완료했어요/.test(text())); assert.equal(cancelCalls(fx).length, 1);
+  });
+  test("재조회 대기 중 pagehide → POST 중단, 늦은 성공 미표시, 복귀 시 미확정·같은 내용 재확인만", async () => {
+    const post = await postPending(), get = deferred();
+    fx.on("GET", DETAIL_URL(101), get.promise);
+    await press(byText(container, "button", "상세 새로 조회"));
+    await windowEvent("pagehide");
+    assert.equal(cancelCalls(fx)[0].signal.aborted, true);
+    post.resolve(json(200, receiptBody())); await settle();
+    await windowEvent("pageshow");
+    assert.ok(!/취소를 완료했어요/.test(text())); assert.match(text(), /아직 확정되지 않았어요/);
+    assert.ok(button("같은 내용으로 취소 결과 확인")); assert.ok(!button(TRIGGER)); assert.equal(cancelCalls(fx).length, 1);
+    get.resolve(json(200, selectedDetail())); await settle();
   });
 });

@@ -113,7 +113,19 @@ export async function cancelFarmWork(memberId: number, input: WorkCancellationRe
       body: JSON.stringify({ reasonCode: request.reasonCode, weatherReasonCode: request.weatherReasonCode, reasonDetail: request.reasonDetail }),
     });
     if ([400, 401, 403, 404, 409, 415].includes(response.status)) rejection = response.status;
-    if (response.status === 401 || response.status === 403) throw new FarmWorkCancellationError("로그인 상태를 확인한 뒤 다시 진행해 주세요.", response.status, null, false, true, true);
+    if (response.status === 401) throw new FarmWorkCancellationError("로그인 상태를 확인한 뒤 다시 진행해 주세요.", response.status, null, false, true, true);
+    if (response.status === 403) {
+      // 기본 403은 CSRF 거절일 수 있다. 자동 재전송 없이 현재 회원으로 화면 차단을 결정한다.
+      try {
+        await requireCancellationEmployer(memberId, controller.signal); active();
+      } catch (failure) {
+        const changed = failure instanceof FarmWorkCancellationError && failure.sessionChanged
+          || failure instanceof FarmAuthError && [401, 403].includes(failure.status ?? 0);
+        throw new FarmWorkCancellationError(changed ? "로그인 계정이 변경됐거나 만료됐어요. 로그인 상태를 확인해 주세요."
+          : "취소 요청이 거절됐지만 현재 로그인 상태를 확인하지 못했어요. 최신 로그인 상태를 다시 확인해 주세요.", 403, null, false, changed, true);
+      }
+      throw new FarmWorkCancellationError("보안 확인 또는 요청 권한 검사에서 취소 요청이 거절됐어요. 현재 상세를 유지하며, 다시 확인창에서 보안 정보를 새로 받아 진행해 주세요.", 403, "CANCELLATION_REQUEST_FORBIDDEN", false, false, true);
+    }
     let body: unknown = null;
     if (response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() === "application/json") {
       try { body = await response.json(); } catch { if (rejection === null) throw new FarmWorkCancellationError(unknownMessage, response.status, null, true); }

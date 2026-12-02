@@ -115,7 +115,7 @@ describe("세션·계정 변경", () => {
     await press(scheduleButtons()[0]);
     await press(byText(container, ".farm-management-applicant", "가상 지원자 1"));
     fx.on("GET", DETAIL_URL(101), json(401, {}));
-    await press(byText(container, ".farm-applicant-detail button", "상세 새로 조회"));
+    await press(byText(container, ".farm-applicant-detail-host button", "상세 새로 조회"));
     assert.ok(byText(container, "button", "로그인 상태 확인"));
     assert.ok(!text().includes("가상 지원자 1"));
     member = OTHER;

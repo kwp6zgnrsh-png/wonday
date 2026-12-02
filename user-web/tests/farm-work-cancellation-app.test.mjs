@@ -56,6 +56,29 @@ async function cancelNow() {
 }
 const FARM = { reasonCode: "FARM_CIRCUMSTANCES", weatherReasonCode: null, reasonDetail: "농장 사정으로 취소" };
 
+describe("PR #93: POST 403 뒤 현재 회원에 따른 차단 범위", () => {
+  test("같은 고용주의 기본 403은 상세·선택을 유지하고 재인증·자동 재전송하지 않음", async () => {
+    await toApplicant(); fx.on("POST", CANCEL_URL(), new Response("", { status: 403 })); await cancelNow();
+    assert.ok(container.querySelector(".farm-applicant-detail"));
+    assert.match(panel().textContent, /보안 확인 또는 요청 권한/);
+    assert.ok(button(TRIGGER));
+    await settle(30); assert.equal(cancelCalls(fx).length, 1);
+    await press(button(TRIGGER));
+    assert.ok(dialog()); assert.equal(dialog().querySelector("select").value, "FARM_CIRCUMSTANCES");
+    assert.equal(dialog().querySelector("textarea").value, FARM.reasonDetail);
+    assert.equal(cancelCalls(fx).length, 1);
+  });
+  for (const [name, who] of [["다른 고용주", OTHER], ["로그아웃", null]]) {
+    test("POST 403 뒤 " + name + " 확인은 지원자 상세·기록을 숨기고 자동 POST하지 않음", async () => {
+      await toApplicant();
+      fx.on("POST", CANCEL_URL(), () => { member = who; return json(403, {}); }); await cancelNow();
+      assert.equal(container.querySelector(".farm-applicant-detail"), null); assert.equal(panel(), null);
+      assert.match(container.textContent, /로그인 상태/);
+      await settle(30); assert.equal(cancelCalls(fx).length, 1);
+    });
+  }
+});
+
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
   fx = installFetch(); clock = installApplyTimers([CANCEL_TIMEOUT, 15000]); member = EMPLOYER; meMode = "member"; meGate = null; detailBody = () => selectedDetail();
@@ -185,5 +208,30 @@ describe("focus 확인: 모든 훅의 /me에 같은 서버 상태 적용", () =>
     if (!panel()) await toApplicant(false);
     assert.ok(button(TRIGGER), "새 확인창으로 다시 준비: " + (panel()?.textContent ?? "").slice(0, 200));
     await settle(30); assert.equal(cancelCalls(fx).length, 1, "자동 재전송 없음");
+  });
+});
+
+// 검증자 보강(PR #93 피드백 재검증, 2026-12-02): App 수준 POST 403 뒤 근로자 확인·/me 500 분기, 같은 고용주의 선택 위치 유지.
+// App의 모든 /me 호출에 같은 서버 상태를 적용한다(meMode·member).
+describe("PR #93 재검증 보강: App의 403 분기", () => {
+  test("POST 403 뒤 /me 근로자 → 지원자 상세·취소 기록·개인정보 숨김, 자동 POST 없음", async () => {
+    await toApplicant();
+    fx.on("POST", CANCEL_URL(), () => { member = { id: 1001, name: "가상 근로자", role: "WORKER", nationalityType: "DOMESTIC" }; return json(403, {}); });
+    await cancelNow();
+    assert.equal($(".farm-applicant-detail"), null); assert.equal(panel(), null);
+    assert.ok(!text().includes("가상 지원자 1") && !text().includes("농장 사정으로 취소"));
+    await settle(30); assert.equal(cancelCalls(fx).length, 1);
+  });
+  test("POST 403 뒤 /me 500 → 회원 변경 단정 없음: 상세·선정 영역·지원자 정보 유지, 자동 POST 없음", async () => {
+    await toApplicant();
+    fx.on("POST", CANCEL_URL(), () => { meMode = 500; return json(403, {}); }); await cancelNow();
+    assert.ok($(".farm-applicant-detail")); assert.ok(text().includes("가상 지원자 1"));
+    assert.ok($(".farm-selection-controls"), "선정 영역 유지"); assert.match(panel().textContent, /로그인 상태를 확인하지 못했어요/);
+    await settle(30); assert.equal(cancelCalls(fx).length, 1);
+  });
+  test("POST 403·같은 고용주 → 선택한 지원자 상세 위치·선정 영역 유지", async () => {
+    await toApplicant(); fx.on("POST", CANCEL_URL(), json(403, {})); await cancelNow();
+    assert.ok($(".farm-applicant-detail h3")?.textContent.includes("가상 지원자 1")); assert.ok($(".farm-selection-controls"));
+    assert.ok(byText(container, "button", "지원자 목록으로"), "목록으로 돌아가지 않음");
   });
 });

@@ -1691,9 +1691,9 @@
 /* 날짜별 실제 지원자 조회: 기존 농장 관리·조건 비교 스타일을 재사용한다. */
 .farm-server-applicants { display: grid; gap: 14px; min-width: 0; }
 .farm-applicant-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.farm-applicant-detail { display: grid; gap: 12px; min-width: 0; }
+.farm-applicant-detail, .farm-applicant-detail-host, .farm-applicant-detail-controls { display: grid; gap: 12px; min-width: 0; }
 .farm-applicant-contact { padding: 16px; border: 1px solid #dce7dc; border-radius: 16px; display: grid; gap: 10px; }
-.farm-applicant-detail p, .farm-server-applicants small { overflow-wrap: anywhere; }
+.farm-applicant-detail-host p, .farm-applicant-detail p, .farm-server-applicants small { overflow-wrap: anywhere; }
 
 /* 개인별 취소: 기존 상세·약정 배치를 유지하고 취소 동작만 구분한다. */
 .farm-applicant-cancellation { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3d6d1; }

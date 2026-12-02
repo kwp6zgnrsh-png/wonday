@@ -198,8 +198,31 @@ describe("오류·중단", () => {
       await rejects(send(reply), e => { assert.equal(e.status, status); assert.equal(e.outcomeUnknown, false); });
     }
   });
-  test("POST 401·403 → 세션 변경, 미확정 아님", async () => {
-    for (const status of [401, 403]) await rejects(send(json(status, {})), e => { assert.equal(e.sessionChanged, true); assert.equal(e.outcomeUnknown, false); });
+  test("POST 401 → 세션 변경, 미확정 아님", async () => {
+    await rejects(send(json(401, {})), e => { assert.equal(e.sessionChanged, true); assert.equal(e.outcomeUnknown, false); });
+  });
+  test("기본 POST 403 뒤 같은 고용주 → 거절 상태 보존, 세션 변경 아님, 자동 POST 없음", async () => {
+    await rejects(send(html(403)), e => {
+      assert.equal(e.status, 403); assert.equal(e.sessionChanged, false); assert.equal(e.outcomeUnknown, false);
+      assert.equal(e.code, "CANCELLATION_REQUEST_FORBIDDEN"); assert.equal(e.requestSent, true);
+    });
+    assert.deepEqual(flow(fx), ["me", "csrf", "me", "POST", "me"]);
+    assert.equal(cancelCalls(fx).length, 1);
+  });
+  for (const [name, who] of [["다른 고용주", OTHER], ["근로자", WORKER], ["로그아웃", null]]) {
+    test("POST 403 뒤 " + name + " 확인 → 기록 차단, 거절 상태 보존, 재전송 없음", async () => {
+      await rejects(send(() => { session = who; return html(403); }), e => {
+        assert.equal(e.status, 403); assert.equal(e.sessionChanged, true); assert.equal(e.outcomeUnknown, false);
+      });
+      assert.equal(cancelCalls(fx).length, 1);
+    });
+  }
+  test("POST 403 뒤 /me 500 → 회원 변경으로 단정하지 않고 403 유지", async () => {
+    await rejects(send(() => { fx.on("GET", ME_URL, json(500, {})); return html(403); }), e => {
+      assert.equal(e.status, 403); assert.equal(e.sessionChanged, false); assert.equal(e.outcomeUnknown, false);
+      assert.match(e.message, /로그인 상태를 확인하지 못했어요/);
+    });
+    assert.equal(cancelCalls(fx).length, 1);
   });
   test("POST 200 뒤 /me가 다른 고용주·500 → 성공으로 표시하지 않음(미확정)", async () => {
     await rejects(send(() => { session = OTHER; return json(200, receiptBody()); }), e => { assert.equal(e.outcomeUnknown, true); assert.equal(e.sessionChanged, true); });

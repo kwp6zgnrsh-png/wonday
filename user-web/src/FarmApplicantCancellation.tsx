@@ -82,7 +82,9 @@ export default function FarmApplicantCancellation({ memberId, postingId, schedul
     if (!isNormal || assignmentId === null || !actions.ready || actions.busy || lookup.current || modalOwners.has(document) || entry?.unresolved || entry?.result || document.visibilityState === "hidden") return;
     trigger.current = button; const owner = modalOwner.current; modalOwners.set(document, owner);
     const controller = new AbortController(); lookup.current = controller;
-    let opened = false; setLoading(true); setError(null); setReasonCode(""); setWeatherReasonCode(""); setReasonDetail("");
+    // 같은 고용주가 확인된 403은 입력 오류가 아니다. 새 보안 확인 전에 작성 내용을 복구한다.
+    const rejectedInput = entry?.error?.code === "CANCELLATION_REQUEST_FORBIDDEN" && !entry.unresolved && !entry.result ? entry.request : null;
+    let opened = false; setLoading(true); setError(null); setReasonCode(rejectedInput?.reasonCode ?? ""); setWeatherReasonCode(rejectedInput?.weatherReasonCode ?? ""); setReasonDetail(rejectedInput?.reasonDetail ?? "");
     try {
       // 재인증 후에도 최신 상세에서 대상과 약정을 다시 확인하며, 자동 POST는 하지 않는다.
       const latest = await getApplicantDetail(memberId, postingId, scheduleId, applicationId, controller.signal);
