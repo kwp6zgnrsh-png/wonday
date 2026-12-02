@@ -90,6 +90,58 @@ async function focusPending() { meMode = "pending"; meGate = null; await windowE
 function meReply() { return meMode === 500 || meMode === 403 ? json(meMode, {}) : member ? json(200, member) : json(401, {}); }
 async function releaseMe(next) { const gate = meGate; meMode = next; gate?.resolve(); await settle(); }
 
+describe("PR #91: 명시적 로그인 확인 복구", () => {
+  for (const status of [401, 403]) for (const who of ["같은 고용주", "다른 고용주", "확인 실패"]) {
+    test("성공 재확인 " + status + " → 로그인 확인 버튼만으로 " + who + " 확인, 추가 POST 없음", async () => {
+      await toDetail();
+      fx.on("GET", PREVIEW_URL(), json(200, previewBody()));
+      fx.on("POST", CANCEL_URL(), () => { mine = () => mineBody([P1("CLOSED", 0, 0)]); return json(200, receiptBody()); });
+      await cancelNow();
+      assert.match(cancelPanel().textContent, /새 취소 2명 · 기존 취소 1명 유지 · 미선정 처리 1명/);
+      fx.on("POST", CANCEL_URL(), json(status, {}));
+      await press(cancelButton("같은 요청으로 전체 취소 결과 확인"));
+      assert.equal(cancelPanel(), undefined, "인증 거절 뒤 결과 숨김");
+      member = who === "다른 고용주" ? OTHER : EMPLOYER;
+      if (who === "확인 실패") meMode = 500;
+      await press(byText(container, "button", "로그인 상태 확인"));
+      if (who === "같은 고용주") {
+        if (!section()) await toDetail(false);
+        assert.match(cancelPanel().textContent, /새 취소 2명 · 기존 취소 1명 유지 · 미선정 처리 1명/);
+        assert.ok(cancelPanel().querySelector("details"), "개별 취소 기록도 복구");
+      } else {
+        assert.ok(!text().includes("새 취소 2명"), "다른 회원·검증 실패에서 이전 결과 미노출");
+      }
+      assert.equal(cancelCalls(fx).length, 2, "로그인 확인·화면 복구만으로 POST 없음");
+      assert.equal(keyOf(cancelCalls(fx)[0]), keyOf(cancelCalls(fx)[1]));
+    });
+  }
+});
+
+describe("PR #91: 성공 후 재조회 포커스", () => {
+  for (const moved of [false, true]) test("공고 재조회 대기·완료 중 " + (moved ? "사용자가 옮긴 포커스 유지" : "같은 날짜 포커스 유지"), async () => {
+    await toDetail();
+    const original = cancelPanel();
+    fx.on("GET", PREVIEW_URL(), json(200, previewBody()));
+    const post = deferred(); fx.on("POST", CANCEL_URL(), post.promise);
+    await cancelNow();
+    for (let n = 0; n < 20 && cancelCalls(fx).length === 0; n++) await settle(2);
+    assert.equal(cancelCalls(fx).length, 1);
+    assert.ok(original.contains(document.activeElement), "확인창을 닫은 뒤 같은 날짜에 포커스");
+    const target = moved ? byText(section("2026-12-21"), "button", "이 날짜 지원자 조회") : document.activeElement;
+    if (moved) await act(async () => { target.focus(); });
+    const refresh = deferred(); mine = refresh.promise;
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.ok(cancelPanel() === original, "재조회 대기 중 같은 패널 DOM");
+    assert.ok(document.activeElement === target, "대기 중 포커스 유지");
+    refresh.resolve(json(200, mineBody([P1("CLOSED", 0, 0)]))); await settle();
+    assert.ok(cancelPanel() === original, "응답 후에도 패널을 다시 만들지 않음");
+    assert.ok(target.isConnected && document.activeElement === target, "완료 뒤 사용자 포커스를 빼앗지 않음");
+    assert.ok(cancelButton("같은 요청으로 전체 취소 결과 확인"));
+    assert.match(cancelPanel().textContent, /새 취소 2명/);
+    assert.equal(cancelCalls(fx).length, 1);
+  });
+});
+
 describe("상세 연결", () => {
   test("날짜마다 '이 날짜 지원자 조회'·'모집 마감' 아래 '이 날짜 작업 전체 취소', 진입만으로 preview·CSRF·POST 없음", async () => {
     await toDetail();
@@ -117,14 +169,15 @@ describe("상세 연결", () => {
     assert.equal(cancelButton(TRIGGER), undefined, "CLOSED·성공 뒤 새 버튼 없음");
   });
 
-  // 기존 useFarmEmployerJobs는 재조회 실패 시 이전 data를 비우므로(이번 변경 전부터의 동작) 실패 동안 날짜 목록 자체가 보이지 않는다.
-  // 여기서는 '보관된 성공 결과가 지워지지 않고 다음 조회 성공 때 그대로 다시 보이는지'와 실패만으로 재요청하지 않는지를 확인한다(OBSERVATIONS 참고).
-  test("성공 뒤 보조 재조회(내 공고) 500 → 조회 오류 안내, 보관 결과는 지워지지 않고 '다시 조회' 성공 뒤 그대로 표시, POST 추가 없음", async () => {
+  // 같은 회원·화면의 재조회는 기존 날짜와 성공 결과를 유지한다. 인증·문맥 변경에는 적용하지 않는다.
+  test("성공 뒤 보조 재조회(내 공고) 500 → 날짜·결과 유지와 오류 안내, 다시 조회 성공 뒤에도 POST 추가 없음", async () => {
     await toDetail();
     fx.on("GET", PREVIEW_URL(), json(200, previewBody()));
     fx.on("POST", CANCEL_URL(), () => { mine = json(500, {}); return json(200, receiptBody()); });
     await cancelNow();
     assert.equal(cancelCalls(fx).length, 1);
+    assert.ok(section(), "일시적 재조회 실패에도 날짜 유지");
+    assert.match(cancelPanel().textContent, /새 취소 2명 · 기존 취소 1명 유지 · 미선정 처리 1명/);
     const retry = byText(container, ".farm-employer-query button", "다시 조회");
     assert.ok(retry, "조회 오류 안내·다시 조회: " + text().slice(0, 300));
     mine = () => mineBody([P1("CLOSED", 0, 0)]);

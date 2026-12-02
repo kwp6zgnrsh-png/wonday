@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {FarmAuthError} from "./farmAuthApi";
+import type {FarmSessionMember} from "./farmAuthApi";
 import {FarmWorkCancelAllError,cancelAllFarmWork,requireCancelAllEmployer} from "./farmWorkCancelAllApi";
 import type {CancelAllReceipt,CancelAllRequest} from "./farmWorkCancelAllApi";
 
@@ -12,6 +13,13 @@ export function useFarmWorkCancelAll(memberId:number|null){
  const [states,setStates]=useState<Record<string,Entry>>({});
  const [view,setView]=useState<{owner:typeof owner;blocked:boolean;error:FarmWorkCancelAllError|null}|null>(null);
  const publish=useCallback((key:string,entry:Entry)=>{ledger.current={...ledger.current,[key]:entry};setStates(ledger.current);},[]);
+ // farmAuth.refresh가 실제로 확인한 회원만 전달한다. 이전 owner를 캡처하지 않는다.
+ const restoreVerifiedSession=useCallback((member:FarmSessionMember|null)=>{
+   if(!member||member.role!=="EMPLOYER"||!Number.isSafeInteger(member.id)||member.id<=0||document.visibilityState==="hidden")return;
+   ledger.current=Object.fromEntries(Object.entries(ledger.current).map(([key,entry])=>[key,entry.memberId===member.id?{...entry,sessionBlocked:false}:entry]));
+   setStates(ledger.current);hidden.current=false;
+   setView(previous=>previous?.owner.memberId===member.id?{...previous,blocked:false,error:null}:previous);
+ },[]);
  const cancel=useCallback((key?:string)=>{
    const task=pending.current;if(!task||key&&task.key!==key)return;
    task.controller.abort();pending.current=null;
@@ -78,6 +86,6 @@ export function useFarmWorkCancelAll(memberId:number|null){
    submit:(request:CancelAllRequest)=>send(request,false),retry:(postingId:number,scheduleId:number)=>{
      if(memberId===null)return Promise.resolve(null);
      const entry=ledger.current[workCancelAllKey(memberId,postingId,scheduleId)];return entry?send(entry.request,true):Promise.resolve(null);
-   },blockSession:(error:FarmWorkCancelAllError)=>{cancel();hidden.current=true;setView({owner,blocked:true,error});},cancel};
+   },blockSession:(error:FarmWorkCancelAllError)=>{cancel();hidden.current=true;setView({owner,blocked:true,error});},cancel,restoreVerifiedSession};
 }
 export type FarmWorkCancelAll=ReturnType<typeof useFarmWorkCancelAll>;

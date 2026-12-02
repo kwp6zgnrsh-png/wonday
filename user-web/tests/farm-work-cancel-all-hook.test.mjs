@@ -291,17 +291,21 @@ describe("이탈·늦은 응답·계정 변경", () => {
       assert.equal(cancelCalls(fx).length, 1);
     });
   }
-  test("성공 건 재확인 401 → 세션 차단, 인증 새로고침(회원 null→같은 ID 재렌더)만으로는 보관 결과 숨김 유지, focus의 같은 고용주 확인 뒤 복구", async () => {
+  for (const status of [401, 403]) test("성공 건 재확인 " + status + " → 명시적 인증 확인 뒤 focus 없이 보관 결과 복구", async () => {
     await render(); fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await run("submit", await prepared());
-    fx.on("POST", CANCEL_URL(), json(401, {}));
+    fx.on("POST", CANCEL_URL(), json(status, {}));
     assert.equal(await run("retry"), null);
     assert.equal(hook.ready, false); assert.deepEqual(hook.states, {});
     await render(null); await render(EMPLOYER.id);
     assert.equal(hook.ready, true, "새 소유자로 준비됨");
-    assert.equal(entry().result, null, "같은 회원 확인(focus) 전 보관 결과 숨김"); assert.equal(entry().lastSuccess, null);
+    assert.equal(entry().result, null, "회원 ID 복원만으로는 검증 전 결과를 보여주지 않음"); assert.equal(entry().lastSuccess, null);
     assert.equal(await run("submit", await prepared(previewBody({ targetsVersion: HASH2 }))), null, "숨김 상태의 성공 건 위에 새 요청 금지");
-    await windowEvent("focus");
-    assert.equal(entry().result.newlyCancelledCount, 2, "같은 고용주 확인 뒤 복구");
+    await act(async () => { hook.restoreVerifiedSession(OTHER); }); await settle();
+    assert.equal(entry().result, null, "다른 회원 검증으로는 이전 회원 차단을 풀지 않음");
+    await act(async () => { hook.restoreVerifiedSession({ ...EMPLOYER, role: "WORKER" }); }); await settle();
+    assert.equal(entry().result, null, "고용주 확인 없이 차단을 풀지 않음");
+    await act(async () => { hook.restoreVerifiedSession(EMPLOYER); }); await settle();
+    assert.equal(entry().result.newlyCancelledCount, 2, "명시적으로 확인한 같은 고용주 결과 복구");
     assert.equal(cancelCalls(fx).length, 2);
   });
 
@@ -313,5 +317,61 @@ describe("이탈·늦은 응답·계정 변경", () => {
     session = EMPLOYER; await render(EMPLOYER.id);
     assert.equal(entry().result.newlyCancelledCount, 2);
     await render(null); assert.deepEqual(hook.states, {}); assert.equal(hook.ready, false);
+  });
+});
+
+// 검증자 보강(PR #91 피드백 재검증, 2026-12-02): focus 경로 복구 유지, 복구 시 미확정·키·본문 보존, 잘못된 입력 무시.
+describe("PR #91 재검증 보강: restoreVerifiedSession과 focus 경로", () => {
+  for (const status of [401, 403]) test("성공 건 재확인 " + status + " → 재마운트 없이 focus의 /me(같은 고용주)로도 복구, 다른 회원 /me로는 미복구", async () => {
+    await render(); fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await run("submit", await prepared());
+    fx.on("POST", CANCEL_URL(), json(status, {})); assert.equal(await run("retry"), null);
+    assert.deepEqual(hook.states, {}); assert.equal(hook.ready, false);
+    session = OTHER; await windowEvent("focus");
+    assert.deepEqual(hook.states, {}, "다른 회원 확인으로는 이전 고용주 기록 미노출"); assert.equal(hook.ready, false);
+    session = EMPLOYER; await windowEvent("focus");
+    assert.equal(entry().result.newlyCancelledCount, 2, "focus 경로 복구 유지"); assert.equal(hook.ready, true);
+    assert.equal(cancelCalls(fx).length, 2, "복구만으로 POST 없음");
+  });
+
+  test("미확정(503) → 재확인 401 → restoreVerifiedSession(같은 고용주) → 미확정·새 제출 금지 유지, 재확인은 최초 키·본문", async () => {
+    const r = await unresolvedBy503();
+    fx.on("POST", CANCEL_URL(), json(401, {})); assert.equal(await run("retry"), null);
+    assert.deepEqual(hook.states, {});
+    await act(async () => { hook.restoreVerifiedSession(EMPLOYER); }); await settle();
+    assert.equal(entry().unresolved, true, "미확정 유지"); assert.equal(entry().result, null);
+    assert.equal(await run("submit", await prepared(previewBody({ targetsVersion: HASH2 }))), null, "미확정 위 새 요청 금지");
+    fx.on("POST", CANCEL_URL(), json(200, receiptBody()));
+    assert.equal((await run("retry")).newlyCancelledCount, 2);
+    const calls = cancelCalls(fx);
+    assert.equal(calls.length, 3);
+    assert.equal(keyOf(calls[2]), keyOf(calls[0])); assert.deepEqual(bodyOf(calls[2]), bodyOf(calls[0]));
+  });
+
+  test("restoreVerifiedSession: null·id 0·소수 id·숨김 문서는 무시, 화면에 다시 보이면 같은 고용주 호출로 복구", async () => {
+    await render(); fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await run("submit", await prepared());
+    fx.on("POST", CANCEL_URL(), json(401, {})); assert.equal(await run("retry"), null);
+    for (const m of [null, { ...EMPLOYER, id: 0 }, { ...EMPLOYER, id: 1.5 }]) {
+      await act(async () => { hook.restoreVerifiedSession(m); }); await settle();
+      assert.deepEqual(hook.states, {}, "무시: " + JSON.stringify(m?.id ?? null)); assert.equal(hook.ready, false);
+    }
+    visibility = "hidden";
+    await act(async () => { hook.restoreVerifiedSession(EMPLOYER); }); await settle();
+    assert.deepEqual(hook.states, {}, "숨김 문서에서는 복구 안 함"); assert.equal(hook.ready, false);
+    visibility = "visible";
+    await act(async () => { hook.restoreVerifiedSession(EMPLOYER); }); await settle();
+    assert.equal(entry().result.newlyCancelledCount, 2); assert.equal(hook.ready, true);
+    assert.equal(cancelCalls(fx).length, 2);
+  });
+
+  test("관찰: blur 상태에서 restoreVerifiedSession(같은 고용주) 호출 시 복구 여부 기록(blur 대조군 포함)", async () => {
+    await render(); fx.on("POST", CANCEL_URL(), json(200, receiptBody())); await run("submit", await prepared());
+    await windowEvent("blur");
+    assert.equal(hook.ready, false, "대조군: blur는 결과를 숨기고 새 요청을 막음");
+    await windowEvent("focus"); assert.equal(entry().result.newlyCancelledCount, 2);
+    fx.on("POST", CANCEL_URL(), json(401, {})); assert.equal(await run("retry"), null);
+    await windowEvent("blur");
+    await act(async () => { hook.restoreVerifiedSession(EMPLOYER); }); await settle();
+    process.stdout.write("PR91-OBSERVE hook blur-restore ready=" + hook.ready + " resultVisible=" + !!entry()?.result + String.fromCharCode(10));
+    assert.equal(cancelCalls(fx).length, 2, "자동 POST 없음");
   });
 });

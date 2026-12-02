@@ -1,0 +1,24 @@
+time: 2026-12-02 14:42:36
+pwd: /c/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday
+branch: codex/farm-cancel-all
+HEAD: 21af825783c6ce7a7c0549eff0f823ad1fb8f490
+staged: 0
+index: C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday4/index
+index sha256: e665fa2d0f9c7ff987d87354b6a345f63617e2e6518517546c1554fd5edf74a1
+--- status
+ M user-web/docs/farm-cancel-all-api.md
+ M user-web/src/App.tsx
+ M user-web/src/useFarmEmployerJobs.ts
+ M user-web/src/useFarmWorkCancelAll.ts
+ M user-web/tests/farm-employer-hook.test.mjs
+ M user-web/tests/farm-work-cancel-all-app.test.mjs
+ M user-web/tests/farm-work-cancel-all-hook.test.mjs
+--- diff stat
+ user-web/docs/farm-cancel-all-api.md              |  9 ++++
+ user-web/src/App.tsx                              |  5 ++
+ user-web/src/useFarmEmployerJobs.ts               | 17 +++++--
+ user-web/src/useFarmWorkCancelAll.ts              | 10 +++-
+ user-web/tests/farm-employer-hook.test.mjs        | 21 ++++++++
+ user-web/tests/farm-work-cancel-all-app.test.mjs  | 59 +++++++++++++++++++++--
+ user-web/tests/farm-work-cancel-all-hook.test.mjs | 14 ++++--
+ 7 files changed, 121 insertions(+), 14 deletions(-)

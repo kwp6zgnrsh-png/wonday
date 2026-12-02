@@ -299,6 +299,11 @@ function App() {
   const farmSelection = useFarmSelection(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmRecruitmentClose = useFarmRecruitmentClose(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancelAll = useFarmWorkCancelAll(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const restoreCancelAllSession = farmWorkCancelAll.restoreVerifiedSession;
+  // 인증 훅이 /me·로그인으로 새로 검증한 회원만 전달한다. POST 오류만으로는 실행하지 않는다.
+  useEffect(() => {
+    if (farmMember?.role === "EMPLOYER") restoreCancelAllSession(farmMember);
+  }, [farmMember, restoreCancelAllSession]);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
   const insuranceContext = useRef(app);
