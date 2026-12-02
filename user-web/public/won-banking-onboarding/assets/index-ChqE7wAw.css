@@ -431,3 +431,15 @@
 @media (prefers-reduced-motion: reduce) {
   .global-home .global-home-nav > button:is(.global-inquiry-link, .global-bottom-menu-invite) > svg { animation: none; background: #2188f5; color: #fff; }
 }
+.is-welcome .bottom-nav { display: none; }
+
+.global-registration .global-field, .device .field { display: grid; gap: 7px; margin-block: 14px; }
+.global-registration .global-field input, .device .field input { min-height: 46px; border-radius: 12px; padding: 12px 14px; }
+.global-registration .global-checks, .device .agreement-box { border-radius: 12px; }
+.global-registration .global-primary, .device .primary { min-height: 46px; border-radius: 12px; }
+.device :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea),
+.global-registration :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) { background: #f0f7ff; border: 1px solid #c4ddf2; color: #163e63; }
+.device :is(input, textarea)::placeholder, .global-registration :is(input, textarea)::placeholder { color: #7b96b0; }
+.device :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus,
+.global-registration :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus { border-color: #1685d7; outline: 2px solid #1685d726; outline-offset: 1px; }
+.device input:is([type="checkbox"], [type="radio"]), .global-registration input:is([type="checkbox"], [type="radio"]) { accent-color: #087bc6; }

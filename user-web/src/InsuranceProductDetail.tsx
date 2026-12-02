@@ -1,4 +1,5 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
+import InsuranceTermsViewer from "./InsuranceTermsViewer";
 import { getInsuranceProduct } from "./insuranceProductApi";
 import type { InsuranceProductDetail as ProductDetail } from "./insuranceProductApi";
 import { productPremium, productSaleTime, productWorkGroups } from "./insuranceProductPresentation";
@@ -9,6 +10,8 @@ export default function InsuranceProductDetail({ productId, onContinue }: {
 }) {
   const load = useCallback((signal: AbortSignal) => getInsuranceProduct(productId, signal), [productId]);
   const query = useInsuranceProductQuery(load);
+  const [acceptedTerms, setAcceptedTerms] = useState<string | null>(null);
+  const [consentError, setConsentError] = useState(false);
   if (query.status === "loading") return <p role="status">상품 상세를 불러오는 중이에요.</p>;
   if (query.status === "error") return <div className="insurance-product-feedback"><p role="alert">{query.error}</p>
     <button type="button" className="secondary" onClick={query.retry}>상품 상세 다시 불러오기</button></div>;
@@ -25,8 +28,13 @@ export default function InsuranceProductDetail({ productId, onContinue }: {
       <dt>약관 버전</dt><dd>{product.versionNo}</dd>
     </dl>
     <h4>상품 약관</h4>
-    <p className="insurance-product-terms">{detail.termsText.trim() || "등록된 약관 내용이 없어요."}</p>
-    <p className="fine">농업 계정 연동과 보험 가입은 실제로 저장됩니다. 이 화면에서는 보험료 결제가 진행되지 않아요.</p>
-    <button type="button" className="primary" onClick={() => onContinue(detail)}>상품 가입하기 ↗</button>
+    <InsuranceTermsViewer key={`${product.productVersionId}:${detail.termsText}`} terms={detail.termsText} onAccepted={accepted => {
+      setAcceptedTerms(accepted ? `${product.productVersionId}:${detail.termsText}` : null); setConsentError(false);
+    }} />
+    {consentError && <p className="terms-consent-error" role="alert">모든 약관에 동의 체크를 해야 다음 단계로 진행할 수 있어요.</p>}
+    <button type="button" className="primary" onClick={() => {
+      if (!detail.termsText.trim() || acceptedTerms !== `${product.productVersionId}:${detail.termsText}`) { setConsentError(true); return; }
+      onContinue(detail);
+    }}>상품 가입하기 ↗</button>
   </div>;
 }

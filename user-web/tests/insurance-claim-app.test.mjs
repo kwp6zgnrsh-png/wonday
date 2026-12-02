@@ -38,6 +38,9 @@ test("홈 건수와 진행 중 목록은 서버 상태를 사용하고 옛 브�
   assert.match(counter().textContent, /^2건/); assert.match(counter().textContent, /상태 확인 1건/);
   await press(".home-insurance-counts button", "진행 중 청구");
   assert.equal($(".claim-filters button[aria-pressed=true]").textContent, "진행 중");
+  assert.ok($(".claim-status-panel .claim-filters"));
+  assert.equal(container.querySelectorAll('[aria-label="청구 상태 필터"]').length, 1);
+  assert.ok(!$(".insurance-claim-list").textContent.includes("기상 취소 근무는 서버에서 자동 접수 조건을 확인해요."));
   assert.equal(container.querySelectorAll(".claim-record").length, 2); assert.match($(".insurance-claim-list").textContent, /심사 중/);
   assert.ok(!$(".insurance-claim-list").textContent.includes("CL-DEMO-OLD"));
   assert.ok(!$(".insurance-claim-list").textContent.includes("다른 회원 모의 근무"));
@@ -50,9 +53,9 @@ test("홈 건수와 진행 중 목록은 서버 상태를 사용하고 옛 브�
 
 test("빈 목록·진행 중 0건·조회 오류를 구분하고 명시적 재조회로 복구", async () => {
   await mount(); assert.equal(counter().textContent, "0건"); await history();
-  assert.match($(".insurance-claim-list").textContent, /접수된 보상 건이 없어요/);
+  assert.match($(".insurance-claim-list").textContent, /접수된 청구가 없어요/);
   fx.on("GET", "/api/insurance/claims", empty(500)); await press(".insurance-claim-list button", "보상 목록 다시 조회");
-  assert.ok($(".insurance-claim-list [role=alert]")); assert.ok(!$(".insurance-claim-list").textContent.includes("접수된 보상 건이 없어요"));
+  assert.ok($(".insurance-claim-list [role=alert]")); assert.ok(!$(".insurance-claim-list").textContent.includes("접수된 청구가 없어요"));
   fx.on("GET", "/api/insurance/claims", json(200, [CLAIM])); await press(".insurance-claim-list button", "보상 목록 다시 조회");
   assert.match($(".insurance-claim-list").textContent, /접수된 보상 1건/);
   await press(".claim-filters button", "지급 완료"); assert.match($(".insurance-claim-list").textContent, /이 상태의 보상 내역이 없어요/);
@@ -94,7 +97,7 @@ test("홈 조회 중·실패는 0건으로 표시하지 않고 목록에서 재�
   assert.match(counter().textContent, /조회 중/); reply.resolve(html(200)); await settle();
   assert.match(counter().textContent, /조회 실패/);
   await press(".home-insurance-counts button", "진행 중 청구");
-  assert.match($(".insurance-claim-list").textContent, /접수된 보상 건이 없어요/);
+  assert.match($(".insurance-claim-list").textContent, /접수된 청구가 없어요/);
 });
 
 test("목록 시간 초과·HTML 응답도 오류로 표시하고 자동 재시도하지 않음", async () => {
@@ -114,7 +117,7 @@ test("조회 세션 만료 시 로그인 확인으로 이동하고 다른 회원
   csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
   setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
   await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
-  assert.match($(".insurance-claim-list").textContent, /접수된 보상 건이 없어요/);
+  assert.match($(".insurance-claim-list").textContent, /접수된 청구가 없어요/);
 });
 
 test("상세 A 요청 도중 B를 선택하면 A를 취소하고 늦은 A 응답은 표시하지 않음", async () => {
@@ -153,7 +156,7 @@ test("로그아웃·다른 회원 로그인 뒤 옛 목록·홈 건수·지연 �
   setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
   await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
   await press(".bottom-nav button", "홈"); reply.resolve(json(200, [CLAIM])); await settle(); assert.equal(counter().textContent, "0건");
-  await history(); assert.match($(".insurance-claim-list").textContent, /접수된 보상 건이 없어요/);
+  await history(); assert.match($(".insurance-claim-list").textContent, /접수된 청구가 없어요/);
 });
 
 for (const member of [null, { ...WORKER, role: "ADMIN" }]) {
@@ -169,6 +172,6 @@ test("청구 안내는 자동 접수 일정·범위를 표시하며 준비 중�
   await press(".claim-guide-footer button", "보험금 청구");
   const dialog = $('[role=dialog][aria-label="수동 접수"]'); assert.ok(dialog); assert.match(dialog.textContent, /직접 접수 기능은 준비 중/);
   assert.equal(dialog.querySelector("form"), null); await press("[role=dialog] button", "접수된 보상 내역 확인");
-  assert.match($(".insurance-claim-list").textContent, /접수된 보상 건이 없어요/);
+  assert.match($(".insurance-claim-list").textContent, /접수된 청구가 없어요/);
   assert.equal(localStorage.getItem("onday-claims-v3"), null); assert.ok(requests().every(call => call.method === "GET"));
 });

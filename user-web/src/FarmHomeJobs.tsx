@@ -3,7 +3,6 @@ import { useState } from "react";
 import FarmCursorList from "./FarmCursorList";
 import type { FarmJob } from "./FarmDiscovery";
 import FarmIcon from "./FarmIcon";
-import FarmLocationDisclosure from "./FarmLocationDisclosure";
 import FarmRegionMap from "./FarmRegionMap";
 import { emptyFarmFilters, hasFarmFilters, searchFarmJobs } from "./farmSearch";
 import type { FarmFilters } from "./farmSearch";
@@ -13,7 +12,9 @@ const categories = ["전체 일자리", "맞춤 일자리", "지역별 일자리
 const dateLabel = (value: string) => value.slice(5).replace("-", ".");
 const won = new Intl.NumberFormat("ko-KR");
 
-export default function FarmHomeJobs({ employer = false, jobs, preferences, availableDates, onSettings, onOpen, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+export default function FarmHomeJobs({ employer = false, jobs, preferences, availableDates, onSettings, onOpen, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false, onRefresh, refreshDisabled = false }: {
+  onRefresh?: () => void;
+  refreshDisabled?: boolean;
   serverMode?: boolean;
   serverPending?: boolean;
   employer?: boolean;
@@ -57,6 +58,7 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
       </div>
       <div className="farm-home-job-controls">
         <div className="farm-home-list-toolbar">
+        {onRefresh && <button type="button" className="farm-home-refresh" aria-label="목록 새로고침" title="목록 새로고침" disabled={serverPending || refreshDisabled} onClick={onRefresh}><FarmIcon name="refresh" /><span>새로고침</span></button>}
         <div className="farm-home-view-toggle" role="group" aria-label="일자리 보기 방식">
           {["목록형", "캘린더형"].map((item) => <button key={item} type="button" aria-pressed={view === item}
             onClick={() => { setView(item); }}>
@@ -74,7 +76,6 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
           <button type="button" onClick={onSettings}>조건 변경</button>
         </div>}
       </div>
-      {workerServerMode && <p className="farm-query-caption">현재 조회한 공고 기준으로 표시해요. 상세검색과 맞춤·지역별 검색은 준비 중이에요.</p>}
       {needsPreferences ? <div className="farm-empty">
         <p>관심 조건을 설정하면 맞춤 일자리를 볼 수 있어요.</p>
         <button type="button" className="secondary" onClick={onSettings}>맞춤 조건 설정</button>
@@ -124,7 +125,6 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
               <span className="farm-home-job-wage">일급 <strong>{won.format(job.wage)}원</strong></span>
               </button>
               <div className="farm-job-list-actions">
-                <FarmLocationDisclosure job={job} />
                 {onToggleFavorite && <FarmFavoriteButton title={job.title} selected={favoriteIds.includes(job.id)} onClick={() => onToggleFavorite(job)} />}
               </div>
             </article>;
