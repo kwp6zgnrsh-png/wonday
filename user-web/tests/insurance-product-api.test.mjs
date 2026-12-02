@@ -39,7 +39,8 @@ test("상품 목록의 형식 오류·중복 ID·잘못된 식별자·시간대�
   const changes = [null, {}, { items: [PRODUCT] }, [null], [{ ...PRODUCT, id: 0 }], [{ ...PRODUCT, id: Number.MAX_SAFE_INTEGER + 1 }],
     [{ ...PRODUCT, name: " " }], [{ ...PRODUCT, productVersionId: -1 }], [{ ...PRODUCT, versionNo: 0 }],
     [{ ...PRODUCT, salesStartAt: "2026-11-01T09:00:00" }], [{ ...PRODUCT, salesEndAt: "invalid" }],
-    [{ ...PRODUCT, premiumTerms: undefined }], [PRODUCT, PRODUCT]];
+    [{ ...PRODUCT, premiumTerms: undefined }], [{ ...PRODUCT, coveragePeriod: undefined }],
+    [{ ...PRODUCT, coveragePeriod: "P3M" }], [{ ...PRODUCT, coveragePeriod: "p1y" }], [PRODUCT, PRODUCT]];
   for (const value of changes) {
     fx.on("GET", "/api/insurance/products", json(200, value));
     await assert.rejects(api.getInsuranceProducts(), api.InsuranceProductError);
@@ -48,7 +49,8 @@ test("상품 목록의 형식 오류·중복 ID·잘못된 식별자·시간대�
 
 test("상세는 요청한 ID와 일치해야 하며 약관·규칙 필드가 누락되면 실패", async () => {
   for (const value of [null, PRODUCT, { ...DETAIL, product: { ...PRODUCT, id: 32 } }, { ...DETAIL, termsText: null },
-    { ...DETAIL, payoutRules: undefined }, { ...DETAIL, product: { ...PRODUCT, salesStartAt: null } }]) {
+    { ...DETAIL, payoutRules: undefined }, { ...DETAIL, product: { ...PRODUCT, salesStartAt: null } },
+    { ...DETAIL, windowRule: { coveragePeriod: "P3M" } }, { ...DETAIL, windowRule: {} }]) {
     fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, value));
     await assert.rejects(api.getInsuranceProduct(PRODUCT.id), api.InsuranceProductError);
   }
@@ -90,6 +92,8 @@ test("화면 종료 시 외부 중단을 전달하며 중단을 무시한 응답
 });
 
 test("보험료에 주기·보장 일수를 덧붙이지 않고 미정 JSON은 약관 확인으로 안내", () => {
+  assert.equal(presentation.productPremium({ status: "PENDING_PRICING", currency: "KRW", coveragePeriod: "P1Y" }), "산정 중");
+  assert.equal(presentation.productPremium({ status: "PENDING_PRICING", currency: "KRW", amount: 0 }), "산정 중");
   assert.equal(presentation.productPremium(PRODUCT.premiumTerms), "5,000원");
   assert.equal(presentation.productPremium({ amount: 0, currency: "KRW" }), "0원");
   for (const value of [null, {}, [], "미정", { amount: -1, currency: "KRW" }, { amount: 5000 },

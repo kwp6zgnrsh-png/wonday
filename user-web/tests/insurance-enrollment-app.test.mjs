@@ -88,10 +88,23 @@ test("최종 단계에서 최신 약관과 상품 버전을 다시 조회하고 
   await submit(); assert.equal(JSON.parse(posts()[0].init.body).productVersionId, 53);
 });
 
+test("최종 재조회가 단기 상품을 반환하면 연간 안내·가입 폼을 표시하지 않는다", async () => {
+  await mount(); await beforeFinalStep();
+  fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, {
+    ...DETAIL, product: { ...PRODUCT, coveragePeriod: "P3M" }, windowRule: { coveragePeriod: "P3M" },
+  }));
+  await press(".enrollment-footer button", "확인하고 다음으로");
+  assert.ok($(".insurance-enrollment [role=alert]"));
+  assert.equal($(".insurance-enrollment-form"), null);
+  assert.ok(!$(".insurance-enrollment").textContent.includes("한국 시간 기준 1년"));
+  assert.equal(posts().length, 0);
+});
+
 for (const nationalityType of ["DOMESTIC", "FOREIGN"]) {
   test(`${nationalityType} 실제 가입 성공은 서버 계약과 보장 기간으로 표시하고 로컬 모의 계약을 만들지 않음`, async () => {
     fx.on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, nationalityType })); await mount(); await finalStep();
     const form = await fill(); assert.equal(form.querySelector('[name=identityNumber]').type, "password");
+    assert.match($(".insurance-enrollment").textContent, /한국 시간 기준 1년/);
     assert.ok(form.textContent.includes(nationalityType === "FOREIGN" ? "외국인등록번호" : "주민등록번호"));
     const reply = deferred(); csrf().on("POST", "/api/insurance/contracts", reply.promise);
     fx.always("GET", "/api/insurance/contracts", () => json(200, [CONTRACT]));
@@ -99,7 +112,7 @@ for (const nationalityType of ["DOMESTIC", "FOREIGN"]) {
     assert.equal(form.querySelector("fieldset").disabled, true);
     reply.resolve(json(201, CONTRACT)); await settle();
     assert.ok(container.textContent.includes("보험 가입이 완료됐어요"));
-    assert.match($(".insurance-contract-list").textContent, /2027.*2.*28/);
+    assert.match($(".insurance-contract-list").textContent, /2027.*11.*30/);
     assert.ok($(".insurance-contract-list").textContent.includes("GMT+9"));
     assert.ok(!container.textContent.includes("모의 가입이 완료"));
     assert.deepEqual(JSON.parse(posts()[0].init.body), { ...ENROLLMENT, identity: { ...ENROLLMENT.identity, nationalityType } });
