@@ -1,4 +1,6 @@
 import { useState } from "react";
+import FarmRecruitmentClosePanel from "./FarmRecruitmentClosePanel";
+import type { FarmRecruitmentClose } from "./useFarmRecruitmentClose";
 import type { FarmSelection } from "./useFarmSelection";
 import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
@@ -19,12 +21,19 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions }: {
   selectionActions?: FarmSelection;
+  recruitmentCloseActions?: FarmRecruitmentClose;
   query: FarmEmployerJobsQuery; postingId: number; memberId: number; onBack: () => void; onCheckSession: () => void;
 }) {
   const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string } | null>(null);
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
+  const closeSessionNotice = recruitmentCloseActions && <section className="farm-auth-error" aria-label="모집 현황 로그인 확인">
+    <p role={recruitmentCloseActions.sessionError ? "alert" : "status"}>{recruitmentCloseActions.sessionError?.message ?? "로그인 상태를 확인하고 있어요."}</p>
+    {recruitmentCloseActions.sessionError && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>}
+  </section>;
+  // 실제 인증·회원 변경은 전체를 가린다. 포커스 복귀 확인만으로 선정 화면을 언마운트하지 않는다.
+  if (recruitmentCloseActions?.sessionError?.sessionChanged) return closeSessionNotice;
   if (query.error?.sessionChanged) return <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />;
   const selectedDate = selection?.postingId===postingId && (!query.data || posting) ? selection : null;
   if (selectedDate) return <article className="farm-job-detail farm-employer-job-detail">
@@ -33,6 +42,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
       scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
   </article>;
+  if (recruitmentCloseActions && !recruitmentCloseActions.ready) return closeSessionNotice;
   return <article className="farm-job-detail farm-employer-job-detail">
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     {query.data && !posting && <div className="farm-query-notice" role="alert"><p>내 공고에서 이 공고를 찾을 수 없어요. 목록을 다시 확인해 주세요.</p>
@@ -53,8 +63,9 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
           <dl className="farm-employer-counts"><div><dt>지원자</dt><dd>{row.applicantCount}명</dd></div><div><dt>지원 대기</dt><dd>{row.pendingCount}명</dd></div>
             <div><dt>확정 인원</dt><dd>{row.confirmedCount}명</dd></div><div><dt>남은 정원</dt><dd>{row.remainingSlots}명</dd></div></dl>
           <button type="button" className="secondary" onClick={() => setSelection({ postingId, scheduleId: row.workScheduleId, workDate: row.workDate, title: posting.title })}>이 날짜 지원자 조회</button>
+          {recruitmentCloseActions && <FarmRecruitmentClosePanel key={memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={recruitmentCloseActions} onChanged={query.refresh} onCheckSession={onCheckSession} />}
         </section>)}
-        <p className="fine">날짜별 지원자 조회에서 명단·상세·연락처를 확인하세요. 선정은 지원자 상세에서 한 명씩 진행해요. 모집 변경 연결은 후속으로 제공해요.</p>
+        <p className="fine">날짜별 지원자 조회에서 명단·상세·연락처를 확인하세요. 선정은 지원자 상세에서 한 명씩 진행하고 모집 마감은 날짜별로 처리해요.</p>
       </section>
       <FarmWorkplaceMap address={posting.workLocation} registeredPin={posting.latitude !== null && posting.longitude !== null ? { latitude: posting.latitude, longitude: posting.longitude } : undefined} />
       <WorkplaceWeather address={posting.workLocation} />

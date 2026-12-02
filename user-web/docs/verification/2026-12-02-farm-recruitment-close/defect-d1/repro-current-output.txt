@@ -1,0 +1,47 @@
+▶ 기존 지원자 선정 경로 영향
+  ✖ 선정 POST 진행 중 창 blur(다른 창 클릭)만으로 선정 요청이 중단되지 않고 지원자 상세가 유지됨 (145.418ms)
+  ✖ 요청이 없을 때 창 blur→focus 뒤에도 보던 지원자 상세 위치가 유지됨 (69.2041ms)
+✖ 기존 지원자 선정 경로 영향 (215.6633ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1552.7188
+
+✖ failing tests:
+
+test at tests\farm-recruitment-close-app.test.mjs:217:3
+✖ 선정 POST 진행 중 창 blur(다른 창 클릭)만으로 선정 요청이 중단되지 않고 지원자 상세가 유지됨 (145.418ms)
+  AssertionError [ERR_ASSERTION]: 창 blur만으로 이미 보낸 선정 요청을 중단하지 않음
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-app.test.mjs:226:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-recruitment-close-app.test.mjs:234:3
+✖ 요청이 없을 때 창 blur→focus 뒤에도 보던 지원자 상세 위치가 유지됨 (69.2041ms)
+  AssertionError [ERR_ASSERTION]: blur·focus 뒤 지원자 상세 유지:  WON데이도농인력중개플랫폼공고 상세공고의 근무 일정과 지원자를 확인하세요.홈 화면↗도농인력중개플랫폼↗ WON데이 보험 ↗우리WON뱅킹↗우리WON글로벌↗작은 안심이 모여, 더 나은 내일로.© 2026 WON데이9:41큰 글씨뒤로조회 기준: 2026. 12. 10. 오전 9:00 (한국 시간)내 공고 새로고침[가상] 사과 수확← 날짜별 모집 현황으로2026.
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-app.test.mjs:239:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

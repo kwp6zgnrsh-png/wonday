@@ -1,0 +1,2 @@
+current(작업 브랜치 App·Detail): start 2026-12-02T09:41:38+09:00 exit 1
+비교(임시 사본, App.tsx·FarmEmployerPostingDetail.tsx만 HEAD 6d02286 버전, 나머지 동일): exit 0, 2/2 통과 — 사본 경로는 저장소 밖 scratchpad

@@ -1,0 +1,61 @@
+▶ 상세 연결
+  ✔ 공고 상세의 날짜마다 '이 날짜 지원자 조회'와 '모집 마감', 진입만으로 preview·POST 없음 (319.7739ms)
+  ✔ 명시적 확정 → POST 1회 → 내 공고 재조회로 날짜 상태 '마감'·대기 0, 요청 결과 표시 (300.7696ms)
+  ✔ '이 날짜 지원자 조회'(기존 경로)는 마감 요청 없이 그대로 동작 (177.616ms)
+✔ 상세 연결 (800.9209ms)
+▶ 결과 미확정·409의 App 수준 보존
+  ✔ POST 503 → 미확정, 내 공고로 나갔다 다시 들어와도 미확정·같은 요청 확인만(자동 POST 없음) → 같은 키 재확인 200 (509.9387ms)
+  ✔ TARGETS_CHANGED 409 → 새 preview·새 확인창·새 키 (833.4787ms)
+✔ 결과 미확정·409의 App 수준 보존 (1344.5188ms)
+▶ 계정 변경·이탈
+  ✔ 최초 POST 401 → 공고 상세·명단 숨김, 로그인 확인 안내 → '로그인 상태 확인'(같은 고용주) 뒤 '최신 명단으로 다시 준비', 자동 POST 없음 (983.0809ms)
+  ✔ 성공 뒤 다른 고용주로 바뀌면 이전 결과·마감 번호 미노출, 원래 고용주 복귀 시 자기 기록 (5428.8702ms)
+  ✔ preview 조회 중 pagehide → 확인창 없음, pageshow 뒤 /me 확인만(자동 preview·POST 없음) (788.912ms)
+✔ 계정 변경·이탈 (7204.1495ms)
+▶ 기존 지원자 선정 경로 영향
+  ✖ 선정 POST 진행 중 창 blur(다른 창 클릭)만으로 선정 요청이 중단되지 않고 지원자 상세가 유지됨 (2191.2632ms)
+  ✖ 요청이 없을 때 창 blur→focus 뒤에도 보던 지원자 상세 위치가 유지됨 (8274.0604ms)
+✖ 기존 지원자 선정 경로 영향 (10469.9566ms)
+ℹ tests 10
+ℹ suites 4
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23848.6706
+
+✖ failing tests:
+
+test at tests\farm-recruitment-close-app.test.mjs:217:3
+✖ 선정 POST 진행 중 창 blur(다른 창 클릭)만으로 선정 요청이 중단되지 않고 지원자 상세가 유지됨 (2191.2632ms)
+  AssertionError [ERR_ASSERTION]: 창 blur만으로 이미 보낸 선정 요청을 중단하지 않음
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-app.test.mjs:226:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-recruitment-close-app.test.mjs:234:3
+✖ 요청이 없을 때 창 blur→focus 뒤에도 보던 지원자 상세 위치가 유지됨 (8274.0604ms)
+  AssertionError [ERR_ASSERTION]: blur·focus 뒤 지원자 상세 유지:  WON데이도농인력중개플랫폼공고 상세공고의 근무 일정과 지원자를 확인하세요.홈 화면↗도농인력중개플랫폼↗ WON데이 보험 ↗우리WON뱅킹↗우리WON글로벌↗작은 안심이 모여, 더 나은 내일로.© 2026 WON데이9:41큰 글씨뒤로조회 기준: 2026. 12. 10. 오전 9:00 (한국 시간)내 공고 새로고침[가상] 사과 수확← 날짜별 모집 현황으로2026.
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-app.test.mjs:239:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

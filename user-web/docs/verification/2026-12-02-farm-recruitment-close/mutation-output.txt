@@ -1,0 +1,18 @@
+기준(변이 없음):
+ℹ tests 149
+ℹ pass 149
+ℹ fail 0
+M1 새 제출이 이전 성공(lastSuccess)을 버림 | tests=149 fail=4 | 실패 파일: farm-recruitment-close-hook farm-recruitment-close-screen
+M2 세션 차단 중 lastSuccess 노출 | tests=149 fail=1 | 실패 파일: farm-recruitment-close-hook
+M3 재확인 실패가 선행 미확정을 해제 | tests=149 fail=2 | 실패 파일: farm-recruitment-close-hook farm-recruitment-close-screen
+M4 미확정 중 새 키 제출 허용 | tests=149 fail=4 | 실패 파일: farm-recruitment-close-hook
+M5 본문에 인원 추가 전송 | tests=149 fail=11 | 실패 파일: farm-recruitment-close-api farm-recruitment-close-app farm-recruitment-close-hook farm-recruitment-close-screen
+M6 CSRF 뒤 두 번째 /me 생략 | tests=149 fail=4 | 실패 파일: farm-recruitment-close-api farm-recruitment-close-screen
+M7 미선정 인원을 요청 당시 대기와 대조하지 않음 | tests=149 fail=4 | 실패 파일: farm-recruitment-close-api farm-recruitment-close-hook
+M8 409 등 명확한 거절을 미확정으로 분류 | tests=149 fail=16 | 실패 파일: farm-recruitment-close-api farm-recruitment-close-app farm-recruitment-close-hook farm-recruitment-close-screen
+M9 preview 뒤 확인창 없이 자동 제출 | tests=149 fail=28 | 실패 파일: farm-recruitment-close-app farm-recruitment-close-screen
+M10 전송 뒤 이탈을 미전송으로 처리 | tests=149 fail=3 | 실패 파일: farm-recruitment-close-hook farm-recruitment-close-screen
+M11 탭 숨김이 확인창을 닫지 않음 | tests=149 fail=1 | 실패 파일: farm-recruitment-close-screen
+M12 preview 근로자 ID 중복 검사 제거 | tests=149 fail=1 | 실패 파일: farm-recruitment-close-api
+M13 다른 회원 기록 노출(회원 필터 제거) | tests=149 fail=1 | 실패 파일: farm-recruitment-close-hook
+exit 0
