@@ -26,4 +26,7 @@ public interface BankCustomerRepository extends JpaRepository<BankCustomer, Long
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<BankCustomer> findForAccountGrantById(Long id);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<BankCustomer> findForProvisioningByLoginId(String loginId);
 }

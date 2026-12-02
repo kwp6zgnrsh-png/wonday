@@ -27,7 +27,7 @@ import lombok.NoArgsConstructor;
 public class BankTransaction {
 
 	public enum TransactionType {
-		TRANSFER, SALARY, PREMIUM, CLAIM_PAYOUT, REWARD, REFUND, ONE_WON_VERIFICATION
+		TRANSFER, SALARY, PREMIUM, CLAIM_PAYOUT, REWARD, REFUND, ONE_WON_VERIFICATION, MOCK_FUNDING
 	}
 
 	public enum Status {
@@ -52,7 +52,7 @@ public class BankTransaction {
 	@Column(name = "business_reference", nullable = false, length = 100)
 	private String businessReference;
 
-	@Column(name = "source_account_id", nullable = false)
+	@Column(name = "source_account_id")
 	private Long sourceAccountId;
 
 	@Column(name = "destination_account_id", nullable = false)
@@ -159,6 +159,43 @@ public class BankTransaction {
 		this.failureCode = failureCode;
 		completedAt = completionTime;
 		status = Status.FAILED;
+	}
+
+	public static BankTransaction requestMockFunding(String fundingRef, Long destinationAccountId, long amount,
+		LocalDateTime nowUtc) {
+		if (fundingRef == null) {
+			throw new IllegalArgumentException("모의 자금 공급 참조값이 필요합니다.");
+		}
+
+		String canonicalRef = UUID.fromString(fundingRef).toString();
+
+		if (!canonicalRef.equalsIgnoreCase(fundingRef)) {
+			throw new IllegalArgumentException("모의 자금 공급 참조값은 UUID 형식이어야 합니다.");
+		}
+
+		if (destinationAccountId == null || destinationAccountId <= 0) {
+			throw new IllegalArgumentException("유효한 입금 계좌 ID가 필요합니다.");
+		}
+
+		if (amount <= 0) {
+			throw new IllegalArgumentException("공급 금액은 0보다 커야 합니다.");
+		}
+
+		BankTransaction transaction = new BankTransaction();
+
+		transaction.transactionRef = UUID.randomUUID().toString();
+		transaction.clientService = ClientService.WONBANK;
+		transaction.transactionType = TransactionType.MOCK_FUNDING;
+		transaction.businessReference = canonicalRef;
+		transaction.sourceAccountId = null;
+		transaction.destinationAccountId = destinationAccountId;
+		transaction.currency = "KRW";
+		transaction.amount = amount;
+		transaction.status = Status.REQUESTED;
+		transaction.depositorName = "모의 자금 공급";
+		transaction.requestedAt = normalizeTime(nowUtc);
+
+		return transaction;
 	}
 
 	private void requireUnfinished() {

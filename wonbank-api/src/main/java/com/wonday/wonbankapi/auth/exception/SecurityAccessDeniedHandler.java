@@ -24,7 +24,9 @@ public class SecurityAccessDeniedHandler implements AccessDeniedHandler {
 	private final RequestMatcher protectedMutationMatcher = new OrRequestMatcher(
 		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/accounts"),
 		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/account-grants"),
-		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, "/api/account-grants/*"));
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, "/api/account-grants/*"),
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/admin/insurers/verification-accounts"),
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/admin/simulation-fundings"));
 	private final AuthenticationTrustResolver trustResolver = new AuthenticationTrustResolverImpl();
 
 	@Override
