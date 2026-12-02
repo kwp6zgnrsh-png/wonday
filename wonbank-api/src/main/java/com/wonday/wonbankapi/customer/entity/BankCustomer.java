@@ -1,6 +1,8 @@
 package com.wonday.wonbankapi.customer.entity;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Objects;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -34,6 +36,10 @@ public class BankCustomer {
 
 	public enum IdentityType {
 		RESIDENT_REGISTRATION_NUMBER, FOREIGN_REGISTRATION_NUMBER
+	}
+
+	public enum CustomerRole {
+		CUSTOMER, ADMIN
 	}
 
 	@Id
@@ -92,6 +98,11 @@ public class BankCustomer {
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "customer_role", nullable = false, length = 16)
+	@Getter
+	private CustomerRole customerRole = CustomerRole.CUSTOMER;
+
 	public BankCustomer(String loginId, String passwordHash, String name, String phone, NationalityType nationalityType,
 		LocalDateTime nowUtc) {
 		this.customerRef = UUID.randomUUID().toString();
@@ -139,6 +150,35 @@ public class BankCustomer {
 		this.identityCiphertext = ciphertext;
 		this.identityHmac = hmac;
 		this.updatedAt = nowUtc;
+	}
+
+	public static BankCustomer createCorporateCustomer(String loginId, String passwordHash, String name, String phone,
+		LocalDateTime nowUtc) {
+		if (loginId == null || !loginId.matches("[A-Za-z0-9._-]{4,12}")) {
+			throw new IllegalArgumentException("로그인 ID는 영문·숫자·마침표·밑줄·하이픈 4~12자여야 합니다.");
+		}
+
+		if (passwordHash == null || passwordHash.isBlank() || passwordHash.length() > 255) {
+			throw new IllegalArgumentException("유효한 비밀번호 해시가 필요합니다.");
+		}
+
+		String normalizedName = name == null ? "" : name.strip();
+
+		if (normalizedName.isEmpty() || normalizedName.length() > 100) {
+			throw new IllegalArgumentException("고객 이름은 1~100자여야 합니다.");
+		}
+
+		if (phone == null || !phone.matches("[0-9]{10,11}")) {
+			throw new IllegalArgumentException("전화번호는 숫자 10~11자리여야 합니다.");
+		}
+
+		LocalDateTime createdAt = Objects.requireNonNull(nowUtc, "생성 시각이 필요합니다.").truncatedTo(ChronoUnit.MICROS);
+
+		BankCustomer customer = new BankCustomer(loginId, passwordHash, normalizedName, phone, null, createdAt);
+
+		customer.customerType = CustomerType.CORPORATE;
+
+		return customer;
 	}
 
 	public boolean hasRegisteredIdentity() {
