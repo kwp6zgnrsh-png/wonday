@@ -1,0 +1,35 @@
+CHANGE-04 변경 결과 조회·사유 보완 — 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+공통
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-change-reason/wonday/user-web/.vite/change-reason-verification
+  node v26.13.1, node_modules = 기존 설치 junction(C:\Users\HCB\Desktop\wonday\user-web\node_modules, 읽기만, 설치·업데이트 없음) — env.txt
+
+1. 보존 상태(전): git branch --show-current / git rev-parse HEAD / git diff --cached --name-only / sha256sum <index> / git status --porcelain -uall / git diff --stat
+   → preserve-before.txt, src-hashes-before.txt(README.md, docs/farm-change-reason-api.md, src 전체 sha256)
+
+2. 기준선(Codex 구현 상태, 검증자 테스트 추가 전) — baseline-script.sh, 영향 기존 8파일 파일별 단독 실행 → baseline/<file>-output.txt, baseline/summary.txt
+
+3. 작성 중 개별 확인(공식 수치 아님): node --test [--test-timeout=…] tests/farm-change-reason-{api,hook,screen,app,defects}.test.mjs
+
+4. 최종 실행 — final-run-script.sh(순차, 다른 실행과 동시 실행 없음)
+   node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit --incremental false     → tsc-output.txt
+   node node_modules/eslint/bin/eslint.js --no-cache <관련 src 7개 + 신규 테스트·도우미 7개>        → eslint-output.txt
+   파일별 12개: node --test --test-timeout=60000 tests/<file>.test.mjs                         → per-file-final/<file>-output.txt, summary.txt
+   묶음: node --test --test-concurrency=1 --test-timeout=60000 <12개 파일>                       → node-final-output.txt
+   결함 재현(분리): node --test --test-timeout=60000 tests/farm-change-reason-defects.test.mjs  → defects-output.txt
+   시작·종료 시각과 종료 코드 → meta.txt
+
+5. 변이 확인 — mutation-script.sh(저장소 밖 scratchpad 사본 cr-mutation/copy에서 실행, 작업 폴더는 복사 원본으로 읽기만,
+   캐시는 scratchpad/cr-mutation/vite-cache) → mutation-output.txt
+   변이마다 src·tests를 새로 복사 → 한 곳만 바꿈 → node --test --test-concurrency=1 <신규 4파일>
+
+6. 보존 상태(후): preserve-after.txt(git diff --check 포함), src-hashes-after.txt, cmp src-hashes-before.txt src-hashes-after.txt
+
+추가 실행 기존 파일과 근거(구체적 의존)
+  farm-applicants-screen·farm-applicants-app: ApplicantDetailView가 확정 근무 변경 기록에 패널을 렌더링하도록 바뀜(FarmApplicants.tsx)
+  farm-app-history-screens·farm-app-history-app: ApplicationDetail의 고정 변경 기록 영역이 패널로 대체됨(FarmApplicationHistory.tsx)
+  farm-selection-screen·farm-selection-app: 선정 영역이 같은 ApplicantDetailView 안에서 렌더링됨
+  farm-work-cancel-all-app: App의 지원자 상세(취소된 확정 근무)를 거치며 패널이 붙음
+  farm-login-app: App에 useFarmChangeReason 연결(App 수준 /me 호출 수 영향 여부)
+실행하지 않은 것: 전체 npm test, 통합 테스트, 실제 브라우저 E2E, 백엔드 테스트, 실제 서버·DB·외부 API, 다른 worktree 접근,
+스테이징·커밋·푸시·병합·브랜치 전환, 패키지 설치·업데이트

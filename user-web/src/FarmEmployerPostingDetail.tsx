@@ -4,6 +4,7 @@ import FarmWorkCancelAllPanel from "./FarmWorkCancelAllPanel";
 import type { FarmWorkCancelAll } from "./useFarmWorkCancelAll";
 import type { FarmRecruitmentClose } from "./useFarmRecruitmentClose";
 import type { FarmSelection } from "./useFarmSelection";
+import type { FarmChangeReason } from "./useFarmChangeReason";
 import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
@@ -23,7 +24,8 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, workCancelAllActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, workCancelAllActions, changeReasonActions }: {
+  changeReasonActions?: FarmChangeReason;
   selectionActions?: FarmSelection;
   recruitmentCloseActions?: FarmRecruitmentClose;
   workCancelAllActions?: FarmWorkCancelAll;
@@ -45,7 +47,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     <h2>{posting?.title??selectedDate.title}</h2>
     <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
-      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
+      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
   </article>;
   return <article className="farm-job-detail farm-employer-job-detail">
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
