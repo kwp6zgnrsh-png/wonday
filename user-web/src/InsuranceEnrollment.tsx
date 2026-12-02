@@ -15,11 +15,16 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
   onBrowseProducts: () => void; onLink: () => void; onSessionCheck: () => void; onSessionExpired?: () => void;
 }) {
   // 오래 열어 둔 상품·이전 동의 상태로 가입하지 않도록 최종 단계 진입 시 다시 조회한다.
-  const load = useCallback(async (signal: AbortSignal) => {
-    const [product, link] = await Promise.all([getInsuranceProduct(productId, signal), getPlatformLink(signal)]);
-    return { product, link };
-  }, [productId]);
-  const query = useInsuranceContractQuery(load, onSessionExpired);
+  const loadProduct = useCallback((signal: AbortSignal) => getInsuranceProduct(productId, signal), [productId]);
+  const loadLink = useCallback((signal: AbortSignal) => getPlatformLink(signal), []);
+  // 상품 오류가 나도 연동 확인을 끝내 401을 처리한다. 화면 이탈·재조회는 각각의 요청을 취소한다.
+  const productQuery = useInsuranceContractQuery(loadProduct, onSessionExpired);
+  const linkQuery = useInsuranceContractQuery(loadLink, onSessionExpired);
+  const query = productQuery.status === "error" ? productQuery : linkQuery.status === "error" ? linkQuery :
+    productQuery.status === "ready" && linkQuery.status === "ready"
+      ? { status: "ready" as const, data: { product: productQuery.data, link: linkQuery.data } }
+      : { status: "loading" as const };
+  function refresh() { productQuery.refresh(); linkQuery.refresh(); }
   const enrollment = useInsuranceContractEnrollment(onSessionExpired);
   const active = useRef(false);
   const [nationality, setNationality] = useState(member.nationalityType ?? "DOMESTIC");
@@ -49,7 +54,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
   }
   if (query.status === "loading") return <p role="status">가입할 상품과 연동 상태를 다시 확인하고 있어요.</p>;
   if (query.status === "error") return <section className="insurance-enrollment"><p role="alert">{query.error}</p>
-    <button className="secondary" onClick={query.refresh}>가입 정보 다시 조회</button>
+    <button className="secondary" onClick={refresh}>가입 정보 다시 조회</button>
     <button className="text-button" onClick={onSessionCheck}>보험 로그인 다시 확인</button>
     <button className="text-button" onClick={onBrowseProducts}>상품 목록으로</button></section>;
   const { product: detail, link } = query.data; const product = detail.product;
@@ -65,7 +70,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     <p>아래 가입 버튼을 누르면 실제 보험 계약이 생성됩니다. 이 화면에서는 보험료 결제가 진행되지 않아요.</p>
     {enrollment.error && <p className="farm-auth-error" role="alert">{enrollment.error.message}</p>}
     {sessionError && <button className="secondary" onClick={onSessionCheck}>보험 로그인 다시 확인</button>}
-    {consentMismatch ? <button className="secondary" onClick={() => { enrollment.reviewConsent(); query.refresh(); }}>동의 정보 다시 확인</button> : reviewRequired ? <>
+    {consentMismatch ? <button className="secondary" onClick={() => { enrollment.reviewConsent(); refresh(); }}>동의 정보 다시 확인</button> : reviewRequired ? <>
       <p role="status">중복 가입을 막기 위해 먼저 내 계약을 확인해 주세요. 가입 요청은 자동으로 다시 보내지 않아요.</p>
       <InsuranceContractList onSessionCheck={onSessionCheck} onSessionExpired={onSessionExpired}/>
       <button className="secondary" onClick={onBrowseProducts}>상품 목록에서 다시 확인</button>
