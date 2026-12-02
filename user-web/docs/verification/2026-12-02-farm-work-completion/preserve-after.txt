@@ -1,0 +1,53 @@
+date: 2026-12-02 23:01:45
+branch: codex/farm-work-completion
+HEAD: 525d6470dda24c70ec4b5e722a208c3b613e5b77
+staged: 0
+index sha256: 0f61dbd162b7420d943da0c0e6d2749bfbf9e054234a4c916f2afb796c911446 (git rev-parse --git-path index)
+--- status -uall
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/Farm.css
+ M user-web/src/FarmApplicantCancellation.tsx
+ M user-web/src/FarmApplicantEarlyEnd.tsx
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/FarmEmployerPostingDetail.tsx
+ M user-web/src/farmEmployerModalOwners.ts
+?? user-web/docs/farm-work-completion-api.md
+?? user-web/docs/verification/2026-12-02-farm-work-completion/DEFECTS.md
+?? user-web/docs/verification/2026-12-02-farm-work-completion/OBSERVATIONS.md
+?? user-web/docs/verification/2026-12-02-farm-work-completion/bundle-meta.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/bundle-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/commands.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/env.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/eslint-output.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/git-diff-check.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-applicants-app.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-applicants-screen.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-early-end-app.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-early-end-screen.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-employer-app.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-recruitment-close-app.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-selection-app.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-selection-screen.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-work-cancel-all-app.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-work-cancellation-app.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-work-cancellation-screen.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-work-completion-api.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-work-completion-app.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-work-completion-hook.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/farm-work-completion-screen.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/per-file/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/preserve-after.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/preserve-before.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/run-script.sh
+?? user-web/docs/verification/2026-12-02-farm-work-completion/src-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/tests-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-work-completion/tsc-output.txt
+?? user-web/src/FarmApplicantCompletion.tsx
+?? user-web/src/farmWorkCompletionApi.ts
+?? user-web/src/useFarmWorkCompletion.ts
+?? user-web/tests/farm-work-completion-api.test.mjs
+?? user-web/tests/farm-work-completion-app.test.mjs
+?? user-web/tests/farm-work-completion-hook.test.mjs
+?? user-web/tests/farm-work-completion-screen.test.mjs
+?? user-web/tests/farm-work-completion-support.mjs

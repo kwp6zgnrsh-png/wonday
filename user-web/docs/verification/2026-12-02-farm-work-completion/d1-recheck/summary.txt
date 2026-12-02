@@ -1,0 +1,2 @@
+farm-work-completion-screen exit=0 ℹ tests 45 ℹ pass 45 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-work-completion-app exit=0 ℹ tests 21 ℹ pass 21 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0

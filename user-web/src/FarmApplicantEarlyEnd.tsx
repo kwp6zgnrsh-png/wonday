@@ -6,10 +6,10 @@ import type { EarlyEndReason, EarlyEndWeather } from "./farmEarlyEndApi";
 import { earlyEndKey } from "./useFarmEarlyEnd";
 import type { FarmEarlyEnd } from "./useFarmEarlyEnd";
 import { earlyEndDateInZone, earlyEndMicros, formatEarlyEndAt, localEarlyEndAt } from "./farmEarlyEndTime";
+import { farmEmployerModalOwners as modalOwners } from "./farmEmployerModalOwners";
 
 const reasons: Record<string, string> = { WEATHER: "기상", FARM_CIRCUMSTANCES: "농장 사정", OTHER: "기타" };
 const weather: Record<string, string> = { RAIN: "비", WIND: "강풍", HEAT: "폭염", OTHER: "기타" };
-const modalOwners = new WeakMap<Document, object>();
 type Confirmation = Readonly<{ assignmentId: number; name: string; timeZone: string; start: string; end: string; dailyWage: number | null }>;
 
 export default function FarmApplicantEarlyEnd({ memberId, postingId, scheduleId, applicationId, applicant, actions, onChanged, onCheckSession }: {
