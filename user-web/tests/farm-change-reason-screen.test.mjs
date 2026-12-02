@@ -193,6 +193,58 @@ describe("저장 결과", () => {
   });
 });
 
+describe("PR #99: 비교 실패 차단과 최초 초안 복구", () => {
+  for (const status of [409, 403]) for (const failure of ["500", "통신 실패"]) {
+    test(`PUT ${status} → 비교 GET ${failure} → GET 200: 초안·비교 버튼 유지, 성공 전 저장 차단`, async () => {
+      await mounted(); await openEditor(); await type("최초 작성 설명");
+      fx.on("PUT", PUT_URL(), json(status, status === 409 ? { code: "WORK_CHANGE_VERSION_CONFLICT" } : {})); await submit();
+      assert.equal(button("사유 보완 저장", dialog()).disabled, true);
+      fx.on("GET", GET_URL(), failure === "500" ? json(500, {}) : new TypeError("network"));
+      await press(button("최신 기록과 비교", dialog()));
+      assert.equal(dialog().querySelector("textarea").value, "최초 작성 설명");
+      assert.ok(button("최신 기록과 비교", dialog()), "조회 오류로 비교 경로가 사라지지 않음");
+      assert.equal(button("사유 보완 저장", dialog()).disabled, true);
+      await act(async () => { dialog().querySelector("form").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); }); await settle();
+      assert.equal(putCalls(fx).length, 1, "비교 실패 뒤 추가 PUT 없음");
+      const latest = result({ sourceVersion: "4", reasonDetail: "다른 창의 최신 설명" });
+      fx.on("GET", GET_URL(), json(200, latest)); await press(button("최신 기록과 비교", dialog()));
+      assert.ok(dialog().textContent.includes("다른 창의 최신 설명"));
+      assert.equal(dialog().querySelector("textarea").value, "최초 작성 설명");
+      assert.equal(button("사유 보완 저장", dialog()).disabled, false);
+      assert.equal(putCalls(fx).length, 1, "GET 성공만으로 PUT하지 않음");
+      const b = body({ expectedSourceVersion: "4", reasonCode: "WEATHER", weatherReasonCode: "RAIN", reasonDetail: "최초 작성 설명" });
+      fx.on("PUT", PUT_URL(), json(200, saved(b, {}, latest))); await submit();
+      assert.deepEqual(bodyOf(putCalls(fx)[1]), b);
+    });
+  }
+  for (const path of ["재확인 PUT 409", "최신 GET의 버전 증가 확인"]) {
+    test(`PUT 500 → 닫기 → ${path} → 새 편집기: 최초 사유·기상 세부·설명 복구`, async () => {
+      await mounted(); await openEditor(); await choose(selects()[1], "WIND"); await type("보존할 최초 초안");
+      fx.on("PUT", PUT_URL(), json(500, {})); await submit();
+      const original = bodyOf(putCalls(fx)[0]);
+      await press(button("돌아가기", dialog()));
+      const latest = result({ sourceVersion: "4", reasonCode: "FARM_CIRCUMSTANCES", weatherReasonCode: null, reasonDetail: "서버 최신 설명" });
+      if (path === "재확인 PUT 409") {
+        fx.on("PUT", PUT_URL(), json(409, { code: "WORK_CHANGE_VERSION_CONFLICT" }));
+        await press(button("같은 요청으로 저장 결과 확인"));
+        assert.deepEqual(bodyOf(putCalls(fx)[1]), original);
+      } else {
+        fx.on("GET", GET_URL(), json(200, latest)); await press(button("최신 기록 확인"));
+      }
+      const count = putCalls(fx).length;
+      await openEditor(latest);
+      assert.ok(dialog().textContent.includes("수정 기준 기록 · 버전 4"));
+      assert.ok(dialog().textContent.includes("서버 최신 설명"));
+      assert.equal(selects()[0].value, original.reasonCode); assert.equal(selects()[1].value, original.weatherReasonCode);
+      assert.equal(dialog().querySelector("textarea").value, original.reasonDetail);
+      assert.equal(putCalls(fx).length, count, "초안 복구만으로 저장하지 않음");
+      const fresh = { ...original, expectedSourceVersion: "4" };
+      fx.on("PUT", PUT_URL(), json(200, saved(fresh, {}, latest))); await submit();
+      assert.deepEqual(bodyOf(putCalls(fx).at(-1)), fresh);
+    });
+  }
+});
+
 describe("수명·포커스", () => {
   test("blur → 입력창·기록 즉시 숨김, focus → GET만(PUT 0) 후 표시", async () => {
     await mounted(); await openEditor(); await type("작성");

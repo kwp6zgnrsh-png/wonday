@@ -38,13 +38,17 @@ export default function FarmChangeReasonPanel({ memberId, assignmentId, editable
     const version = ++sequence.current;
     reading.current = version;
     setLocalError(null);
+    if (open || compare) setCompared(false);
     const result = await actionsRef.current.load(assignmentId);
     if (reading.current === version) reading.current = null;
     if (!live.current || version !== sequence.current) return;
     if (result) {
       setVerified(true);
       if (open) {
-        setBase(result); setReasonCode(result.reasonCode); setWeatherReasonCode(result.weatherReasonCode ?? ""); setDetail(result.reasonDetail ?? ""); setCompared(true);
+        const draft = editable ? actionsRef.current.draftFor(key) : null;
+        setBase(result); setReasonCode(draft?.reasonCode ?? result.reasonCode);
+        setWeatherReasonCode(draft ? draft.weatherReasonCode ?? "" : result.weatherReasonCode ?? "");
+        setDetail(draft ? draft.reasonDetail ?? "" : result.reasonDetail ?? ""); setCompared(true);
       } else if (compare) { setBase(result); setCompared(true); }
     } else {
       const error = actionsRef.current.errorFor(key);
@@ -136,7 +140,7 @@ export default function FarmChangeReasonPanel({ memberId, assignmentId, editable
   }
   const error = entry?.error;
   const conflict = error?.status === 409;
-  const canSave = verified && !entry?.blocked && !entry?.saving && !entry?.loading && !entry?.unresolved && compared && !conflict && error?.status !== 403 && error?.status !== 404 && base?.sourceVersion === entry?.current?.sourceVersion;
+  const canSave = verified && !entry?.blocked && !entry?.saving && !entry?.loading && !entry?.unresolved && !entry?.needsComparison && compared && !conflict && error?.status !== 403 && error?.status !== 404 && base?.sourceVersion === entry?.current?.sourceVersion;
   return <section ref={panel} tabIndex={-1} className="farm-change-reason" aria-label="변경 결과 조회·사유 보완">
     <h3>변경 결과</h3>
     {!verified || entry?.blocked ? <><p role="status">최신 변경 기록과 로그인 상태를 확인해 주세요.</p>
@@ -154,12 +158,13 @@ export default function FarmChangeReasonPanel({ memberId, assignmentId, editable
       {error?.status === 404 && <p>새 변경 기록을 만들지 않아요. 상세를 다시 확인해 주세요.</p>}
     </>}
     {base && verified && !entry?.blocked && <div className="modal-shade" onClick={() => setBase(null)}><section ref={dialog} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="변경 사유 보완" onClick={e => e.stopPropagation()}>
-      <h3>변경 사유 보완</h3><RecordSummary value={base} title="수정 기준 기록" />
+      <h3>변경 사유 보완</h3><RecordSummary value={base} title={entry?.needsComparison || !compared ? "이전 조회 기록 · 최신 비교 필요" : "수정 기준 기록"} />
+      {entry?.draft && <p role="status">제출한 초안을 유지하고 있어요. 위 최신 기록과 아래 작성 내용을 비교한 뒤 저장해 주세요.</p>}
       <p>사유와 설명만 변경하며, 취소·실제 종료 시각과 최초 기록일시는 유지해요.</p>
       {entry?.unresolved && <p role="alert">이전 저장 결과를 먼저 확인해 주세요.</p>}
       {(error || localError) && <p role="alert">{localError ?? error?.message}</p>}
       {entry?.notice && <p role="status">{entry.notice}</p>}
-      {(conflict || error?.status === 403 || entry?.unresolved) && <><p>작성한 내용은 유지했어요. 최신 기록과 비교한 뒤 다시 저장해 주세요.</p><button type="button" className="secondary" disabled={entry?.loading || entry?.saving} onClick={() => { void reload(false, true); }}>{entry?.unresolved ? "최신 기록으로 저장 결과 확인" : "최신 기록과 비교"}</button></>}
+      {(entry?.needsComparison || conflict || error?.status === 403 || entry?.unresolved || !compared) && <><p>작성한 내용은 유지했어요. 최신 기록과 비교한 뒤 다시 저장해 주세요.</p><button type="button" className="secondary" disabled={entry?.loading || entry?.saving} onClick={() => { void reload(false, true); }}>{entry?.unresolved ? "최신 기록으로 저장 결과 확인" : "최신 기록과 비교"}</button></>}
       <form onSubmit={e => { e.preventDefault(); if (canSave) void save(); }}>
         <fieldset disabled={!!entry?.saving || !!entry?.unresolved}>
           <label>사유<select value={reasonCode} onChange={e => { setReasonCode(e.target.value as ChangeReason); setWeatherReasonCode(""); }}><option value="WEATHER">기상</option><option value="FARM_CIRCUMSTANCES">농장 사정</option><option value="OTHER">기타</option></select></label>

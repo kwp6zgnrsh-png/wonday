@@ -6,9 +6,10 @@ import type { FarmRole } from "./farmAuthApi";
 
 export type ChangeReasonEntry = {
   current: WorkChangeResult | null; lastSuccess: WorkChangeResult | null; request: ChangeReasonBody | null;
+  draft: ChangeReasonBody | null; needsComparison: boolean;
   loading: boolean; saving: boolean; unresolved: boolean; blocked: boolean; error: FarmChangeReasonError | null; notice: string | null;
 };
-const empty = (): ChangeReasonEntry => ({ current: null, lastSuccess: null, request: null, loading: false, saving: false, unresolved: false, blocked: false, error: null, notice: null });
+const empty = (): ChangeReasonEntry => ({ current: null, lastSuccess: null, request: null, draft: null, needsComparison: false, loading: false, saving: false, unresolved: false, blocked: false, error: null, notice: null });
 type Task = { key: string; controller: AbortController; sent: boolean; before: ChangeReasonEntry };
 export const changeReasonKey = (memberId: number, assignmentId: number, role: FarmRole) => `${memberId}:${role}:${assignmentId}`;
 // App에서 보관해 상세 재마운트 후에도 마지막 성공과 미확정 요청을 분리해 유지한다.
@@ -56,6 +57,7 @@ export function useFarmChangeReason(memberId: number | null, role: FarmRole | nu
       // 현재 버전이 이미 증가했다면 지연된 최초 PUT도 이전 버전으로 새 저장을 할 수 없다.
       const moved = before.unresolved && before.request && BigInt(current.sourceVersion) > BigInt(before.request.expectedSourceVersion);
       publish(key, { ...before, current, loading: false, saving: false, blocked: false, error: null,
+        needsComparison: false, draft: reflected ? null : before.draft,
         unresolved: before.unresolved && !reflected && !moved,
         notice: reflected ? "최신 기록에 입력 내용이 반영되어 있어요." : moved ? "최신 기록이 변경됐어요. 현재 내용과 작성 내용을 비교한 뒤 다시 저장해 주세요." : null });
       return current;
@@ -70,13 +72,13 @@ export function useFarmChangeReason(memberId: number | null, role: FarmRole | nu
   async function save(assignmentId: number, input: ChangeReasonBody, retry = false) {
     if (memberId === null || role !== "EMPLOYER" || hidden.current || document.visibilityState === "hidden") return null;
     const key = changeReasonKey(memberId, assignmentId, role), before = ledger.current[key] ?? empty();
-    if (tasks.current.has(key) || before.blocked || !before.current || before.unresolved && !retry) return null;
+    if (tasks.current.has(key) || before.blocked || !before.current || !retry && (before.unresolved || before.needsComparison)) return null;
     if (retry && (!before.unresolved || !before.request)) return null;
     const request = prepareChangeReason(retry && before.request ? before.request : input);
     // 신규 저장은 직전에 조회한 현재 버전으로만 시작한다.
     if (!retry && request.expectedSourceVersion !== before.current.sourceVersion) return null;
     const task: Task = { key, before, controller: new AbortController(), sent: false }; tasks.current.set(key, task);
-    publish(key, { ...before, request, saving: true, error: null, notice: null });
+    publish(key, { ...before, request, draft: request, saving: true, error: null, notice: null });
     try {
       const result = await updateWorkChangeReason(memberId, assignmentId, request, task.controller.signal, () => { task.sent = true; });
       if (tasks.current.get(key) !== task || task.controller.signal.aborted) return null;
@@ -89,6 +91,7 @@ export function useFarmChangeReason(memberId: number | null, role: FarmRole | nu
         || BigInt(result.sourceVersion) !== expected + (noChange ? 0n : 1n)
         || noChange && changeInstant(result.updatedAt) !== changeInstant(old.updatedAt)) throw new FarmChangeReasonError("저장 결과의 버전·최초 기록을 확인하지 못했어요. 최신 기록을 확인해 주세요.", null, null, true);
       publish(key, { ...before, current: result, lastSuccess: result, request, saving: false, unresolved: false, blocked: false, error: null,
+        draft: null, needsComparison: false,
         notice: result.sourceVersion === request.expectedSourceVersion ? "변경된 내용이 없어 기존 기록을 유지했어요." : "사유를 보완했어요. 발생일시와 최초 기록일시는 유지했어요." });
       return result;
     } catch (e) {
@@ -96,6 +99,7 @@ export function useFarmChangeReason(memberId: number | null, role: FarmRole | nu
         const error = e instanceof FarmChangeReasonError ? e : new FarmChangeReasonError("저장 결과를 확인하지 못했어요.", null, null, task.sent);
         const conflict = error.requestSent && error.code === "WORK_CHANGE_VERSION_CONFLICT";
         publish(key, { ...before, request, saving: false, unresolved: error.outcomeUnknown || before.unresolved && !conflict,
+          draft: request, needsComparison: before.needsComparison || error.status === 409 || error.status === 403,
           blocked: before.blocked || error.sessionChanged, error, notice: null });
       }
       return null;
@@ -103,8 +107,10 @@ export function useFarmChangeReason(memberId: number | null, role: FarmRole | nu
   }
   // 다른 회원의 항목은 반환하지 않으며, 차단 중에는 결과·본문도 UI에 노출하지 않는다.
   const visible = Object.fromEntries(Object.entries(states).filter(([key]) => memberId !== null && role !== null && key.startsWith(`${memberId}:${role}:`)).map(([key, entry]) => [key,
-    entry.blocked ? { ...entry, current: null, lastSuccess: null, request: null } : entry]));
+    entry.blocked ? { ...entry, current: null, lastSuccess: null, request: null, draft: null } : entry]));
   const errorFor = (key: string) => ledger.current[key]?.error ?? null;
-  return { states: visible, role, load, save, cancel, block, errorFor };
+  // 최신 GET으로 같은 회원·역할을 확인한 편집기만 보관 초안을 복구한다.
+  const draftFor = (key: string) => memberId !== null && role !== null && key.startsWith(`${memberId}:${role}:`) && !ledger.current[key]?.blocked ? ledger.current[key]?.draft ?? null : null;
+  return { states: visible, role, load, save, cancel, block, errorFor, draftFor };
 }
 export type FarmChangeReason = ReturnType<typeof useFarmChangeReason>;

@@ -271,3 +271,102 @@ describe("R-1·T-1 재검증 보강(App)", () => {
     assert.ok(s.$(".farm-applicant-detail") && personal()); assert.equal(putCalls(s.fx).length, 1);
   });
 });
+
+// PR #99 P2 재검증 보강(검증자, 2026-12-02): 비교 필요 상태의 저장 차단과 미확정 최초 초안 복구를 App 전체 흐름에서 확인한다.
+// 포커스·submit 이벤트는 jsdom 결과이며 모든 HTTP는 모의 응답이다.
+describe("PR #99 P2 재검증 보강(App)", () => {
+  const textarea = () => s.dialog()?.querySelector("textarea");
+  const submitForm = async () => { await act(async () => { s.dialog().querySelector("form").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); }); await s.settle(); };
+  async function openWith(r) { s.fx.on("GET", GET_URL(), json(200, r)); await s.press(s.button("사유 보완", s.panel())); assert.ok(s.dialog(), "입력창"); }
+  for (const [status, reply] of [[409, () => json(409, { code: "WORK_CHANGE_VERSION_CONFLICT" })], [403, () => empty(403)]]) {
+    test("PUT " + status + "(같은 고용주) → 비교 GET 통신 실패 → 500 → 200: 작성 내용·비교 버튼 유지, 성공 전 저장·submit 차단, 자동 PUT 없음, 명시적 저장은 최신 버전", async () => {
+      await ready(); const trigger = s.button("사유 보완", s.panel()); await edit();
+      s.fx.on("PUT", PUT_URL(), reply()); await s.press(saveButton());
+      assert.ok(s.$(".farm-applicant-detail"), "같은 고용주라 상세 유지");
+      for (const fail of [new TypeError("network"), json(500, {})]) {
+        s.fx.on("GET", GET_URL(), fail); await s.press(s.button("최신 기록과 비교", s.dialog()));
+        assert.equal(textarea().value, TEXT, "작성 내용 유지"); assert.ok(s.button("최신 기록과 비교", s.dialog()), "비교 버튼 유지");
+        assert.equal(saveButton().disabled, true, "최신 GET 성공 전 저장 비활성");
+        await submitForm(); assert.equal(putCalls(s.fx).length, 1, "직접 submit도 PUT 없음");
+      }
+      const latest = result({ sourceVersion: "4", reasonDetail: "다른 창 최신 설명" });
+      s.fx.on("GET", GET_URL(), json(200, latest)); await s.press(s.button("최신 기록과 비교", s.dialog()));
+      assert.ok(s.dialog().textContent.includes("다른 창 최신 설명"), "최신 기록 비교 표시"); assert.equal(textarea().value, TEXT);
+      await s.settle(30); assert.equal(putCalls(s.fx).length, 1, "GET 성공만으로 자동 저장 없음");
+      assert.equal(saveButton().disabled, false);
+      s.fx.on("PUT", PUT_URL(), json(200, saved(b({ expectedSourceVersion: "4" }), {}, latest))); await s.press(saveButton());
+      assert.equal(bodyOf(putCalls(s.fx)[1]).expectedSourceVersion, "4", "최신 버전으로 저장"); assert.equal(bodyOf(putCalls(s.fx)[1]).reasonDetail, TEXT);
+      assert.ok(document.activeElement === trigger, "저장 성공 뒤 호출 버튼 포커스 복원");
+    });
+  }
+  test("이전 성공(v4) → 새 저장 미확정 500 → 닫기 → 같은 요청 재확인 409 → GET v6(다른 내용): 이전 성공·최초 초안·최신 기록 함께 확인, 명시적 저장만 v6", async () => {
+    await savedV4(); await edit(NEXT, saved(b()));
+    s.fx.on("PUT", PUT_URL(), json(500, {})); await s.press(saveButton());
+    const first = bodyOf(putCalls(s.fx)[1]); assert.equal(first.expectedSourceVersion, "4");
+    await s.press(s.button("돌아가기", s.dialog()));
+    s.fx.on("PUT", PUT_URL(), json(409, { code: "WORK_CHANGE_VERSION_CONFLICT" })); await s.press(s.button("같은 요청으로 저장 결과 확인", s.panel()));
+    assert.deepEqual(bodyOf(putCalls(s.fx)[2]), first, "재확인은 원래 버전·본문");
+    const latest = result({ sourceVersion: "6", reasonCode: "FARM_CIRCUMSTANCES", weatherReasonCode: null, reasonDetail: "다른 창 v6" });
+    s.fx.on("GET", GET_URL(), json(200, latest)); await s.press(s.button("최신 기록 확인", s.panel()));
+    assert.ok(s.panel().textContent.includes("이 화면에서 마지막으로 저장한 결과 · 버전 4"), "이전 성공 보존");
+    await s.settle(30); const count = putCalls(s.fx).length; assert.equal(count, 3, "자동 PUT 없음");
+    await openWith(latest);
+    assert.ok(s.dialog().textContent.includes("다른 창 v6"), "최신 기록 비교 기준"); assert.equal(textarea().value, NEXT, "최초 초안 복구");
+    assert.equal(s.dialog().querySelectorAll("select")[0].value, first.reasonCode); assert.equal(s.dialog().querySelectorAll("select")[1]?.value ?? null, first.weatherReasonCode);
+    assert.equal(putCalls(s.fx).length, count, "복구만으로 저장 없음");
+    s.fx.on("PUT", PUT_URL(), json(200, saved({ ...first, expectedSourceVersion: "6" }, {}, latest))); await s.press(saveButton());
+    assert.deepEqual(bodyOf(putCalls(s.fx)[3]), { ...first, expectedSourceVersion: "6" }, "명시적 저장은 최신 버전과 최초 본문");
+  });
+  test("미확정 500 → 최신 GET이 먼저 버전 증가 감지(v4 다른 내용) → 재확인 버튼 없음·자동 PUT 없음 → 편집기에 최초 초안, 명시적 저장만 v4", async () => {
+    await ready(); await edit();
+    s.fx.on("PUT", PUT_URL(), json(500, {})); await s.press(saveButton()); const first = bodyOf(putCalls(s.fx)[0]);
+    await s.press(s.button("돌아가기", s.dialog()));
+    const latest = result({ sourceVersion: "4", reasonDetail: "다른 창 v4" });
+    s.fx.on("GET", GET_URL(), json(200, latest)); await s.press(s.button("최신 기록 확인", s.panel()));
+    assert.ok(!/저장 결과가 미확정이에요/.test(s.panel().textContent)); assert.equal(s.button("같은 요청으로 저장 결과 확인", s.panel()), undefined);
+    await s.settle(30); assert.equal(putCalls(s.fx).length, 1);
+    await openWith(latest); assert.equal(textarea().value, TEXT, "최초 초안 복구"); assert.ok(s.dialog().textContent.includes("다른 창 v4"));
+    s.fx.on("PUT", PUT_URL(), json(200, saved({ ...first, expectedSourceVersion: "4" }, {}, latest))); await s.press(saveButton());
+    assert.deepEqual(bodyOf(putCalls(s.fx)[1]), { ...first, expectedSourceVersion: "4" });
+  });
+  async function unresolvedDraft() {
+    await ready(); await edit();
+    s.fx.on("PUT", PUT_URL(), json(500, {})); await s.press(saveButton()); await s.press(s.button("돌아가기", s.dialog()));
+    assert.match(s.panel().textContent, /저장 결과가 미확정이에요/);
+  }
+  test("미확정 초안 → 상세 401 → 로그인 확인 결과 다른 고용주: 초안·이전 자료 미노출, 재인증만으로 PUT·POST 없음", async () => {
+    await unresolvedDraft();
+    s.fx.on("GET", EMP_DETAIL_URL, json(401, {})); await s.press(s.button("상세 새로 조회"));
+    assert.ok(!s.text().includes(TEXT) && !personal(), "인증 차단 중 숨김");
+    s.member = OTHER; await s.press(s.button("로그인 상태 확인")); await s.settle(30);
+    assert.ok(!s.text().includes(TEXT) && !personal(), "다른 고용주에게 초안·개인정보 미노출"); assert.equal(s.panel(), null);
+    assert.equal(putCalls(s.fx).length, 1); assert.ok(!s.fx.calls.some(c => c.init?.method === "POST"));
+  });
+  test("미확정 초안 → 같은 ID 근로자 → 원래 고용주: 근로자 화면 초안 미노출, 복귀·재인증만으로 PUT 없음, 새 GET 뒤 편집기 경로에서만 초안 복구", async () => {
+    await unresolvedDraft();
+    s.fx.on("GET", EMP_DETAIL_URL, json(401, {})); await s.press(s.button("상세 새로 조회"));
+    s.member = { ...EMPLOYER, role: "WORKER", nationalityType: "DOMESTIC" }; await s.press(s.button("로그인 상태 확인"));
+    s.fx.always("GET", HISTORY_DETAIL(1), () => json(200, workerDetail()));
+    s.fx.on("GET", GET_URL(), json(200, result()));
+    await s.nav("내 근무"); await s.press(s.$(".farm-server-application-card .farm-work-summary"));
+    const worker = s.panel().textContent;
+    assert.ok(worker.includes("현재 저장된 변경 기록 · 버전 3")); assert.ok(!s.text().includes(TEXT), "같은 ID 근로자에게 고용주 초안 미노출");
+    assert.ok(!/저장 결과가 미확정이에요/.test(worker)); assert.equal(s.button("사유 보완", s.panel()), undefined);
+    s.fx.on("GET", GET_URL(), json(401, {})); await s.press(s.button("최신 기록 확인", s.panel()));
+    s.member = EMPLOYER; await s.press(s.button("로그인 상태 확인"));
+    s.fx.always("GET", EMP_DETAIL_URL, () => json(200, employerDetail()));
+    const reply = deferred(); s.fx.on("GET", GET_URL(), reply.promise);
+    await s.toApplicant(false);
+    assert.ok(!s.text().includes(TEXT), "새 GET 전 초안 미노출");
+    reply.resolve(json(200, result())); await s.settle(30);
+    assert.ok(!s.text().includes(TEXT), "편집기를 열기 전 패널에는 초안 본문 미표시");
+    assert.equal(putCalls(s.fx).length, 1, "역할 전환·복귀·재인증만으로 PUT 없음"); assert.ok(!s.fx.calls.some(c => c.init?.method === "POST"));
+    assert.match(s.panel().textContent, /저장 결과가 미확정이에요/, "같은 회원·역할에 미확정 이력 복구");
+    // 미확정이 남아 있으면 새 편집기 대신 최신 확인 경로를 쓴다. 최신 GET이 버전 증가(v4)를 확인하면 편집기에 최초 초안이 복구된다.
+    const latest = result({ sourceVersion: "4", reasonDetail: "다른 창 v4" });
+    s.fx.on("GET", GET_URL(), json(200, latest)); await s.press(s.button("최신 기록 확인", s.panel()));
+    s.fx.on("GET", GET_URL(), json(200, latest)); await s.press(s.button("사유 보완", s.panel()));
+    assert.equal(s.dialog().querySelector("textarea").value, TEXT, "같은 회원·역할 새 GET 뒤 편집기에서 초안 복구");
+    assert.equal(putCalls(s.fx).length, 1);
+  });
+});

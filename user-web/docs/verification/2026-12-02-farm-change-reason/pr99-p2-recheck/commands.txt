@@ -1,0 +1,25 @@
+PR #99 P2 재검증 — 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+환경
+  대상 HEAD: bd5a5cbee662f20862502fa4cde83f1dd4993280 + 미커밋 수정(preserve-before.txt)
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-change-reason/wonday/user-web/.vite/pr99-p2-recheck  (worktree 내부 전용 경로)
+  node·node_modules = 기존 설치(읽기만, 설치·업데이트 없음) — env.txt
+
+1. 보존 상태(전): branch / HEAD / upstream 앞섬·뒤처짐 / 스테이징 / index sha256 / status -uall / diff --stat → preserve-before.txt
+   src-hashes-before.txt, tests-hashes-before.txt, prior-records-hashes-before.txt(같은 날짜 폴더의 기존 기록 134개)
+   요청 6파일 존재 확인(모두 있음)
+2. 코드 검토: git diff -- src/ docs/, git diff -- tests/(Codex 보강 확인), PR99-P2-fix-notes.md
+3. 기준선(Codex 수정 상태, 검증자 보강 전): bash baseline-script.sh — 6파일 단독 순차 → baseline/
+4. 검증자 테스트 보강: tests/farm-change-reason-d1-d3-recheck.test.mjs 끝에 6건 추가
+   초안 확인: node --test --test-timeout=60000 --test-name-pattern="PR #99 P2 재검증 보강" tests/farm-change-reason-d1-d3-recheck.test.mjs
+   (계정 전환 테스트를 기존 D-3 재인증 경로로 다시 작성, OBSERVATIONS O-3)
+5. 최종 실행: bash final-run-script.sh(순차)
+   tsc -p tsconfig.app.json --noEmit --incremental false → tsc-output.txt
+   eslint --no-cache src/FarmChangeReasonPanel.tsx src/useFarmChangeReason.ts tests/farm-change-reason-hook.test.mjs tests/farm-change-reason-screen.test.mjs tests/farm-change-reason-d1-d3-recheck.test.mjs → eslint-output.txt
+   git diff --check → git-diff-check.txt
+   6파일 단독 → per-file-final/, 묶음 --test-concurrency=1 → node-final-output.txt, meta.txt
+6. 보존 상태(후): preserve-after.txt, src-hashes-after.txt(cmp 동일), tests-hashes-after.txt(d1-d3-recheck 1파일만 변경),
+   prior-records-hashes-after.txt(cmp 동일)
+
+실행하지 않은 것: 요청 6파일 외 테스트, 전체 npm test, HTTP 통합 테스트, E2E, 변이 검사, 실제 서버·DB·외부 API,
+다른 worktree 접근, 의존성 설치·업데이트, 커밋·푸시·병합·스테이징

@@ -116,6 +116,45 @@ describe("조회와 정상 저장", () => {
   });
 });
 
+describe("PR #99: 비교 필요 상태와 복구 초안", () => {
+  for (const status of [409, 403]) {
+    test(`PUT ${status} → GET 실패는 비교 필요·초안을 유지하고 훅 직접 저장도 차단`, async () => {
+      await ready(); const original = body({ reasonDetail: "최초 초안" });
+      await save(json(status, status === 409 ? { code: "WORK_CHANGE_VERSION_CONFLICT" } : {}), original);
+      assert.equal(entry().needsComparison, true); assert.deepEqual(entry().draft, original);
+      await load(json(500, {}));
+      assert.equal(entry().needsComparison, true); assert.deepEqual(entry().draft, original);
+      assert.equal(await attempt(original), null); assert.equal(putCalls(fx).length, 1);
+      await load(json(200, result({ sourceVersion: "4", reasonDetail: "최신 기록" })));
+      assert.equal(entry().needsComparison, false); assert.deepEqual(entry().draft, original);
+      assert.equal(putCalls(fx).length, 1);
+    });
+  }
+  test("이전 성공 → 새 요청 미확정 → 재확인 충돌 → 비교 실패·성공에서도 이전 성공과 초안 보존", async () => {
+    await ready(); await save(json(200, saved())); await load(json(200, saved()));
+    const original = body({ expectedSourceVersion: "4", reasonDetail: "두 번째 초안" });
+    await save(json(500, {}), original); assert.equal(entry().unresolved, true);
+    await save(json(409, { code: "WORK_CHANGE_VERSION_CONFLICT" }), original, true);
+    assert.equal(entry().unresolved, false); assert.equal(entry().needsComparison, true);
+    await load(json(500, {}));
+    assert.equal(entry().lastSuccess.sourceVersion, "4"); assert.deepEqual(entry().draft, original);
+    await load(json(200, result({ sourceVersion: "5", reasonDetail: "다른 변경" })));
+    assert.equal(entry().needsComparison, false); assert.equal(entry().lastSuccess.sourceVersion, "4"); assert.deepEqual(entry().draft, original);
+    assert.equal(putCalls(fx).length, 3);
+  });
+  test("초안은 숨김·다른 회원·역할 변경 중 노출하지 않고 같은 범위의 최신 조회 뒤에만 복구", async () => {
+    await ready(); const original = body({ reasonDetail: "고용주 보관 초안" }); await save(json(500, {}), original);
+    await windowEvent("blur"); assert.equal(entry().draft, null); assert.equal(hook.draftFor(KEY()), null);
+    session = { ...EMPLOYER, role: "WORKER" }; await render(EMPLOYER.id, "WORKER");
+    assert.equal(hook.states[KEY()], undefined); assert.equal(hook.draftFor(KEY()), null);
+    await load(json(200, result())); assert.equal(entry(EMPLOYER.id, "WORKER").draft, null);
+    session = OTHER; await render(OTHER.id); assert.equal(hook.states[KEY()], undefined); assert.equal(hook.draftFor(KEY()), null);
+    session = EMPLOYER; await render(); await load(json(200, result()));
+    assert.deepEqual(entry().draft, original); assert.equal(entry().unresolved, true);
+    assert.equal(putCalls(fx).length, 1);
+  });
+});
+
 describe("버전 충돌·404", () => {
   for (const code of ["WORK_CHANGE_VERSION_CONFLICT", "WORK_STATE_CONFLICT"]) test("409 " + code + " → 자동 재전송·덮어쓰기 없음, 작성 내용(request) 유지, 최신 조회 뒤 새 버전으로만 저장", async () => {
     await ready(); const draft = body({ reasonDetail: "작성 중인 설명" });

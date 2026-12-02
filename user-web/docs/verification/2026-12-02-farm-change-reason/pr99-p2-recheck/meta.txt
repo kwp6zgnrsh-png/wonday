@@ -1,0 +1,6 @@
+start 2026-12-02T21:50:43+09:00
+tsc exit 0
+eslint exit 0
+git diff --check exit 0
+bundle exit 0
+end 2026-12-02T21:51:31+09:00
