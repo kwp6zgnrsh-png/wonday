@@ -20,6 +20,7 @@ public record SignupRequest(
 	@Size(max = 100)
 	String name,
 
+	@NotBlank
 	@Pattern(regexp = "[0-9]{10,11}")
 	String phone,
 

@@ -1,6 +1,7 @@
 package com.wonday.wonbankapi.accountgrant.service;
 
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -34,6 +35,8 @@ import lombok.RequiredArgsConstructor;
 public class AccountGrantService {
 
 	private static final String CONSENT_VERSION = "v1";
+	private static final LocalDateTime MYSQL_DATETIME_MIN = LocalDateTime.of(1000, 1, 1, 0, 0);
+	private static final LocalDateTime MYSQL_DATETIME_MAX = LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999_999_000);
 
 	private final BankCustomerRepository customers;
 	private final ExternalMemberLinkRepository links;
@@ -79,8 +82,7 @@ public class AccountGrantService {
 			.toLocalDateTime()
 			.truncatedTo(ChronoUnit.MICROS);
 
-		LocalDateTime expiresAt = request.expiresAt() == null ? null :
-			request.expiresAt().withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime().truncatedTo(ChronoUnit.MICROS);
+		LocalDateTime expiresAt = normalizeExpiresAt(request.expiresAt());
 
 		if (expiresAt != null && !expiresAt.isAfter(nowUtc)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "만료 시각은 현재 시각보다 늦어야 합니다.");
@@ -97,5 +99,29 @@ public class AccountGrantService {
 		AccountAccessGrant saved = grants.saveAndFlush(grant);
 
 		return AccountGrantResponse.from(saved, account.getAccountRef());
+	}
+
+	private LocalDateTime normalizeExpiresAt(OffsetDateTime value) {
+		if (value == null) {
+			return null;
+		}
+
+		LocalDateTime expiresAt;
+
+		try {
+			expiresAt = value.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime().truncatedTo(ChronoUnit.MICROS);
+		} catch (DateTimeException exception) {
+			throw invalidExpiresAt();
+		}
+
+		if (expiresAt.isBefore(MYSQL_DATETIME_MIN) || expiresAt.isAfter(MYSQL_DATETIME_MAX)) {
+			throw invalidExpiresAt();
+		}
+
+		return expiresAt;
+	}
+
+	private ResponseStatusException invalidExpiresAt() {
+		return new ResponseStatusException(HttpStatus.BAD_REQUEST, "만료 시각이 허용 범위를 벗어났습니다.");
 	}
 }
