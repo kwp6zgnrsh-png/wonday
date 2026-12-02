@@ -33,10 +33,12 @@ export default function DemoSmsVerification({ onVerified, autoFill = false }: { 
  const ready=/^01[016789]\d{7,8}$/.test(number);
  const valid=verified===number && !!number;
  return <fieldset className="demo-sms"><legend>전화번호 SMS 체험 인증</legend>
- <label>전화번호<input name="memberPhone" type="tel" inputMode="tel" autoComplete="tel" value={number} required pattern="01[016789][0-9]{7,8}" maxLength={11} onChange={e=>{setPhone(e.target.value.replace(/\D/g,""));setVerified("");setRequested("");setCode("")}} /></label>
- <button type="button" className="secondary" disabled={!ready} onClick={()=>{setRequested(number);setExpires(Date.now()+180000);setVerified("");setCode("");setError("")}}>{requested===number?"인증번호 재요청":"인증번호 요청"}</button>
- {requested===number && <><p role="status">체험 인증번호 123456 · 유효시간 3분</p><label>인증번호<input inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={6} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} /></label><button type="button" className="secondary" onClick={()=>{if(Date.now()>expires)return setError("인증 시간이 지났어요. 다시 요청해 주세요.");if(code!=="123456")return setError("인증번호 123456을 입력해 주세요.");setVerified(number);setError("");onVerified?.()}}>인증 확인</button></>}
- {valid && <p role="status">전화번호 인증 완료</p>}{error && <p role="alert">{error}</p>}
+ <div className="demo-sms-phone-row">
+ <label>전화번호<input name="memberPhone" type="tel" inputMode="tel" autoComplete="tel" value={number} required pattern="01[016789][0-9]{7,8}" maxLength={11} onChange={e=>{setPhone(e.target.value.replace(/\D/g,""));setVerified("");setRequested("");setCode("");setError("")}} /></label>
+ <button type="button" className="secondary demo-sms-request" disabled={!ready} onClick={()=>{setRequested(number);setExpires(Date.now()+180000);setVerified("");setCode("");setError("")}}>{requested===number?"인증번호 재요청":"인증번호 요청"}</button>
+ </div>
+ {requested===number && <><label><span className="demo-sms-code-heading"><span>인증번호</span><span className="demo-sms-code-hint" role="status">체험 인증번호 123456 · 유효시간 3분</span></span><input inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={6} disabled={valid} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} /></label><button type="button" className={`secondary${valid ? " demo-sms-verified" : ""}`} disabled={valid} onClick={()=>{if(Date.now()>expires)return setError("인증 시간이 지났어요. 다시 요청해 주세요.");if(code!=="123456")return setError("인증번호 123456을 입력해 주세요.");setVerified(number);setError("");onVerified?.()}}>{valid ? "인증 완료" : "인증 확인"}</button></>}
+ {valid && <span className="demo-sms-complete" role="status">전화번호 인증 완료</span>}{error && <p role="alert">{error}</p>}
  <input name="smsVerified" aria-label="전화번호 인증 완료 여부" value={valid?"verified":""} required readOnly className="demo-sms-validation" tabIndex={-1} />
- <p className="fine">실제 문자 발송 없이 진행하는 체험 인증이에요.</p></fieldset>;
+ </fieldset>;
 }

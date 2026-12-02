@@ -4,6 +4,7 @@ import type { InsuranceSessionMember } from "./insuranceAuthApi";
 import type { PlatformLinkStatus } from "./insurancePlatformLinkApi";
 import { useInsurancePlatformLink } from "./useInsurancePlatformLink";
 import { agriworkName } from "./agriworkBrand";
+import consentSections from "./platformConsentSections.json";
 
 const consentTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" });
 export default function InsurancePlatformLink({ member, onStatus, onComplete, onSessionCheck }: {
@@ -11,6 +12,8 @@ export default function InsurancePlatformLink({ member, onStatus, onComplete, on
   onComplete?: (status: PlatformLinkStatus) => void; onSessionCheck: () => void;
 }) {
   const link = useInsurancePlatformLink(onStatus);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [termsPage, setTermsPage] = useState(0);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [nationality, setNationality] = useState(member.nationalityType ?? "DOMESTIC");
@@ -34,6 +37,17 @@ export default function InsurancePlatformLink({ member, onStatus, onComplete, on
   }
   return <section className="insurance-platform-link" aria-label="농업 계정 연동">
     <h3>{agriworkName} 연동</h3>
+    <button type="button" className="text-button" aria-expanded={termsOpen} onClick={() => setTermsOpen(value => !value)}>개인정보 처리·도농 연계 약관 자세히 보기</button>
+    {termsOpen && <section className="platform-privacy-consent" aria-label="도농 연계 약관">
+      <p className="fine">검토용 초안 v0.1 · 아래 문서는 현재 서버 동의 버전과 별도의 초안입니다.</p>
+      <h4>{consentSections[termsPage].title}</h4>
+      <div key={termsPage} className="privacy-consent-scroll" tabIndex={0} aria-label={consentSections[termsPage].title} dangerouslySetInnerHTML={{ __html: consentSections[termsPage].html.replace(/<h2[^>]*>[\s\S]*?<\/h2>/, "") }} />
+      <nav className="privacy-consent-pager" aria-label="약관 항목 이동">
+        <button type="button" disabled={termsPage === 0} onClick={() => setTermsPage(value => value - 1)}>← 이전</button>
+        <span aria-live="polite">{termsPage + 1} / {consentSections.length}</span>
+        <button type="button" disabled={termsPage === consentSections.length - 1} onClick={() => setTermsPage(value => value + 1)}>다음 →</button>
+      </nav>
+    </section>}
     {link.status === "loading" && <p role="status">연동 상태를 확인하고 있어요.</p>}
     {link.error && <p role="alert" className="farm-auth-error">{link.error.message}</p>}
     {link.error?.status === 401 || link.error?.status === 403 ?

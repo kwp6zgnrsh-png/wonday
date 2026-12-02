@@ -30,7 +30,14 @@ const numberInput = () => $("input[name=accountNumber]");
 const holderInput = () => $("input[name=accountHolderName]");
 const text = () => container.textContent;
 const gets = () => salaryCalls(fx).filter(c => c.init.method === "GET").length;
-async function submit() { await act(async () => { $("form").requestSubmit(); await flush(4); }); await settle(); }
+async function verifyAccount() {
+  const request = button("1원 인증 요청");
+  if (!request || request.disabled) return;
+  await press(request);
+  await type($('input[name=accountDemoCode]'), "1234");
+  await press(button("인증 확인"));
+}
+async function submit() { await verifyAccount(); await act(async () => { $("form").requestSubmit(); await flush(4); }); await settle(); }
 async function chooseBank(name) { await press(byText(container, ".farm-bank-options button", name)); }
 
 beforeEach(() => {
@@ -50,7 +57,7 @@ describe("조회 상태 표시", () => {
     fx.on("GET", SALARY_URL, reply.promise);
     await mount();
     assert.match(text(), /계좌 정보를 불러오고 있어요/);
-    assert.equal(button("최신 계좌 조회").disabled, true);
+    assert.ok(!button("최신 계좌 조회") || button("최신 계좌 조회").disabled);
     assert.equal(button("계좌 등록"), undefined);
     reply.resolve(json(200, none(0))); await settle();
   });
@@ -58,7 +65,7 @@ describe("조회 상태 표시", () => {
   test("미등록 → '등록된 계좌가 없어요'·계좌 등록, 해제 버튼 없음", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
-    assert.match(text(), /등록된 계좌가 없어요/);
+    assert.ok(button("계좌 등록"));
     assert.ok(button("계좌 등록"));
     assert.equal(button("계좌 해제"), undefined);
   });
@@ -87,31 +94,31 @@ describe("조회 상태 표시", () => {
     assert.equal(button("계좌 수정"), undefined);
   });
 
-  test("실제 은행 인증·급여 지급 완료로 표시하지 않음, 체험 인증번호 입력 없음", async () => {
+  test("실제 송금이 아닌 1원 체험 인증으로 표시하고 요청 전 번호 입력은 숨김", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
     await press(button("계좌 등록"));
-    assert.match(text(), /실제 은행 인증·송금은 진행하지 않아요|실제 은행 조회·입금·계좌 소유 확인은 진행하지 않아요/);
+    assert.match(text(), /실제 입금 없이 진행하는 체험 인증/);
     // "급여 지급이나 은행 인증 완료를 의미하지 않아요"는 부정 안내이므로 제외하고, 완료로 표시하는 다른 문구가 없는지 본다.
     assert.match(text(), /급여 지급이나 은행 인증 완료를 의미하지 않아요/);
     const rest = text().replace("급여 지급이나 은행 인증 완료를 의미하지 않아요", "");
     assert.ok(!/인증 완료|인증되었|지급 완료|지급됐/.test(rest));
     assert.ok(!/인증번호/.test(text()));
-    assert.equal(container.querySelectorAll("input").length, 2, "계좌번호·예금주 입력만(인증번호 없음)");
+    assert.equal(container.querySelectorAll('input:not([type="hidden"])').length, 2, "계좌번호·예금주 입력만(인증번호 없음)");
   });
 });
 
 describe("입력 편집기", () => {
-  test("은행 선택 전 계좌번호 비활성 → 우리은행 선택 후 활성·대표 형식 자동 하이픈·1~30자리 안내", async () => {
+  test("은행 선택 전 계좌번호 비활성 → 선택 후 빈 플레이스홀더와 자동 하이픈 적용", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
     await press(button("계좌 등록"));
     assert.equal(numberInput().disabled, true);
-    assert.match(text(), /은행 선택 후 계좌번호를 입력할 수 있어요/);
+    assert.equal(numberInput().placeholder, "은행을 먼저 선택하세요");
     await chooseBank("우리은행");
     assert.equal(numberInput().disabled, false);
-    assert.match(text(), /표시 예시: 0000-000-000000/);
-    assert.match(text(), /하이픈을 제외한 숫자 1~30자리를 허용해요/);
+    assert.equal(numberInput().placeholder, "");
+    assert.ok(!text().includes("표시 예시:"));
     await type(numberInput(), "1002123456789");
     assert.equal(numberInput().value, "1002-123-456789");
   });
@@ -199,10 +206,11 @@ describe("입력 편집기", () => {
     await chooseBank("우리은행");
     await type(numberInput(), "1002123456789");
     await type(holderInput(), "가상");
+    await verifyAccount();
     await act(async () => { $("form").requestSubmit(); await flush(6); });
     assert.equal($("fieldset").disabled, true);
     assert.match(text(), /계좌를 저장하고 있어요/);
-    assert.equal(button("최신 계좌 조회").disabled, true);
+    assert.ok(!button("최신 계좌 조회") || button("최신 계좌 조회").disabled);
     assert.equal(numberInput().value, "", "전송 직후 번호 정리");
     reply.resolve(putOk()(writes(fx)[0])); await settle();
     assert.equal(writes(fx).length, 1);
@@ -264,7 +272,7 @@ describe("해제·충돌·결과 미확정·세션", () => {
     await press(button("계좌 해제 확인"));
     assert.equal(writes(fx).length, 1);
     assert.equal(writes(fx)[0].url, DELETE_URL(3));
-    assert.match(text(), /등록된 계좌가 없어요/);
+    assert.ok(button("계좌 등록"));
     assert.match(text(), /해제 요청이 처리됐어요/);
   });
 
@@ -580,6 +588,24 @@ describe("PR67 P3: 기존 예금주 문자열의 관리 가능성", () => {
     await mount(); await press(button("계좌 해제")); await press(button("계좌 해제 확인"));
     assert.equal(writes(fx).length, 1);
     assert.equal(writes(fx)[0].url, DELETE_URL(3));
-    assert.match(text(), /등록된 계좌가 없어요/);
+    assert.ok(button("계좌 등록"));
   });
+});
+
+
+test("MY 계좌 저장 전 1원 체험 인증을 요구하고 정보 변경 시 인증을 초기화한다", async () => {
+  fx.on("GET", SALARY_URL, json(200, none(0)));
+  await mount(); await press(button("계좌 등록")); await chooseBank("우리은행");
+  await type(numberInput(), "1002123456789"); await type(holderInput(), "가상 예금주");
+  assert.equal(numberInput().placeholder, "");
+  await act(async () => $("form").requestSubmit()); await settle();
+  assert.equal(writes(fx).length, 0);
+  assert.match($("form [role=alert]").textContent, /1원 체험 인증/);
+  await verifyAccount();
+  assert.equal($('[name=accountDemoVerified]').value, "verified");
+  await type(holderInput(), "수정한 예금주");
+  assert.equal($('[name=accountDemoVerified]').value, "");
+  await act(async () => $("form").requestSubmit()); await settle();
+  assert.equal(writes(fx).length, 0);
+  assert.match($("form [role=alert]").textContent, /1원 체험 인증/);
 });

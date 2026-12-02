@@ -1,3 +1,4 @@
+import ClaimDocuments from "./ClaimDocuments";
 const categories = [
   { name: "질병", icon: "✚" },
   { name: "상해", icon: "🩹" },
@@ -46,6 +47,7 @@ export default function ClaimGuide({ category, onChange }: {
           </>
         )}
       </section>
+      <ClaimDocuments />
     </section>
   );
 }

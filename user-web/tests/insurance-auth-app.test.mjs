@@ -17,6 +17,7 @@ let fx, timers, root, container;
 const settle = async () => { await act(async () => { await flush(10); }); };
 const $ = selector => container.querySelector(selector);
 async function navigate(tab) {
+  if (!$(".bottom-nav")) { await act(async () => click(byText(container, ".studio-links button", "WON데이 보험"))); await settle(); }
   await act(async () => click(byText(container, ".bottom-nav button", tab))); await settle();
 }
 async function requestClaim() {
@@ -27,8 +28,22 @@ async function requestClaim() {
 async function requestEnrollment() {
   await navigate("상품");
   await act(async () => click(byText(container, "button", "상품 자세히 보기"))); await settle();
+  for (let page = 0; page < 20; page++) {
+    const box = $(".insurance-product-detail .weather-terms-item input"); assert.ok(box);
+    if (!box.checked) await act(async () => click(box));
+    const next = $(".insurance-product-detail .privacy-consent-pager button:last-child"); if (next.disabled) break;
+    await act(async () => click(next));
+  }
   await act(async () => click(byText(container, "button", "상품 가입하기"))); await settle();
   assert.ok($(".insurance-server-login"));
+}
+async function fillSignup(form) {
+  const type = async (name, value) => { await act(async () => setInput(form.querySelector('[name='+name+']'), value)); await settle(); };
+  await type("name", "가입자"); await type("memberPhone", "01012345678");
+  await act(async () => click(byText(form, "button", "인증번호 요청"))); await settle();
+  await act(async () => setInput(form.querySelector('.demo-sms input[autocomplete=one-time-code]'), "123456")); await settle();
+  await act(async () => click(byText(form, "button", "인증 확인"))); await settle();
+  await type("loginId", "signup-worker"); await type("password", "sample-password"); await type("confirmPassword", "sample-password");
 }
 async function refreshSession() {
   fx.on("GET", "/api/insurance/auth/me", json(200, WORKER));
@@ -112,20 +127,19 @@ test("로그아웃 처리 중 중복 요청 차단, 실패 시 로그인 유지,
   assert.ok($(".insurance-server-login"));
 });
 
-test("회원가입은 국적을 서버에 보내며 성공 후 로그인은 별도로 요구", async () => {
+test("회원가입은 국적을 서버에 보내며 성공 후 자동 로그인한다", async () => {
   await mount();
   await act(async () => click(byText(container, ".insurance-server-login button", "회원가입"))); await settle();
   const form = $(".insurance-server-signup");
-  setInput(form.querySelector('[name=name]'), "가입자");
-  setInput(form.querySelector('[name=loginId]'), "signup-worker");
-  setInput(form.querySelector('[name=password]'), "sample-password");
+  await fillSignup(form);
   form.querySelector('select').value = "FOREIGN";
   fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF)).on("POST", "/api/insurance/auth/signup", json(201, WORKER));
+  loginReplies(WORKER);
   await act(async () => form.requestSubmit()); await settle();
   assert.equal($(".insurance-server-signup"), null);
-  assert.ok($(".insurance-server-login"));
+  assert.equal($(".insurance-server-login"), null);
   assert.equal(JSON.parse(fx.calls.find(c => c.url.endsWith("/signup")).init.body).nationalityType, "FOREIGN");
-  assert.equal(fx.calls.filter(c => c.url.endsWith("/login")).length, 0);
+  assert.equal(fx.calls.filter(c => c.url.endsWith("/login")).length, 1);
 });
 
 test("관리자 계정은 고객용 MY로 진입하지 않고 안내와 로그아웃 제공", async () => {
@@ -161,9 +175,8 @@ test("중복 아이디 가입은 완료하지 않고 안내·입력값 유지·�
   await mount();
   await act(async () => click(byText(container, ".insurance-server-login button", "회원가입"))); await settle();
   const form = $(".insurance-server-signup");
-  setInput(form.querySelector('[name=name]'), "가입자");
-  setInput(form.querySelector('[name=loginId]'), "duplicate-worker");
-  setInput(form.querySelector('[name=password]'), "sample-password");
+  await fillSignup(form);
+  await act(async () => setInput(form.querySelector('[name=loginId]'), "duplicate-worker"));
   fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF)).on("POST", "/api/insurance/auth/signup", json(409, {}));
   await act(async () => form.requestSubmit()); await settle();
   assert.ok($(".insurance-server-signup"));
@@ -258,7 +271,7 @@ test("늦은 보험 로그아웃은 농업 이력서 화면과 미제출 입력�
   await mount(); const reply = await beginLogout();
   await act(async () => click(byText(container, ".studio-links button", agriworkName))); await settle();
   await navigate("MY");
-  const resumeTab = byText(container, ".farm-profile-tools button", "이력서·경력");
+  const resumeTab = byText(container, "button", "이력서 수정");
   assert.ok(resumeTab, "농업 MY의 현재 이력서·경력 버튼");
   await act(async () => click(resumeTab)); await settle();
   const form = $('.farm-ui form[aria-label="이력서·경력"]');

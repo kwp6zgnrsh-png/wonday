@@ -1,13 +1,16 @@
 .studio {
+  --studio-home-background: linear-gradient(to bottom, #f7f9f2 0%, #e8efdd 45%, #cbdab8 100%);
+  --studio-blue-background: linear-gradient(to bottom, #f6faff 0%, #e2effa 45%, #b9d5ed 100%);
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 100px;
   padding: 46px 50px 60px;
-  background: radial-gradient(ellipse at 70% 50%, #d7e2bf55, transparent 50%);
+  background: var(--studio-home-background);
   position: relative;
 }
+.studio.banking-background { background: var(--studio-blue-background); }
 .studio-side {
   width: 470px;
   align-self: stretch;
@@ -81,7 +84,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px;
-  background: #f8f9f2;
+  background: #fff;
   border: 1px solid #dce1d1;
   border-radius: 16px;
   font-size: 13px;
@@ -93,6 +96,9 @@
 }
 .studio-links > button.active {
   border-color: #8a9a65;
+}
+.studio:is(.insurance, .banking-background) .studio-links > button.active {
+  border-color: #087bd5;
 }
 .studio-links .agriwork-shortcut-symbol {
   display: block;
@@ -1234,7 +1240,7 @@ dd {
   --brand-light: #e8f3fb;
   background: #eaf1f7;
 }
-.studio.insurance { font-family: var(--app-font); }
+.studio.insurance { font-family: var(--app-font); background: var(--studio-blue-background); }
 
 .insurance .phone {
   --font-scale: 1;
@@ -1797,6 +1803,14 @@ dd {
 .demo-sms input { width: 100%; margin: 6px 0; padding: 12px; border: 1px solid #d8e2e9; border-radius: 9px; }
 .demo-sms button { padding: 10px 14px; border-radius: 9px; background: #e7f3ff; color: #0067aa; margin: 6px 0; }
 .demo-sms p { font-size: 12px; line-height: 1.6; }
+.demo-sms-code-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin-top: 12px; }
+.demo-sms-code-hint { margin-left: auto; text-align: right; font-size: 11px; font-weight: 400; color: #50655a; }
+.demo-sms .demo-sms-complete { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.demo-sms-phone-row { display: flex; align-items: flex-end; gap: 8px; }
+.demo-sms-phone-row > label { flex: 1; min-width: 0; margin-bottom: 0; }
+.demo-sms-phone-row > label input { margin-bottom: 0; }
+.demo-sms-phone-row button.demo-sms-request { width: auto; flex-shrink: 0; margin: 0; padding: 10px; min-height: 44px; font-size: 11px; }
+.demo-sms button.demo-sms-verified:disabled { background: #fff; border: 1px solid #246847; color: #246847; opacity: 1; }
 .demo-sms-validation { position: absolute; width: 1px !important; height: 1px; opacity: 0; padding: 0 !important; }
 @supports (appearance: base-select) {
   .today-weather select::picker(select) {
@@ -1954,4 +1968,133 @@ html { scrollbar-gutter: stable; }
 @media (min-width: 1300px) {
   .studio .studio-side .studio-links > button,
   .studio .studio-side .studio-links .agriwork-shortcut-name { font-size: 16px; }
+}
+.insurance-server-login form > label { color: #075a96; }
+.insurance-server-login input { background: #f0f7ff; border-color: #c5dff3; color: #123c60; }
+.insurance-server-login input:focus { outline: 2px solid #1686d9; outline-offset: 1px; border-color: #1686d9; }
+.insurance-server-login input[aria-invalid="true"] { border-color: #c54747; }
+.insurance-field-error { display: block; margin-top: 6px; color: #b33030; font-size: 12px; line-height: 1.5; }
+.insurance-server-signup { display: grid; gap: 12px; }
+.insurance-server-signup label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; }
+.insurance-server-signup input, .insurance-server-signup select { min-height: 46px; border-radius: 12px; padding: 12px 14px; }
+.insurance-server-signup .farm-signup-reveal:not([hidden]) { animation: farm-signup-appear 140ms ease-out; }
+.insurance .phone :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) { background: #f0f7ff; border: 1px solid #c4ddf2; color: #163e63; }
+.insurance .phone :is(input, select, textarea)::placeholder { color: #7b96b0; }
+.insurance .phone :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus { border-color: #1685d7; outline: 2px solid #1685d726; outline-offset: 1px; }
+.insurance .phone input:is([type="checkbox"], [type="radio"]) { accent-color: #087bc6; }
+.insurance .phone input[aria-invalid="true"] { border-color: #c54747; }
+.studio.insurance .phone .insurance-server-login form input,
+.studio.insurance .phone .insurance-server-signup input,
+.studio.insurance .phone .insurance-server-signup select { background-color: #eaf4ff; border-color: #b7d7f1; color: #163e63; }
+.studio.insurance .phone .insurance-server-login form input:focus,
+.studio.insurance .phone .insurance-server-signup input:focus { background-color: #f2f8ff; border-color: #1685d7; }
+.studio.insurance .phone .insurance-server-login input[aria-invalid="true"] { border-color: #c54747; }
+.studio.insurance .sheet { background: #fff; }
+.studio.insurance .demo-sms { background: #fff; }
+.studio.insurance .demo-sms button.secondary { background: #0067ac; color: #fff; border: 1px solid #0067ac; font-weight: 700; }
+.studio.insurance .demo-sms button.secondary:hover:not(:disabled) { background: #004f88; border-color: #004f88; }
+.studio.insurance .demo-sms button.secondary:disabled { background: #a9c9df; color: #fff; border-color: #a9c9df; cursor: default; }
+.platform-privacy-consent { padding: 16px; margin: 18px 0; border: 1px solid #c6dcef; border-radius: 12px; background: #fff; }
+.platform-privacy-consent h4 { margin: 16px 0 10px; font-size: 15px; line-height: 1.5; }
+.privacy-consent-scroll { max-height: 240px; overflow: auto; padding: 14px; border: 1px solid #dce6ef; border-radius: 10px; font-size: 13px; line-height: 1.8; background: #f7fbff; }
+.privacy-consent-scroll h2 { font-size: 16px; }
+.privacy-consent-scroll h3 { font-size: 14px; }
+.privacy-consent-scroll .table-wrap { overflow-x: auto; }
+.privacy-consent-scroll table { min-width: 380px; border-collapse: collapse; font-size: 12px; }
+.privacy-consent-scroll th, .privacy-consent-scroll td { border: 1px solid #dce6ef; padding: 8px; vertical-align: top; }
+.privacy-consent-sections article { margin-bottom: 20px; }
+.platform-privacy-consent { padding: 18px 16px; margin: 16px 0; border-radius: 14px; }
+.insurance .sheet .platform-privacy-consent > label.check-row,
+.farm-ui .platform-privacy-consent > label.check-row { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; font-size: 14px; line-height: 1.6; font-weight: 650; }
+.platform-privacy-consent .check-row input[type="checkbox"] { width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; margin: 3px 0 0; padding: 0; }
+.platform-privacy-consent > .text-button { display: block; width: 100%; min-height: 40px; padding: 9px 12px; margin: 0; border-radius: 8px; background: #edf6ff; text-align: left; color: #096fbd; font-size: 13px; }
+.platform-privacy-consent > .fine { margin: 10px 0 0; font-size: 11px; line-height: 1.6; }
+.platform-privacy-consent, .privacy-consent-sections, .privacy-consent-sections article { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.privacy-consent-scroll { width: 100%; max-height: 300px; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; word-break: normal; overflow-wrap: anywhere; }
+.insurance .sheet .privacy-consent-scroll :is(p, li, td, th), .farm-ui .privacy-consent-scroll :is(p, li, td, th) { font-size: 12px; line-height: 1.75; }
+.privacy-consent-scroll .table-wrap { overflow: visible; }
+.privacy-consent-scroll table { width: 100%; min-width: 0; table-layout: fixed; }
+.privacy-consent-scroll :is(th,td) { min-width: 0; padding: 7px; overflow-wrap: anywhere; }
+.privacy-consent-scroll h3 { font-size: 14px; line-height: 1.6; }
+.privacy-consent-scroll :is(ol,ul) { padding-left: 20px; }
+.privacy-consent-pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid #dce6ef; }
+.privacy-consent-pager button { width: auto; min-height: 40px; padding: 8px 14px; border: 1px solid #c4ddf2; border-radius: 9px; background: #edf6ff; color: #096fbd; font-size: 13px; }
+.privacy-consent-pager button:disabled { opacity: .4; cursor: default; }
+.privacy-consent-pager span { font-size: 12px; color: #52677a; white-space: nowrap; }
+.insurance .sheet .privacy-consent-sections article > label.check-row,
+.farm-ui .privacy-consent-sections article > label.check-row { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 14px; width: 100%; margin: 14px 0; font-size: 13px; line-height: 1.6; }
+.privacy-consent-sections article > .check-row input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: grid; place-content: center; width: 25px; height: 25px; min-height: 25px; flex: 0 0 25px; margin: 0; padding: 0; border: 2px solid #087bc6; border-radius: 6px; background: #087bc6; cursor: pointer; }
+.privacy-consent-sections article > .check-row input[type="checkbox"]:not(:disabled):not(:checked) { animation: privacy-check-pulse 2.4s ease-in-out infinite; }
+.privacy-consent-sections article > .check-row input[type="checkbox"]:checked::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.privacy-consent-sections article > .check-row input[type="checkbox"]:disabled { background: #d9e9f5; border-color: #adcbe0; cursor: default; }
+.privacy-consent-sections article > .check-row input[type="checkbox"]:focus-visible { outline: 2px solid #087bc6; outline-offset: 3px; }
+@keyframes privacy-check-pulse { 0%, 100% { background: #087bc6; box-shadow: 0 0 0 0 #087bc600; } 50% { background: #3d9fe3; box-shadow: 0 0 0 4px #087bc620; } }
+@media (prefers-reduced-motion: reduce) { .privacy-consent-sections article > .check-row input[type="checkbox"] { animation: none !important; } }
+.privacy-consent-sections article > .check-row input[type="checkbox"] { background: #005ca8; border-color: #00508f; }
+.privacy-consent-sections article > .check-row input[type="checkbox"]:disabled { background: #3579ad; border-color: #236596; opacity: .8; }
+.privacy-consent-sections article > .check-row input[type="checkbox"]:checked { background: #005ca8; border-color: #00508f; animation: none; }
+.privacy-consent-sections article > .check-row input[type="checkbox"]:checked::after { display: block; border-color: #fff; border-width: 0 3px 3px 0; }
+@keyframes privacy-check-pulse { 0%, 100% { background: #005ca8; box-shadow: none; } 50% { background: #147cd0; box-shadow: 0 0 0 4px #087bc620; } }
+.privacy-consent-sections article > .check-row input[type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; display: inline-block; width: 18px; height: 18px; min-height: 18px; flex-basis: 18px; padding: 0; border-radius: 0; accent-color: #087bc6; background: initial; border: initial; box-shadow: none; animation: none !important; }
+.privacy-consent-sections article > .check-row input[type="checkbox"]:checked,
+.privacy-consent-sections article > .check-row input[type="checkbox"]:disabled { background: initial; border: initial; opacity: 1; }
+.privacy-consent-sections article > .check-row input[type="checkbox"]::after { display: none !important; content: none !important; }
+.privacy-consent-guide { margin: 8px 0 12px; padding: 10px 12px; border-radius: 8px; background: #eaf4ff; color: #075a96; font-size: 12px; line-height: 1.7; }
+.platform-privacy-consent .privacy-consent-guide { padding: 0; margin: 8px 0 12px; background: transparent; border: 0; border-radius: 0; color: #c33333; font-size: 12px; line-height: 1.7; }
+.claim-documents { margin: 16px 0; min-width: 0; }
+.claim-documents > button { width: 100%; }
+.claim-documents-body { margin-top: 12px; padding: 16px; border: 1px solid #bddbfa; border-radius: 16px; background: #fff; }
+.claim-documents-body label { display: block; }
+.claim-documents-body select { width: 100%; margin: 8px 0; }
+.claim-documents-body .claim-file-button { padding: 14px; border: 1px dashed #0878d1; border-radius: 12px; color: #0066ad; background: #edf6ff; text-align: center; cursor: pointer; }
+.claim-documents-body .claim-file-input { width: 100%; margin: 8px 0 16px; font-size: 12px; }
+.claim-documents-body ul { padding: 0; list-style: none; }
+.claim-documents-body li { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e3edf7; }
+.claim-documents-body li span, .claim-documents-body p { overflow-wrap: anywhere; }
+.claim-documents-body li button { flex-shrink: 0; color: #ad3333; }
+.claim-documents-body [role="alert"] { color: #ba3030; }
+.claim-decision { padding: 16px; margin: 16px 0; border: 1px solid #bcd9f8; border-radius: 14px; background: #edf6ff; }
+.claim-decision strong { color: #0069b4; }
+.claim-decision.is-rejected { background: #fff6f5; border-color: #ebc7c2; }
+.claim-decision.is-rejected strong { color: #b83333; }
+/* 인증 화면의 실제 표시 여부를 기준으로 하단 메뉴와 예약 여백도 제거한다. */
+.phone:has(.farm-server-login, .farm-signup, .insurance-server-login, .insurance-server-signup) .bottom-nav {
+  display: none !important;
+}
+.phone .screen:has(.farm-server-login, .farm-signup, .insurance-server-login, .insurance-server-signup) {
+  padding-bottom: 24px;
+}
+.studio.insurance .phone :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), select, textarea) {
+  background-color: #e8f3ff;
+  border-color: #87bdf0;
+  color: #123f69;
+}
+.studio.insurance .phone :is(input, select, textarea)::placeholder { color: #6489ac; }
+.studio.insurance .phone :is(input, select, textarea):focus {
+  border-color: #087bd5;
+  outline: 2px solid #087bd529;
+}
+.studio.insurance .phone .insurance-server-login form input,
+.studio.insurance .phone .insurance-server-signup :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) {
+  background-color: #e8f3ff;
+  border-color: #87bdf0;
+  color: #123f69;
+}
+.studio.insurance .phone input[aria-invalid="true"] { border-color: #c54747; }
+.insurance .weather-terms-consent .check-row { display: flex; align-items: center; gap: 10px; }
+.insurance .weather-terms-consent .weather-terms-item { flex-direction: row-reverse; justify-content: space-between; margin-top: 14px; }
+.insurance .weather-terms-consent input[type="checkbox"] { appearance: auto; accent-color: #087bc6; width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; padding: 0; margin: 0; }
+.weather-terms-consent .privacy-consent-scroll :is(p, li, td, th) { font-size: 12px; line-height: 1.8; }
+.weather-terms-consent .privacy-consent-scroll h1 { font-size: 18px; line-height: 1.5; }
+.weather-terms-consent .privacy-consent-scroll .notice { padding: 10px; border: 1px solid #e3d09a; background: #fff9ed; border-radius: 8px; }
+.weather-terms-consent .privacy-consent-scroll code { white-space: normal; overflow-wrap: anywhere; }
+.weather-terms-consent .insurance-product-terms { white-space: pre-wrap; }
+.studio.insurance .phone .terms-consent-error {
+  color: #c33333;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.6;
 }

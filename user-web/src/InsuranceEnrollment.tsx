@@ -8,6 +8,7 @@ import { productPremium } from "./insuranceProductPresentation";
 import { useInsuranceContractQuery } from "./useInsuranceContractQuery";
 import { useInsuranceContractEnrollment } from "./useInsuranceContractEnrollment";
 import InsuranceContractList from "./InsuranceContractList";
+import WeatherTermsConsent from "./WeatherTermsConsent";
 
 export default function InsuranceEnrollment({ productId, member, onCreated, onBrowseProducts, onLink, onSessionCheck }: {
   productId: number; member: InsuranceSessionMember; onCreated: (contract: InsuranceContract) => void;
@@ -22,6 +23,8 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
   const enrollment = useInsuranceContractEnrollment();
   const active = useRef(false);
   const [nationality, setNationality] = useState(member.nationalityType ?? "DOMESTIC");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsRevision, setTermsRevision] = useState(0);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const consentMismatch = enrollment.error?.status === 409 && enrollment.error.code === "CONSENT_VERSION_MISMATCH" && !enrollment.error.outcomeUnknown;
   const reviewRequired = enrollment.error?.outcomeUnknown || enrollment.error?.status === 409 && !consentMismatch;
@@ -32,7 +35,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     if (enrollment.busy || reviewRequired || consentMismatch || sessionError || query.status !== "ready" || !query.data.link.linked) return;
     const form = event.currentTarget; const values = new FormData(form);
     const input = { productVersionId: query.data.product.product.productVersionId, consentVersion: query.data.link.requiredConsentVersion,
-      termsAccepted: values.get("termsAccepted") === "on", platformConsentAccepted: values.get("platformConsentAccepted") === "on",
+      termsAccepted: termsAccepted && values.get("termsAccepted") === "on", platformConsentAccepted: values.get("platformConsentAccepted") === "on",
       identity: { name: String(values.get("identityName") ?? ""), phone: String(values.get("identityPhone") ?? ""),
         identityNumber: String(values.get("identityNumber") ?? ""), nationalityType: member.nationalityType ?? nationality } };
     // 가입 API는 본인정보를 다시 검증한다. 이전 연동의 등록번호를 보관·자동 입력하지 않는다.
@@ -40,9 +43,9 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     const contract = await enrollment.submit(input);
     if (!active.current) return;
     if (contract) onCreated(contract);
-    else for (const field of ["termsAccepted", "platformConsentAccepted"]) {
+    else { setTermsAccepted(false); setTermsRevision(value => value + 1); for (const field of ["termsAccepted", "platformConsentAccepted"]) {
       const checkbox = form.elements.namedItem(field); if (checkbox instanceof HTMLInputElement) checkbox.checked = false;
-    }
+    } }
   }
   if (query.status === "loading") return <p role="status">가입할 상품과 연동 상태를 다시 확인하고 있어요.</p>;
   if (query.status === "error") return <section className="insurance-enrollment"><p role="alert">{query.error}</p>
@@ -59,7 +62,6 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     {product.description && <p>{product.description}</p>}
     <dl><dt>보험료</dt><dd>{productPremium(product.premiumTerms)}</dd><dt>약관 버전</dt><dd>{product.versionNo}</dd>
       <dt>보장 기간</dt><dd>가입 즉시부터 한국 시간 기준 3개월. 정확한 종료 시각은 가입 완료 후 계약에서 확인해 주세요.</dd></dl>
-    <h4>가입할 상품의 약관</h4><p className="insurance-product-terms">{detail.termsText}</p>
     <p>아래 가입 버튼을 누르면 실제 보험 계약이 생성됩니다. 이 화면에서는 보험료 결제가 진행되지 않아요.</p>
     {enrollment.error && <p className="farm-auth-error" role="alert">{enrollment.error.message}</p>}
     {sessionError && <button className="secondary" onClick={onSessionCheck}>보험 로그인 다시 확인</button>}
@@ -75,7 +77,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
         <label>내·외국인 구분{member.nationalityType ? <span>{nationality === "FOREIGN" ? "외국인" : "내국인"}</span> :
           <select name="nationalityType" value={nationality} onChange={event => setNationality(event.target.value === "FOREIGN" ? "FOREIGN" : "DOMESTIC")}><option value="DOMESTIC">내국인</option><option value="FOREIGN">외국인</option></select>}</label>
         <label>{nationality === "FOREIGN" ? "외국인등록번호" : "주민등록번호"}<input name="identityNumber" type="password" inputMode="numeric" autoComplete="off" required maxLength={14} /></label>
-        <label className="check-row"><input name="termsAccepted" type="checkbox" required />위 상품 약관을 읽고 보험 가입에 동의합니다.</label>
+        <WeatherTermsConsent key={`${product.productVersionId}:${detail.termsText}:${termsRevision}`} serverTerms={detail.termsText} onAccepted={setTermsAccepted} />
         <label className="check-row"><input name="platformConsentAccepted" type="checkbox" required />가입 확인을 위한 농업 근로자 정보 조회·연동에 동의합니다.</label>
         <p className="fine">농업 정보 조회 동의 버전: {link.requiredConsentVersion}</p>
         <button className="primary" type="submit">{enrollment.busy ? "가입 처리 중…" : "약관에 동의하고 보험 가입"}</button>

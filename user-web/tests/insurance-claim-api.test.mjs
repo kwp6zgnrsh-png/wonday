@@ -28,6 +28,11 @@ test("빈 목록은 정상이며 응답의 추가 개인정보 필드는 보관�
   assert.deepEqual(await api.getInsuranceClaim(501), CLAIM_DETAIL);
 });
 
+test("반려 사유는 청구 상세에서 보존한다", async () => {
+  fx.on("GET", "/api/insurance/claims/501", json(200, { ...CLAIM_DETAIL, claim: { ...CLAIM, status: "REJECTED" }, rejectionReason: "추가 근무 확인서가 필요합니다." }));
+  assert.equal((await api.getInsuranceClaim(501)).rejectionReason, "추가 근무 확인서가 필요합니다.");
+});
+
 test("알 수 없는 상태는 진행 중·종료로 추측하지 않고 별도 확인 대상으로 분리", async () => {
   fx.on("GET", "/api/insurance/claims", json(200, CLAIMS)); const claims = await api.getInsuranceClaims();
   assert.equal(view.inProgressClaimCount(claims), 2); assert.equal(view.unknownClaimCount(claims), 1);

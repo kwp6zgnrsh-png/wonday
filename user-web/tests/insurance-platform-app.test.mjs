@@ -25,7 +25,14 @@ async function mount() {
   await press(".studio-links button", "WON데이 보험"); await press(".bottom-nav button", "MY");
 }
 async function enrollment() {
-  await press(".bottom-nav button", "상품"); await press("button", "상품 자세히 보기"); await press("button", "상품 가입하기");
+  await press(".bottom-nav button", "상품"); await press("button", "상품 자세히 보기");
+  for (let page=0; page<20; page++) {
+    const box = $(".insurance-product-detail .weather-terms-item input"); assert.ok(box);
+    if (!box.checked) await act(async () => click(box));
+    const next = $(".insurance-product-detail .privacy-consent-pager button:last-child"); if (next.disabled) break;
+    await act(async () => click(next));
+  }
+  await press("button", "상품 가입하기");
 }
 function fill(consent = true) {
   const form = $(".insurance-platform-form"); assert.ok(form);
