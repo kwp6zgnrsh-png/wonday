@@ -132,6 +132,30 @@ class ProductApiTests {
 	}
 
 	@Test
+	void shortMissingAndMalformedCoverageAreHidden() throws Exception {
+		for (String rule : new String[]{"{}", "null", "[]", "{\"coveragePeriod\":\"P3M\"}",
+			"{\"coveragePeriod\":\"p1y\"}", "{\"coveragePeriod\":1}"}) {
+			InsuranceProduct product = product("ACTIVE");
+			ProductVersion version = version(product, 1, NOW.minusDays(1), null);
+			ReflectionTestUtils.setField(version, "windowRule", rule);
+			flush();
+			mvc.perform(get("/api/products/{id}", product.getId())).andExpect(status().isNotFound());
+		}
+		mvc.perform(get("/api/products")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+	}
+
+	@Test
+	void aNewerUnsupportedVersionDoesNotExposeAnOlderAnnualVersion() throws Exception {
+		InsuranceProduct product = product("ACTIVE");
+		version(product, 1, NOW.minusDays(2), null);
+		ProductVersion newer = version(product, 2, NOW.minusDays(1), null);
+		ReflectionTestUtils.setField(newer, "windowRule", "{\"coveragePeriod\":\"P3M\"}");
+		flush();
+		mvc.perform(get("/api/products")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(get("/api/products/{id}", product.getId())).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void statusMustMatchExactlyEvenWithCaseInsensitiveDatabaseCollation() throws Exception {
 		for (String state : new String[]{"active", "ÁCTIVE", "ACTIVE ", "Active"}) {
 			InsuranceProduct product = product(state);
@@ -216,7 +240,7 @@ class ProductApiTests {
 		ReflectionTestUtils.setField(version, "premiumTerms", "{\"amount\":5000,\"currency\":\"KRW\"}");
 		ReflectionTestUtils.setField(version, "eligibleWorkGroups", "[\"HARVEST\"]");
 		ReflectionTestUtils.setField(version, "stationSelectionRule", "{\"method\":\"NEAREST\"}");
-		ReflectionTestUtils.setField(version, "windowRule", "{\"type\":\"WORK_HOURS\"}");
+		ReflectionTestUtils.setField(version, "windowRule", "{\"type\":\"WORK_HOURS\",\"coveragePeriod\":\"P1Y\"}");
 		ReflectionTestUtils.setField(version, "indexRules", "{\"version\":\"test-v1\"}");
 		ReflectionTestUtils.setField(version, "payoutRules", "{\"threshold\":70}");
 		entities.persist(version);

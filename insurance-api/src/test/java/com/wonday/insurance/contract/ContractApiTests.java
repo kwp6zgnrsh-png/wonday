@@ -85,7 +85,7 @@ class ContractApiTests {
 			field(version, "premiumTerms", "{}");
 			field(version, "eligibleWorkGroups", "[]");
 			field(version, "stationSelectionRule", "{}");
-			field(version, "windowRule", "{}");
+			field(version, "windowRule", "{\"coveragePeriod\":\"P1Y\"}");
 			field(version, "indexRules", "{}");
 			field(version, "payoutRules", "{}");
 			entities.persist(version);
@@ -399,6 +399,7 @@ class ContractApiTests {
 	@Test
 	void existingContractKeepsItsStoredCoverageAndTerms() throws Exception {
 		Account account = account();
+		setVersionCoverage("{\"coveragePeriod\":\"P3M\"}", "기존 3개월 약관");
 		long id = tx(() -> {
 			var existing = new InsuranceContract(account.id(), versionId,
 				LocalDateTime.of(2026, 2, 9, 15, 0), LocalDateTime.of(2026, 2, 9, 15, 0),
@@ -410,7 +411,83 @@ class ContractApiTests {
 		mvc.perform(get("/api/contracts/{id}", id).session(account.session()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.coverageTo").value("2026-05-10T00:00:00+09:00"))
-			.andExpect(jsonPath("$.termsText").value("시연 약관"));
+			.andExpect(jsonPath("$.termsText").value("기존 3개월 약관"));
+		mvc.perform(get("/api/contracts").session(account.session()))
+			.andExpect(jsonPath("$[0].coverageTo").value("2026-05-10T00:00:00+09:00"))
+			.andExpect(jsonPath("$[0].termsText").value("기존 3개월 약관"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"{}", "{\"coveragePeriod\":\"P3M\"}", "{\"coveragePeriod\":\"P90D\"}", "{\"coveragePeriod\":\"p1y\"}"})
+	void nonAnnualVersionsCannotCreateContracts(String rule) throws Exception {
+		Account account = account();
+		setVersionCoverage(rule, "기존 단기 약관");
+		mvc.perform(get("/api/products")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true))).andExpect(status().isConflict());
+		verifyNoInteractions(farm);
+		assertNoEnrollmentState(account);
+	}
+
+	@Test
+	void annualVersionMustBeOnSaleBeforeItCanBeDisplayedOrEnrolled() throws Exception {
+		Account account = account();
+		setVersionCoverage("{\"coveragePeriod\":\"P3M\"}", "기존 3개월 약관");
+		long shortVersionId = versionId;
+		long annualVersionId = tx(() -> {
+			Object old = entities.createQuery("from ProductVersion where id = :id").setParameter("id", versionId).getSingleResult();
+			Object next = entity("product.ProductVersion");
+			for (String name : new String[]{"product", "premiumTerms", "eligibleWorkGroups", "stationSelectionRule", "indexRules", "payoutRules"}) {
+				field(next, name, ReflectionTestUtils.getField(old, name));
+			}
+			field(next, "versionNo", 2);
+			field(next, "salesStartAt", LocalDateTime.of(2026, 2, 10, 15, 0));
+			field(next, "termsText", "1년 약관");
+			field(next, "windowRule", "{\"coveragePeriod\":\"P1Y\"}");
+			entities.persist(next);
+			entities.flush();
+			return (long) ReflectionTestUtils.getField(next, "id");
+		});
+		when(clock.instant()).thenReturn(Instant.parse("2026-02-10T14:59:59.999999Z"));
+		mvc.perform(get("/api/products")).andExpect(jsonPath("$.length()").value(0));
+		versionId = annualVersionId;
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true))).andExpect(status().isConflict());
+		verifyNoInteractions(farm);
+		when(clock.instant()).thenReturn(Instant.parse("2026-02-10T15:00:00Z"));
+		mvc.perform(get("/api/products")).andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].productVersionId").value((int) annualVersionId))
+			.andExpect(jsonPath("$[0].coveragePeriod").value("P1Y"));
+		versionId = shortVersionId;
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true))).andExpect(status().isConflict());
+		versionId = annualVersionId;
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true)))
+			.andExpect(status().isCreated()).andExpect(jsonPath("$.coverageTo").value("2027-02-11T00:00:00+09:00"))
+			.andExpect(jsonPath("$.termsText").value("1년 약관"));
+		verify(farm, times(1)).verify(any());
+	}
+
+	@Test
+	void coverageIsRecheckedAfterRemoteVerificationAndLocalWritesRollback() throws Exception {
+		Account account = account();
+		when(farm.verify(any())).thenAnswer(invocation -> {
+			setVersionCoverage("{\"coveragePeriod\":\"P3M\"}", "변경된 단기 약관");
+			return new VerifiedWorker(77, "테스트 근로자", "01000000000");
+		});
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(payload(true, true))).andExpect(status().isConflict());
+		assertNoEnrollmentState(account);
+	}
+
+	private void setVersionCoverage(String rule, String terms) {
+		tx(() -> {
+			Object version = entities.createQuery("from ProductVersion where id = :id").setParameter("id", versionId).getSingleResult();
+			field(version, "windowRule", rule);
+			field(version, "termsText", terms);
+			return null;
+		});
 	}
 
 	@Test
@@ -475,6 +552,7 @@ class ContractApiTests {
 			for (String field : new String[]{"premiumTerms", "stationSelectionRule", "windowRule", "indexRules", "payoutRules"}) {
 				field(version, field, "{}");
 			}
+			field(version, "windowRule", "{\"coveragePeriod\":\"P1Y\"}");
 			field(version, "eligibleWorkGroups", "[]");
 			entities.persist(version);
 			entities.flush();

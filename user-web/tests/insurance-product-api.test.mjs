@@ -39,7 +39,8 @@ test("상품 목록의 형식 오류·중복 ID·잘못된 식별자·시간대�
   const changes = [null, {}, { items: [PRODUCT] }, [null], [{ ...PRODUCT, id: 0 }], [{ ...PRODUCT, id: Number.MAX_SAFE_INTEGER + 1 }],
     [{ ...PRODUCT, name: " " }], [{ ...PRODUCT, productVersionId: -1 }], [{ ...PRODUCT, versionNo: 0 }],
     [{ ...PRODUCT, salesStartAt: "2026-11-01T09:00:00" }], [{ ...PRODUCT, salesEndAt: "invalid" }],
-    [{ ...PRODUCT, premiumTerms: undefined }], [PRODUCT, PRODUCT]];
+    [{ ...PRODUCT, premiumTerms: undefined }], [{ ...PRODUCT, coveragePeriod: undefined }],
+    [{ ...PRODUCT, coveragePeriod: "P3M" }], [{ ...PRODUCT, coveragePeriod: "p1y" }], [PRODUCT, PRODUCT]];
   for (const value of changes) {
     fx.on("GET", "/api/insurance/products", json(200, value));
     await assert.rejects(api.getInsuranceProducts(), api.InsuranceProductError);
@@ -48,7 +49,8 @@ test("상품 목록의 형식 오류·중복 ID·잘못된 식별자·시간대�
 
 test("상세는 요청한 ID와 일치해야 하며 약관·규칙 필드가 누락되면 실패", async () => {
   for (const value of [null, PRODUCT, { ...DETAIL, product: { ...PRODUCT, id: 32 } }, { ...DETAIL, termsText: null },
-    { ...DETAIL, payoutRules: undefined }, { ...DETAIL, product: { ...PRODUCT, salesStartAt: null } }]) {
+    { ...DETAIL, payoutRules: undefined }, { ...DETAIL, product: { ...PRODUCT, salesStartAt: null } },
+    { ...DETAIL, windowRule: { coveragePeriod: "P3M" } }, { ...DETAIL, windowRule: {} }]) {
     fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, value));
     await assert.rejects(api.getInsuranceProduct(PRODUCT.id), api.InsuranceProductError);
   }

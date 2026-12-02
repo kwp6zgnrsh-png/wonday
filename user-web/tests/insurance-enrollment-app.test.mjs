@@ -88,6 +88,18 @@ test("최종 단계에서 최신 약관과 상품 버전을 다시 조회하고 
   await submit(); assert.equal(JSON.parse(posts()[0].init.body).productVersionId, 53);
 });
 
+test("최종 재조회가 단기 상품을 반환하면 연간 안내·가입 폼을 표시하지 않는다", async () => {
+  await mount(); await beforeFinalStep();
+  fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, {
+    ...DETAIL, product: { ...PRODUCT, coveragePeriod: "P3M" }, windowRule: { coveragePeriod: "P3M" },
+  }));
+  await press(".enrollment-footer button", "확인하고 다음으로");
+  assert.ok($(".insurance-enrollment [role=alert]"));
+  assert.equal($(".insurance-enrollment-form"), null);
+  assert.ok(!$(".insurance-enrollment").textContent.includes("한국 시간 기준 1년"));
+  assert.equal(posts().length, 0);
+});
+
 for (const nationalityType of ["DOMESTIC", "FOREIGN"]) {
   test(`${nationalityType} 실제 가입 성공은 서버 계약과 보장 기간으로 표시하고 로컬 모의 계약을 만들지 않음`, async () => {
     fx.on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, nationalityType })); await mount(); await finalStep();

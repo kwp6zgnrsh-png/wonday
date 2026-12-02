@@ -4,7 +4,7 @@ import type { InsuranceSessionMember } from "./insuranceAuthApi";
 import type { InsuranceContract } from "./insuranceContractApi";
 import { getInsuranceProduct } from "./insuranceProductApi";
 import { getPlatformLink } from "./insurancePlatformLinkApi";
-import { productPremium } from "./insuranceProductPresentation";
+import { productCoveragePeriod, productPremium } from "./insuranceProductPresentation";
 import { useInsuranceContractQuery } from "./useInsuranceContractQuery";
 import { useInsuranceContractEnrollment } from "./useInsuranceContractEnrollment";
 import InsuranceContractList from "./InsuranceContractList";
@@ -66,7 +66,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     <h3>{product.name}</h3>
     {product.description && <p>{product.description}</p>}
     <dl><dt>보험료</dt><dd>{productPremium(product.premiumTerms)}</dd><dt>약관 버전</dt><dd>{product.versionNo}</dd>
-      <dt>보장 기간</dt><dd>가입 즉시부터 한국 시간 기준 1년. 정확한 종료 시각은 가입 완료 후 계약에서 확인해 주세요.</dd></dl>
+      <dt>보장 기간</dt><dd>가입 즉시부터 한국 시간 기준 {productCoveragePeriod(product.coveragePeriod)}. 정확한 종료 시각은 가입 완료 후 계약에서 확인해 주세요.</dd></dl>
     <p>아래 가입 버튼을 누르면 실제 보험 계약이 생성됩니다. 이 화면에서는 보험료 결제가 진행되지 않아요.</p>
     {enrollment.error && <p className="farm-auth-error" role="alert">{enrollment.error.message}</p>}
     {sessionError && <button className="secondary" onClick={onSessionCheck}>보험 로그인 다시 확인</button>}

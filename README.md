@@ -148,7 +148,9 @@ IntelliJ에서 각 모듈의 Gradle 프로젝트를 열고 표에 나온 애플�
 
 상품의 판매 상태는 `ACTIVE`로 사용한다. 약정의 판매 시작 시각은 포함하고 종료 시각은 제외하며, 종료 시각이 비어 있으면 계속 판매한다. 같은 상품에 현재 판매 가능한 버전이 여러 개면 versionNo가 가장 높은 하나를 반환한다. 판매 전·종료·약정 없는 상품은 목록에서 숨기고 상세 조회는 404로 응답한다.
 
-목록의 각 항목과 상세의 `product`에는 id, productCode, name, description, productVersionId, versionNo, salesStartAt, salesEndAt, premiumTerms가 포함된다. premiumTerms와 각 규칙은 DB JSON 구조를 그대로 JSON으로 반환한다. 상품 규칙의 세부 필드는 상품 담당자가 정한다.
+목록의 각 항목과 상세의 `product`에는 id, productCode, name, description, productVersionId, versionNo, salesStartAt, salesEndAt, premiumTerms, coveragePeriod가 포함된다. premiumTerms와 각 규칙은 DB JSON 구조를 그대로 JSON으로 반환한다. 현재 판매는 `windowRule.coveragePeriod`가 정확히 `P1Y`인 최신 판매 버전만 허용하며, 같은 값에서 응답의 `coveragePeriod`와 가입 만기를 계산한다. 기간 미정·단기 버전은 목록에서 제외하고 상세는 404, 해당 버전의 신규 가입은 409로 차단한다. 미래 연간 버전은 판매 시작 시각이 되기 전까지 조회·가입할 수 없다. 기존 계약 조회는 이 판매 필터를 적용하지 않는다.
+
+회원가입의 선택적 `platformConsentDraft`는 개정 본문 식별자 `farm-platform-v3-draft`만 새로 제출할 수 있다. 서버가 버전과 필수 항목을 검증한 후 제출된 버전을 저장한다. 이전 `farm-platform-v2-draft` 기록은 조회 시 버전과 선택값을 그대로 반환하며 새 버전으로 덮어쓰지 않는다. 기존 v2 자료는 과거 문서 기록이며 현재 가입 화면의 개정 본문과 구별한다. 실제 농업 계정 연동 동의 버전 `farm-platform-v1`은 변경하지 않는다.
 
 이번 구현에서 판매 기간의 DB 일시는 UTC로 해석한다. 응답의 salesStartAt·salesEndAt은 같은 순간의 GMT+9 `+09:00` 일시다. 상품 등록·약정 데이터 입력은 별도 관리하며, 테스트의 예시 금액과 기준은 테스트용 값이다.
 
