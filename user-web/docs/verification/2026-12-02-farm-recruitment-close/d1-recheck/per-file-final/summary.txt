@@ -1,0 +1,6 @@
+farm-recruitment-close-hook | exit 0 | tests=26 pass=26 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-screen | exit 0 | tests=27 pass=27 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-app | exit 0 | tests=16 pass=16 fail=0 cancelled=0 skipped=0 todo=0
+farm-employer-app | exit 0 | tests=18 pass=18 fail=0 cancelled=0 skipped=0 todo=0
+farm-applicants-app | exit 0 | tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-selection-app | exit 0 | tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0

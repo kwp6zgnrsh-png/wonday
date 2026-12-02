@@ -1,0 +1,8 @@
+farm-recruitment-close-api | start 2026-12-02T09:42:01+09:00 | exit 0 | tests=91 pass=91 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-hook | start 2026-12-02T09:42:02+09:00 | exit 0 | tests=23 pass=23 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-screen | start 2026-12-02T09:42:04+09:00 | exit 0 | tests=27 pass=27 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-app | start 2026-12-02T09:42:05+09:00 | exit 1 | tests=10 pass=8 fail=2 cancelled=0 skipped=0 todo=0
+farm-employer-app | start 2026-12-02T09:42:30+09:00 | exit 0 | tests=18 pass=18 fail=0 cancelled=0 skipped=0 todo=0
+farm-applicants-app | start 2026-12-02T09:42:37+09:00 | exit 0 | tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-selection-app | start 2026-12-02T09:42:40+09:00 | exit 0 | tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-login-app | start 2026-12-02T09:42:46+09:00 | exit 0 | tests=14 pass=14 fail=0 cancelled=0 skipped=0 todo=0

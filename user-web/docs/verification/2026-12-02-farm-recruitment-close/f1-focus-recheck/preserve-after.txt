@@ -1,0 +1,20 @@
+time: 2026-12-02 11:27:21
+branch: codex/farm-recruitment-close
+HEAD: f99f589bee672655dee7c6d86732c7c6dd35f3d7
+staged: 0
+index sha256: e11aebb36bf83575a67954e6437c82e0c5519cb29eda8dd4fdfea94d40e09c24
+--- status
+ M user-web/docs/farm-recruitment-close-api.md
+ M user-web/src/FarmEmployerPostingDetail.tsx
+ M user-web/src/FarmRecruitmentClosePanel.tsx
+ M user-web/src/useFarmRecruitmentClose.ts
+ M user-web/tests/farm-recruitment-close-app.test.mjs
+ M user-web/tests/farm-recruitment-close-hook.test.mjs
+ M user-web/tests/farm-recruitment-close-screen.test.mjs
+?? user-web/docs/verification/2026-12-02-farm-recruitment-close/f1-focus-recheck/
+?? user-web/docs/verification/2026-12-02-farm-recruitment-close/pr-feedback-recheck/
+--- diff --check (src, tests)
+warning: in the working copy of 'user-web/tests/farm-recruitment-close-app.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-recruitment-close-hook.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-recruitment-close-screen.test.mjs', LF will be replaced by CRLF the next time Git touches it
+diff --check exit 0

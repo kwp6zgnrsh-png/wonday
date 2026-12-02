@@ -127,9 +127,15 @@ export function installDom() {
 export async function viteServer(env = {}) {
   for (const key of Object.keys(process.env)) if (key.startsWith("VITE_")) delete process.env[key];
   Object.assign(process.env, env);
-  // 검증자 추가(2026-12-02): FARM_TEST_VITE_CACHE_DIR를 지정할 때만 Vite 캐시 위치를 바꾼다. 미지정이면 기존 동작과 같다.
-  const cache = process.env.FARM_TEST_VITE_CACHE_DIR ? { cacheDir: process.env.FARM_TEST_VITE_CACHE_DIR } : {};
-  return createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error", envDir: false, ...cache });
+  // 지정한 경우에만 Vite 테스트 캐시 경로를 변경한다.
+  const cacheDir = process.env.FARM_TEST_VITE_CACHE_DIR;
+  return createServer({
+    server: { middlewareMode: true, ws: false },
+    appType: "custom",
+    logLevel: "error",
+    envDir: false,
+    ...(cacheDir ? { cacheDir } : {}),
+  });
 }
 
 // ── DOM 조회 도우미 ──

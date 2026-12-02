@@ -1,0 +1,234 @@
+▶ preview 조회
+  ✔ /me → GET preview → /me(요청 전후 본인 확인), same-origin·no-store·redirect=error·중단 신호, Accept만·본문·CSRF 없음 (5.5711ms)
+  ✔ 명단 확인값은 소문자로 정규화, 대문자 64자리 hex도 허용 (0.9567ms)
+  ✔ 확정·취소·조기종료·완료와 대기·미선정 조합: 확정 인원은 취소 제외, 대기는 PENDING만 (0.6672ms)
+  ✔ 0명 명단(EMPTY)과 PAUSED·CLOSED·REMOVED 상태 조회 허용 (1.1576ms)
+  ✔ 잘못된 preview 거절: 공고 ID 불일치 (0.5283ms)
+  ✔ 잘못된 preview 거절: 일정 ID 불일치 (0.288ms)
+  ✔ 잘못된 preview 거절: 없는 날짜 (0.2965ms)
+  ✔ 잘못된 preview 거절: 날짜 형식 (0.2541ms)
+  ✔ 잘못된 preview 거절: 모르는 상태 (0.2447ms)
+  ✔ 잘못된 preview 거절: 해시 63자리 (0.3217ms)
+  ✔ 잘못된 preview 거절: 해시 비hex (0.3227ms)
+  ✔ 잘못된 preview 거절: 해시 누락 (0.1965ms)
+  ✔ 잘못된 preview 거절: 확정 인원 음수 (0.222ms)
+  ✔ 잘못된 preview 거절: 대기 인원 문자열 (0.2551ms)
+  ✔ 잘못된 preview 거절: items 배열 아님 (0.1998ms)
+  ✔ 잘못된 preview 거절: 지원 ID 중복 (0.2164ms)
+  ✔ 잘못된 preview 거절: 근로자 ID 중복 (0.2281ms)
+  ✔ 잘못된 preview 거절: 근무 ID 중복 (0.2477ms)
+  ✔ 잘못된 preview 거절: 대기 인원 합계 불일치 (0.2331ms)
+  ✔ 잘못된 preview 거절: 확정 인원 합계 불일치(취소 포함 계산) (0.2141ms)
+  ✔ 잘못된 preview 거절: 근무 있음 + 지원 PENDING (0.2021ms)
+  ✔ 잘못된 preview 거절: 근무 있음 + 근무 상태 PENDING (0.1882ms)
+  ✔ 잘못된 preview 거절: 근무 없음 + SELECTED (0.2609ms)
+  ✔ 잘못된 preview 거절: 근무 없음 + 상태 불일치 (0.2116ms)
+  ✔ 잘못된 preview 거절: 회차 0 (0.2621ms)
+  ✔ 잘못된 preview 거절: 회차 int 초과 (0.2492ms)
+  ✔ 잘못된 preview 거절: 지원 ID 0 (0.2131ms)
+  ✔ 잘못된 preview 거절: 근로자 ID 안전 정수 초과 (0.213ms)
+  ✔ 잘못된 preview 거절: 근무 ID 문자열 (0.243ms)
+  ✔ 잘못된 preview 거절: 배열 응답 (0.1646ms)
+  ✔ /me가 근로자·다른 고용주·비로그인이면 preview 요청 없이 세션 변경 (0.3472ms)
+  ✔ preview 401·403 → 세션 변경, 409 WORK_STATE_CONFLICT·404·500·비JSON 200 → 미확정 아님 (0.7733ms)
+  ✔ preview 뒤 /me가 다른 회원이면 결과를 돌려주지 않음 (0.2966ms)
+  ✔ 잘못된 회원·공고·일정 ID는 요청 없이 거절 (0.1357ms)
+  ✔ 20초 제한: preview 대기 중 시간 초과 → 중단, 미확정 아님 (90.4478ms)
+✔ preview 조회 (108.4881ms)
+▶ 요청 준비(prepare)
+  ✔ UUID v4 키 자동 생성(매번 새 키), 확인값·인원·상태 스냅샷 (0.7742ms)
+  ✔ REMOVED는 새 마감 요청을 만들지 않음(RECRUITMENT_CANCELLED) (0.5295ms)
+  ✔ 변조된 preview(인원 합계 불일치)는 준비 거절 (0.2847ms)
+  ✔ crypto.randomUUID가 v4가 아닌 값을 주면 준비 거절(임의 키 사용 안 함) (0.291ms)
+✔ 요청 준비(prepare) (2.0132ms)
+▶ 마감 POST: 순서·헤더·본문
+  ✔ /me → CSRF → /me → POST → /me, Idempotency-Key·X-CSRF-TOKEN·JSON, 본문은 expectedTargetsVersion만 (0.9629ms)
+  ✔ 요청 객체에 섞인 고용주 ID·인원 필드는 본문으로 나가지 않음 (0.5193ms)
+  ✔ 같은 요청 스냅샷 재전송은 최초 키·본문 그대로 (0.6522ms)
+  ✔ X-XSRF-TOKEN 허용 (0.4049ms)
+  ✔ CSRF 이상(허용되지 않은 헤더 이름) → POST 없음, 미전송·미확정 아님 (0.3345ms)
+  ✔ CSRF 이상(공백 토큰) → POST 없음, 미전송·미확정 아님 (0.3301ms)
+  ✔ CSRF 이상(CSRF 403) → POST 없음, 미전송·미확정 아님 (0.379ms)
+  ✔ CSRF 뒤 두 번째 /me가 다른 회원·비로그인 → POST 없음, 세션 변경 (0.7407ms)
+  ✔ 잘못된 요청 스냅샷(비v4 키·해시·REMOVED·0 ID)은 네트워크 없이 INVALID_REQUEST (0.3175ms)
+✔ 마감 POST: 순서·헤더·본문 (4.8406ms)
+▶ 마감 응답 검증
+  ✔ CLOSED 기존 상태 확인: closureId·closedAt 모두 null + 미선정 0 허용 (0.5211ms)
+  ✔ CLOSED 기존 상태 확인: 이력 번호·시각이 있는 기존 마감도 허용 (0.4082ms)
+  ✔ 0명 OPEN 마감과 PAUSED 마감 성공 (0.6032ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 공고 ID 불일치 (0.3943ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 일정 ID 불일치 (0.3367ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 상태 OPEN (0.3358ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 이력만 null (0.3687ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 시각만 null (0.4504ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: OPEN 요청인데 이력·시각 모두 null (0.3548ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 시각 형식(오프셋 없음) (0.335ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 시각 형식(분 단위만) (0.5629ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 확정 유지 인원이 요청 당시와 다름 (0.4656ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 미선정 인원이 요청 당시 대기와 다름 (0.3188ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 음수 인원 (0.3658ms)
+  ✔ 잘못된 성공 응답 → 결과 미확정: 이력 번호 0 (0.4145ms)
+  ✔ CLOSED 요청인데 미선정 1명 응답 → 미확정(기존 상태 확인은 새 미선정 없음) (0.9051ms)
+✔ 마감 응답 검증 (7.4414ms)
+▶ POST 실패 분류
+  ✔ 결과 미확정: 500 (0.6225ms)
+  ✔ 결과 미확정: 503 (0.7303ms)
+  ✔ 결과 미확정: 502 비JSON (0.3668ms)
+  ✔ 결과 미확정: 통신 오류 (0.4274ms)
+  ✔ 결과 미확정: 200 비JSON (0.4183ms)
+  ✔ 결과 미확정: 200 JSON 깨짐 (0.4431ms)
+  ✔ 결과 미확정: 201(성공 코드 아님) (0.3709ms)
+  ✔ 성공 응답 뒤 /me 401(세션 변경) → 미확정 + 세션 변경, 결과 미반환 (0.4298ms)
+  ✔ 성공 응답 뒤 /me 500 → 미확정(세션 변경 아님) (0.452ms)
+  ✔ 명확한 거절(미확정 아님): 409 TARGETS_CHANGED (0.487ms)
+  ✔ 명확한 거절(미확정 아님): 409 WORK_STATE_CONFLICT (0.4258ms)
+  ✔ 명확한 거절(미확정 아님): 409 IDEMPOTENCY_KEY_CONFLICT (0.3648ms)
+  ✔ 명확한 거절(미확정 아님): 409 RECRUITMENT_CANCELLED (0.4131ms)
+  ✔ 명확한 거절(미확정 아님): 409 RECRUITMENT_CLOSE_NOT_ALLOWED (0.3166ms)
+  ✔ 명확한 거절(미확정 아님): 400 INVALID_REQUEST (0.2804ms)
+  ✔ 명확한 거절(미확정 아님): 404 JOB_POSTING_NOT_FOUND (0.3492ms)
+  ✔ 명확한 거절(미확정 아님): 415 INVALID_REQUEST (0.3101ms)
+  ✔ 명확한 거절(미확정 아님): 409 모르는 코드 (0.2734ms)
+  ✔ 409 비JSON 본문도 명확한 거절 (0.3097ms)
+  ✔ POST 401·403 → 세션 변경, 전송됨, 미확정 아님 (0.5448ms)
+✔ POST 실패 분류 (8.7739ms)
+▶ 중단·시간 제한
+  ✔ 전처리 중 외부 중단 → POST 없음, 미전송·미확정 아님 (75.7543ms)
+  ✔ 중단을 무시한 늦은 /me 응답 뒤에도 POST로 이어지지 않음 (104.0624ms)
+  ✔ 중단을 무시한 늦은 CSRF 응답 뒤에도 POST 없음 (8.4555ms)
+  ✔ 전송 뒤 외부 중단 → 미확정(롤백으로 보지 않음) (0.9739ms)
+  ✔ POST 대기 중 20초 제한 → 중단 신호, 미확정 (1.5844ms)
+  ✔ 이미 중단된 신호로 호출 → 요청 자체가 나가지 않음 (0.8307ms)
+✔ 중단·시간 제한 (191.9432ms)
+✔ 서버 계약 대조: 오류 코드 상수가 서버 RecruitmentCloseException·ErrorHandler 코드와 같은 이름 (4.4322ms)
+▶ 상세 연결
+  ✔ 공고 상세의 날짜마다 '이 날짜 지원자 조회'와 '모집 마감', 진입만으로 preview·POST 없음 (109.0834ms)
+  ✔ 명시적 확정 → POST 1회 → 내 공고 재조회로 날짜 상태 '마감'·대기 0, 요청 결과 표시 (67.2924ms)
+  ✔ '이 날짜 지원자 조회'(기존 경로)는 마감 요청 없이 그대로 동작 (40.88ms)
+✔ 상세 연결 (218.1867ms)
+▶ 결과 미확정·409의 App 수준 보존
+  ✔ POST 503 → 미확정, 내 공고로 나갔다 다시 들어와도 미확정·같은 요청 확인만(자동 POST 없음) → 같은 키 재확인 200 (97.2146ms)
+  ✔ TARGETS_CHANGED 409 → 새 preview·새 확인창·새 키 (60.9354ms)
+✔ 결과 미확정·409의 App 수준 보존 (158.4448ms)
+▶ 계정 변경·이탈
+  ✔ 최초 POST 401 → 공고 상세·명단 숨김, 로그인 확인 안내 → '로그인 상태 확인'(같은 고용주) 뒤 '최신 명단으로 다시 준비', 자동 POST 없음 (70.8721ms)
+  ✔ 성공 뒤 다른 고용주로 바뀌면 이전 결과·마감 번호 미노출, 원래 고용주 복귀 시 자기 기록 (78.9856ms)
+  ✔ preview 조회 중 pagehide → 확인창 없음, pageshow 뒤 /me 확인만(자동 preview·POST 없음) (49.7941ms)
+✔ 계정 변경·이탈 (199.9724ms)
+▶ 기존 지원자 선정 경로 영향
+  ✖ 선정 POST 진행 중 창 blur(다른 창 클릭)만으로 선정 요청이 중단되지 않고 지원자 상세가 유지됨 (50.5849ms)
+  ✖ 요청이 없을 때 창 blur→focus 뒤에도 보던 지원자 상세 위치가 유지됨 (45.9908ms)
+✖ 기존 지원자 선정 경로 영향 (96.8998ms)
+▶ 성공·같은 요청 재확인
+  ✔ 200 → success, result·lastSuccess 보관, 같은 요청 일반 제출은 다시 보내지 않음, 재확인은 최초 키·본문 (116.2186ms)
+  ✔ 성공 건 재확인 중 503(미확정)이 나도 기존 성공 유지(미확정으로 바꾸지 않음) (10.4949ms)
+  ✔ 재개·모집 취소 이후 과거 성공 키 재확인: 서버가 돌려준 최초 결과를 당시 스냅샷으로 검증해 표시 (3.8073ms)
+✔ 성공·같은 요청 재확인 (131.6776ms)
+▶ 중복 클릭·여러 날짜 동시 쓰기
+  ✔ 같은 틱 두 번 제출 → POST 1회, busy (2.8684ms)
+  ✔ 한 날짜 마감 진행 중 다른 날짜 제출 → 무시(동시 쓰기 없음) (3.0948ms)
+✔ 중복 클릭·여러 날짜 동시 쓰기 (6.1543ms)
+▶ 명확한 거절과 새 준비
+  ✔ 409 TARGETS_CHANGED → rejected·미확정 아님, 자동 POST·자동 키 변경 없음, 새 preview 키로만 다음 POST (3.6669ms)
+  ✔ 최초 POST 401 → 세션 차단(ready false·sessionError), 미확정 아님 → 같은 고용주 재확인 뒤 새 준비 요청만 전송 (3.8235ms)
+✔ 명확한 거절과 새 준비 (7.699ms)
+▶ 결과 미확정
+  ✔ POST 503 → uncertain, 새 키 제출로 우회 불가, 같은 키·본문 재확인만 (3.1886ms)
+  ✔ POST 통신 오류 → uncertain, 새 키 제출로 우회 불가, 같은 키·본문 재확인만 (2.6424ms)
+  ✔ POST 잘못된 성공 응답 → uncertain, 새 키 제출로 우회 불가, 같은 키·본문 재확인만 (6.183ms)
+  ✔ 성공 응답 뒤 /me 실패 → 미확정 + 세션 차단, 같은 회원 재확인 뒤 같은 키 재확인으로 해소 (2.58ms)
+  ✔ 재확인의 /me 401·CSRF 실패·POST 401·403·409가 선행 미확정을 지우지 않음, 최초 키·본문·당시 인원 유지 (6.3259ms)
+✔ 결과 미확정 (21.2288ms)
+▶ 이전 성공과 새 요청 분리
+  ✔ 이전 성공 뒤 새 요청 503 → 새 요청은 미확정(성공으로 덮지 않음), 이전 성공은 lastSuccess로 보존 (2.6895ms)
+  ✔ 이전 성공 뒤 새 요청 409·전송 중 이탈 → 이전 성공 유지, 현재 요청 상태는 별도 (2.9886ms)
+✔ 이전 성공과 새 요청 분리 (5.8252ms)
+▶ 이탈·계정 변경
+  ✔ 전처리(/me) 중 visibilitychange hidden → POST 없음, 미확정 아님, 늦은 /me 응답 뒤에도 POST 없음 (2.1004ms)
+  ✔ blur: CSRF 대기 중 이탈 → POST 없음, 화면 차단 → focus·pageshow 뒤 /me 확인으로 복귀 (1.771ms)
+  ✔ pagehide: CSRF 대기 중 이탈 → POST 없음, 화면 차단 → focus·pageshow 뒤 /me 확인으로 복귀 (1.7312ms)
+  ✔ POST 전송 뒤 pagehide → 미확정, 늦은 200 응답이 숨긴 상태를 성공으로 덮지 않음 (1.7428ms)
+  ✔ 복귀 /me가 다른 고용주면 차단 유지(sessionError), 이전 기록 비노출 (1.6542ms)
+  ✔ 로그아웃(null)·다른 회원 훅에는 이전 회원의 성공·미확정 기록이 보이지 않음, 같은 회원 복귀 시 다시 보임 (2.6684ms)
+  ✔ 세션 차단 중 성공 건 재확인 401 → result·lastSuccess 모두 숨김, 같은 회원의 같은 키 재확인 성공 뒤에만 표시 (4.2706ms)
+  ✔ 숨김 상태(visibilityState hidden)·회원 없음에서는 제출하지 않음 (1.5848ms)
+  ✔ POST 대기 중 20초 제한 → 미확정 (1.5211ms)
+✔ 이탈·계정 변경 (19.442ms)
+▶ 사전 조회와 명시적 동의
+  ✔ '모집 마감' → /me·preview·/me 뒤 확인창(확정 2명 유지·대기 1명 미선정·제목·근무일), 확인창만으로는 CSRF·POST 없음 (142.6088ms)
+  ✔ 돌아가기 → 확인창 닫힘, POST·CSRF 없음 (6.6459ms)
+  ✔ 배경 클릭 → 확인창 닫힘, POST·CSRF 없음 (6.6166ms)
+  ✔ Escape → 확인창 닫힘, POST·CSRF 없음 (10.1152ms)
+  ✔ 확인창 내부 클릭은 닫지 않음 (4.5193ms)
+  ✔ '모집 마감 확정' → /me·CSRF·/me·POST·/me, UUID v4 키, 본문은 명단 확인값만 → 결과 표시·onChanged 1회 (17.9459ms)
+  ✔ 확정 버튼 두 번 클릭(같은 틱) → POST 1회 (7.1706ms)
+  ✔ 0명(EMPTY) 마감: 확인창 확정 0명·대기 0명 → 미선정 0명 결과 (5.9399ms)
+  ✔ PAUSED·정원 미달(확정 1명·대기 0명)도 마감 가능, 브라우저 시각으로 막지 않음 (5.9496ms)
+  ✔ CLOSED: '마감 상태 확인' → 기존 상태 확인창 → '기존 마감 결과 확인' → 이력 없음(null 쌍) 표시 (5.3108ms)
+  ✔ REMOVED: 새 마감 버튼 비활성·안내, 눌러도 요청 없음 (1.5911ms)
+  ✔ REMOVED로 바뀐 뒤에도 보관된 요청의 같은 키 재확인은 가능(최초 결과) (8.321ms)
+  ✔ preview 응답 이상 → 오류·'최신 모집 현황 조회', 확인창 없음 (2.8699ms)
+✔ 사전 조회와 명시적 동의 (226.9395ms)
+▶ 명단 변경 409
+  ✔ TARGETS_CHANGED → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (8.3767ms)
+  ✔ WORK_STATE_CONFLICT → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (9.0848ms)
+  ✔ IDEMPOTENCY_KEY_CONFLICT → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (7.5997ms)
+  ✔ RECRUITMENT_CANCELLED 409 → 모집 취소 안내 (5.5299ms)
+✔ 명단 변경 409 (30.927ms)
+▶ 결과 미확정
+  ✔ POST 503 → 미확정 안내·'같은 요청으로 마감 결과 확인'만, 새 마감 버튼 없음 → 같은 키·본문 재확인 200 → 결과 (11.985ms)
+  ✔ 이전 성공 뒤 재개(OPEN) → 새 마감 503: 이전 결과는 '요청 당시'로 유지, 현재 요청은 미확정으로 구분 (17.8385ms)
+✔ 결과 미확정 (30.0318ms)
+▶ 이탈·계정 변경
+  ✔ preview 조회 중 탭 숨김 → 늦은 preview 응답이 확인창을 열지 않음 (4.4512ms)
+  ✔ 확인창 열린 채 blur → 확인창 닫힘, POST 없음, 복귀 후 자동 POST 없음 (3.998ms)
+  ✔ POST 전송 뒤 pagehide → 미확정(롤백으로 보지 않음), 복귀 시 같은 요청 재확인만 (5.038ms)
+  ✔ 한 날짜 POST 진행 중 다른 날짜의 마감 버튼 비활성(여러 날짜 동시 쓰기 방지) (5.268ms)
+  ✔ preview 401 → 패널이 로그인 확인 안내로 바뀜, '로그인 상태 확인'은 onCheckSession만 호출 (3.3081ms)
+  ✔ 최초 POST 401 → 결과·확인창 숨김 → 같은 고용주 복귀 뒤 '최신 명단으로 다시 준비'(자동 POST 없음) (5.0715ms)
+  ✔ 성공 뒤 다른 고용주로 복귀 → 이전 결과·마감 번호 미노출, 로그아웃(회원 없음)은 빈 화면 (6.7008ms)
+  ✔ 상세 이탈(패널 언마운트) 중 전처리 → POST 없음, 재진입은 같은 요청을 다시 보내지 않음 (4.3931ms)
+✔ 이탈·계정 변경 (38.5971ms)
+ℹ tests 151
+ℹ suites 20
+ℹ pass 149
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4945.9038
+
+✖ failing tests:
+
+test at tests\farm-recruitment-close-app.test.mjs:217:3
+✖ 선정 POST 진행 중 창 blur(다른 창 클릭)만으로 선정 요청이 중단되지 않고 지원자 상세가 유지됨 (50.5849ms)
+  AssertionError [ERR_ASSERTION]: 창 blur만으로 이미 보낸 선정 요청을 중단하지 않음
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-app.test.mjs:226:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-recruitment-close-app.test.mjs:234:3
+✖ 요청이 없을 때 창 blur→focus 뒤에도 보던 지원자 상세 위치가 유지됨 (45.9908ms)
+  AssertionError [ERR_ASSERTION]: blur·focus 뒤 지원자 상세 유지:  WON데이도농인력중개플랫폼공고 상세공고의 근무 일정과 지원자를 확인하세요.홈 화면↗도농인력중개플랫폼↗ WON데이 보험 ↗우리WON뱅킹↗우리WON글로벌↗작은 안심이 모여, 더 나은 내일로.© 2026 WON데이9:41큰 글씨뒤로조회 기준: 2026. 12. 10. 오전 9:00 (한국 시간)내 공고 새로고침[가상] 사과 수확← 날짜별 모집 현황으로2026.
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-app.test.mjs:239:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
