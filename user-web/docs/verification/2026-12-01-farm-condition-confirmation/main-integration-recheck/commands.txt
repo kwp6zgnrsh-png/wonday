@@ -1,0 +1,78 @@
+작업 폴더: C:\Users\HCB\.codex\worktrees\farm-condition-confirmation\wonday
+브랜치: codex/farm-condition-confirmation
+HEAD: 19b49b6c5a391b818ec691e656d98d9f264df083
+MERGE_HEAD: c494d80dc1b6653ee1167676d6f0f636b7525c43 (origin/codex/farm-condition-confirmation 병합 진행 중, 커밋 전)
+실행 전후 상태: git-state-before.txt, git-state-after.txt, staged-list-before.txt, staged-list-after.txt
+- 인덱스 sha256 82dd83fb4abce672eaaf9ffbb6204ce10a22f34722dd070f52010fb6151370aa (전후 같음)
+- 스테이징 156건, git diff --cached --check exit 0 (전후 같음, 목록 cmp 일치)
+JAVA_HOME=C:\Users\HCB\Desktop\woori-workspace\00.sw\jdk-21.0.12.1+1. Gradle은 --offline. 설치·업데이트 없음.
+user-web\node_modules는 공고 등록 worktree(farm-job-create)로 가는 junction이다. 그쪽에 쓰지 않도록:
+- tsc는 --noEmit --incremental false (tsbuildinfo 미기록, junction-mtimes-before/after.txt로 mtime 불변 확인)
+- Vite 캐시는 FARM_TEST_VITE_CACHE_DIR=<worktree>\user-web\.vite\main-integration-recheck (루트 .gitignore의 .vite/로 무시됨)
+  이 변수는 검증자가 tests/farm-login-support.mjs의 viteServer()에 추가한 선택 옵션이다. 미지정이면 기존 동작과 같다.
+  node_modules\.vite mtime은 실행 전후 2026-12-02 09:20:18로 같다(이번 실행이 쓰지 않음).
+Gradle 로그에는 Windows 출력의 CR이 원본대로 들어 있다(줄 끝 공백 아님).
+
+[A1] Gradle dry-run(컴파일)
+cwd: farm-api
+command: ./gradlew --offline --dry-run compileJava compileTestJava
+start 2026-12-02T09:59:11+09:00 / end 09:59:31 / exit 0
+output: gradle-dryrun-compile-output.txt
+결과: :compileJava :processResources :classes :compileTestJava만 SKIPPED. 테스트·Flyway·DB 작업 없음.
+
+[A2] Gradle dry-run(지정 단위 테스트 4클래스)
+command: ./gradlew --offline --dry-run unitTest --tests 'com.wonday.farm.job.api.WorkerJobPostingApiTest' --tests 'com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest' --tests 'com.wonday.farm.job.api.JobPostingReadContractAdviceTest' --tests 'com.wonday.farm.job.api.JobPostingReadContractMvcTest'
+end 09:59:35 / exit 0 / output: gradle-dryrun-unittest-output.txt
+결과: compileJava … testClasses, unitTest만. integrationTest·knownDefectTest 없음.
+클래스 이름은 farm-api/src/test/java/com/wonday/farm/job/{api,service}/ 파일로 확인했다.
+
+[A3] 컴파일
+command: ./gradlew --offline compileJava compileTestJava
+end 2026-12-02T10:01:05+09:00 / exit 0 / output: gradle-compile-output.txt (BUILD SUCCESSFUL)
+사용자가 고친 MVC 픽스처(Schedule 생성자 beforeStart=true)를 포함한 상태로 컴파일됐다.
+
+[A4] TypeScript
+cwd: user-web
+command: node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit --incremental false   → exit 0, tsc-app-output.txt(빈 출력)
+command: node node_modules/typescript/bin/tsc -p tsconfig.node.json --noEmit --incremental false  → exit 0, tsc-node-output.txt(빈 출력)
+start 2026-12-02T09:59:46+09:00
+
+[A5] ESLint(관련 변경 소스·테스트 22개)
+command: node node_modules/eslint/bin/eslint.js src/App.tsx src/FarmConditionConfirmationPanel.tsx src/farmConditionConfirmationApi.ts src/useFarmConditionConfirmation.ts src/farmJobApi.ts src/farmEmployerJobApi.ts src/farmSelectionApi.ts src/useFarmSelection.ts src/FarmApplicantSelection.tsx src/FarmEmployerPostingDetail.tsx src/farmJobPresentation.ts tests/farm-condition-confirmation-api.test.mjs tests/farm-condition-confirmation-hook.test.mjs tests/farm-condition-confirmation-screen.test.mjs tests/farm-condition-confirmation-app.test.mjs tests/farm-condition-confirmation-support.mjs tests/farm-job-api.test.mjs tests/farm-work-group-only.test.mjs tests/farm-employer-api.test.mjs tests/farm-selection-app.test.mjs tests/farm-selection-support.mjs tests/farm-login-support.mjs
+start 10:00:14 / end 10:00:22 / exit 0 / output: eslint-output.txt(빈 출력)
+[A6] 검증자 보완 뒤 ESLint: tests/farm-condition-confirmation-screen.test.mjs tests/farm-login-support.mjs → exit 0, eslint-added-tests-output.txt(빈 출력)
+
+[B1] 백엔드 기준선(검증자 보완 전, 사용자 MVC 수정 포함)
+cwd: farm-api
+command: ./gradlew --offline unitTest --tests (A2와 같은 4클래스)
+start 2026-12-02T10:01:59+09:00 / end 10:02:40 / exit 0
+output: gradle-unittest-baseline-output.txt, XML 요약 gradle-unittest-results-baseline.txt
+WorkerJobPostingApiTest 21, WorkerJobPostingQueryServiceTest 63, JobPostingReadContractAdviceTest 5, JobPostingReadContractMvcTest 5 (모두 통과, skipped·failures·errors 0)
+
+[B2] 백엔드 최종(검증자 MVC 보완 1개 추가 후)
+command: ./gradlew --offline compileJava compileTestJava unitTest --tests (같은 4클래스)
+start 2026-12-02T10:03:40+09:00 / end 10:05:20 / exit 0
+output: gradle-unittest-final-output.txt, XML 요약 gradle-unittest-results-final.txt
+WorkerJobPostingApiTest 21, WorkerJobPostingQueryServiceTest 63, JobPostingReadContractAdviceTest 5, JobPostingReadContractMvcTest 6 (모두 통과)
+
+[C1] 프런트 기준선(검증자 보완 전, 순차)
+cwd: user-web, FARM_TEST_VITE_CACHE_DIR 지정
+command: node --test --test-concurrency=1 tests/farm-condition-confirmation-api.test.mjs tests/farm-condition-confirmation-hook.test.mjs tests/farm-condition-confirmation-screen.test.mjs tests/farm-condition-confirmation-app.test.mjs tests/farm-job-api.test.mjs tests/farm-work-group-only.test.mjs tests/farm-employer-api.test.mjs tests/farm-selection-app.test.mjs
+start 2026-12-02T10:00:28+09:00 / end 10:01:04 / exit 0 / output: node-baseline-output.txt
+summary: tests 355, pass 355, fail 0, cancelled 0, skipped 0, todo 0
+
+[C2] 프런트 기준선 재실행(파일별 수 집계용, 같은 코드)
+같은 명령 + --test-reporter=spec(stdout) --test-reporter=<scratchpad>/per-file-reporter.mjs(파일별 leaf 테스트 집계, 저장소 밖 보조 reporter)
+start 10:01:33 / end 10:01:53 / exit 0 / output: node-baseline2-output.txt, node-baseline2-per-file.txt
+summary: tests 355, pass 355, 나머지 0. 파일별: api 74, hook 48, screen 55, app 11, job-api 101, work-group-only 12, employer-api 48, selection-app 6
+C1과 C2는 같은 테스트를 두 번 돌린 것이므로 합산하지 않는다.
+
+[C3] 프런트 최종(검증자 화면 보완 2개 추가 후)
+C2와 같은 명령 / start 2026-12-02T10:03:03+09:00 / end 10:03:39 / exit 0
+output: node-final-output.txt, node-final-per-file.txt
+summary: tests 357, pass 357, fail 0, cancelled 0, skipped 0, todo 0
+파일별: api 74, hook 48, screen 57, app 11, job-api 101, work-group-only 12, employer-api 48, selection-app 6
+이전 84·274·289·337·143 등과 합산하지 않는다.
+
+[D] 로그 줄 끝 공백 검사: 결과는 MAIN_INTEGRATION_RECHECK_REPORT.md 참고.
+[E] 로그 줄 끝 공백: 모든 기록 파일 0줄(gradle-unittest-results-*.txt는 요약 스크립트가 만든 줄 끝 공백을 정리함). node 로그 CR 0, Gradle 로그는 CR 포함(원본).

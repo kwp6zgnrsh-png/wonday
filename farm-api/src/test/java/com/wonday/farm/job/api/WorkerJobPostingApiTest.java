@@ -160,13 +160,14 @@ class WorkerJobPostingApiTest {
 			given(service.detail(5L, 101L)).willReturn(detail(List.of(new WorkerJobPostingResponse.Schedule(201L,
 				LocalDate.parse("2026-12-02"), LocalDateTime.parse("2026-12-02T09:00:00.000001"),
 				LocalDateTime.parse("2026-12-02T17:00"), null, null, WorkSchedule.Status.REMOVED, 4, 1L, 2L, false,
-				"RECRUITMENT_CANCELLED"))));
+				"RECRUITMENT_CANCELLED", true))));
 			given(service.detail(5L, 102L)).willReturn(detail(List.of()));
 
 			JsonNode body = json(perform(get("/api/job-postings/101")));
 			JsonNode schedule = body.get("schedules").get(0);
 
 			assertThat(body.get("timeZone").asString()).isEqualTo("GMT+9");
+			assertThat(schedule.get("beforeStart").asBoolean()).isTrue();
 			assertThat(schedule.get("plannedStartAt").asString()).isEqualTo("2026-12-02T09:00:00.000001");
 			assertThat(LocalDateTime.parse(schedule.get("plannedEndAt").asString())).isEqualTo(LocalDateTime.parse("2026-12-02T17:00"));
 			assertThat(schedule.get("plannedEndAt").asString()).doesNotContain("+").doesNotEndWith("Z");
@@ -177,6 +178,22 @@ class WorkerJobPostingApiTest {
 			assertThat(schedule.get("termsVersion").asInt()).isEqualTo(4);
 			assertThat(schedule.get("canApply").isBoolean()).isTrue();
 			assertThat(json(perform(get("/api/job-postings/102"))).get("schedules").size()).isZero();
+		}
+
+		// PR #85 재검증 보완(검증자 추가, 2026-12-02): 누락 노드의 asBoolean()도 false이므로 키 존재·boolean 타입을 따로 단언한다.
+		@Test
+		@DisplayName("상세 JSON: beforeStart=false도 키를 유지한 boolean false로 응답")
+		void detailJsonBeforeStartFalseIsBoolean() throws Exception {
+			given(service.detail(5L, 101L)).willReturn(detail(List.of(new WorkerJobPostingResponse.Schedule(201L,
+				LocalDate.parse("2026-12-02"), LocalDateTime.parse("2026-12-02T09:00"), LocalDateTime.parse("2026-12-02T17:00"),
+				null, null, WorkSchedule.Status.PAUSED, 2, 3L, 0L, false, "SCHEDULE_STARTED", false))));
+
+			JsonNode schedule = json(perform(get("/api/job-postings/101"))).get("schedules").get(0);
+
+			assertThat(schedule.has("beforeStart")).isTrue();
+			assertThat(schedule.get("beforeStart").isBoolean()).isTrue();
+			assertThat(schedule.get("beforeStart").booleanValue()).isFalse();
+			assertThat(schedule.get("status").asString()).isEqualTo("PAUSED");
 		}
 
 		@Test

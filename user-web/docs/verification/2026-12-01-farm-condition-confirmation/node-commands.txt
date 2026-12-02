@@ -1,0 +1,48 @@
+cwd: C:\Users\HCB\.codex\worktrees\farm-condition-confirmation\wonday\user-web
+상태: 브랜치 codex/farm-condition-confirmation, HEAD 89364273cd944a5a88bd110b128bd3c2d091f1ff(최신 main, PR #76 병합 포함) + 미커밋 구현, 스테이징 0, 병합 대기 없음
+user-web\.env.example만 있음(열지 않음). node_modules는 기존 연결(공고 등록 worktree의 node_modules)을 그대로 사용, 재설치 없음.
+
+[baseline] 영향 기존 테스트 6개(검증자 신규 테스트 작성 전)
+command: node --test tests/farm-app-history-api.test.mjs tests/farm-app-history-hook.test.mjs tests/farm-app-history-screens.test.mjs tests/farm-app-history-app.test.mjs tests/farm-applicants-screen.test.mjs tests/farm-insurance-guide-app.test.mjs
+start: 2026-12-01T19:49:50+09:00
+end: 2026-12-01T19:49:58+09:00
+exit code: 0
+output: node-baseline-output.txt (sha1 74370db2d4a6e7a5501d7abb6805a4b255d633fa, 줄 끝 공백 0줄, CR 0)
+summary: tests 211, pass 211, fail 0, cancelled 0, skipped 0, todo 0
+(app-history-api 80, app-history-hook 25, app-history-screens 24, app-history-app 10, applicants-screen 54, insurance-guide-app 18)
+이 211개는 기존 테스트이며 신규 기능 테스트 결과가 아니다.
+
+[run1] 공식 실행: 신규 4개 + 영향 기존 6개(순차)
+command: node --test --test-concurrency=1 tests/farm-condition-confirmation-api.test.mjs tests/farm-condition-confirmation-hook.test.mjs tests/farm-condition-confirmation-screen.test.mjs tests/farm-condition-confirmation-app.test.mjs tests/farm-app-history-api.test.mjs tests/farm-app-history-hook.test.mjs tests/farm-app-history-screens.test.mjs tests/farm-app-history-app.test.mjs tests/farm-applicants-screen.test.mjs tests/farm-insurance-guide-app.test.mjs
+start: 2026-12-01T23:35:29+09:00
+end: 2026-12-01T23:35:51+09:00
+exit code: 0
+output: node-run1-output.txt (sha1 f7666643988ab750d51b4e090eb114ba9b8c95c2, 줄 끝 공백 0줄, CR 0, 정리하지 않음)
+summary: tests 337, pass 337, fail 0, cancelled 0, skipped 0, todo 0
+신규 126(api 58, hook 25, screen 35, app 8) / 영향 기존 211(baseline과 같은 파일별 수)
+집계 보정: describe 이름 "409·거절"이 api·hook 두 파일에 있어 스크립트가 api 49·hook 34로 나눴다. 출력 순서와 단독 실행 수로 api 58·hook 25로 보정했다.
+
+[run2] 안정성 확인: 신규 4개만 다시 실행(순차). run1과 합산하지 않는다.
+command: node --test --test-concurrency=1 tests/farm-condition-confirmation-api.test.mjs tests/farm-condition-confirmation-hook.test.mjs tests/farm-condition-confirmation-screen.test.mjs tests/farm-condition-confirmation-app.test.mjs
+start: 2026-12-01T23:36:03+09:00
+end: 2026-12-01T23:36:09+09:00
+exit code: 0
+output: node-run2-stability-output.txt (sha1 f8f24385d773aa02c7be29366633829c66cbef87, 줄 끝 공백 0줄, CR 0)
+summary: tests 126, pass 126, fail 0, cancelled 0, skipped 0, todo 0
+
+[변이 확인] 저장소 밖 임시 사본(<scratchpad>\mut: user-web의 src·tests·설정 복사본, node_modules는 같은 대상의 junction)에서만 실행. 운영 코드 변경 아님.
+command(각 변이마다): node --test [--test-concurrency=1] tests/farm-condition-confirmation-api.test.mjs tests/farm-condition-confirmation-hook.test.mjs tests/farm-condition-confirmation-screen.test.mjs tests/farm-condition-confirmation-app.test.mjs
+- 1부 M1~M12: 기본 동시성으로 실행·완료. 이 백그라운드 실행은 M13 도중 이전 세션 종료로 중단됐다. M13 1차 결과는 없고, 사본의 패널 소스가 변이 상태로 남아 있어 원본으로 되돌렸다(cmp 일치).
+- 2부 M13~M16: --test-concurrency=1로 재실행. M16은 CRLF로 치환이 적용되지 않아(NOMATCH) 실행 결과 없음.
+- 3부 M16: 줄 끝을 맞춰 재실행했다. 이 변이(catch 안에서 send(r,true) 동기 호출)는 진행 중 요청 가드 때문에 실제 재전송이 일어나지 않는 무효 변이였다. 4개 파일 실행에서 fail 1이 나왔지만 실패 이름이 출력 필터에 잡히지 않았고, hook·screen만 다시 돌린 실행(tests 60, fail 0)에서는 재현되지 않았다. 원인은 확인하지 못했다(관찰 O-5).
+- 3부 M16b: setTimeout으로 실제 자동 재전송이 일어나게 바꾼 변이 -> 409 자동 재전송 테스트 2건(hook·screen) 실패로 검출.
+- fail 수에는 실패한 테스트가 속한 describe 묶음도 포함된다. M12·M13의 긴 소요 시간은 변이로 확인창이 열린 상태에서 다음 단계가 대기하다 끝난 것이다.
+output: mutation-output.txt
+모든 변이 뒤 사본 소스를 원본으로 되돌렸다(cmp 일치).
+
+[관찰 프로브] 저장소 밖 임시 사본에서만 실행, 임시 테스트 파일은 실행 뒤 삭제
+내용: 재확인 POST 응답이 401이면 기록 상태와 retry 동작
+output:
+STATE {"phase":"rejected","unresolved":false,"sessionBlocked":true,"everSent":true,"sent":true,"unknown":false}
+prepareNew false
+BODIES [{"termsVersion":2},{"termsVersion":2}] after success

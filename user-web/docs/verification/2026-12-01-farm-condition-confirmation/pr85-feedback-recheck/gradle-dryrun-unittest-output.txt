@@ -1,0 +1,10 @@
+:compileJava SKIPPED
+:processResources SKIPPED
+:classes SKIPPED
+:compileTestJava SKIPPED
+:processTestResources SKIPPED
+:testClasses SKIPPED
+:unitTest SKIPPED
+
+BUILD SUCCESSFUL in 5s
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html

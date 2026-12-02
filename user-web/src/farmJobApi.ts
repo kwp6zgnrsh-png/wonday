@@ -15,7 +15,7 @@ export type FarmPosting = {
 export type FarmPostingPage = { jobPostings: FarmPosting[]; page: number; size: number; hasNext: boolean };
 export type FarmPostingSchedule = RecruitingSchedule & {
   plannedStartAt: string; plannedEndAt: string; breakStartAt: string | null; breakEndAt: string | null;
-  status: RecruitmentStatus; termsVersion: number;
+  status: RecruitmentStatus; termsVersion: number; beforeStart?: boolean;
 };
 export type FarmPostingDetail = Omit<FarmPosting, "recruitingWorkDates" | "recruitingSchedules"> & {
   description: string; timeZone: string; schedules: FarmPostingSchedule[];
@@ -70,7 +70,7 @@ function recruiting(value: unknown): value is RecruitingSchedule & Record<string
     (value.canApply ? value.remainingSlots > 0 && value.unavailableReason === null : typeof value.unavailableReason === "string");
 }
 function schedule(value: unknown): value is FarmPostingSchedule {
-  return recruiting(value) && object(value) && localTime(value.plannedStartAt) && localTime(value.plannedEndAt) &&
+  return recruiting(value) && object(value) && (value.beforeStart === undefined || typeof value.beforeStart === "boolean") && localTime(value.plannedStartAt) && localTime(value.plannedEndAt) &&
     (value.breakStartAt === null && value.breakEndAt === null ||
       localTime(value.breakStartAt) && localTime(value.breakEndAt)) &&
     ["OPEN", "PAUSED", "CLOSED", "REMOVED"].includes(String(value.status)) && integer(value.termsVersion, 1) &&

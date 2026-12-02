@@ -1,0 +1,14 @@
+com.wonday.farm.job.api.WorkerJobPostingApiTest$Delegation (요청 전달) tests=4 skipped=0 failures=0 errors=0
+com.wonday.farm.job.api.WorkerJobPostingApiTest$Errors (오류 변환) tests=12 skipped=0 failures=0 errors=0
+com.wonday.farm.job.api.WorkerJobPostingApiTest$Json (정상 JSON) tests=5 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$CodeNames (8. 코드·이름 사전 연동) tests=2 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ConfirmedAndRemaining (6. 확정 인원과 남은 자리) tests=4 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail (5. 상세 조회와 응답 보존) tests=9 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility (2. 목록 노출과 날짜 필터링) tests=6 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$OwnApplication (7. 본인 지원 이력과 지원 불가 사유) tests=5 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging (4. 페이지 처리) tests=15 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone (3. 시작 시각과 시간대 경계) tests=15 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$WorkerRole (1. 근로자 역할 확인) tests=5 skipped=0 failures=0 errors=0
+com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest (APP-01 근로자 공고 조회 서비스) tests=2 skipped=0 failures=0 errors=0
+TOTAL com.wonday.farm.job.api.WorkerJobPostingApiTest {"tests":21,"skipped":0,"failures":0,"errors":0}
+TOTAL com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest {"tests":63,"skipped":0,"failures":0,"errors":0}

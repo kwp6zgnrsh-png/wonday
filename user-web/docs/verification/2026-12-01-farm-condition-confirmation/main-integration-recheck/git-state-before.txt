@@ -1,0 +1,10 @@
+time 2026-12-02T09:59:01+09:00
+HEAD 19b49b6c5a391b818ec691e656d98d9f264df083
+branch codex/farm-condition-confirmation
+MERGE_HEAD c494d80dc1b6653ee1167676d6f0f636b7525c43
+index sha256 82dd83fb4abce672eaaf9ffbb6204ce10a22f34722dd070f52010fb6151370aa
+staged count 156
+diff --cached --check exit 0
+--- git status --porcelain (non-staged-only lines)
+AM farm-api/src/test/java/com/wonday/farm/job/api/JobPostingReadContractMvcTest.java
+?? user-web/docs/verification/2026-12-01-farm-condition-confirmation/main-integration-recheck/

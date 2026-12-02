@@ -67,4 +67,3 @@ test("107-2 심사 상세에서 원접수와 1차의 반려 사유·처리시각
  assert.equal(entries[0].querySelector("time").dateTime,at);assert.equal(entries[1].querySelector("time").dateTime,"2026-12-02T02:00:00Z");
  assert.ok(doc.body.textContent.includes("107-2"));
 });
-
