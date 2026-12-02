@@ -33,9 +33,16 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
 }) {
   const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string } | null>(null);
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
-import type { FarmWorkCancellation } from "./useFarmWorkCancellation";
-import type { FarmWorkCancelAll } from "./useFarmWorkCancelAll";
-import FarmWorkCancelAllPanel from "./FarmWorkCancelAllPanel";
+  const actionSessionError = [
+    workCancellationActions?.sessionError,
+    workCancelAllActions?.sessionError,
+    recruitmentCloseActions?.sessionError,
+  ].find(error => error?.sessionChanged) ?? recruitmentCloseActions?.sessionError;
+  const actionBusy = !!(
+    recruitmentCloseActions?.busy ||
+    workCancellationActions?.busy ||
+    workCancelAllActions?.busy
+  );
   const closeSessionNotice = <section className="farm-auth-error" aria-label="모집 현황 로그인 확인">
     <p role={actionSessionError ? "alert" : "status"}>{actionSessionError?.message ?? "로그인 상태를 확인하고 있어요."}</p>
     {actionSessionError && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>}
