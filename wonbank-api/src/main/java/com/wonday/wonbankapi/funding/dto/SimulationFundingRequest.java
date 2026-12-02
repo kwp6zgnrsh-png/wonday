@@ -2,7 +2,13 @@ package com.wonday.wonbankapi.funding.dto;
 
 import java.util.UUID;
 
-public record SimulationFundingRequest(String fundingRef, long amount) {
+import com.wonday.wonbankapi.funding.dto.deserializer.StrictLongDeserializer;
+
+import tools.jackson.databind.annotation.JsonDeserialize;
+
+public record SimulationFundingRequest(String fundingRef,
+
+									   @JsonDeserialize(using = StrictLongDeserializer.class) long amount) {
 
 	public SimulationFundingRequest {
 		if (fundingRef == null || fundingRef.isBlank()) {

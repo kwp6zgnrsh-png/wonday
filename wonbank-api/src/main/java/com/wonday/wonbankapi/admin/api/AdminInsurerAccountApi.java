@@ -2,6 +2,7 @@ package com.wonday.wonbankapi.admin.api;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,7 +24,7 @@ public class AdminInsurerAccountApi {
 
 	private final AdminInsurerAccountService service;
 
-	@PostMapping
+	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<InsurerVerificationAccountResponse> create(
 		@AuthenticationPrincipal CustomerPrincipal principal, @RequestBody InsurerVerificationAccountRequest request) {
 		Long administratorId = principal == null ? null : principal.getCustomerId();
