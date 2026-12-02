@@ -62,7 +62,7 @@ describe("홈·MY 전체 건수", () => {
     await nav("MY");
     assert.equal(myCount(), "37건");
     assert.equal(summaryCalls(), 2, "MY 진입 시 다시 조회");
-    assert.match(container.textContent, /날짜별 현재 회차 전체 기준/);
+    assert.equal($(".farm-server-applications"), null, "MY에는 지원 목록을 중복 표시하지 않음");
   });
 
   test("브라우저 모의 works(같은 공고 여러 날짜)를 건수·목록에 합치지 않음", async () => {
@@ -114,23 +114,24 @@ describe("홈·MY 전체 건수", () => {
 });
 
 describe("건수 클릭·내 근무 진입", () => {
-  test("홈 건수 클릭 → MY 지원한 일자리, 전체 기간·전체 상태·20건 첫 조회", async () => {
+  test("홈 건수 클릭 → 내 근무, 전체 기간·전체 상태·20건 첫 조회", async () => {
     await mount(); await openFarm();
     await press(byText(container, ".farm-home-stat-card", "지원 현황"));
     assert.deepEqual(listCalls(), [LIST()]);
-    assert.equal(byText(container, ".farm-work-period-buttons button", "전체 기간").getAttribute("aria-pressed"), "true");
+    assert.equal($('[aria-label="근무 기간 선택"]').value, "전체 기간");
     assert.equal(byText(container, ".farm-work-status-filter button", "전체").getAttribute("aria-pressed"), "true");
   });
 
   test("MY에서 상태·기간을 바꾼 뒤 건수를 다시 누르면 전체 기간·전체 상태로 초기화", async () => {
     fx.always("GET", LIST({ status: "COMPLETED" }), () => json(200, page([])));
-    await mount(); await openFarm(); await nav("MY");
-    await press(byText(container, ".farm-work-status-filter button", "완료"));
+    await mount(); await openFarm(); await nav("내 근무");
+    await press(byText(container, ".farm-work-status-filter button", "근무 완료"));
     assert.equal(listCalls().at(-1), LIST({ status: "COMPLETED" }));
+    await nav("MY");
     await press(byText(container, ".farm-profile-metrics button", "지원한 일자리"));
     assert.equal(listCalls().at(-1), LIST());
     assert.equal(byText(container, ".farm-work-status-filter button", "전체").getAttribute("aria-pressed"), "true");
-    assert.equal(byText(container, ".farm-work-period-buttons button", "전체 기간").getAttribute("aria-pressed"), "true");
+    assert.equal($('[aria-label="근무 기간 선택"]').value, "전체 기간");
   });
 
   test("내 근무 탭 → 실제 지원 내역 목록(전체 기간), 카드 클릭 시 상세, 원래 공고 보기 → 기존 공고 화면", async () => {

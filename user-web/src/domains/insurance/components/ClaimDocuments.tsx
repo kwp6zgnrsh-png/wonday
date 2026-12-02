@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { insuranceGet } from "../../../../../shared/insuranceApi";
 import type { InsuranceClaimSummary } from "../../../../../shared/insuranceApi";
 
@@ -14,6 +14,7 @@ export default function ClaimDocuments({ claimId, title = "증빙 자료 업로�
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const requestKeys = useRef(new Map<File, string>());
   const target = claimId ?? Number(selected);
   useEffect(() => {
     if (!open) return;
@@ -30,9 +31,11 @@ export default function ClaimDocuments({ claimId, title = "증빙 자료 업로�
       const csrf = await insuranceGet<{ headerName: string; token: string }>("/auth/csrf");
       let completed = 0;
       for (const file of files) {
+        let requestKey = requestKeys.current.get(file);
+        if (!requestKey) { requestKey = crypto.randomUUID(); requestKeys.current.set(file, requestKey); }
         const body = new FormData(); body.append("file", file);
         const response = await fetch(`/api/insurance/claims/${target}/documents`, {
-          method: "POST", credentials: "same-origin", headers: { [csrf.headerName]: csrf.token }, body,
+          method: "POST", credentials: "same-origin", headers: { [csrf.headerName]: csrf.token, "Idempotency-Key": requestKey }, body,
         });
         if (!response.ok) throw new Error(`${completed}개 등록 완료. 나머지 파일을 등록하지 못했어요. 로그인, 파일 형식·크기와 등록 한도(20개)를 확인해 주세요.`);
         completed += 1;

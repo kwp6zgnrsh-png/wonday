@@ -7,11 +7,11 @@ import { agriworkName } from "../../farm/model/agriworkBrand";
 import consentSections from "../model/platformConsentSections.json";
 
 const consentTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" });
-export default function InsurancePlatformLink({ member, onStatus, onComplete, onSessionCheck }: {
+export default function InsurancePlatformLink({ member, onStatus, onComplete, onSessionCheck, onSessionExpired }: {
   member: InsuranceSessionMember; onStatus: (status: PlatformLinkStatus | null) => void;
-  onComplete?: (status: PlatformLinkStatus) => void; onSessionCheck: () => void;
+  onComplete?: (status: PlatformLinkStatus) => void; onSessionCheck: () => void; onSessionExpired?: () => void;
 }) {
-  const link = useInsurancePlatformLink(onStatus);
+  const link = useInsurancePlatformLink(onStatus, onSessionExpired);
   const [termsOpen, setTermsOpen] = useState(false);
   const [termsPage, setTermsPage] = useState(0);
   const mounted = useRef(false);

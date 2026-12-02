@@ -40,6 +40,27 @@ afterEach(async () => {
   assert.deepEqual(logs.lines.filter(l => l.startsWith("error")), [], "React 경고·오류 없음");
 });
 
+describe("PR #91: 같은 문맥의 재조회 자료 유지", () => {
+  test("같은 회원·화면의 refresh 대기·500은 기존 자료를 유지하고 401은 숨김", async () => {
+    fx.on("GET", MINE_URL, json(200, mineBody([empPosting(1)]))); await render();
+    const original = hook.data; const reply = deferred(); fx.on("GET", MINE_URL, reply.promise);
+    await act(async () => { hook.refresh(); }); await settle();
+    assert.equal(hook.loading, true); assert.ok(hook.data === original);
+    reply.resolve(json(500, {})); await settle();
+    assert.ok(hook.error); assert.ok(hook.data === original, "일시적 실패도 이전 성공 자료 유지");
+    fx.on("GET", MINE_URL, json(401, {}));
+    await act(async () => { hook.refresh(); }); await settle();
+    assert.equal(hook.data, null, "인증 실패에는 이전 자료를 유지하지 않음");
+  });
+  test("성공 자료가 있더라도 pagehide에서 즉시 제거하고 복귀 조회 전까지 숨김", async () => {
+    fx.on("GET", MINE_URL, json(200, mineBody([empPosting(1)]))); await render(); assert.ok(hook.data);
+    await page("pagehide"); assert.equal(hook.data, null);
+    const reply = deferred(); fx.on("GET", MINE_URL, reply.promise); await page("pageshow");
+    assert.equal(hook.data, null); reply.resolve(json(200, mineBody([]))); await settle();
+    assert.deepEqual(hook.data.jobPostings, []);
+  });
+});
+
 describe("조회 상태", () => {
   test("memberId null(근로자·로그아웃) → 요청 없음, loading false, 자료 없음", async () => {
     await render(null);
@@ -154,5 +175,52 @@ describe("pagehide·pageshow", () => {
     await page("pageshow", true);
     late.resolve(json(200, mineBody([empPosting(1)]))); await settle();
     assert.deepEqual(titles(), ["[가상] 고용주 공고 2"]);
+  });
+});
+
+// 검증자 보강(PR #91 피드백 재검증, 2026-12-02): 문맥 변경·인증 오류·pagehide는 이전 자료를 숨기고, 같은 문맥의 일시 실패만 유지.
+describe("PR #91 재검증 보강: 문맥과 재조회 시도 분리", () => {
+  const first = async () => { fx.on("GET", MINE_URL, json(200, mineBody([empPosting(1, { title: "[가상] 이전 공고" })]))); await render(); assert.deepEqual(titles(), ["[가상] 이전 공고"]); };
+  test("refresh 403 → 이전 자료 숨김", async () => {
+    await first(); fx.on("GET", MINE_URL, json(403, {}));
+    await act(async () => { hook.refresh(); }); await settle();
+    assert.equal(hook.data, null); assert.ok(hook.error);
+  });
+  test("refresh 응답 200 뒤 /me가 다른 회원(세션 변경) → 이전 자료와 새 응답 모두 숨김", async () => {
+    await first(); fx.on("GET", MINE_URL, json(200, mineBody([empPosting(2, { title: "[가상] 다른 회원 공고" })])));
+    session = OTHER;
+    await act(async () => { hook.refresh(); }); await settle();
+    assert.equal(hook.data, null, "세션이 바뀌면 이전 고용주 자료 숨김"); assert.ok(hook.error);
+  });
+  test("refresh 500 → 같은 문맥이면 오류와 기존 자료가 함께 존재", async () => {
+    await first(); fx.on("GET", MINE_URL, json(500, {}));
+    await act(async () => { hook.refresh(); }); await settle();
+    assert.ok(hook.error); assert.deepEqual(titles(), ["[가상] 이전 공고"]); assert.equal(hook.loading, false);
+  });
+  test("contextKey 변경 → 새 조회 대기 중에도 이전 화면 자료 숨김", async () => {
+    await first(); const reply = deferred(); fx.on("GET", MINE_URL, reply.promise);
+    await render(EMPLOYER.id, "내 공고");
+    assert.equal(hook.loading, true); assert.equal(hook.data, null, "다른 화면 문맥에서는 이전 자료 미표시");
+    reply.resolve(json(200, mineBody([]))); await settle(); assert.deepEqual(hook.data.jobPostings, []);
+  });
+  test("contextKey 변경 뒤 새 조회 500 → 이전 화면 자료로 되돌아가지 않음", async () => {
+    await first(); fx.on("GET", MINE_URL, json(500, {}));
+    await render(EMPLOYER.id, "내 공고");
+    assert.ok(hook.error); assert.equal(hook.data, null);
+  });
+  test("memberId 변경 → 대기 중 이전 회원 자료 숨김, null이면 자료 없음", async () => {
+    await first(); const reply = deferred(); fx.on("GET", MINE_URL, reply.promise); session = OTHER;
+    await render(OTHER.id);
+    assert.equal(hook.data, null, "다른 회원으로 바뀌면 이전 자료 미표시");
+    reply.resolve(json(200, mineBody([]))); await settle(); assert.deepEqual(hook.data.jobPostings, []);
+    await render(null); assert.equal(hook.data, null);
+  });
+  test("같은 문맥 refresh 대기 중 pagehide → 즉시 숨김, 늦은 응답으로 다시 나타나지 않음", async () => {
+    await first(); const reply = lateIgnoringAbort(); fx.on("GET", MINE_URL, reply.promise);
+    await act(async () => { hook.refresh(); }); await settle();
+    assert.deepEqual(titles(), ["[가상] 이전 공고"], "대기 중에는 유지");
+    await page("pagehide"); assert.equal(hook.data, null);
+    reply.resolve(json(200, mineBody([empPosting(1, { title: "[가상] 늦은 응답" })]))); await settle();
+    assert.equal(hook.data, null, "pagehide 뒤 늦은 응답 무시");
   });
 });

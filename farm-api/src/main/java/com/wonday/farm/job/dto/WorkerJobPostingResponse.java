@@ -14,5 +14,5 @@ public record WorkerJobPostingResponse(long jobPostingId, String title, String d
 	public record Schedule(long workScheduleId, LocalDate workDate, LocalDateTime plannedStartAt,
 		LocalDateTime plannedEndAt, LocalDateTime breakStartAt, LocalDateTime breakEndAt,
 		WorkSchedule.Status status, int termsVersion, long confirmedCount, long remainingSlots,
-		boolean canApply, String unavailableReason) {}
+		boolean canApply, String unavailableReason, boolean beforeStart) {}
 }

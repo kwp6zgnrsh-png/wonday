@@ -1,0 +1,120 @@
+▶ 사전 조회와 명시적 동의
+  ✔ '모집 마감' → /me·preview·/me 뒤 확인창(확정 2명 유지·대기 1명 미선정·제목·근무일), 확인창만으로는 CSRF·POST 없음 (873.5248ms)
+  ✔ 돌아가기 → 확인창 닫힘, POST·CSRF 없음 (43.2038ms)
+  ✔ 배경 클릭 → 확인창 닫힘, POST·CSRF 없음 (26.3663ms)
+  ✔ Escape → 확인창 닫힘, POST·CSRF 없음 (25.9414ms)
+  ✔ 확인창 내부 클릭은 닫지 않음 (27.193ms)
+  ✔ '모집 마감 확정' → /me·CSRF·/me·POST·/me, UUID v4 키, 본문은 명단 확인값만 → 결과 표시·onChanged 1회 (63.6326ms)
+  ✔ 확정 버튼 두 번 클릭(같은 틱) → POST 1회 (23.5286ms)
+  ✔ 0명(EMPTY) 마감: 확인창 확정 0명·대기 0명 → 미선정 0명 결과 (63.398ms)
+  ✔ PAUSED·정원 미달(확정 1명·대기 0명)도 마감 가능, 브라우저 시각으로 막지 않음 (72.5842ms)
+  ✔ CLOSED: '마감 상태 확인' → 기존 상태 확인창 → '기존 마감 결과 확인' → 이력 없음(null 쌍) 표시 (129.2728ms)
+  ✔ REMOVED: 새 마감 버튼 비활성·안내, 눌러도 요청 없음 (37.6852ms)
+  ✔ REMOVED로 바뀐 뒤에도 보관된 요청의 같은 키 재확인은 가능(최초 결과) (173.9568ms)
+  ✔ preview 응답 이상 → 오류·'최신 모집 현황 조회', 확인창 없음 (33.9126ms)
+✔ 사전 조회와 명시적 동의 (1604.4288ms)
+▶ 명단 변경 409
+  ✔ TARGETS_CHANGED → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (118.5422ms)
+  ✔ WORK_STATE_CONFLICT → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (35.9224ms)
+  ✔ IDEMPOTENCY_KEY_CONFLICT → 안내·'최신 명단으로 다시 준비', 자동 POST 없음 → 새 preview·새 확인창·새 키로만 다음 POST (93.2166ms)
+  ✔ RECRUITMENT_CANCELLED 409 → 모집 취소 안내 (17.4671ms)
+✔ 명단 변경 409 (266.6886ms)
+▶ 결과 미확정
+  ✔ POST 503 → 미확정 안내·'같은 요청으로 마감 결과 확인'만, 새 마감 버튼 없음 → 같은 키·본문 재확인 200 → 결과 (130.3481ms)
+  ✔ 이전 성공 뒤 재개(OPEN) → 새 마감 503: 이전 결과는 '요청 당시'로 유지, 현재 요청은 미확정으로 구분 (106.118ms)
+✔ 결과 미확정 (237.2626ms)
+▶ 이탈·계정 변경
+  ✔ preview 조회 중 탭 숨김 → 늦은 preview 응답이 확인창을 열지 않음 (36.3704ms)
+  ✔ 확인창 열린 채 blur → 확인창 닫힘, POST 없음, 복귀 후 자동 POST 없음 (28.9972ms)
+  ✔ POST 전송 뒤 pagehide → 미확정(롤백으로 보지 않음), 복귀 시 같은 요청 재확인만 (34.511ms)
+  ✔ 한 날짜 POST 진행 중 다른 날짜의 마감 버튼 비활성(여러 날짜 동시 쓰기 방지) (30.5603ms)
+  ✔ preview 401 → 패널이 로그인 확인 안내로 바뀜, '로그인 상태 확인'은 onCheckSession만 호출 (15.608ms)
+  ✔ 최초 POST 401 → 결과·확인창 숨김 → 같은 고용주 복귀 뒤 '최신 명단으로 다시 준비'(자동 POST 없음) (32.0524ms)
+  ✔ 성공 뒤 다른 고용주로 복귀 → 이전 결과·마감 번호 미노출, 로그아웃(회원 없음)은 빈 화면 (30.8799ms)
+  ✔ 상세 이탈(패널 언마운트) 중 전처리 → POST 없음, 재진입은 같은 요청을 다시 보내지 않음 (18.6553ms)
+✔ 이탈·계정 변경 (229.5104ms)
+▶ PR 리뷰 회귀
+  ✔ 미확정 → 명단 변경 409 → 최신 명단·새 확인·새 키로 마감 (43.9916ms)
+  ✔ 저장 성공·응답 유실 뒤 같은 키는 변경된 현재 명단과 무관하게 최초 영수증 표시 (20.8777ms)
+  ✖ 두 날짜: Tab·Shift+Tab 순환·배경 비활성·중복 창 차단·Escape 포커스 복원 (19.6137ms)
+✖ PR 리뷰 회귀 (86.8974ms)
+▶ PR 피드백 재검증 보완: 포커스 복원 대상
+  ✖ Escape로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제 (20.9314ms)
+  ✖ 돌아가기로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제 (14.8696ms)
+✖ PR 피드백 재검증 보완: 포커스 복원 대상 (37.0924ms)
+▶ PR 피드백 재검증 보완: 날짜 준비 잠금 해제
+  ✔ A 조회 중 B 클릭 → B 조회 없음(한 날짜만 준비) (20.8701ms)
+  ✔ A 조회 실패(500) 뒤 B 준비 가능 (20.7153ms)
+  ✔ A 확인창 '돌아가기' 뒤 B 준비 가능, 배경 inert 없음 (26.2106ms)
+  ✔ A 확인창이 열린 채 blur(이탈) → 확인창 닫힘·inert 해제 → 복귀 뒤 B 준비 가능 (22.9599ms)
+  ✔ A 조회 중 패널 언마운트(상세 재진입) → 새 패널에서 B 준비 가능 (12.9011ms)
+  ✔ A 확인창이 열린 채 언마운트 → 문서에 inert가 남지 않음, 재진입 뒤 B 준비 가능 (14.8029ms)
+  ✔ A 확정 성공 뒤 B 준비 가능(잠금 해제) (22.5457ms)
+✔ PR 피드백 재검증 보완: 날짜 준비 잠금 해제 (142.258ms)
+▶ PR 피드백 재검증 보완: 확인창 포커스 가두기
+  ✔ 열리면 확인창 첫 버튼에 포커스, Tab은 마지막→첫, Shift+Tab은 첫→마지막, 중간 Tab은 다음 버튼 (13.8713ms)
+  ✔ 배경(다른 날짜 버튼·지원자 조회 등)으로 포커스가 이동하면 확인창 안으로 되돌림, 배경은 inert (13.4675ms)
+✔ PR 피드백 재검증 보완: 확인창 포커스 가두기 (27.963ms)
+ℹ tests 41
+ℹ suites 8
+ℹ pass 38
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8155.7739
+
+✖ failing tests:
+
+test at tests\farm-recruitment-close-screen.test.mjs:391:3
+✖ 두 날짜: Tab·Shift+Tab 순환·배경 비활성·중복 창 차단·Escape 포커스 복원 (19.6137ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be reference-equal to "expected":
+  + actual - expected
+
+  + HTMLBodyElement {
+  +   Symbol(SameObject caches): [Object: null prototype] {
+  +     children: Proxy(HTMLCollection {})
+  +   }
+  + }
+  - HTMLButtonElement {}
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-screen.test.mjs:408:42)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {},
+    expected: {},
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-recruitment-close-screen.test.mjs:420:5
+✖ Escape로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제 (20.9314ms)
+  AssertionError [ERR_ASSERTION]: 포커스가 호출 버튼으로 복원돼야 함. 실제 activeElement: body
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-screen.test.mjs:429:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\farm-recruitment-close-screen.test.mjs:420:5
+✖ 돌아가기로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제 (14.8696ms)
+  AssertionError [ERR_ASSERTION]: 포커스가 호출 버튼으로 복원돼야 함. 실제 activeElement: body
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/tests/farm-recruitment-close-screen.test.mjs:429:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -14,7 +14,7 @@ export function recruitingDates(posting: FarmPosting) {
 export function postingCard(posting: FarmPosting): FarmJob {
   return {
     id: posting.jobPostingId, title: posting.title, crop: posting.cropName || posting.cropCode,
-    type: posting.workTypeName || posting.workTypeCode, place: posting.workLocation,
+    type: posting.workTypeName || posting.workTypeCode || workGroupName(posting.workGroupId), place: posting.workLocation,
     workplacePin: posting.latitude !== null && posting.longitude !== null
       ? { latitude: posting.latitude, longitude: posting.longitude } : undefined,
     wage: posting.dailyWage, count: posting.headcount, dates: recruitingDates(posting),

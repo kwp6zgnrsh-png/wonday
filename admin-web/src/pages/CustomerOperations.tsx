@@ -1,4 +1,5 @@
 import ContractSort from "../components/ContractSort";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import {
   Badge,
@@ -12,8 +13,10 @@ import {
 import Icon from "../components/Icon";
 import ReviewProgress from "../components/ReviewProgress";
 import { preparationLabels, reasonLabels } from "../demo/fixtures";
-import { canApprove, stageLabels } from "../demo/workflow";
+import { canApprove, canAnalyze, rejectionHistory, stageLabels, receiptNumber } from "../demo/workflow";
 import type { CaseAction, ReviewCase } from "../demo/workflow";
+import type { AdminContract } from "../api/adminContractApi";
+import type { Customer, CustomerDetail, CustomerContract } from "../api/adminCustomerApi";
 import type { Page } from "../demo/types";
 import {
   dateTime,
@@ -24,160 +27,26 @@ import {
 type Navigate = (page: Page, id?: number) => void;
 type Props = {
   cases: ReviewCase[];
+  detailMessage?: ReactNode;
+  contracts?: AdminContract[];
+  profiles?: Customer[];
+  profile?: CustomerDetail;
+  customerContracts?: CustomerContract[];
   selected: number | null;
   navigate: Navigate;
 };
 export function CaseBadge({ item }: { item: ReviewCase }) {
   const status = stageLabels[item.stage];
-  return <Badge tone={status.tone}>{status.label}</Badge>;
+  return <Badge tone={status.tone}>{item.stage === "UNKNOWN" ? `상태 확인 필요 (${item.serverStatus})` : status.label}</Badge>;
 }
 
-export function OperationsDashboard({
-  cases,
-  navigate,
-}: Omit<Props, "selected">) {
-  const ready = cases.filter(canApprove);
-  const waiting = cases.filter((item) => item.stage === "APPROVED");
-  const pending = cases.filter(
-    (item) => item.stage === "REVIEWING" && !canApprove(item),
-  );
-  return (
-    <>
-      <div className="dashboard-intro">
-        <div>
-          <h2>지금 처리할 업무</h2>
-          <p>심사할 접수와 지급 대기 건부터 확인하세요.</p>
-        </div>
-        <button className="secondary" onClick={() => navigate("customers")}>
-          고객 찾기
-        </button>
-      </div>
-      <div className="metrics">
-        {[
-          ["승인 검토 가능", ready.length, "claims"],
-          ["지급 대기", waiting.length, "payments"],
-          ["자료 확인 필요", pending.length, "claims"],
-          [
-            "전체 고객",
-            new Set(cases.map((item) => item.claim.memberId)).size,
-            "customers",
-          ],
-        ].map(([label, count, page]) => (
-          <button
-            className="metric"
-            key={label}
-            onClick={() => navigate(page as Page)}
-          >
-            <span className="metric-label">{label}</span>
-            <strong>
-              {count}
-              <small>{page === "customers" ? "명" : "건"}</small>
-            </strong>
-          </button>
-        ))}
-      </div>
-      <div className="dashboard-columns">
-        <section className="panel">
-          <SectionHead
-            title="심사할 접수"
-            description="계약·취소 근거와 예시 분석 결과를 검토하세요."
-          />
-          {ready.length ? (
-            ready.map((item) => (
-              <button
-                className="work-queue"
-                key={item.claim.id}
-                onClick={() => navigate("claims", item.claim.id)}
-              >
-                <span className="avatar">{item.claim.memberName[0]}</span>
-                <span>
-                  <strong>
-                    {item.claim.memberName} · 접수 #{item.claim.id}
-                  </strong>
-                  <small>
-                    {reasonLabels[item.claim.reason]} · 예시 산정액{" "}
-                    {money(item.assessment!.amount)}
-                  </small>
-                </span>
-                <CaseBadge item={item} />
-              </button>
-            ))
-          ) : (
-            <Empty
-              title="승인 검토할 접수가 없어요"
-              description="자료가 준비되면 이곳에 표시합니다."
-            />
-          )}
-        </section>
-        <section className="panel">
-          <SectionHead
-            title="지급할 접수"
-            description="승인된 금액과 대상을 다시 확인해 주세요."
-          />
-          {waiting.length ? (
-            waiting.map((item) => (
-              <button
-                className="work-queue"
-                key={item.claim.id}
-                onClick={() => navigate("payments", item.claim.id)}
-              >
-                <span className="avatar">{item.claim.memberName[0]}</span>
-                <span>
-                  <strong>
-                    {item.claim.memberName} · {money(item.assessment!.amount)}
-                  </strong>
-                  <small>접수 #{item.claim.id} · 모의 지급 가능</small>
-                </span>
-              </button>
-            ))
-          ) : (
-            <Empty
-              title="지급 대기 건이 없어요"
-              description="심사에서 승인한 접수가 표시됩니다."
-            />
-          )}
-        </section>
-      </div>
-      <section className="panel workflow-attention">
-        <SectionHead
-          title="자료 확인이 필요한 접수"
-          description="자료 부족을 반려나 위험지수 0으로 처리하지 않습니다."
-        />
-        {cases
-          .filter((item) => item.stage === "REVIEWING" && !canApprove(item))
-          .map((item) => (
-            <button
-              className="work-queue"
-              key={item.claim.id}
-              onClick={() => navigate("claims", item.claim.id)}
-            >
-              <span>
-                <strong>
-                  {item.claim.memberName} · #{item.claim.id}
-                </strong>
-                <small>
-                  근무일 {item.claim.workDate} · {reasonLabels[item.claim.reason]}
-                </small>
-              </span>
-              <Badge tone="amber">
-                {preparationLabels[item.claim.preparation].label}
-              </Badge>
-            </button>
-          ))}
-      </section>
-    </>
-  );
-}
-
-export function Customers({ cases, selected, navigate }: Props) {
+export function Customers({ cases, selected, navigate, profiles, profile, customerContracts }: Props) {
   const [query, setQuery] = useState("");
-  const customers = Array.from(
-    new Map(cases.map((item) => [item.claim.memberId, item.claim])).values(),
-  );
+  const customers = profiles ? profiles.map(person => ({ memberId: person.id, memberName: person.name })) : Array.from(new Map(cases.map(item => [item.claim.memberId,item.claim])).values());
   const shown = customers.filter((customer) =>
     `${customer.memberName} ${customer.memberId}`.includes(query.trim()),
   );
-  const customer = customers.find((item) => item.memberId === selected);
+  const customer = profile ? {memberId:profile.customer.id,memberName:profile.customer.name} : customers.find((item) => item.memberId === selected);
   const related = cases.filter((item) => item.claim.memberId === selected);
   return (
     <div className={`workflow-layout ${selected ? "detail-view" : ""}`}>
@@ -227,25 +96,8 @@ export function Customers({ cases, selected, navigate }: Props) {
                           <span><strong>{person.memberName}</strong><small>회원 #{person.memberId}</small></span>
                         </button>
                       </td>
-                      <td><CaseBadge item={records.find(item => item.stage === "APPROVED") ?? records[0]} /></td>
-                      <td>
-                        {
-                          new Set(records.map((item) => item.claim.contractId))
-                            .size
-                        }
-                        건
-                      </td>
-                      <td>{records.length}건</td>
-                      <td>
-                        {money(
-                          records
-                            .filter((item) => item.stage === "PAID")
-                            .reduce(
-                              (sum, item) => sum + item.assessment!.amount,
-                              0,
-                            ),
-                        )}
-                      </td>
+                      <td>{records.length ? <CaseBadge item={records.find(item => item.stage === "APPROVED") ?? records[0]} /> : "상세에서 확인"}</td>
+                      <td>상세에서 확인</td><td>상세에서 확인</td><td>확인 대기</td>
                     </tr>
                   );
                 })}
@@ -253,7 +105,7 @@ export function Customers({ cases, selected, navigate }: Props) {
             </table>
           </div>
           {!shown.length && <Empty />}
-          <div className="table-footer">예시 고객 {shown.length}명</div>
+          <div className="table-footer">고객 {shown.length}명</div>
         </section>
       )}
       {selected &&
@@ -283,14 +135,14 @@ export function Customers({ cases, selected, navigate }: Props) {
               </section>
               <section className="customer-detail-column">
               <h3>가입 계약</h3>
-              {related.map((item) => (
+              {(customerContracts ?? []).map((contract) => (
                 <button
                   className="customer-record"
-                  key={item.claim.contractId}
-                  onClick={() => navigate("contracts", item.claim.contractId)}
+                  key={contract.id}
+                  onClick={() => navigate("contracts", contract.id)}
                 >
-                  <strong>{item.claim.productName}</strong>
-                  <small>계약 #{item.claim.contractId} · 계약 보기</small>
+                  <strong>{contract.productName}</strong>
+                  <small>계약 #{contract.id} · {contract.status}</small>
                 </button>
               ))}
               </section>
@@ -302,7 +154,7 @@ export function Customers({ cases, selected, navigate }: Props) {
                     className="text-button"
                     onClick={() => navigate("claims", item.claim.id)}
                   >
-                    접수 #{item.claim.id} 심사 상세{" "}
+                    접수 #{receiptNumber(item)} 심사 상세{" "}
                   </button>
                   <CaseBadge item={item} />
                   <small>
@@ -311,7 +163,7 @@ export function Customers({ cases, selected, navigate }: Props) {
                   {item.stage === "PAID" && (
                     <>
                       <strong>
-                        {money(item.assessment!.amount)} · 모의 지급
+                        {(item.assessment ? money(item.assessment.amount) : "확인 대기")} · 모의 지급
                       </strong>
                       <small>{dateTime(item.paidAt!)}</small>
                     </>
@@ -328,27 +180,26 @@ export function Customers({ cases, selected, navigate }: Props) {
   );
 }
 
-function contractPreviewCases(cases: ReviewCase[]) {
-  const names = ["강지우","고서연","권도윤","김나은","김도현","김민준","김서윤","김지호","남수빈","문하린","박서준","박지안","배유진","서민재","성다인","손지훈","신예린","안도윤","양서진","오하준","유나연","유시우","윤서아","이도윤","이서준","이지안","임수아","장민서","전하은","정시윤","조예준","차수현","최도현","최유나","한지민","홍서준"];
-  const samples = cases.length ? names.map((name,index) => { const source=cases[index % cases.length]; return {...source, claim:{...source.claim,id:1001+index,contractId:2001+index,memberId:501+index,memberName:name}}; }) : [];
-  return [...cases,...samples];
+function rejectionReason(item: ReviewCase) {
+  return item.history.findLast(event => event.action === "반려" || event.action === "REJECT")?.reason.trim() || "등록된 반려 사유가 없습니다.";
 }
 
-export function Contracts({ cases, selected, navigate }: Props) {
-  const [query, setQuery] = useState("");
-  const highlightedRow = useRef<HTMLTableRowElement>(null);
-  useEffect(() => { if(selected !== null) highlightedRow.current?.scrollIntoView({block:"center",inline:"nearest"}); }, [selected]);
+export function Contracts({ cases, contracts = [], selected, navigate, errors = {} }: Props & { errors?: Record<number, string> }) {
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("contractSearch") ?? "");
   const [sort, setSort] = useState("contract");
-  const [terminated, setTerminated] = useState<Set<number>>(() => new Set());
-
-  const records = contractPreviewCases(cases);
-  const shown = records.filter(item => (item.claim.contractId + " " + item.claim.memberId + " " + item.claim.memberName + " " + item.claim.location).includes(query.trim())).sort((a,b) => sort === "contract" ? a.claim.contractId - b.claim.contractId : sort === "member" ? a.claim.memberId - b.claim.memberId || a.claim.contractId - b.claim.contractId : a.claim.memberName.localeCompare(b.claim.memberName,"ko") || a.claim.contractId - b.claim.contractId);
-  return <section className="panel contract-sheet">
-
-    <div className="table-toolbar"><Search label="계약 검색" value={query} onChange={setQuery} placeholder="고객 이름, 회원·계약 번호, 근무 주소 검색 (예시 데이터)" /><ContractSort value={sort} onChange={setSort} /></div>
-    <div className="table-scroll contract-sheet-scroll"><table><thead><tr>{["계약 번호","회원 번호","고객","상품","보장 시작","보장 종료 · 직전","약정 버전","근무일","근무 시간 · GMT+9","근무 주소지","작물 / 작업","약정 일당","근무 취소일시","취소 사유","접수 번호","보상 접수일시","보상 진행 상태","예시 산정액","모의 지급액","모의 지급일시","계약 관리"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{shown.map(item => <tr key={item.claim.id} tabIndex={0} aria-label={item.claim.memberName + " 보상 접수 #" + item.claim.id + " 심사 상세 보기"} onClick={() => navigate("claims", item.claim.id)} onKeyDown={event => { if(event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate("claims",item.claim.id); } }} ref={item.claim.contractId === selected ? highlightedRow : undefined} className={item.claim.contractId === selected ? "contract-linked-row" : ""} aria-current={item.claim.contractId === selected ? "true" : undefined}>
-      <td>#{item.claim.contractId}</td><td>#{item.claim.memberId}</td><td><strong>{item.claim.memberName}</strong></td><td>{item.claim.productName}</td><td>2026.11.01 00:00</td><td>2027.02.01 00:00</td><td>v1 · 시연용</td><td>{item.claim.workDate}</td><td>{timeFormatter.format(new Date(item.claim.startAt))} – {timeFormatter.format(new Date(item.claim.endAt))}</td><td><a onClick={event => event.stopPropagation()} className="contract-sheet-address" href={(() => {const url=new URL(window.location.href);url.searchParams.set("weatherDate",item.claim.workDate);if(item.claim.stationCode)url.searchParams.set("weatherStation",item.claim.stationCode);else url.searchParams.delete("weatherStation");url.hash="weather";return url.toString();})()}>{item.claim.location} ↗</a></td><td>{item.claim.crop} / {item.claim.workType}</td><td>{money(item.claim.dailyWage)}</td><td>{dateTime(item.claim.cancelledAt)}</td><td>{item.claim.reasonDetail}</td><td>#{item.claim.id}</td><td>{dateTime(item.claim.openedAt)}</td><td><CaseBadge item={item} /></td><td>{item.assessment ? money(item.assessment.amount) : "산정 대기"}</td><td>{item.stage === "PAID" ? money(item.assessment?.amount ?? 0) : "—"}</td><td>{item.paidAt ? dateTime(item.paidAt) : "—"}</td><td>{terminated.has(item.claim.contractId) ? <Badge tone="neutral">해지 완료 · 예시</Badge> : <button className="contract-terminate-button" onClick={event => { event.stopPropagation(); if(window.confirm(item.claim.memberName + " 고객의 계약 #" + item.claim.contractId + "을 해지 처리할까요?\n미리보기 상태만 변경되며 실제 계약에는 반영되지 않습니다.")) setTerminated(previous => new Set([...previous,item.claim.contractId])); }}>계약 해지</button>}</td>
-    </tr>)}</tbody></table>{!shown.length && <Empty />}</div>
+  const highlightedRow = useRef<HTMLTableRowElement>(null);
+  const selectedLoaded = contracts.some(contract=>contract.id===selected);
+  useEffect(() => { if(selected !== null) highlightedRow.current?.scrollIntoView({block:"center",inline:"nearest"}); }, [selected, selectedLoaded]);
+  const rows = contracts.flatMap<{contract: AdminContract; item: ReviewCase | null}>(contract => {
+    const related = cases.filter(item => item.claim.contractId === contract.id);
+    return related.length ? related.map(item => ({contract,item})) : [{contract,item:null}];
+  });
+  const shown = rows.filter(({contract,item}) => `${contract.id} ${contract.memberId} ${contract.memberName} ${item?.claim.location ?? ""}`.includes(query.trim())).sort((a,b) => sort === "contract" ? a.contract.id-b.contract.id : sort === "member" ? a.contract.memberId-b.contract.memberId || a.contract.id-b.contract.id : a.contract.memberName.localeCompare(b.contract.memberName,"ko") || a.contract.id-b.contract.id);
+  return <section className="panel contract-sheet contract-claims-sheet">
+    <div className="table-toolbar"><Search label="계약 검색" value={query} onChange={setQuery} placeholder="고객 이름, 회원·계약 번호, 근무 주소 검색"/><ContractSort value={sort} onChange={setSort}/></div>
+    <div className="table-scroll contract-sheet-scroll"><table><thead><tr>{["고객","회원 번호","계약 번호","접수 번호","상품","보장 시작","보장 종료 · 직전","약정 버전","근무일","근무 시간 · GMT+9","근무 주소지","작물 / 작업","약정 일당","근무 취소일시","취소 사유","보상 접수일시","보상 진행 상태","반려 사유","산정액","모의 지급액","모의 지급일시","계약 관리"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{shown.map(({contract,item}) => <tr key={`${contract.id}:${item?.claim.id ?? "none"}`} tabIndex={item?0:undefined} aria-label={`${contract.memberName} 계약 #${contract.id}`} onClick={()=>{if(item)navigate("claims",item.claim.id);}} onKeyDown={event=>{if(item && event.target===event.currentTarget && (event.key==="Enter" || event.key===" ")){event.preventDefault();navigate("claims",item.claim.id);}}} ref={contract.id===selected?highlightedRow:undefined} className={contract.id===selected?"contract-linked-row":""} aria-current={contract.id===selected?"true":undefined}>
+      <td><strong>{contract.memberName}</strong></td><td>#{contract.memberId}</td><td>#{contract.id}</td><td>{item?`#${receiptNumber(item)}`:"—"}</td><td>{contract.productName}</td><td>{dateTime(contract.coverageFrom)}</td><td>{dateTime(contract.coverageTo)}</td><td>v{contract.productVersionNo}</td><td>{item?.detailError || errors[contract.id] ? <span role="alert">{item?.detailError ?? errors[contract.id]}</span> : item?.claim.workDate ?? "—"}</td><td>{item?.claim.startAt && item.claim.endAt?`${timeFormatter.format(new Date(item.claim.startAt))} – ${timeFormatter.format(new Date(item.claim.endAt))}`:"—"}</td><td>{item && !item.detailError?<a className="contract-sheet-address" onClick={event=>event.stopPropagation()} href={(()=>{const url=new URL(window.location.href);url.searchParams.set("weatherDate",item.claim.workDate);if(item.claim.stationCode)url.searchParams.set("weatherStation",item.claim.stationCode);else url.searchParams.delete("weatherStation");url.hash="weather";return url.toString();})()}>{item.claim.location} ↗</a>:"—"}</td><td>{item?`${item.claim.crop} / ${item.claim.workType}`:"—"}</td><td>{item && !item.detailError?money(item.claim.dailyWage):"—"}</td><td>{item?dateTime(item.claim.cancelledAt):"—"}</td><td>{item?.detailError ? "미확인" : item?.claim.reasonDetail ?? "—"}</td><td>{item?dateTime(item.claim.openedAt):"—"}</td><td>{item?<CaseBadge item={item}/>:errors[contract.id]?"접수 조회 실패":"접수 없음"}</td><td className="contract-rejection-reason">{item && (item.stage==="REJECTED" || item.revision)?rejectionReason(item):"—"}</td><td>확인 대기</td><td>확인 대기</td><td>미확인</td><td><Badge>{contract.status}</Badge><button className="contract-terminate-button" disabled title="계약 해지 기능은 준비 중입니다.">계약 해지</button></td>
+    </tr>)}</tbody></table>{!shown.length && <Empty/>}</div>
   </section>;
 }
 
@@ -357,7 +208,7 @@ function Missing({ close }: { close: () => void }) {
     <section className="panel">
       <Empty
         title="자료를 찾을 수 없어요"
-        description="시안에 없는 ID입니다."
+        description="조회된 자료에 없는 ID입니다."
         action={
           <button className="secondary" onClick={close}>
             목록으로
@@ -420,6 +271,10 @@ function ReviewDetail({
                   ],
                   ["작업지", <a className="review-work-weather-link" href={(() => { const url=new URL(window.location.href); url.searchParams.set("weatherDate",claim.workDate); if(claim.stationCode)url.searchParams.set("weatherStation",claim.stationCode);else url.searchParams.delete("weatherStation");url.hash="weather";return url.toString(); })()}><span>{claim.location}</span><span className="calendar-weather-link-icon"><Icon name="arrow" size={20} /></span></a>],
                   ["작물 / 작업", `${claim.crop} / ${claim.workType}`],
+                  ["약정 작업군", item.source?.work.agreedWorkGroupId ?? "미확보"],
+                  ["선정 관측소", item.source?.weatherStation ? `${item.source.weatherStation.name} · ${item.source.weatherStation.stationCode}` : "미선정"],
+                  ["관측소 거리", item.source?.weatherStation ? `${item.source.weatherStation.distanceMeters.toLocaleString("ko-KR")} m` : "미선정"],
+                  ["관측소 선정 기준", item.source?.weatherStation?.selectionRule ?? "미선정"],
                   ["약정 일당", money(claim.dailyWage)],
                   ["취소 시각", dateTime(claim.cancelledAt)],
                   ["취소 사유", claim.reasonDetail],
@@ -443,7 +298,7 @@ function ReviewDetail({
                   </strong>
                 </div>
                 <div className="amount-summary">
-                  <span>예시 산정액</span>
+                  <span>산정액</span>
                   <strong>{money(item.assessment.amount)}</strong>
                 </div>
                 {item.stage === "APPROVED" && <Notice tone="blue">심사가 승인되어 지급 대기 중입니다.<br/>승인 금액을 확인한 뒤 {payment ? "아래 모의 지급 진행 버튼을 눌러 주세요." : "지급 관리에서 모의 지급을 진행해 주세요."}</Notice>}
@@ -455,7 +310,7 @@ function ReviewDetail({
                   <strong>-</strong>
                 </div>
                 <div className="amount-summary">
-                  <span>예시 산정액</span>
+                  <span>산정액</span>
                   <strong>확인 대기</strong>
                 </div>
                 <Notice tone="amber">
@@ -466,7 +321,18 @@ function ReviewDetail({
             )}
             <div className="decision-section">
               <h3>{payment ? "지급 확인·처리" : "심사 결정"}</h3>
-              {payment && <Facts items={[["승인 금액", item.assessment ? money(item.assessment.amount) : "확인 대기"], ["지급 방식", "모의 지급"], ["지급 시각", item.paidAt ? dateTime(item.paidAt) : "지급 전"]]} />}
+              {payment && <Facts items={[["승인 금액", item.assessment ? money(item.assessment.amount) : "확인 대기"], ["지급 방식", "모의 지급"], ["지급 시각", item.paidAt ? dateTime(item.paidAt) : item.serverRecord ? "미확인" : "지급 전"]]} />}
+              {item.revision && item.stage === "REVIEWING" ? <Notice tone="neutral">이전 반려 사유: {rejectionReason(item)}</Notice> : null}
+              {item.serverRecord && <section className="review-rejection-history" aria-label="접수 처리 이력"><h4>처리 이력</h4>{item.historyError ? <p role="alert">{item.historyError}</p> : <CaseHistoryView item={item}/>}</section>}
+              {!item.serverRecord && rejectionHistory(item).length > 0 && <section className="review-rejection-history" aria-label="차수별 반려 이력">
+                <h4>반려 이력</h4>
+                <ol>{rejectionHistory(item).map((event,index) => <li key={index}>
+                  <strong>접수 #{item.claim.id}{event.revision ? "-" + event.revision : ""}</strong>
+                  <time dateTime={event.at}>{dateTime(event.at)}</time>
+                  <p>{event.reason}</p>
+                </li>)}</ol>
+              </section>}
+              {!item.serverRecord && canAnalyze(item) && <button className="secondary full-width" onClick={() => act(item,"ANALYZE")}>새 차수 예시 분석 결과 준비</button>}
               {item.stage === "REVIEWING" ? (
                 <>
                   <p className="supporting-copy">
@@ -481,7 +347,7 @@ function ReviewDetail({
                     </button>
                     <button
                       className="primary"
-                      disabled={!canApprove(item)}
+                      disabled={item.serverRecord || !canApprove(item)}
                       onClick={() => act(item, "APPROVE")}
                     >
                       승인 검토
@@ -498,11 +364,13 @@ function ReviewDetail({
                       ? "승인 완료 · 모의 지급을 진행해 주세요."
                       : item.stage === "PAID"
                         ? "모의 지급이 완료되었습니다."
-                        : "반려 사유는 처리 이력에서 확인할 수 있습니다."}
+                        : "반려 사유: " + rejectionReason(item)}
                   </Notice>
+                  {item.stage === "REJECTED" && <button className="primary full-width" disabled={item.serverRecord} title="재접수 기능은 준비 중입니다." onClick={() => act(item,"RESUBMIT")}>서류 보완 후 재접수</button>}
                   {(payment ? item.stage === "APPROVED" : ["APPROVED", "PAID"].includes(item.stage)) && (
                     <button
                       className="primary full-width"
+                      disabled={payment && item.serverRecord}
                       onClick={() => payment ? act(item, "PAY") : navigate("payments", claim.id)}
                     >
                       {payment ? "모의 지급 진행" : "지급 관리로 이동"}
@@ -518,23 +386,23 @@ function ReviewDetail({
   );
 }
 
-export function Reviews({ cases, selected, navigate, act, payment = false }: Props & { payment?: boolean; act: (item: ReviewCase, action: CaseAction) => void }) {
+export function Reviews({ cases, selected, navigate, act, payment = false, detailMessage }: Props & { payment?: boolean; act: (item: ReviewCase, action: CaseAction) => void }) {
   const [query,setQuery] = useState("");
   const [filter,setFilter] = useState("all");
-  const [activeId,setActiveId] = useState<number | null>(selected);
-  const source=selected && selected>=1001 ? contractPreviewCases(cases) : cases;
+  const activeId = selected;
+  const source=cases;
   const records=payment ? source.filter(item=>["APPROVED","PAID"].includes(item.stage)) : source;
   const pending=(item:ReviewCase)=>item.stage==="REVIEWING" && (item.claim.preparation!=="READY" || !item.claim.stationCode);
-  const shown=records.filter(item=>(item.claim.memberName+" "+item.claim.id).includes(query.trim()) && (filter==="all" || filter==="paid" && item.stage==="PAID" || filter==="review" && item.stage==="REVIEWING" || filter==="pending" && pending(item) || filter==="payment" && item.stage==="APPROVED"));
+  const shown=records.filter(item=>(item.claim.memberName+" "+receiptNumber(item)).includes(query.trim()) && (filter==="all" || filter==="paid" && item.stage==="PAID" || filter==="review" && item.stage==="REVIEWING" || filter==="pending" && pending(item) || filter==="payment" && item.stage==="APPROVED"));
   const current=records.find(item=>item.claim.id===activeId);
   const tabs=payment ? [{value:"all",label:"전체 지급 건",count:records.length},{value:"payment",label:"지급 대기",count:records.filter(item=>item.stage==="APPROVED").length},{value:"paid",label:"지급 완료",count:records.filter(item=>item.stage==="PAID").length}] : [{value:"all",label:"전체 접수",count:records.length},{value:"review",label:"심사 대기",count:records.filter(item=>item.stage==="REVIEWING").length},{value:"pending",label:"자료 확인 필요",count:records.filter(pending).length},{value:"payment",label:"지급 대기",count:records.filter(item=>item.stage==="APPROVED").length}];
   return <div className={"review-selection-workspace" + (payment ? " payment-workspace" : "")}>
     <div className="review-selection-left">
       <section className="panel review-selection-summary"><div><span className="management-total-icon"><Icon name="folder" size={22}/></span><h2>{payment ? "지급 대상" : "보상 접수"}</h2><strong>{records.length}<small>건</small></strong></div><div className="management-distribution-bar">{tabs.slice(1).filter(tab=>tab.value!=="pending").map(tab=><i key={tab.value} className={tab.value==="payment"?"distribution-amber":"distribution-blue"} style={{flex:tab.count}}/>)}</div><div className="management-distribution-labels"><span><i className="distribution-blue"/>{payment ? "지급 완료" : "심사 대기"} <strong>{records.filter(item=>item.stage===(payment ? "PAID" : "REVIEWING")).length}</strong></span><span><i className="distribution-amber"/>지급 대기 <strong>{records.filter(item=>item.stage==="APPROVED").length}</strong></span></div></section>
-      <section className="panel review-selection-list-panel"><SectionHead title="고객 리스트" description={payment ? "고객을 선택해 지급 내용을 확인하세요." : "고객을 선택해 보상 심사를 진행하세요."}/><div className="table-toolbar"><Search label="심사 검색" value={query} onChange={setQuery} placeholder="고객 이름, 접수번호 검색"/></div><div className="review-selection-list">{shown.map(item=><button key={item.claim.id} className={activeId===item.claim.id?"active":""} aria-pressed={activeId===item.claim.id} onClick={()=>setActiveId(item.claim.id)}><span><strong>{item.claim.memberName}<small>#{item.claim.id}</small></strong><small>{item.claim.workDate} · {reasonLabels[item.claim.reason]}</small></span><CaseBadge item={item}/><Icon name="chevron" size={15}/></button>)}{!shown.length && <Empty/>}</div></section>
+      <section className="panel review-selection-list-panel"><SectionHead title="고객 리스트" description={payment ? "고객을 선택해 지급 내용을 확인하세요." : "고객을 선택해 보상 심사를 진행하세요."}/><div className="table-toolbar"><Search label="심사 검색" value={query} onChange={setQuery} placeholder="고객 이름, 접수번호 검색"/></div><div className="review-selection-list">{shown.map(item=><button key={item.claim.id} className={activeId===item.claim.id?"active":""} aria-pressed={activeId===item.claim.id} onClick={()=>navigate(payment?"payments":"claims",item.claim.id)}><span><strong>{item.claim.memberName}<small>#{receiptNumber(item)}</small></strong><small>{item.claim.workDate} · {reasonLabels[item.claim.reason]}</small></span><CaseBadge item={item}/><Icon name="chevron" size={15}/></button>)}{!shown.length && <Empty/>}</div></section>
     </div>
     <div className="review-selection-right"><div className="customer-filters">{tabs.map(tab=><button key={tab.value} className={filter===tab.value?"active":""} aria-pressed={filter===tab.value} onClick={()=>setFilter(tab.value)}>{tab.label}<span>{tab.count}</span></button>)}</div>
-      {current ? <section className="review-selected-content"><div className="review-selected-progress"><ReviewProgress item={current} open={()=>document.getElementById("selected-review-evidence")?.scrollIntoView({behavior:"smooth",block:"start"})}/></div><div id="selected-review-evidence">{payment ? <PaymentDetail item={current} navigate={navigate} act={act}/> : <ReviewDetail payment={payment} key={current.claim.id} item={current} navigate={(page,id)=>{if(page==="claims" && id===undefined)setActiveId(null);else navigate(page,id);}} act={act}/>}</div></section> : <div className="review-selection-placeholder"><span className="selection-empty-icon"><Icon name="folder" size={28}/></span><h3>좌측 고객 리스트에서 고객을 선택하세요</h3><p>{payment ? "승인 금액과 근거를 확인하고 모의 지급을 진행할 수 있습니다." : "선택한 고객의 보상 진행 현황과 심사 정보를 확인할 수 있습니다."}</p></div>}
+      {detailMessage ?? (current ? <section className="review-selected-content"><div className="review-selected-progress"><ReviewProgress item={current} open={()=>document.getElementById("selected-review-evidence")?.scrollIntoView({behavior:"smooth",block:"start"})}/></div><div id="selected-review-evidence">{payment ? <PaymentDetail item={current} navigate={navigate} act={act}/> : <ReviewDetail payment={payment} key={current.claim.id} item={current} navigate={(page,id)=>{if(page==="claims" && id===undefined)navigate("claims");else navigate(page,id);}} act={act}/>}</div></section> : <div className="review-selection-placeholder"><span className="selection-empty-icon"><Icon name="folder" size={28}/></span><h3>좌측 고객 리스트에서 고객을 선택하세요</h3><p>{payment ? "승인 금액과 근거를 확인하고 모의 지급을 진행할 수 있습니다." : "선택한 고객의 보상 진행 현황과 심사 정보를 확인할 수 있습니다."}</p></div>)}
     </div>
   </div>;
 }
@@ -544,8 +412,8 @@ function PaymentDetail({item, navigate, act}: {item: ReviewCase; navigate: Navig
     <section className="panel payment-information">
       <header className="payment-detail-top"><h3>지급 상세</h3><button className="payment-history-button" onClick={()=>navigate("customers",item.claim.memberId)}>고객 이력에서 확인</button></header>
       <div className="detail-content">
-        <div className="payment-amount-box"><div><span>승인 금액 · 예시</span><strong>{item.assessment ? money(item.assessment.amount) : "확인 대기"}</strong></div><div className="payment-amount-action"><button className="payment-evidence-button" onClick={()=>navigate("claims",item.claim.id)}>심사 근거 보기</button>{item.stage === "APPROVED" ? <><button className="primary payment-execute-button" onClick={()=>act(item,"PAY")}>모의 지급 진행</button></> : <Notice tone="green">모의 지급이 완료되어 다시 지급할 수 없습니다.</Notice>}</div></div>
-        <Facts items={[["고객",item.claim.memberName],["계약번호", "#"+item.claim.contractId],["지급 방식","모의 지급 · 실제 계좌 사용 안 함"],["지급 시각",item.paidAt ? dateTime(item.paidAt) : "지급 전"]]}/>
+        <div className="payment-amount-box"><div><span>승인 금액</span><strong>{item.assessment ? money(item.assessment.amount) : "확인 대기"}</strong></div><div className="payment-amount-action"><button className="payment-evidence-button" onClick={()=>navigate("claims",item.claim.id)}>심사 근거 보기</button>{item.stage === "APPROVED" ? <><button className="primary payment-execute-button" disabled={item.serverRecord} title="지급 기능은 준비 중입니다." onClick={()=>act(item,"PAY")}>모의 지급 진행</button></> : <Notice tone="green">모의 지급이 완료되어 다시 지급할 수 없습니다.</Notice>}</div></div>
+        <Facts items={[["고객",item.claim.memberName],["계약번호", "#"+item.claim.contractId],["지급 방식","모의 지급 · 실제 계좌 사용 안 함"],["지급 시각",item.paidAt ? dateTime(item.paidAt) : item.serverRecord ? "미확인" : "지급 전"]]}/>
 
 
 
@@ -565,11 +433,13 @@ export function DecisionDialog({
   action,
   close,
   confirm,
+  busy = false, error = "", live = false,
 }: {
   item: ReviewCase;
   action: CaseAction;
   close: () => void;
   confirm: (reason: string) => void;
+  busy?: boolean; error?: string; live?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState("");
@@ -584,7 +454,7 @@ export function DecisionDialog({
       ? "접수 승인"
       : action === "REJECT"
         ? "접수 반려"
-        : "모의 지급";
+        : action === "RESUBMIT" ? "서류 보완 재접수" : action === "ANALYZE" ? "새 차수 예시 분석 결과 준비" : "모의 지급";
   return (
     <dialog
       ref={dialog}
@@ -593,7 +463,7 @@ export function DecisionDialog({
       onCancel={close}
     >
       <div className="dialog-heading">
-        <Badge tone="blue">시연 전용</Badge>
+        <Badge tone="blue">{live ? "보험 서버 저장" : "시연 전용"}</Badge>
         <button
           className="icon-button"
           aria-label="처리 확인 닫기"
@@ -604,11 +474,11 @@ export function DecisionDialog({
       </div>
       <h2 id="decision-title">{title} 확인</h2>
       <p>
-        {item.claim.memberName} · 접수 #{item.claim.id}
+        {item.claim.memberName} · 접수 #{receiptNumber(item)}
       </p>
-      {action !== "REJECT" && (
+      {(action === "APPROVE" || action === "PAY") && (
         <div className="decision-amount">
-          {money(item.assessment!.amount)} <small>예시 금액</small>
+          {(item.assessment ? money(item.assessment.amount) : "확인 대기")} <small>예시 금액</small>
         </div>
       )}
       <Notice>
@@ -616,7 +486,7 @@ export function DecisionDialog({
           ? "승인하면 지급 대기로 이동합니다. 이 단계에서 지급되지는 않습니다."
           : action === "REJECT"
             ? "반려 사유가 고객별 접수 이력에 남습니다. 고객에게 실제 알림은 보내지 않습니다."
-            : "화면의 지급 상태와 이력만 변경합니다. 실제 계좌나 은행 송금은 사용하지 않습니다."}
+            : action === "ANALYZE" ? "보완 자료를 확인한 새 차수에 시연용 분석 결과를 준비합니다. 실제 모델을 실행하거나 보험금을 산정하지 않습니다." : action === "RESUBMIT" ? "보완 서류 내용을 확인하면 접수 #" + item.claim.id + "-" + ((item.revision ?? 0)+1) + "로 재접수합니다. 기존 반려 사유와 이력은 유지됩니다." : "화면의 지급 상태와 이력만 변경합니다. 실제 계좌나 은행 송금은 사용하지 않습니다."}
       </Notice>
       <label className="decision-label">
         {action === "PAY" ? "처리 메모" : "처리 사유"}
@@ -638,16 +508,17 @@ export function DecisionDialog({
           ? "대상 고객과 승인 금액을 확인했습니다."
           : "근무·계약 및 처리 근거를 확인했습니다."}
       </label>
+      {error && <p role="alert">{error}</p>}
       <div className="dialog-actions">
         <button className="secondary" onClick={close}>
           취소
         </button>
         <button
           className="primary"
-          disabled={!checked || !reason.trim()}
+          disabled={busy || !!error || !checked || !reason.trim()}
           onClick={() => confirm(reason)}
         >
-          {title} 확정
+          {busy ? "저장 중…" : `${title} 확정`}
         </button>
       </div>
     </dialog>

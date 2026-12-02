@@ -1,0 +1,18 @@
+cwd: C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web
+상태: HEAD 022f99fbcec74955465c26f4d59a1fe02cdd7753, MERGE_HEAD bad31f9940d1dde63b90912726b39df04f90f9ec(origin/main, PR #75 병합 포함), 병합 커밋 전
+
+[run1] 지정 9개 파일(공식)
+command: node --test tests/farm-job-create-api.test.mjs tests/farm-job-create-hook.test.mjs tests/farm-job-create-model.test.mjs tests/farm-job-create-app.test.mjs tests/farm-kakao-map.test.mjs tests/farm-applicants-api.test.mjs tests/farm-applicants-screen.test.mjs tests/farm-applicants-app.test.mjs tests/farm-employer-app.test.mjs
+start: 2026-12-01T18:21:51+09:00
+end: 2026-12-01T18:21:56+09:00
+exit code: 0
+output: node-run1-output.txt (sha1 4c591e207a03c051465754e35a525961579b32e4, 줄 끝 공백 0줄, CR 0, 정리하지 않음)
+summary: tests 240, pass 240, fail 0, cancelled 0, skipped 0, todo 0
+
+[env probe] 공통 viteServer()의 env 격리 확인(테스트 파일이 아닌 검증자 스크립트, 저장소 밖 scratchpad에 둠)
+command: VITE_VERIFIER_SHELL_PROBE=shell-value node <scratchpad>\mi76\env-probe.mjs  (cwd: user-web)
+동작: tests/farm-login-support.mjs의 viteServer()로 서버를 만들고 server.config.env의 VITE_* 키 개수만 출력(이름·값 미출력). .env·.env.local 파일은 열지 않았다.
+exit code: 0
+output:
+no-env VITE_keys=0 shellProbeSurvived=false fakeOnly=[]
+fake-key VITE_keys=1 shellProbeSurvived=false fakeOnly=["fake-key-present"]

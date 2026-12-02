@@ -25,7 +25,14 @@ async function mount() {
   await press(".studio-links button", "WON데이 보험"); await press(".bottom-nav button", "MY");
 }
 async function enrollment() {
-  await press(".bottom-nav button", "상품"); await press("button", "상품 자세히 보기"); await press("button", "상품 가입하기");
+  await press(".bottom-nav button", "상품"); await press("button", "상품 자세히 보기");
+  for (let page=0; page<20; page++) {
+    const box = $(".insurance-product-detail .weather-terms-item input"); assert.ok(box);
+    if (!box.checked) await act(async () => click(box));
+    const next = $(".insurance-product-detail .privacy-consent-pager button:last-child"); if (next.disabled) break;
+    await act(async () => click(next));
+  }
+  await press("button", "상품 가입하기");
 }
 function fill(consent = true) {
   const form = $(".insurance-platform-form"); assert.ok(form);
@@ -173,11 +180,9 @@ test("이미 연동된 회원의 가입 단계는 GET 확인과 명시적 확인
   assert.ok($(".enrollment-footer")); assert.equal(posts().length, 0);
 });
 
-test("세션 만료 뒤 다시 확인하면 가입 중에도 보험 로그인 화면으로 돌아감", async () => {
+test("연동 제출 중 세션 만료는 추가 확인 없이 보험 로그인 화면으로 돌아감", async () => {
   await mount(); await enrollment();
   csrf().on("POST", "/api/insurance/platform/link", empty(401)); await submit();
-  assert.match($(".insurance-platform-link [role=alert]").textContent, /로그인이 만료/);
-  fx.on("GET", "/api/insurance/auth/me", empty(401)); await press("button", "보험 로그인 다시 확인");
   assert.ok($(".insurance-server-login")); assert.equal($(".insurance-platform-form"), null); assert.equal($(".enrollment-footer"), null);
 });
 

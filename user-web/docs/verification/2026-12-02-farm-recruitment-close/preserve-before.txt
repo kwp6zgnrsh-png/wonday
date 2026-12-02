@@ -1,0 +1,18 @@
+date: 2026-12-02T09:24:52+09:00
+pwd: C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday
+branch: codex/farm-recruitment-close
+HEAD: 6d02286a6b98cb60667cd91a411462928ea0d9a2
+main base 6d02286 == HEAD: 6d02286a6b98cb60667cd91a411462928ea0d9a2
+staged:
+(end staged)
+index sha256: 622d1846c655698587d641356fb76c29b885c3e41ac67d7b3107217136269470
+status:
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/FarmEmployerPostingDetail.tsx
+?? user-web/docs/farm-recruitment-close-api.md
+?? user-web/docs/verification/2026-12-02-farm-recruitment-close/
+?? user-web/src/FarmRecruitmentClosePanel.tsx
+?? user-web/src/farmRecruitmentCloseApi.ts
+?? user-web/src/useFarmRecruitmentClose.ts
+node_modules: junction -> farm-job-create/wonday/user-web/node_modules

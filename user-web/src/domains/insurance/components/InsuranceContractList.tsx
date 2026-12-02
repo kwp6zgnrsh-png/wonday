@@ -14,8 +14,8 @@ function InsuranceContractCard({ contract }: { contract: InsuranceContract }) {
     <details><summary>가입 당시 약관 · 버전 {contract.versionNo}</summary><p className="insurance-product-terms">{contract.termsText}</p></details>
   </article>;
 }
-export default function InsuranceContractList({ onSessionCheck }: { onSessionCheck: () => void }) {
-  const query = useInsuranceContractQuery(getInsuranceContracts);
+export default function InsuranceContractList({ onSessionCheck, onSessionExpired }: { onSessionCheck: () => void; onSessionExpired?: () => void }) {
+  const query = useInsuranceContractQuery(getInsuranceContracts, onSessionExpired);
   return <section className="insurance-contract-list card" aria-label="내 보험 계약">
     <header className="insurance-contract-heading">
       <h3>계약 현황</h3>

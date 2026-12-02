@@ -1,4 +1,3 @@
-/* eslint-disable */
 import { cloneElement, isValidElement } from "react";
 export function createFactory(window) {
 

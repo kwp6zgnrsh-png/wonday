@@ -6,7 +6,7 @@ type State = { status: "loading" | "error" | "ready"; data: PlatformLinkStatus |
 const initial: State = { status: "loading", data: null, busy: true, error: null };
 const failure = (error: unknown) => error instanceof PlatformLinkError ? error : new PlatformLinkError("연동을 확인하지 못했어요. 다시 시도해 주세요.");
 
-export function useInsurancePlatformLink(onStatus: (status: PlatformLinkStatus | null) => void) {
+export function useInsurancePlatformLink(onStatus: (status: PlatformLinkStatus | null) => void, onSessionExpired?: () => void) {
   const [state, setState] = useState<State>(initial);
   const [attempt, setAttempt] = useState(0);
   const active = useRef(false);
@@ -14,6 +14,8 @@ export function useInsurancePlatformLink(onStatus: (status: PlatformLinkStatus |
   const operation = useRef(true);
   const pending = useRef<AbortController | null>(null);
   const report = useRef(onStatus);
+  const expired = useRef(onSessionExpired);
+  useEffect(() => { expired.current = onSessionExpired; }, [onSessionExpired]);
   useEffect(() => { report.current = onStatus; }, [onStatus]);
   useEffect(() => {
     active.current = true;
@@ -24,6 +26,7 @@ export function useInsurancePlatformLink(onStatus: (status: PlatformLinkStatus |
       setState({ status: "ready", data, busy: false, error: null }); report.current(data);
     }).catch(error => {
       if (!active.current || sequence.current !== version) return;
+      if (failure(error).status === 401) expired.current?.();
       setState({ status: "error", data: null, busy: false, error: failure(error) }); report.current(null);
     }).finally(() => { if (sequence.current === version) { operation.current = false; pending.current = null; } });
     return () => { active.current = false; pending.current?.abort(); pending.current = null; };
@@ -45,6 +48,7 @@ export function useInsurancePlatformLink(onStatus: (status: PlatformLinkStatus |
       setState({ status: "ready", data, busy: false, error: null }); report.current(data); return data;
     } catch (error) {
       if (active.current && sequence.current === version) {
+        if (failure(error).status === 401) expired.current?.();
         setState(previous => ({ ...previous, busy: false, error: failure(error) })); report.current(null);
       }
       return null;

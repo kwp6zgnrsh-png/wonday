@@ -1,0 +1,46 @@
+WORK-05 일반 모집 마감 프런트 단위 검증 — 실행 명령 (2026-12-02, 검증자)
+작업 폴더: C:\Users\HCB\.codex\worktrees\farm-recruitment-close\wonday (모든 명령은 user-web 기준, Git Bash)
+모든 Node 테스트 실행에는 다음 환경변수를 지정했다(연결된 node_modules가 farm-job-create worktree를 가리켜 Vite 캐시가 그쪽에 써지지 않도록):
+  FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/.vite/recruitment-close-test-cache
+  (.vite/는 저장소 .gitignore 대상. tests/farm-login-support.mjs의 viteServer가 이 값을 cacheDir로 사용하도록 검증자가 옵션만 추가)
+
+1) 시작 전 상태 기록: preserve-before.txt, src-hashes-before.txt (09:24:52)
+   git branch --show-current; git rev-parse HEAD; git merge-base HEAD 6d02286; git diff --cached --name-status; sha256sum <index>; git status --short
+   find user-web/src farm-api/src/main -type f | sort | xargs sha256sum
+
+2) 기존 영향 테스트 기준선(신규 테스트 작성 전, cacheDir 옵션 추가 후) — node-existing-baseline-output.txt / -meta.txt
+   start 09:27:19 / end 09:28:01 / exit 0
+   node --test --test-concurrency=1 tests/farm-employer-app.test.mjs tests/farm-applicants-app.test.mjs tests/farm-selection-app.test.mjs tests/farm-login-app.test.mjs
+
+3) 타입 검사 — tsc-output.txt(빈 출력)
+   start 09:36:46 / exit 0
+   node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit --incremental false
+   (-b·incremental을 쓰지 않아 연결된 node_modules/.tmp의 tsbuildinfo를 쓰지 않는다)
+
+4) ESLint — eslint-output.txt(빈 출력). 최종 테스트 파일 기준으로 재실행한 결과를 보관
+   start 09:47:03 / exit 0 (첫 실행 09:37:00도 exit 0)
+   node node_modules/eslint/bin/eslint.js --no-cache src/farmRecruitmentCloseApi.ts src/useFarmRecruitmentClose.ts src/FarmRecruitmentClosePanel.tsx
+     src/FarmEmployerPostingDetail.tsx src/App.tsx tests/farm-recruitment-close-support.mjs tests/farm-recruitment-close-api.test.mjs
+     tests/farm-recruitment-close-hook.test.mjs tests/farm-recruitment-close-screen.test.mjs tests/farm-recruitment-close-app.test.mjs tests/farm-login-support.mjs
+   주의: eslint.config.js는 **/*.{ts,tsx}에만 규칙을 지정한다. .mjs 테스트는 구문 확인 수준이다.
+
+5) 결함 재현 — defect-d1/
+   start 09:41:38 / exit 1 (2건 실패 = 재현)
+   node --test --test-name-pattern="기존 지원자 선정" tests/farm-recruitment-close-app.test.mjs
+   비교: 저장소 밖 임시 사본(scratchpad)에서 App.tsx·FarmEmployerPostingDetail.tsx만 `git show HEAD:<경로>`(6d02286) 버전으로 바꾸고 같은 명령 → exit 0, 2/2 통과
+
+6) 공식 최종 실행(순차) — node-new-final-output.txt, node-existing-final-output.txt, node-final-meta.txt
+   신규: start 09:41:40 / end 09:41:45 / exit 1 (결함 재현 2건 실패)
+   node --test --test-concurrency=1 tests/farm-recruitment-close-api.test.mjs tests/farm-recruitment-close-hook.test.mjs tests/farm-recruitment-close-screen.test.mjs tests/farm-recruitment-close-app.test.mjs
+   기존: start 09:41:45 / end 09:42:01 / exit 0
+   node --test --test-concurrency=1 tests/farm-employer-app.test.mjs tests/farm-applicants-app.test.mjs tests/farm-selection-app.test.mjs tests/farm-login-app.test.mjs
+
+7) 파일별 단독 실행(파일별 수 확인용) — per-file/<파일>-output.txt, per-file/summary.txt (09:42:01~09:42:46)
+   node --test tests/<파일>.test.mjs  (8개 파일 각각)
+
+8) 변이 확인 — mutation-output.txt, mutation-script.sh (저장소 밖 scratchpad 사본에서 실행, 작업 폴더 파일은 바꾸지 않음)
+   bash mutation-script.sh  → exit 0
+   사본: user-web의 src·tests·설정 복사 + node_modules 연결 + 저장소 shared/ 복사. 결함 재현 2건은 --test-skip-pattern으로 제외(변이 판정 기준을 깨끗한 149건으로 두기 위함)
+   첫 변이 실행은 사본에 shared/가 없어 App 테스트 파일 로드가 실패했다. 이 결과는 쓰지 않았고, 고친 뒤 다시 실행한 결과만 보관했다.
+
+9) 종료 상태 기록: preserve-after.txt, src-hashes-after.txt (09:46:57) — src-hashes 전후 cmp 동일(478개), index 해시 동일, 스테이징 0

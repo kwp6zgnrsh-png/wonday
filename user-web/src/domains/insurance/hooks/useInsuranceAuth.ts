@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getInsuranceMe, loginInsurance, logoutInsurance, signupInsurance } from "../api/insuranceAuthApi";
 import type { InsuranceSessionMember, InsuranceSignupRequest } from "../api/insuranceAuthApi";
 
@@ -127,7 +127,17 @@ export function useInsuranceAuth(onAuthenticated?: (member: InsuranceSessionMemb
     } finally { finish(task.version); }
   }
 
-  return { ...state, login, logout, refresh, signup };
+  // 보호 API에서 권한 상실이 확인되면 진행 중인 인증과 기존 회원 문맥을 폐기한다.
+  const expireSession = useCallback(() => {
+    if (!mounted.current) return;
+    ++sequence.current;
+    pending.current?.abort();
+    pending.current = null;
+    operation.current = null;
+    setState(anonymous);
+  }, []);
+
+  return { ...state, login, logout, refresh, signup, expireSession };
 }
 
 export type InsuranceAuthController = ReturnType<typeof useInsuranceAuth>;

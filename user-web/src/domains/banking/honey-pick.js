@@ -1,4 +1,3 @@
-/* eslint-disable */
 import { cloneElement, isValidElement } from "react";
 export function createFactory(window) {
 const groupTabs = ["꿀 Pick", "보험", "카드", "캐피탈", "증권", "저축은행"];

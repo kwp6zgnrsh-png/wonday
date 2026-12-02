@@ -1,0 +1,20 @@
+모집 마감 F-1 포커스 복원 수정 재검증 — 실행 명령과 환경 (2026-12-02, 검증자)
+작업 폴더: C:\Users\HCB\.codex\worktrees\farm-recruitment-close\wonday (명령은 user-web 기준, Git Bash)
+환경(env.txt):
+  FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday/user-web/.vite/f1-focus-recheck (모든 Node 테스트 실행에 지정)
+  user-web/node_modules는 farm-job-create worktree로 가는 연결(junction). 읽기만 했다. 패키지 설치·업데이트 없음.
+테스트 출력은 `| sed 's/[ \t]*$//'`로 줄 끝 공백을 제거해 저장했고, 종료 코드는 PIPESTATUS[0]로 기록했다.
+
+1) 시작 전 상태: preserve-before.txt, src-hashes-before.txt (11:20:16)
+   이전 pr-feedback-recheck 종료 시점 대비 바뀐 운영 파일은 src/FarmRecruitmentClosePanel.tsx 하나(해시 비교).
+2) 기준선(전달 상태, 파일 전체): screen-baseline-output.txt, screen-baseline-meta.txt — start 11:20:59 / exit 0 (48/48)
+   node --test --test-concurrency=1 tests/farm-recruitment-close-screen.test.mjs
+3) 검증자 보완 테스트 3건 작성 뒤 개별 확인(기록용 아님): --test-name-pattern="F-1 재검증 보완"
+   세션 확인 뒤 재표시된 창을 닫았을 때의 포커스 대상을 보려고 임시 단언을 넣어 1회 실행했고, 실행 뒤 파일을 원래대로 되돌렸다(결과는 OBSERVATIONS O-1).
+4) 공식 최종(검증자 보완 후, 파일 전체, 이름 필터 없음): screen-final-output.txt, screen-final-meta.txt — start 11:21:59 / end 11:22:01 / exit 0 (51/51)
+   2)와 같은 명령
+5) 변이 확인: mutation-script.sh → mutation-output.txt — 저장소 밖 scratchpad 사본에서 실행. 화면 테스트 파일 전체(필터·skip 없음). 작업 폴더 파일은 바꾸지 않음
+   bash mutation-script.sh → exit 0
+6) 종료 상태: preserve-after.txt, src-hashes-after.txt (11:27:21) — src 해시 cmp 동일(144), index 해시·스테이징 0 동일, git diff --check(src·tests) 통과
+
+실행하지 않은 것: API·훅·App 테스트, 전체 npm test, 통합 테스트, 타입 검사·ESLint(이번 요청 범위 밖), 실제 브라우저.

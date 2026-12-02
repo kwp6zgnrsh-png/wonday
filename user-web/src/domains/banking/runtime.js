@@ -1,4 +1,3 @@
-/* eslint-disable */
 // Migrated from the deployed onboarding; uses the host application React runtime.
 import * as y from "react";
 import * as x from "react/jsx-runtime";

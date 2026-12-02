@@ -30,13 +30,13 @@ const press = async el => { assert.ok(el, "누를 요소"); await act(async () =
 const $ = s => container.querySelector(s);
 const $$ = s => [...container.querySelectorAll(s)];
 const button = text => byText(container, "button", text);
-const periodButton = text => byText(container, ".farm-work-period-buttons button", text);
+async function selectPeriod(value) { const select = $('[aria-label="근무 기간 선택"]'); await act(async () => { select.value = value; select.dispatchEvent(new window.Event("change", { bubbles: true })); }); await settle(); }
 const statusButton = text => byText(container, ".farm-work-status-filter button", text);
 const cards = () => $$(".farm-server-application-card");
 const apiUrls = () => fx.calls.filter(c => c.url.startsWith(BASE)).map(c => c.url);
 const nonGet = () => fx.calls.filter(c => c.method !== "GET");
 async function selectLimit(value) {
-  const select = $("select");
+  const select = $('[aria-label="조회 개수"]');
   await act(async () => { select.value = String(value); select.dispatchEvent(new window.Event("change", { bubbles: true })); });
   await settle();
 }
@@ -57,11 +57,11 @@ describe("기본 진입과 필터", () => {
     fx.on("GET", LIST(), json(200, page([item(1)])));
     await mount();
     assert.deepEqual(apiUrls(), [LIST()]);
-    assert.equal(periodButton("전체 기간").getAttribute("aria-pressed"), "true");
+    assert.equal($('[aria-label="근무 기간 선택"]').value, "전체 기간");
     assert.equal(statusButton("전체").getAttribute("aria-pressed"), "true");
-    assert.equal($("select").value, "20");
+    assert.equal($('[aria-label="조회 개수"]').value, "20");
     assert.match(container.textContent, /날짜별 현재 회차만 표시해요/);
-    assert.match(container.textContent, /근무일 미확인 내역도 포함해요/);
+    assert.match(container.textContent, /근무일 미확인 내역은 전체 기간에서/);
     assert.match($(".farm-work-result-count").textContent, /불러온 내역 1건/);
   });
 
@@ -83,16 +83,16 @@ describe("기본 진입과 필터", () => {
       dir === "past" ? { from: shift(today, 1 - days), to: today } : { from: today, to: shift(today, days - 1) });
     for (const range of expect) fx.always("GET", LIST(range), () => json(200, page([])));
     await mount();
-    await press(periodButton("1일"));
+    await selectPeriod("1일");
     assert.equal(apiUrls().at(-1), LIST(expect[0]));
-    await press(periodButton("7일"));
+    await selectPeriod("7일");
     assert.equal(apiUrls().at(-1), LIST(expect[1]));
-    await press(periodButton("30일"));
+    await selectPeriod("30일");
     assert.equal(apiUrls().at(-1), LIST(expect[2]));
     await press(byText(container, ".farm-work-direction button", "예정 근무"));
-    await press(periodButton("7일"));
+    await selectPeriod("7일");
     assert.equal(apiUrls().at(-1), LIST(expect[3]));
-    await press(periodButton("전체 기간"));
+    await selectPeriod("전체 기간");
     assert.equal(apiUrls().at(-1), LIST());
   });
 
@@ -101,7 +101,7 @@ describe("기본 진입과 필터", () => {
     fx.always("GET", LIST(), () => json(200, page([]))).always("GET", LIST(range), () => json(200, page([])));
     await mount();
     await press(byText(container, ".farm-work-direction button", "지난 근무"));
-    assert.equal(periodButton("30일").getAttribute("aria-pressed"), "true");
+    assert.equal($('[aria-label="근무 기간 선택"]').value, "30일");
     assert.equal(apiUrls().at(-1), LIST(range));
   });
 
@@ -110,7 +110,7 @@ describe("기본 진입과 필터", () => {
     fx.always("GET", LIST({ from: today, to: today }), () => json(200, page([])));
     fx.always("GET", LIST({ from: "2026-11-01", to: today }), () => json(200, page([])));
     await mount();
-    await press(periodButton("직접 설정"));
+    await selectPeriod("직접 설정");
     assert.equal(apiUrls().at(-1), LIST({ from: today, to: today }));
     const [start, end] = $$(".farm-work-custom-range input");
     await act(async () => { start.value = "2026-11-01"; start.dispatchEvent(new window.Event("input", { bubbles: true })); start.dispatchEvent(new window.Event("change", { bubbles: true })); });

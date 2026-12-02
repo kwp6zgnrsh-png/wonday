@@ -1,13 +1,46 @@
 import { useEffect, useState } from "react";
 import ClaimDocuments from "./ClaimDocuments";
-import { insuranceGet, insurancePost, insuranceClaimStatus } from "../../../../../shared/insuranceApi";
+import { insuranceGet, insuranceStatus, insuranceClaimStatus } from "../../../../../shared/insuranceApi";
 import type { InsuranceClaimSummary } from "../../../../../shared/insuranceApi";
+import type { InsuranceAuthController } from "../hooks/useInsuranceAuth";
 
-export default function ServerClaims({ notifications = false, selectedId, onOpen }: { notifications?: boolean; selectedId?: number; onOpen?: (id: number) => void }) {
+type ClaimsProps = { notifications?: boolean; selectedId?: number; onOpen?: (id: number) => void };
+export default function ServerClaims({ auth, ...props }: ClaimsProps & { auth: InsuranceAuthController }) {
+  const refreshSession = auth.refresh;
+  useEffect(() => {
+    const refresh = () => { void refreshSession(); };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refreshSession]);
+
+  if (auth.status !== "authenticated" || auth.member?.role !== "WORKER") return <section className="card">
+    <h3>{props.notifications ? "청구 알림" : "청구 현황"}</h3>
+    {auth.error && <p role="alert">{auth.error}</p>}
+    {auth.operation === "restore" ? <p role="status">보험 로그인 상태를 확인하고 있어요.</p> : <>
+      <p>보험 계정으로 로그인한 뒤 청구 내역을 조회해 주세요.</p>
+      <form onSubmit={async event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        await auth.login(String(data.get("loginId")).trim(), String(data.get("password")));
+      }}>
+        <label>보험 아이디<input name="loginId" required autoComplete="username" disabled={auth.operation !== null} /></label>
+        <label>비밀번호<input name="password" required type="password" autoComplete="current-password" disabled={auth.operation !== null} /></label>
+        <button className="primary" disabled={auth.operation !== null}>로그인하고 조회</button>
+      </form>
+    </>}
+    <button className="secondary" disabled={auth.operation !== null} onClick={() => { void auth.refresh(); }}>새로고침</button>
+  </section>;
+
+  // 재확인 중에는 작업 화면을 제거하며, 회원 ID가 바뀌면 입력·파일까지 새 상태로 시작한다.
+  return <ClaimsWorkspace key={auth.member.id} {...props} onRefresh={() => { void auth.refresh(); }} onSessionExpired={auth.expireSession} />;
+}
+
+function ClaimsWorkspace({ notifications = false, selectedId, onOpen, onRefresh, onSessionExpired }: ClaimsProps & {
+  onRefresh: () => void; onSessionExpired: () => void;
+}) {
   const [claims, setClaims] = useState<InsuranceClaimSummary[]>();
   const [reasons, setReasons] = useState<Record<number, string>>({});
   const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
   const [review, setReview] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -20,30 +53,22 @@ export default function ServerClaims({ notifications = false, selectedId, onOpen
           return [row.id, detail.rejectionReason || "등록된 사유 없음"] as const;
         }));
         if (!controller.signal.aborted) { setClaims(rows); setReasons(Object.fromEntries(details)); setError(""); }
-      } catch {
-        if (!controller.signal.aborted) setError("보험 계정으로 로그인한 뒤 청구 내역을 조회해 주세요.");
+      } catch (failure) {
+        if (controller.signal.aborted) return;
+        if ([401, 403].includes(insuranceStatus(failure) ?? 0)) {
+          onSessionExpired();
+        } else {
+          setError("청구 내역을 불러오지 못했어요. 다시 조회해 주세요.");
+        }
       }
     }
     void load();
-    const refresh = () => setRevision(value => value + 1);
-    window.addEventListener("focus", refresh);
-    return () => { controller.abort(); window.removeEventListener("focus", refresh); };
-  }, [revision]);
+    return () => controller.abort();
+  }, [onSessionExpired]);
   return <section className="card">
     <h3>{notifications ? "청구 알림" : "청구 현황"}</h3>
-    {error && <><p role="alert">{error}</p><form onSubmit={async event => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      try {
-        await insurancePost("/auth/login", new URLSearchParams({ loginId: String(data.get("loginId")).trim(), password: String(data.get("password")) }));
-        setRevision(value => value + 1);
-      } catch { setError("아이디와 비밀번호 및 서버 연결을 확인해 주세요."); }
-    }}>
-      <label>보험 아이디<input name="loginId" required autoComplete="username" /></label>
-      <label>비밀번호<input name="password" required type="password" autoComplete="current-password" /></label>
-      <button className="primary">로그인하고 조회</button>
-    </form></>}
-    <button className="secondary" onClick={() => setRevision(value => value + 1)}>새로고침</button>
+    {error && <p role="alert">{error}</p>}
+    <button className="secondary" onClick={onRefresh}>새로고침</button>
     {!error && !claims && <p role="status">조회 중…</p>}
     {!error && claims?.length === 0 && <p>접수된 청구가 없어요.</p>}
     {!error && notifications && claims?.filter(claim => claim.status === "REJECTED").length === 0 && <p>새 청구 알림이 없어요.</p>}

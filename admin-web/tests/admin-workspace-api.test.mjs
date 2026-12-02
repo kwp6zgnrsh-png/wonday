@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { after,afterEach,beforeEach,test } from "node:test";
+import { empty,installFetch,installTimers,json,stalledJson,viteServer } from "./support.mjs";
+import { ADMIN,CLAIM,DETAIL,HISTORY,page } from "./fixtures.mjs";
+const vite=await viteServer();after(()=>vite.close());const api=await vite.ssrLoadModule("/src/api/adminWorkspaceApi.ts");
+let fx,timers;beforeEach(()=>{fx=installFetch();timers=installTimers();});afterEach(()=>timers.restore());
+test("서버 접수 상태·스냅샷을 전달하고 모르는 상태나 누락 점수를 승인·0점으로 바꾸지 않음",()=>{
+  const item=api.caseFromServer({...CLAIM,status:"FUTURE_STATUS"},DETAIL,[HISTORY]);
+  assert.equal(item.stage,"UNKNOWN");assert.equal(item.serverStatus,"FUTURE_STATUS");assert.equal(item.assessment,null);assert.equal(item.paidAt,null);
+  assert.equal(item.claim.status,"FUTURE_STATUS");
+  assert.equal(item.claim.id,CLAIM.id);assert.equal(item.claim.location,DETAIL.work.agreedWorkLocation);
+  assert.equal(item.history[0].at,HISTORY.createdAt);
+});
+test("모든 이력 커서를 조회하며 같은 커서 반복이나 외부 취소는 실패로 유지",async()=>{
+  const signal=new AbortController().signal,calls=[];
+  const rows=await api.allPages(async cursor=>{calls.push(cursor);return cursor===undefined?page([{id:3}],true):page([{id:2}]);},signal);
+  assert.deepEqual(rows,[{id:3},{id:2}]);assert.deepEqual(calls,[undefined,3]);
+  await assert.rejects(api.allPages(async()=>page([{id:3}],true),signal));
+  const stopped=new AbortController();stopped.abort();await assert.rejects(api.allPages(()=>{throw Error("must not run");},stopped.signal),{name:"AbortError"});
+});
+test("이력 저장 자료 조회 실패는 근무 상세와 구분하되 권한 오류는 전체 거부",async()=>{
+  fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,DETAIL));
+  fx.on("GET","/api/insurance/admin/claims/101/history?limit=20",empty(500));
+  const value=await api.readCase(101,new AbortController().signal);assert.equal(value.claim.location,DETAIL.work.agreedWorkLocation);assert.ok(value.historyError);
+  fx.on("GET","/api/insurance/admin/claims/101/history?limit=20",empty(403));
+  await assert.rejects(api.readCase(101,new AbortController().signal),error=>error.status===403);
+});
+test("서버 REJECT 이력은 반려 표시로 변환하고 실제 처리 시각을 보존",()=>{
+  const value=api.caseFromServer({...CLAIM,status:"REJECTED"},DETAIL,[{...HISTORY,action:"REJECT",toStatus:"REJECTED",createdAt:"2026-12-01T18:10:00+09:00"}]);
+  assert.equal(value.history[0].action,"반려");assert.equal(value.history[0].at,"2026-12-01T18:10:00+09:00");
+});
+test("반려는 확인한 관리자·CSRF·사유와 원래 ID로 POST하며 204만 성공",async()=>{
+  fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
+  fx.on("POST","/api/insurance/admin/claims/101/reject",empty(204));
+  await api.rejectAdminClaim(101,"  근거 확인  ",ADMIN.id,new AbortController().signal);
+  const call=fx.calls.at(-1);assert.deepEqual(JSON.parse(call.init.body),{reason:"근거 확인"});assert.equal(call.init.headers["X-CSRF-TOKEN"],"test");
+  fx.on("POST","/api/insurance/admin/claims/101/reject",json(200,{}));
+  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal));
+});
+test("관리자가 바뀌거나 CSRF가 잘못되면 반려 POST를 보내지 않음",async()=>{
+  fx.on("GET","/api/insurance/auth/me",json(200,{...ADMIN,id:ADMIN.id+1}));
+  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal),error=>error.status===403);
+  fx.on("GET","/api/insurance/auth/me",json(200,ADMIN)).on("GET","/api/insurance/auth/csrf",json(200,{headerName:"bad",token:"test"}));
+  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal));assert.ok(fx.calls.every(call=>call.method==="GET"));
+});
+test("반려의 지연 JSON 권한 오류도 본문보다 HTTP 상태를 우선",async()=>{
+  fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
+  for(const status of [401,403]){fx.on("POST","/api/insurance/admin/claims/101/reject",call=>stalledJson(status,call.signal));await assert.rejects(api.rejectAdminClaim(101,"확인",ADMIN.id,new AbortController().signal),error=>error.status===status);}
+});

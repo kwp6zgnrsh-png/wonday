@@ -7,7 +7,7 @@ export type RecruitingSchedule = {
 };
 export type FarmPosting = {
   jobPostingId: number; title: string; workLocation: string;
-  cropCode: string; cropName: string | null; workTypeCode: string; workTypeName: string | null;
+  cropCode: string; cropName: string | null; workTypeCode: string | null; workTypeName: string | null;
   headcount: number; dailyWage: number; recruitingWorkDates: string[];
   recruitingSchedules: RecruitingSchedule[]; latitude: number | null; longitude: number | null;
   workGroupId: string | null;
@@ -15,7 +15,7 @@ export type FarmPosting = {
 export type FarmPostingPage = { jobPostings: FarmPosting[]; page: number; size: number; hasNext: boolean };
 export type FarmPostingSchedule = RecruitingSchedule & {
   plannedStartAt: string; plannedEndAt: string; breakStartAt: string | null; breakEndAt: string | null;
-  status: RecruitmentStatus; termsVersion: number;
+  status: RecruitmentStatus; termsVersion: number; beforeStart?: boolean;
 };
 export type FarmPostingDetail = Omit<FarmPosting, "recruitingWorkDates" | "recruitingSchedules"> & {
   description: string; timeZone: string; schedules: FarmPostingSchedule[];
@@ -59,7 +59,7 @@ function common(value: unknown): value is FarmPosting & Record<string, unknown> 
     typeof value.latitude === "number" && Number.isFinite(value.latitude) && Math.abs(value.latitude) <= 90 &&
     typeof value.longitude === "number" && Number.isFinite(value.longitude) && Math.abs(value.longitude) <= 180;
   return integer(value.jobPostingId, 1) && text(value.title) && text(value.workLocation) &&
-    text(value.cropCode) && nullableText(value.cropName) && text(value.workTypeCode) && nullableText(value.workTypeName) &&
+    text(value.cropCode) && nullableText(value.cropName) && nullableText(value.workTypeCode) && nullableText(value.workTypeName) &&
     integer(value.headcount, 1) && integer(value.dailyWage, 1) && coordinates &&
     (value.workGroupId == null || typeof value.workGroupId === "string" && groups.has(value.workGroupId));
 }
@@ -70,7 +70,7 @@ function recruiting(value: unknown): value is RecruitingSchedule & Record<string
     (value.canApply ? value.remainingSlots > 0 && value.unavailableReason === null : typeof value.unavailableReason === "string");
 }
 function schedule(value: unknown): value is FarmPostingSchedule {
-  return recruiting(value) && object(value) && localTime(value.plannedStartAt) && localTime(value.plannedEndAt) &&
+  return recruiting(value) && object(value) && (value.beforeStart === undefined || typeof value.beforeStart === "boolean") && localTime(value.plannedStartAt) && localTime(value.plannedEndAt) &&
     (value.breakStartAt === null && value.breakEndAt === null ||
       localTime(value.breakStartAt) && localTime(value.breakEndAt)) &&
     ["OPEN", "PAUSED", "CLOSED", "REMOVED"].includes(String(value.status)) && integer(value.termsVersion, 1) &&
@@ -99,7 +99,7 @@ async function request(path: string, memberId: number, signal?: AbortSignal): Pr
     await requireWorker(memberId, controller.signal);
     const response = await fetch("/api/farm/job-postings" + path, {
       method: "GET", credentials: "same-origin", cache: "no-store", redirect: "error",
-      headers: { Accept: "application/json" }, signal: controller.signal,
+      headers: { Accept: "application/json", "X-Farm-Posting-Contract": "2" }, signal: controller.signal,
     });
     if (!response.ok) {
       const messages: Record<number, string> = {

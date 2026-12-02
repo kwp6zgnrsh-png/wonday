@@ -22,7 +22,7 @@ export const timeFormatter = new Intl.DateTimeFormat("ko-KR", {
   hour12: false,
 });
 export const dateTime = (value: string) =>
-  dateFormatter.format(new Date(value));
+  Number.isFinite(Date.parse(value)) ? dateFormatter.format(new Date(value)) : "—";
 export const money = (value: number) => value.toLocaleString("ko-KR") + "원";
 export const stationFor = (code: string | null) =>
   stations.find((station) => station.code === code);

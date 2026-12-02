@@ -33,7 +33,7 @@ export default function InsuranceClaimDetail({ claimId, onSessionCheck, onRefres
     <dl><dt>근무 번호</dt><dd>{work.assignmentId}</dd><dt>약정 근무일</dt><dd>{work.agreedWorkDate}</dd>
       <dt>약정 시작</dt><dd>{contractTime(work.agreedStartAt)}</dd><dt>약정 종료</dt><dd>{contractTime(work.agreedEndAt)}</dd>
       <dt>근무지</dt><dd>{work.agreedWorkLocation}</dd><dt>작업군</dt><dd>{claimWorkGroup(work.agreedWorkGroupId)}</dd>
-      <dt>작물 코드</dt><dd>{work.agreedCropCode}</dd><dt>작업 코드</dt><dd>{work.agreedWorkTypeCode}</dd>
+      <dt>작물 코드</dt><dd>{work.agreedCropCode}</dd>{work.agreedWorkTypeCode!==null&&<><dt>기존 작업 코드</dt><dd>{work.agreedWorkTypeCode}</dd></>}
       <dt>약정 일급</dt><dd>{work.agreedDailyWage.toLocaleString("ko-KR")}원</dd></dl>
     <h4>접수 근거</h4>
     <dl><dt>변경 유형</dt><dd>{source.changeType === "CANCELLED" ? "근무 취소" : source.changeType}</dd>

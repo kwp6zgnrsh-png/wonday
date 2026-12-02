@@ -675,7 +675,7 @@ describe("목록 화면 서버 모드", () => {
     await render(h(FarmHomeJobs, homeProps({ serverMode: true })));
     const tabs = [...container.querySelectorAll(".farm-home-job-tabs button")];
     assert.deepEqual(tabs.map(b => [b.textContent, b.disabled]), [["전체 일자리", false], ["맞춤 일자리", true], ["지역별 일자리", true]]);
-    assert.match(container.textContent, /현재 조회한 공고 기준으로 표시해요/);
+    assert.ok(!container.textContent.includes("현재 조회한 공고 기준으로 표시해요"), "불필요한 안내 문구 제거");
     assert.match(container.querySelector(".farm-home-results").textContent, /조회한 모집 공고 2건/);
     assert.ok([...container.querySelectorAll(".farm-home-job-facts")].some(f => f.textContent.includes("상세에서 확인")));
     assert.equal(container.querySelectorAll(".farm-home-job-item").length, 2, "정원 찬 공고도 표시");
@@ -686,7 +686,7 @@ describe("목록 화면 서버 모드", () => {
     const calendar = byText(container, ".farm-home-job-controls button", "캘린더형");
     assert.ok(calendar, "캘린더형 버튼");
     await press(calendar);
-    assert.match(container.textContent, /현재 조회한 공고 기준으로 표시해요/);
+    assert.ok(!container.textContent.includes("현재 조회한 공고 기준으로 표시해요"), "불필요한 안내 문구 제거");
     assert.match(container.querySelector(".farm-home-results").textContent, /조회한 모집 공고/);
   });
 

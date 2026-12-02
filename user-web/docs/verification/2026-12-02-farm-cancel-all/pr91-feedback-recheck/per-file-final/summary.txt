@@ -1,0 +1,11 @@
+farm-work-cancel-all-hook | exit=0 | tests=44 pass=44 fail=0
+farm-work-cancel-all-app | exit=0 | tests=26 pass=26 fail=0
+farm-employer-hook | exit=0 | tests=20 pass=20 fail=0
+farm-cancel-all-pr91-recheck | exit=0 | tests=10 pass=10 fail=0
+farm-work-cancel-all-screen | exit=0 | tests=44 pass=44 fail=0
+farm-employer-app | exit=0 | tests=18 pass=18 fail=0
+farm-recruitment-close-app | exit=0 | tests=20 pass=20 fail=0
+farm-login-app | exit=0 | tests=14 pass=14 fail=0
+farm-applicants-app | exit=0 | tests=6 pass=6 fail=0
+farm-selection-app | exit=0 | tests=6 pass=6 fail=0
+farm-job-list-app | exit=0 | tests=10 pass=10 fail=0

@@ -12,38 +12,40 @@ function denied(error: AdminClaimError, onDenied?: Denied) { if (error.status ==
 export function useAdminQuery<T>(load: (signal: AbortSignal) => Promise<T>, onDenied?: Denied) {
   const [state, setState] = useState<State<T>>(loading);
   const [attempt, setAttempt] = useState(0);
+  const [loadedBy, setLoadedBy] = useState<{ load: typeof load } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({ status: "ready", data, error: null });
+      if (!controller.signal.aborted) { setLoadedBy({ load }); setState({ status: "ready", data, error: null }); }
     }).catch(error => {
       if (controller.signal.aborted) return;
-      const result = failure(error); denied(result, onDenied); setState({ status: "error", data: null, error: result });
+      const result = failure(error); denied(result, onDenied); setLoadedBy({ load }); setState({ status: "error", data: null, error: result });
     });
     return () => controller.abort();
   }, [load, onDenied, attempt]);
-  return { ...state, refresh: () => { setState(loading); setAttempt(value => value + 1); } };
+  return { ...(loadedBy?.load === load ? state : loading), refresh: () => { setState(loading); setAttempt(value => value + 1); } };
 }
 
 type CursorState<T> = State<CursorPage<T>> & { loadingMore: boolean; moreError: AdminClaimError | null };
 export function useAdminCursorQuery<T>(load: (beforeId: number | undefined, signal: AbortSignal) => Promise<CursorPage<T>>, onDenied: Denied) {
   const [state, setState] = useState<CursorState<T>>({ ...loading, loadingMore: false, moreError: null });
   const [attempt, setAttempt] = useState(0);
+  const [loadedBy, setLoadedBy] = useState<{ load: typeof load } | null>(null);
   const active = useRef(false); const pending = useRef<AbortController | null>(null);
   useEffect(() => {
     active.current = true;
     const controller = new AbortController(); pending.current = controller;
     void load(undefined, controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({ status: "ready", data, error: null, loadingMore: false, moreError: null });
+      if (!controller.signal.aborted) { setLoadedBy({ load }); setState({ status: "ready", data, error: null, loadingMore: false, moreError: null }); }
     }).catch(error => {
       if (controller.signal.aborted) return;
-      const result = failure(error); denied(result, onDenied);
+      const result = failure(error); denied(result, onDenied); setLoadedBy({ load });
       setState({ status: "error", data: null, error: result, loadingMore: false, moreError: null });
     }).finally(() => { if (pending.current === controller) pending.current = null; });
     return () => { active.current = false; pending.current?.abort(); pending.current = null; };
   }, [load, onDenied, attempt]);
   async function more() {
-    if (!active.current || pending.current || state.status !== "ready" || !state.data.hasMore || state.data.nextBeforeId === null) return;
+    if (loadedBy?.load !== load || !active.current || pending.current || state.status !== "ready" || !state.data.hasMore || state.data.nextBeforeId === null) return;
     const controller = new AbortController(); pending.current = controller;
     const beforeId = state.data.nextBeforeId;
     setState(previous => ({ ...previous, loadingMore: true, moreError: null }));
@@ -63,5 +65,5 @@ export function useAdminCursorQuery<T>(load: (beforeId: number | undefined, sign
     pending.current?.abort();
     setState({ ...loading, loadingMore: false, moreError: null }); setAttempt(value => value + 1);
   }
-  return { ...state, refresh, more };
+  return { ...(loadedBy?.load === load ? state : { ...loading, loadingMore: false, moreError: null }), refresh, more };
 }

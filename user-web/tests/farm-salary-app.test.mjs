@@ -34,9 +34,19 @@ const nav = text => press(byText(container, ".bottom-nav button", text));
 const openFarm = () => press(byText(container, ".studio-links button", agriworkName));
 const card = () => $(".farm-salary-section");
 const gets = () => salaryCalls(fx).filter(c => c.init.method === "GET").length;
+async function requestSalaryAccountFromBanking() {
+  await press(byText(container, ".studio-links button", "우리WON뱅킹"));
+  assert.equal($("iframe"), null, "뱅킹은 iframe 없이 직접 렌더링");
+  const shadow = $(".won-banking-screen").shadowRoot;
+  assert.ok(shadow);
+  await press(byText(shadow, ".login-link", "자동 로그인"));
+  await act(async () => { clock.fire(1800); }); await settle();
+  await press(byText(shadow, ".bank-group-carousel button", "꿀머니"));
+  await press(shadow.querySelector('[aria-label="우리은행 급여 계좌 등록하기"]'));
+}
 
 beforeEach(() => {
-  localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([1400]); member = WORKER; reads = [];
+  localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([1400, 1800]); member = WORKER; reads = [];
   // 기존 체험 계좌 키를 읽는지 확인하려고 getItem 호출 키를 기록한다.
   // jsdom Storage는 인스턴스 속성 대입을 저장 항목으로 처리하므로 프로토타입 메서드를 감싼다.
   originalGetItem = window.Storage.prototype.getItem;
@@ -148,16 +158,10 @@ describe("저장·계정 변경", () => {
 });
 
 describe("외부 화면에서 계좌 등록 진입(initiallyEditing)", () => {
-  test("우리WON뱅킹의 계좌 등록 메시지 → 농업 MY로 이동해 편집기를 연 상태로 표시", async () => {
+  test("우리WON뱅킹의 계좌 등록 버튼 → 농업 MY로 이동해 편집기를 연 상태로 표시", async () => {
     fx.always("GET", SALARY_URL, () => json(200, none(0)));
     await mount();
-    await press(byText(container, "button", "우리WON뱅킹"));
-    const frame = $("iframe[title='우리WON뱅킹 최초 이용 등록']");
-    assert.ok(frame && frame.contentWindow, "뱅킹 화면 iframe");
-    await act(async () => {
-      window.dispatchEvent(new window.MessageEvent("message", { data: { type: "wonday:register-salary-account" }, origin: window.location.origin, source: frame.contentWindow }));
-    });
-    await settle();
+    await requestSalaryAccountFromBanking();
     assert.ok(clock.delays().includes(1400), "이동 지연 타이머");
     await act(async () => { clock.fire(1400); });
     await settle();
@@ -170,13 +174,7 @@ describe("외부 화면에서 계좌 등록 진입(initiallyEditing)", () => {
     assert.equal(card().querySelector("input[name=accountNumber]"), null, "일반 MY 재진입에는 편집기를 자동으로 열지 않음");
     assert.ok(byText(card(), "button", "계좌 등록"));
 
-    await press(byText(container, ".studio-links button", "우리WON뱅킹"));
-    const nextFrame = $("iframe[title='우리WON뱅킹 최초 이용 등록']");
-    assert.ok(nextFrame?.contentWindow);
-    await act(async () => {
-      window.dispatchEvent(new window.MessageEvent("message", { data: { type: "wonday:register-salary-account" }, origin: window.location.origin, source: nextFrame.contentWindow }));
-    });
-    await settle();
+    await requestSalaryAccountFromBanking();
     await act(async () => { clock.fire(1400); }); await settle();
     assert.ok(card().querySelector("input[name=accountNumber]"), "새 외부 등록 요청은 다시 한 번 편집기를 열 수 있음");
   });
@@ -184,9 +182,10 @@ describe("외부 화면에서 계좌 등록 진입(initiallyEditing)", () => {
   test("다른 출처의 계좌 등록 메시지는 무시", async () => {
     await mount();
     await press(byText(container, "button", "우리WON뱅킹"));
-    const frame = $("iframe[title='우리WON뱅킹 최초 이용 등록']");
+    assert.ok($(".won-banking-screen").shadowRoot);
     await act(async () => {
-      window.dispatchEvent(new window.MessageEvent("message", { data: { type: "wonday:register-salary-account" }, origin: "https://evil.example", source: frame.contentWindow }));
+      window.dispatchEvent(new window.MessageEvent("message", { data: { type: "wonday:register-salary-account" }, origin: "https://evil.example", source: window }));
+      window.dispatchEvent(new window.MessageEvent("message", { data: { type: "wonday:register-salary-account" }, origin: window.location.origin, source: window }));
     });
     await settle();
     assert.ok(!clock.delays().includes(1400));

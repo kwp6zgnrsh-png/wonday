@@ -31,7 +31,9 @@ describe("요청 형식", () => {
     assert.equal(call.init.cache, "no-store");
     assert.equal(call.init.redirect, "error");
     assert.equal(call.init.body, undefined);
-    assert.deepEqual(Object.keys(call.init.headers).map(k => k.toLowerCase()), ["accept"]);
+    // 갱신(2026-12-01 PR P2-1 조회 계약): 이전 기대 ["accept"]. 새 웹은 실제 null을 받는 버전 2 계약 헤더를 함께 보낸다. 그 밖의 헤더(CSRF 등)가 없다는 목적은 유지.
+    assert.deepEqual(Object.keys(call.init.headers).map(k => k.toLowerCase()), ["accept", "x-farm-posting-contract"]);
+    assert.equal(call.init.headers["X-Farm-Posting-Contract"], "2");
     assert.ok(!fx.calls.some(c => c.url.includes("/csrf")), "CSRF 발급 없음");
     assert.deepEqual(nonGet(fx), []);
     assert.ok(!JSON.stringify(fx.calls.map(c => c.init)).match(/token|authorization|cookie/i), "토큰·쿠키 헤더 전송 없음");
@@ -322,5 +324,35 @@ describe("상세 응답 검증", () => {
   test("일정이 하나도 없는 상세 → 정상(빈 배열)", async () => {
     meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: [] })));
     assert.deepEqual((await getFarmPosting(WORKER.id, 7)).schedules, []);
+  });
+});
+
+describe("서버 시작 상태 파싱", () => {
+  for (const beforeStart of [true, false]) {
+    test("beforeStart " + beforeStart + " 보존", async () => {
+      meAlways(fx).on("GET", DETAIL_URL(1), json(200, detail(1, { schedules: [detailSchedule(101, "2026-12-10", { beforeStart })] })));
+      assert.equal((await getFarmPosting(WORKER.id, 1)).schedules[0].beforeStart, beforeStart);
+    });
+  }
+  test("시작 상태가 문자열이면 거절", async () => {
+    meAlways(fx).on("GET", DETAIL_URL(1), json(200, detail(1, { schedules: [detailSchedule(101, "2026-12-10", { beforeStart: "true" })] })));
+    await assert.rejects(getFarmPosting(WORKER.id, 1));
+  });
+});
+
+// PR #85 재검증 보완(검증자 추가, 2026-12-02): beforeStart의 null·숫자 거절과 이전 서버 응답(필드 누락) 허용.
+describe("서버 시작 상태 파싱 보완(검증자)", () => {
+  for (const [name, value] of [["null", null], ["숫자 1", 1], ["숫자 0", 0]]) {
+    test("beforeStart " + name + "이면 거절", async () => {
+      meAlways(fx).on("GET", DETAIL_URL(1), json(200, detail(1, { schedules: [detailSchedule(101, "2026-12-10", { beforeStart: value })] })));
+      await assert.rejects(getFarmPosting(WORKER.id, 1));
+    });
+  }
+  test("beforeStart가 없는 이전 서버 응답은 다른 조회 화면을 위해 허용하고 값을 추측하지 않음(undefined)", async () => {
+    const schedule = detailSchedule(101, "2026-12-10"); delete schedule.beforeStart;
+    meAlways(fx).on("GET", DETAIL_URL(1), json(200, detail(1, { schedules: [schedule] })));
+    const parsed = await getFarmPosting(WORKER.id, 1);
+    assert.equal(parsed.schedules[0].beforeStart, undefined);
+    assert.ok(!("beforeStart" in parsed.schedules[0]) || parsed.schedules[0].beforeStart === undefined);
   });
 });

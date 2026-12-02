@@ -32,7 +32,9 @@ describe("요청 형식", () => {
     assert.equal(call.init.cache, "no-store");
     assert.equal(call.init.redirect, "error");
     assert.equal(call.init.body, undefined);
-    assert.deepEqual(Object.keys(call.init.headers).map(k => k.toLowerCase()), ["accept"]);
+    // 갱신(2026-12-01 PR P2-1 조회 계약): 이전 기대 ["accept"]. 새 웹은 실제 null을 받는 버전 2 계약 헤더를 함께 보낸다. 그 밖의 헤더(CSRF 등)가 없다는 목적은 유지.
+    assert.deepEqual(Object.keys(call.init.headers).map(k => k.toLowerCase()), ["accept", "x-farm-posting-contract"]);
+    assert.equal(call.init.headers["X-Farm-Posting-Contract"], "2");
     assert.ok(!fx.calls.some(c => c.url.includes("csrf")));
     assert.ok(!call.url.includes(String(EMPLOYER.id)));
   });

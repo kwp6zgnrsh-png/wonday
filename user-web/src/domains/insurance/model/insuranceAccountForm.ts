@@ -1,4 +1,4 @@
-import type { InsuranceAccountInput } from "../api/insuranceAuthApi";
+export type InsuranceAccountInput = { bankCode: string; accountNumber: string; accountHolderName: string };
 
 export function readInsuranceAccount(form: HTMLFormElement): InsuranceAccountInput {
   const data = new FormData(form);
@@ -6,4 +6,3 @@ export function readInsuranceAccount(form: HTMLFormElement): InsuranceAccountInp
   return { bankCode: String(data.get("bankCode") ?? ""), accountNumber: String(data.get("accountNumber") ?? "").replaceAll("-", ""),
     accountHolderName: String(data.get("accountHolderName") ?? "").trim() };
 }
-

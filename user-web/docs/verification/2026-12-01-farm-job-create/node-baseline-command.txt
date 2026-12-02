@@ -1,0 +1,6 @@
+# 기준선: 검증자 테스트 추가·기존 테스트 갱신 전, App.tsx를 렌더링하는 기존 테스트 12개
+# 실행 위치: C:\Users\HCB\.codex\worktrees\farm-job-create\wonday\user-web
+# 시작 2026-12-01 16:19:25 +0900, 종료 16:20:34
+# 종료 코드: 1 (fail 1). 실행 당시 콘솔에 찍은 exit=0은 date 명령의 종료 코드를 잘못 출력한 검증자 명령 실수다. 결과는 로그의 ℹ fail 1이 기준이다.
+# 이 실행 전에 tests/farm-login-support.mjs의 viteServer()를 envDir:false로 바꿨다(실제 .env.local 지도 키를 읽지 않도록). 보고서 4.1 참고.
+node --test tests/farm-employer-app.test.mjs tests/farm-login-app.test.mjs tests/farm-job-list-app.test.mjs tests/farm-app-history-app.test.mjs tests/farm-salary-app.test.mjs tests/farm-insurance-guide-app.test.mjs tests/insurance-auth-app.test.mjs tests/insurance-claim-app.test.mjs tests/insurance-enrollment-app.test.mjs tests/insurance-platform-app.test.mjs tests/insurance-product-app.test.mjs tests/insurance-salary-reward-app.test.mjs

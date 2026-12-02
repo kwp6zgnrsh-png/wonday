@@ -1,0 +1,4 @@
+# 기준선: 검증자 테스트 추가·갱신 전 직접 영향 기존 테스트 8개(viteServer env 격리 후)
+# 실행 위치: C:\Users\HCB\Desktop\wonday\user-web
+# 시작 2026-12-01 16:43:52 +0900 종료 16:44:11 종료 코드 1
+node --test tests/farm-employer-app.test.mjs tests/farm-app-history-app.test.mjs tests/farm-app-history-screens.test.mjs tests/farm-login-app.test.mjs tests/farm-job-list-app.test.mjs tests/farm-salary-app.test.mjs tests/farm-insurance-guide-app.test.mjs tests/insurance-auth-app.test.mjs

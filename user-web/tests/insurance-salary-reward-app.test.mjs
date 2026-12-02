@@ -139,10 +139,9 @@ test("연동 상태 재조회가 이전 대상 결과를 지우고 조회 중 �
   assert.equal(panel().querySelector("h4"), null); assert.equal(posts()[0].signal.aborted, true);
 });
 
-test("401은 보험 로그인 상태 확인으로 복구하고 대상 결과로 표시하지 않음", async () => {
+test("리워드 확인의 401은 즉시 보험 로그인 화면으로 이동하고 대상 결과로 표시하지 않음", async () => {
   await mount(); csrf().on("POST", route, empty(401)); await press(".insurance-salary-reward button", "리워드 대상 확인");
-  assert.match(panel().textContent, /로그인이 만료/); fx.on("GET", "/api/insurance/auth/me", empty(401));
-  await press(".insurance-salary-reward button", "보험 로그인 다시 확인"); assert.ok($(".insurance-server-login")); assert.equal(panel(), null);
+  assert.ok($(".insurance-server-login")); assert.equal(panel(), null);
 });
 
 test("다른 앱으로 이동한 뒤 늦은 확인 응답은 새 입력을 변경하지 않음", async () => {

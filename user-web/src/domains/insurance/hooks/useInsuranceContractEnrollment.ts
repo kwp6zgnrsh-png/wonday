@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { enrollInsuranceContract, InsuranceContractError } from "../api/insuranceContractApi";
 import type { ContractEnrollmentInput } from "../api/insuranceContractApi";
 
-export function useInsuranceContractEnrollment() {
+export function useInsuranceContractEnrollment(onSessionExpired?: () => void) {
+  const expired = useRef(onSessionExpired);
+  useEffect(() => { expired.current = onSessionExpired; }, [onSessionExpired]);
   const [state, setState] = useState<{ busy: boolean; error: InsuranceContractError | null }>({ busy: false, error: null });
   const active = useRef(false); const pending = useRef<AbortController | null>(null); const blocked = useRef(false);
   useEffect(() => { active.current = true; return () => { active.current = false; pending.current?.abort(); }; }, []);
@@ -17,6 +19,7 @@ export function useInsuranceContractEnrollment() {
     } catch (error) {
       if (active.current && !controller.signal.aborted) {
         const failure = error instanceof InsuranceContractError ? error : new InsuranceContractError("가입 결과를 확인하지 못했어요. 내 계약을 확인해 주세요.", null, null, true);
+        if (failure.status === 401) expired.current?.();
         blocked.current = failure.outcomeUnknown || failure.status === 409;
         setState({ busy: false, error: failure });
       }

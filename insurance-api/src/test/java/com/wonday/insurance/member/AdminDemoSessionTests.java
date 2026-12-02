@@ -33,6 +33,7 @@ class AdminDemoSessionTests {
 	@MockitoBean MemberService members;
 	@MockitoBean AdminDemoAccountService accounts;
 	@MockitoBean PublicAdminAccountService publicAccounts;
+	@MockitoBean MemberSignupService signupService;
 	Member demo;
 
 	@BeforeEach void setup() {

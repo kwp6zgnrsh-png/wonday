@@ -1,0 +1,85 @@
+# PR #85 변이 확인 출력(저장소 밖 임시 사본 <scratchpad>\mut, 운영 코드 변경 아님, 각 변이마다 --test-concurrency=1 순차 실행)
+# 1부: 5개 파일 대상. 사본에 저장소 루트 shared/가 없어 App 파일은 로드 실패(파일 단위 실패 1건, App 10개 미실행) 상태로 실행됐다. 따라서 1부의 tests 279·pass·fail 수는 App 로드 실패 1건을 포함한다.
+[P1-submit-drops-lastSuccess] ℹ tests 279 ℹ pass 269 ℹ fail 10 ℹ cancelled 0
+  ✖ 버전 2 성공 뒤 버전 3 401에도 마지막 성공 보존
+  ✖ 버전 2 성공 뒤 버전 3 409에도 마지막 성공 보존
+  ✖ 버전 2 성공 뒤 버전 3 POST 500 → 버전 3 미확정, 재확인은 버전 3 원요청으로만, 성공 뒤 마지막 성공이 버전 3
+  ✖ 버전 2 성공 뒤 버전 3 미확정 → 다른 회원에게 확인 완료·미확정 안내 비노출, 로그아웃 중 표시 없음
+  ✖ 버전 2 성공 뒤 버전 3 이탈에도 마지막 성공 보존
+[P2-blocked-shows-lastSuccess] ℹ tests 279 ℹ pass 275 ℹ fail 4 ℹ cancelled 0
+  ✖ 다른 지원 건의 reset·prepareNew가 차단된 기록의 result·lastSuccess를 다시 노출하지 않음
+  ✖ 버전 2 성공 뒤 버전 3 401에도 마지막 성공 보존
+  ✖ 버전 2 성공 뒤 버전 3 전송 전 /me 401 → 차단 중 마지막 성공 숨김, 재인증만으로는 숨김 유지, prepareNew 뒤 idle로 버전 2 보존
+[P3-clearCurrent-always-deletes] ℹ tests 279 ℹ pass 273 ℹ fail 6 ℹ cancelled 0
+  ✖ 버전 2 성공 뒤 버전 3 401에도 마지막 성공 보존
+  ✖ 버전 2 성공 뒤 버전 3 409에도 마지막 성공 보존
+  ✖ 버전 2 성공 뒤 버전 3 전송 전 /me 401 → 차단 중 마지막 성공 숨김, 재인증만으로는 숨김 유지, prepareNew 뒤 idle로 버전 2 보존
+  ✖ 새 버전 401 차단 중 이전 성공 숨김, 복구 후 최신 확인창 준비에도 성공 보존
+  ✖ 이전 성공 버전 2와 실패한 새 요청 버전 3을 구분하고 최신 조회에도 성공 유지
+[P4-wsc-clears-prior-unknown] ℹ tests 279 ℹ pass 275 ℹ fail 4 ℹ cancelled 0
+  ✖ 선행 미확정 뒤 WORK_STATE_CONFLICT → 일반 제출(새 버전)로도 우회 불가, 최초 버전 재확인 유지
+  ✖ 선행 미확정 뒤 WORK_STATE_CONFLICT는 최초 미확정을 지우지 않음
+  ✖ 선행 미확정 뒤 재확인 WORK_STATE_CONFLICT → 최초 버전 결과 확인 유지, '최신 상세 다시 조회'는 조회만, 다시 확인은 버전 2
+[P5-success-keeps-old-lastSuccess] ℹ tests 279 ℹ pass 269 ℹ fail 10 ℹ cancelled 0
+  ✖ 버전 2 성공 뒤 버전 3 401에도 마지막 성공 보존
+  ✖ 버전 2 성공 뒤 버전 3 409에도 마지막 성공 보존
+  ✖ 버전 2 성공 뒤 버전 3 POST 500 → 버전 3 미확정, 재확인은 버전 3 원요청으로만, 성공 뒤 마지막 성공이 버전 3
+  ✖ 버전 2 성공 뒤 버전 3 미확정 → 다른 회원에게 확인 완료·미확정 안내 비노출, 로그아웃 중 표시 없음
+  ✖ 버전 2 성공 뒤 버전 3 이탈에도 마지막 성공 보존
+[P6-panel-device-clock] ℹ tests 279 ℹ pass 275 ℹ fail 4 ℹ cancelled 0
+  ✖ 단말 시계가 느려도 서버 beforeStart=false면 확인창 차단
+  ✖ 단말 시계만 빨라도 서버 beforeStart=true면 확인창 허용
+  ✖ 서버가 근무 시작을 판단하면 확인창 없이 시작 전까지만 안내
+[P7-panel-missing-means-before] ℹ tests 279 ℹ pass 277 ℹ fail 2 ℹ cancelled 0
+  ✖ 서버 시작 상태 미제공은 단말 시계로 추측하지 않음
+[P8-parser-no-type-check] ℹ tests 279 ℹ pass 274 ℹ fail 5 ℹ cancelled 0
+  ✖ beforeStart null이면 거절
+  ✖ beforeStart 숫자 0이면 거절
+  ✖ beforeStart 숫자 1이면 거절
+  ✖ 시작 상태가 문자열이면 거절
+[P9-panel-shows-result-only] ℹ tests 279 ℹ pass 274 ℹ fail 5 ℹ cancelled 0
+  ✖ 버전 2 성공 뒤 버전 3 미확정 → 다른 회원에게 확인 완료·미확정 안내 비노출, 로그아웃 중 표시 없음
+  ✖ 새 버전 401 차단 중 이전 성공 숨김, 복구 후 최신 확인창 준비에도 성공 보존
+  ✖ 새 버전 전송 중 이탈 후에도 이전 성공과 새 미확정을 함께 표시
+  ✖ 이전 성공 버전 2와 실패한 새 요청 버전 3을 구분하고 최신 조회에도 성공 유지
+[P10-api-wsc-unknown] ℹ tests 275 ℹ pass 269 ℹ fail 6 ℹ cancelled 0
+  ✖ 버전 2 성공 뒤 버전 3 409에도 마지막 성공 보존
+  ✖ 이전 성공 버전 2와 실패한 새 요청 버전 3을 구분하고 최신 조회에도 성공 유지
+  ✖ 최초 POST의 서버 충돌은 결과 미확정이 아닌 최신 상태 조회 대상
+  ✖ 최초 WORK_STATE_CONFLICT → 거절(미확정 아님), retry 금지, reset 뒤 새 제출만 가능
+  ✖ 최초 WORK_STATE_CONFLICT는 최신 상세 조회 후 새 동의만 허용
+[P11-panel-no-wsc-refresh-button] ℹ tests 279 ℹ pass 277 ℹ fail 2 ℹ cancelled 0
+  ✖ 선행 미확정 뒤 재확인 WORK_STATE_CONFLICT → 최초 버전 결과 확인 유지, '최신 상세 다시 조회'는 조회만, 다시 확인은 버전 2
+[P12-panel-current-status-hidden] ℹ tests 279 ℹ pass 274 ℹ fail 5 ℹ cancelled 0
+  ✖ 버전 2 성공 뒤 버전 3 미확정 → 다른 회원에게 확인 완료·미확정 안내 비노출, 로그아웃 중 표시 없음
+  ✖ 새 버전 전송 중 이탈 후에도 이전 성공과 새 미확정을 함께 표시
+  ✖ 선행 미확정 뒤 재확인 WORK_STATE_CONFLICT → 최초 버전 결과 확인 유지, '최신 상세 다시 조회'는 조회만, 다시 확인은 버전 2
+  ✖ 이전 성공 버전 2와 실패한 새 요청 버전 3을 구분하고 최신 조회에도 성공 유지
+restored
+# 2부: 사본 옆에 shared/를 복사한 뒤 App 파일만 대상으로 같은 12종 재실행(App 테스트는 PR #85 경로를 다루지 않아 0건 검출)
+[P1-submit-drops-lastSuccess] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P2-blocked-shows-lastSuccess] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P3-clearCurrent-always-deletes] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P4-wsc-clears-prior-unknown] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P5-success-keeps-old-lastSuccess] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P6-panel-device-clock] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P7-panel-missing-means-before] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P8-parser-no-type-check] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P9-panel-shows-result-only] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P10-api-wsc-unknown] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P11-panel-no-wsc-refresh-button] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+[P12-panel-current-status-hidden] ℹ tests 10 ℹ pass 10 ℹ fail 0 ℹ cancelled 0
+restored
+# 3부: 검증자 App 보완 테스트 1개 추가 뒤 App 파일만 대상으로 P1·P9·P10 재실행(P10은 첫 실행 출력이 비어 단독 재실행)
+[P1-submit-drops-lastSuccess] ℹ tests 11 ℹ pass 10 ℹ fail 1 ℹ cancelled 0
+  ✖ 버전 2 성공 → 다른 탭 갔다가 버전 3 상세에서 WORK_STATE_CONFLICT → 확인 완료 버전 2 유지·현재 요청 버전 3 표시, 자동 재전송 없음
+[P10-api-wsc-unknown]
+[P9-panel-shows-result-only] ℹ tests 11 ℹ pass 10 ℹ fail 1 ℹ cancelled 0
+  ✖ 버전 2 성공 → 다른 탭 갔다가 버전 3 상세에서 WORK_STATE_CONFLICT → 확인 완료 버전 2 유지·현재 요청 버전 3 표시, 자동 재전송 없음
+restored
+[P10-api-wsc-unknown 단독 재실행]
+  ✖ 버전 2 성공 → 다른 탭 갔다가 버전 3 상세에서 WORK_STATE_CONFLICT → 확인 완료 버전 2 유지·현재 요청 버전 3 표시, 자동 재전송 없음
+ℹ cancelled 0
+ℹ fail 1
+ℹ pass 10
+ℹ tests 11

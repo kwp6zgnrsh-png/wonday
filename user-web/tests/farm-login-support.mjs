@@ -122,8 +122,20 @@ export function installDom() {
 }
 
 // ── vite SSR 모듈 로더 (기존 tests의 방식과 같음) ──
-export async function viteServer() {
-  return createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
+// 테스트의 Vite 모듈에는 실제 .env·.env.local·셸 VITE_* 값을 주입하지 않는다.
+// envDir:false와 셸 값 정리로 격리하고, 각 테스트가 지정한 가상 값만 사용한다.
+export async function viteServer(env = {}) {
+  for (const key of Object.keys(process.env)) if (key.startsWith("VITE_")) delete process.env[key];
+  Object.assign(process.env, env);
+  // 지정한 경우에만 Vite 테스트 캐시 경로를 변경한다.
+  const cacheDir = process.env.FARM_TEST_VITE_CACHE_DIR;
+  return createServer({
+    server: { middlewareMode: true, ws: false },
+    appType: "custom",
+    logLevel: "error",
+    envDir: false,
+    ...(cacheDir ? { cacheDir } : {}),
+  });
 }
 
 // ── DOM 조회 도우미 ──
