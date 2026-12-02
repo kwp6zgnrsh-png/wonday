@@ -623,3 +623,25 @@ describe("PR #85 재검증 보완(검증자)", () => {
     assert.deepEqual(confirmCalls(fx), []);
   });
 });
+
+// main 통합 재검증 보완(검증자 추가, 2026-12-02): 작업군 전용(workTypeCode null) 공고와 버전 2 조회 계약에서도 재확인 확인창이 서버 beforeStart로 판단.
+describe("main 통합 재검증 보완(검증자)", () => {
+  const contractHeader = call => Object.entries(call.init.headers ?? {}).find(([k]) => k.toLowerCase() === "x-farm-posting-contract")?.[1];
+  const workGroupOnly = (schedule = {}) => fx.always("GET", POSTING_URL(), () => json(200, { ...postingFor(1, schedule), workTypeCode: null, workTypeName: null }));
+  test("workTypeCode·workTypeName null 공고 + 서버 beforeStart=true → 버전 2 헤더로 조회, 확인창 열기만으로 POST 없음, 동의 뒤 POST 1회", async () => {
+    detailOk(1); workGroupOnly(); await render(); await openDetail(1);
+    await openDialog();
+    assert.equal(postingCalls(fx).length, 1);
+    assert.equal(contractHeader(postingCalls(fx)[0]), "2");
+    assert.deepEqual(confirmCalls(fx), [], "확인창 열기만으로는 POST 없음");
+    fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await press(confirmButton());
+    assert.deepEqual(confirmCalls(fx).map(c => JSON.parse(c.init.body).termsVersion), [2]);
+  });
+  test("workTypeCode null 공고 + 서버 beforeStart=false → 확인창 없이 시작 전 안내, POST 없음", async () => {
+    detailOk(1); workGroupOnly({ beforeStart: false }); await render(); await openDetail(1);
+    await press(panelButton("최신 조건 재확인"));
+    assert.equal(dialog(), null); assert.match(panelText(), /근무 시작 전까지만 재확인할 수 있어요/);
+    assert.equal(contractHeader(postingCalls(fx)[0]), "2");
+    assert.deepEqual(confirmCalls(fx), []);
+  });
+});

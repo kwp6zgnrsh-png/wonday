@@ -18,6 +18,7 @@ import FarmServerSalaryAccountCard from "./FarmServerSalaryAccountCard";
 import FarmSignup from "./FarmSignup";
 import FarmLogin from "./FarmLogin";
 import { useFarmConditionConfirmation } from "./useFarmConditionConfirmation";
+import { useFarmSelection } from "./useFarmSelection";
 import { useFarmAuth } from "./useFarmAuth";
 import { useFarmInsuranceGuide } from "./useFarmInsuranceGuide";
 import FarmApplicationHistory, { ApplicationQueryError } from "./FarmApplicationHistory";
@@ -292,7 +293,8 @@ function App() {
   const farmMemberId = farmMember ? String(farmMember.id) : "";
   const role = farmMember ? (farmMember.role === "EMPLOYER" ? "고용주" : "근로자") : farmRoleChoice;
   const farmLogin = farmAuth.status === "authenticated" && farmMember !== null;
-  const farmConfirmation = useFarmConditionConfirmation(farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
+const farmConfirmation = useFarmConditionConfirmation(farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
+const farmSelection = useFarmSelection(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
   const insuranceContext = useRef(app);
@@ -999,7 +1001,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
@@ -1399,7 +1401,7 @@ function App() {
                     <>
                       <div className="insurance-page-intro claim-intro"><h2>청구현황</h2></div>
                       <button className="back claim-guide-back" onClick={() => nav("보험금 청구")}>← 사고 유형 안내</button>
-                      <ServerClaims selectedId={serverClaimId} />
+                      <ServerClaims auth={insuranceAuth} selectedId={serverClaimId} />
                       <InsuranceClaimList key={insuranceAuth.member?.id} query={claimQuery} filter={filter}
                         onFilter={setFilter} onSessionCheck={handlePlatformSessionCheck} />
                     </>
@@ -1700,7 +1702,7 @@ function App() {
                   <button className="primary" onClick={() => { setModal(""); openClaimHistory(); }}>접수된 보상 내역 확인</button>
                 </>
               ) : modal === "알림" && app === "insurance" ? (
-                <ServerClaims notifications onOpen={(id) => { setServerClaimId(id); setModal(""); openClaimHistory(); }} />
+                <ServerClaims auth={insuranceAuth} notifications onOpen={(id) => { setServerClaimId(id); setModal(""); openClaimHistory(); }} />
               ) : modal === "보험 회원가입" ? (
                 <InsuranceSignup auth={insuranceAuth} onSuccess={handleInsuranceSignupSuccess}/>
               ) : (

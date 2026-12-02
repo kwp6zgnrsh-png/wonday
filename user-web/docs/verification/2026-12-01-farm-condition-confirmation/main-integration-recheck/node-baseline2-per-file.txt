@@ -1,0 +1,8 @@
+farm-condition-confirmation-api.test.mjs	tests 74	pass 74	fail 0	cancelled 0	skipped 0	todo 0
+farm-condition-confirmation-app.test.mjs	tests 11	pass 11	fail 0	cancelled 0	skipped 0	todo 0
+farm-condition-confirmation-hook.test.mjs	tests 48	pass 48	fail 0	cancelled 0	skipped 0	todo 0
+farm-condition-confirmation-screen.test.mjs	tests 55	pass 55	fail 0	cancelled 0	skipped 0	todo 0
+farm-employer-api.test.mjs	tests 48	pass 48	fail 0	cancelled 0	skipped 0	todo 0
+farm-job-api.test.mjs	tests 101	pass 101	fail 0	cancelled 0	skipped 0	todo 0
+farm-selection-app.test.mjs	tests 6	pass 6	fail 0	cancelled 0	skipped 0	todo 0
+farm-work-group-only.test.mjs	tests 12	pass 12	fail 0	cancelled 0	skipped 0	todo 0

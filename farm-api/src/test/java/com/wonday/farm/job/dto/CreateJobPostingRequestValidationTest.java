@@ -55,7 +55,7 @@ class CreateJobPostingRequestValidationTest {
 			Arguments.of("cropCode null", edit(b -> b.cropCode(null)), "cropCode"),
 			Arguments.of("cropCode 공백", edit(b -> b.cropCode(" ")), "cropCode"),
 			Arguments.of("cropCode 41자", edit(b -> b.cropCode("C".repeat(41))), "cropCode"),
-			Arguments.of("workTypeCode 빈 값", edit(b -> b.workTypeCode("")), "workTypeCode"),
+			// 갱신(2026-12-01 작업군 단일 선택): 이전 사례 "workTypeCode 빈 값" 거절 → 새 계약은 null·빈 값·공백 허용(WorkGroupOnlyContractTest에서 확인). 40자 제한은 유지.
 			Arguments.of("workTypeCode 41자", edit(b -> b.workTypeCode("W".repeat(41))), "workTypeCode"),
 			Arguments.of("workLocation null", edit(b -> b.workLocation(null)), "workLocation"),
 			Arguments.of("workLocation 501자", edit(b -> b.workLocation("나".repeat(501))), "workLocation"),

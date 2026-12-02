@@ -129,12 +129,12 @@ test("실패 이력 저장 장애 뒤 진행 중인 시도는 같은 키를 유�
 
 test("새 재시도 진행 중과 시간 초과 뒤에는 이전 시도의 결과 안내를 표시하지 않음", async () => {
   fx.on("POST", ROOT + "/301/retry", json(503, { code: "WEATHER_SERVICE_UNAVAILABLE", jobId: 301, attemptId: 701 }));
-  await mount("#weather/301"); await beginRetry(); assert.match($(".admin-live-claims > .notice-blue").textContent, /기상 제공 서버에 연결하지 못했어요/);
+  await mount("#weather/301"); await beginRetry(); assert.match($(".live-weather-workspace > .review-selection-right > .notice-blue").textContent, /기상 제공 서버에 연결하지 못했어요/);
   const response = deferred(); let signal;
   fx.on("POST", ROOT + "/301/retry", call => { signal = call.signal; return response.promise; }); await beginRetry();
-  assert.ok(!$(".admin-live-claims > .notice-blue"), "새 요청을 시작하면 이전 결과 안내를 지워야 함");
+  assert.ok(!$(".live-weather-workspace > .review-selection-right > .notice-blue"), "새 요청을 시작하면 이전 결과 안내를 지워야 함");
   response.resolve(stalledJson(200, signal)); await settle(); await act(async () => timers.fire()); await settle();
-  assert.ok(!$(".admin-live-claims > .notice-blue"), "결과 미확인 상태에도 이전 결과 안내를 표시하면 안 됨"); assert.ok(byText(container, "button", "동일 요청 다시 보내기"));
+  assert.ok(!$(".live-weather-workspace > .review-selection-right > .notice-blue"), "결과 미확인 상태에도 이전 결과 안내를 표시하면 안 됨"); assert.ok(byText(container, "button", "동일 요청 다시 보내기"));
 });
 
 for (const status of [500, 403]) test(`저장 실패 뒤 종료 이력 조회 ${status}는 키 해제·접근 오류 규칙 유지`, async () => {

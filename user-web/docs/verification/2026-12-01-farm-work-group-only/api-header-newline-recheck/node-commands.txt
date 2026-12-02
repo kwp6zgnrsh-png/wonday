@@ -1,0 +1,22 @@
+# API 테스트 헤더 단언 줄바꿈 수정 재검증 실행 명령 (2026-12-01, 검증자)
+# 위치: C:\Users\HCB\.codex\worktrees\farm-work-group-only\wonday\user-web
+# 격리: 셸 VITE_* 제거, viteServer()는 envDir:false(실제 .env 미로드), HTTP는 테스트 모의 fetch만 사용. 설치·업데이트 없음.
+# 실행 대상: tests/farm-job-api.test.mjs, tests/farm-employer-api.test.mjs 두 파일만.
+
+[소스 확인] node scratchpad/inspect.mjs <두 파일>  -> source-line-check.txt
+  주석 줄·헤더 단언 줄 번호, 줄 끝(CRLF/LF), 문자 '\n' 잔존 여부를 출력한다.
+
+[본 실행] 2026-12-01T23:24:51+09:00 ~ 23:24:53  exit=0
+node --test --test-concurrency=1 tests/farm-job-api.test.mjs tests/farm-employer-api.test.mjs
+-> node-run-output.txt : tests 142, pass 142, fail 0, cancelled 0, skipped 0, todo 0
+node --test tests/farm-job-api.test.mjs       -> node-file-farm-job-api-output.txt      : 94/94 exit 0
+node --test tests/farm-employer-api.test.mjs  -> node-file-farm-employer-api-output.txt : 48/48 exit 0
+
+[보조: 실행 줄 커버리지 시도 — 근거로 사용하지 않음]
+2026-12-01T23:25:01+09:00  exit=0, 142/142
+node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=tests/farm-job-api.test.mjs --test-coverage-include=tests/farm-employer-api.test.mjs (두 파일)
+-> node-coverage-attempt1-nofile-output.txt : 보고서에 파일 행이 없음
+2026-12-01T23:25:15+09:00  exit=0, 142/142
+node --test --test-concurrency=1 --experimental-test-coverage "--test-coverage-include=**/farm-*-api.test.mjs" (두 파일)
+-> node-coverage-output.txt : 보고서에 파일 행이 없음
+  Node는 테스트 파일 자체를 기본 커버리지 제외 대상으로 두어 두 시도 모두 파일별 수치가 나오지 않았다. 실행 근거로 쓰지 않는다.

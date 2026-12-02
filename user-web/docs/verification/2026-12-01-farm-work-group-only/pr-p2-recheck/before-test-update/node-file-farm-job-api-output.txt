@@ -1,0 +1,141 @@
+▶ 요청 형식
+  ✖ 목록: /me → GET /api/farm/job-postings?page=0&size=20 → /me, same-origin·no-store·redirect=error, 본문·CSRF 없음 (11.9002ms)
+  ✔ 상세: GET /api/farm/job-postings/{id}, 같은 옵션, 전후 /me (2.811ms)
+  ✔ page·size 지정 시 그 값으로 요청하고 응답의 page·size와 대조 (1.8643ms)
+✖ 요청 형식 (19.1353ms)
+▶ 입력값 거절(요청 없음)
+  ✔ page -1 (0.6195ms)
+  ✔ page 1.5 (0.1796ms)
+  ✔ page NaN (0.1369ms)
+  ✔ size 0 (0.191ms)
+  ✔ size 101 (0.2035ms)
+  ✔ size 2.5 (0.1914ms)
+  ✔ 공고 ID 0 (0.3104ms)
+  ✔ 공고 ID -3 (0.1849ms)
+  ✔ 공고 ID 1.5 (0.1451ms)
+  ✔ 공고 ID 문자열 (0.1814ms)
+  ✔ 공고 ID 2^53 (0.1375ms)
+  ✔ 회원 ID 0 (0.2284ms)
+  ✔ 회원 ID null (0.2861ms)
+✔ 입력값 거절(요청 없음) (3.8552ms)
+▶ 세션 확인
+  ✔ 요청 전 /me 401 → 401 세션 오류, 공고 요청 없음 (0.5813ms)
+  ✔ 요청 전 /me가 다른 회원 → sessionChanged, 공고 요청 없음 (0.8247ms)
+  ✔ 요청 전 /me가 같은 ID의 고용주 역할 → sessionChanged (0.5859ms)
+  ✔ 응답 후 /me 만료(401) → 받은 목록을 반환하지 않고 세션 오류 (0.9876ms)
+  ✔ 응답 후 /me 다른 근로자 → 받은 목록을 반환하지 않고 세션 오류 (0.7708ms)
+  ✔ 응답 후 /me 고용주로 변경 → 받은 목록을 반환하지 않고 세션 오류 (0.3966ms)
+  ✔ /me 서버 오류(500)는 FarmJobApiError(500)로 변환 (0.3001ms)
+✔ 세션 확인 (4.8689ms)
+▶ HTTP·네트워크 오류
+  ✔ 공고 응답 401 → 상태·안내 유지, 세션 오류 여부 true (0.3977ms)
+  ✔ 공고 응답 403 → 상태·안내 유지, 세션 오류 여부 true (0.2473ms)
+  ✔ 공고 응답 404 → 상태·안내 유지, 세션 오류 여부 false (0.3953ms)
+  ✔ 공고 응답 500 → 상태·안내 유지, 세션 오류 여부 false (0.3577ms)
+  ✔ 공고 응답 503 → 상태·안내 유지, 세션 오류 여부 false (0.7142ms)
+  ✔ 공고 응답 400 → 상태·안내 유지, 세션 오류 여부 false (0.3118ms)
+  ✔ 네트워크 오류(fetch TypeError) → 연결 실패 안내 (0.6599ms)
+  ✔ 비JSON(text/html 200) → 형식 오류, 본문 사용 안 함 (0.5265ms)
+  ✔ Content-Type 없는 200 → 형식 오류 (0.4957ms)
+  ✔ 깨진 JSON → FarmJobApiError로 거절(결과 없음) (0.6545ms)
+  ✔ 시간 초과: 15초 타이머가 공고 요청을 중단하고 FarmJobApiError로 거절 (197.0086ms)
+  ✔ 시간 초과(본문 대기 중) → 거절, 이후 /me 재확인 없음 (14.4323ms)
+  ✔ 성공 후 타이머 정리 (1.1927ms)
+✔ HTTP·네트워크 오류 (218.1254ms)
+▶ 호출자 중단
+  ✔ 응답 본문 대기 중 중단 → 거절, 결과 반환·두 번째 /me 없음 (3.8583ms)
+  ✔ 공고 응답 대기 중 중단 → 공고 요청 신호도 중단 (90.916ms)
+  ✔ 이미 중단된 신호 → 공고 요청 없음 (0.5687ms)
+✔ 호출자 중단 (95.6086ms)
+▶ 목록 응답 검증
+  ✔ 본문이 배열 → 형식 오류 (1.2019ms)
+  ✔ page 불일치 → 형식 오류 (0.6177ms)
+  ✔ size 불일치 → 형식 오류 (0.5978ms)
+  ✔ hasNext 문자열 → 형식 오류 (0.7511ms)
+  ✔ jobPostings 없음 → 형식 오류 (0.8455ms)
+  ✔ 항목 수 > size → 형식 오류 (0.9094ms)
+  ✔ hasNext=true인데 빈 목록 → 형식 오류 (0.7097ms)
+  ✔ 중복 공고 ID → 형식 오류 (0.9872ms)
+  ✔ 공고 ID 0 → 형식 오류 (0.9401ms)
+  ✔ 공고 ID 문자열 → 형식 오류 (0.8918ms)
+  ✔ 공고 ID 소수 → 형식 오류 (0.7981ms)
+  ✔ 제목 없음 → 형식 오류 (0.7588ms)
+  ✔ cropName 숫자 → 형식 오류 (0.7291ms)
+  ✔ 정원 0 → 형식 오류 (0.9225ms)
+  ✔ 일급 소수 → 형식 오류 (0.9497ms)
+  ✔ 일급 문자열 → 형식 오류 (1.3793ms)
+  ✔ 위도 91 → 형식 오류 (1.2069ms)
+  ✔ 경도 -181 → 형식 오류 (1.4704ms)
+  ✔ 위도만 null → 형식 오류 (1.0748ms)
+  ✔ 좌표 문자열 → 형식 오류 (0.7951ms)
+  ✔ 작업군 허용값 외 → 형식 오류 (0.9867ms)
+  ✔ 존재하지 않는 날짜(2026-02-30) → 형식 오류 (1.1489ms)
+  ✔ 날짜 형식(2026/12/07) → 형식 오류 (0.9681ms)
+  ✔ 모집 날짜 빈 배열 → 형식 오류 (0.8681ms)
+  ✔ 모집 날짜 중복 → 형식 오류 (0.8301ms)
+  ✔ 일정 수와 날짜 수 불일치 → 형식 오류 (0.7098ms)
+  ✔ 일정 날짜가 모집 날짜에 없음 → 형식 오류 (0.7854ms)
+  ✔ 중복 일정 ID → 형식 오류 (0.816ms)
+  ✔ 일정 ID 0 → 형식 오류 (0.2599ms)
+  ✔ 확정 인원 음수 → 형식 오류 (0.2598ms)
+  ✔ canApply=true인데 남은 자리 0 → 형식 오류 (0.2733ms)
+  ✔ canApply=true인데 사유 있음 → 형식 오류 (0.226ms)
+  ✔ canApply=false인데 사유 null → 형식 오류 (0.5136ms)
+  ✔ canApply 문자열 → 형식 오류 (0.4991ms)
+  ✔ workGroupId null·누락인 기존 공고 → 조회 가능, null로 정규화 (0.491ms)
+  ✔ 정원 충족·이미 지원 날짜(canApply=false+사유), 좌표 없음, 이름 null 허용 (0.3993ms)
+  ✔ 빈 목록 + hasNext=false → 정상 (0.2919ms)
+✔ 목록 응답 검증 (30.6002ms)
+▶ 상세 응답 검증
+  ✔ 요청 ID와 응답 ID 불일치 → 형식 오류 (0.3602ms)
+  ✔ description 없음 → 형식 오류 (0.8913ms)
+  ✔ timeZone 빈 문자열 → 형식 오류 (0.9979ms)
+  ✔ schedules 없음 → 형식 오류 (1.0439ms)
+  ✔ 시작 시각 25시 → 형식 오류 (0.9075ms)
+  ✔ 시작 시각 형식(공백 구분) → 형식 오류 (0.809ms)
+  ✔ 시작 시각에 오프셋 → 형식 오류 (1.418ms)
+  ✔ 시작 날짜 ≠ workDate → 형식 오류 (1.1438ms)
+  ✔ 휴게 시작만 있음 → 형식 오류 (0.945ms)
+  ✔ 모집 상태 허용값 외 → 형식 오류 (0.9301ms)
+  ✔ PAUSED인데 canApply=true → 형식 오류 (0.9844ms)
+  ✔ 조건 버전 0 → 형식 오류 (1.0631ms)
+  ✔ 중복 일정 ID → 형식 오류 (0.8958ms)
+  ✔ canApply=false인데 사유 null → 형식 오류 (1.1629ms)
+  ✔ 남은 자리 소수 → 형식 오류 (1.1404ms)
+  ✔ 정상 상세: 날짜별 시간·휴게 없음·상태·알 수 없는 사유 문자열·workGroupId null 허용 (1.1922ms)
+  ✔ 초 생략(HH:mm)·소수 초 시각 허용, workGroupId 누락 → null (0.9371ms)
+  ✔ 일정이 하나도 없는 상세 → 정상(빈 배열) (0.8518ms)
+✔ 상세 응답 검증 (18.8835ms)
+ℹ tests 94
+ℹ suites 7
+ℹ pass 93
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1449.5569
+
+✖ failing tests:
+
+test at tests\farm-job-api.test.mjs:23:3
+✖ 목록: /me → GET /api/farm/job-postings?page=0&size=20 → /me, same-origin·no-store·redirect=error, 본문·CSRF 없음 (11.9002ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      'accept',
+  +   'x-farm-posting-contract'
+    ]
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-work-group-only/wonday/user-web/tests/farm-job-api.test.mjs:34:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'accept', 'x-farm-posting-contract' ],
+    expected: [ 'accept' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

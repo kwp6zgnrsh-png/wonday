@@ -5,9 +5,9 @@ import type { EmployerPosting } from "./farmEmployerJobApi";
 import type { PostingDraft, PostingReceipt } from "./farmJobCreateModel";
 
 function matchesRequest(posting: EmployerPosting, draft: PostingDraft) {
-  const keys = ["title","description","cropCode","workTypeCode","workGroupId","workLocation","headcount","dailyWage","latitude","longitude"] as const;
+  const keys = ["title","description","cropCode","workGroupId","workLocation","headcount","dailyWage","latitude","longitude"] as const;
   const local = (value: string | null) => value?.replace(/\.0+$/, "") ?? null;
-  return keys.every(key=>posting[key]===draft[key]) && ["GMT+9","Asia/Seoul"].includes(posting.timeZone ?? "") &&
+  return posting.workTypeCode===null && keys.every(key=>posting[key]===draft[key]) && ["GMT+9","Asia/Seoul"].includes(posting.timeZone ?? "") &&
     posting.schedules.length===draft.schedules.length && draft.schedules.every(row=>{
       const saved=posting.schedules.find(x=>x.workDate===row.workDate);
       return saved && (["plannedStartAt","plannedEndAt","breakStartAt","breakEndAt"] as const).every(key=>local(saved[key])===local(row[key]));

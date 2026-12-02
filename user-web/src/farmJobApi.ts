@@ -7,7 +7,7 @@ export type RecruitingSchedule = {
 };
 export type FarmPosting = {
   jobPostingId: number; title: string; workLocation: string;
-  cropCode: string; cropName: string | null; workTypeCode: string; workTypeName: string | null;
+  cropCode: string; cropName: string | null; workTypeCode: string | null; workTypeName: string | null;
   headcount: number; dailyWage: number; recruitingWorkDates: string[];
   recruitingSchedules: RecruitingSchedule[]; latitude: number | null; longitude: number | null;
   workGroupId: string | null;
@@ -59,7 +59,7 @@ function common(value: unknown): value is FarmPosting & Record<string, unknown> 
     typeof value.latitude === "number" && Number.isFinite(value.latitude) && Math.abs(value.latitude) <= 90 &&
     typeof value.longitude === "number" && Number.isFinite(value.longitude) && Math.abs(value.longitude) <= 180;
   return integer(value.jobPostingId, 1) && text(value.title) && text(value.workLocation) &&
-    text(value.cropCode) && nullableText(value.cropName) && text(value.workTypeCode) && nullableText(value.workTypeName) &&
+    text(value.cropCode) && nullableText(value.cropName) && nullableText(value.workTypeCode) && nullableText(value.workTypeName) &&
     integer(value.headcount, 1) && integer(value.dailyWage, 1) && coordinates &&
     (value.workGroupId == null || typeof value.workGroupId === "string" && groups.has(value.workGroupId));
 }
@@ -99,7 +99,7 @@ async function request(path: string, memberId: number, signal?: AbortSignal): Pr
     await requireWorker(memberId, controller.signal);
     const response = await fetch("/api/farm/job-postings" + path, {
       method: "GET", credentials: "same-origin", cache: "no-store", redirect: "error",
-      headers: { Accept: "application/json" }, signal: controller.signal,
+      headers: { Accept: "application/json", "X-Farm-Posting-Contract": "2" }, signal: controller.signal,
     });
     if (!response.ok) {
       const messages: Record<number, string> = {

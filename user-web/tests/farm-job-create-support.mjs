@@ -16,6 +16,7 @@ export const OPTIONS_TIMEOUT = 15000;
 export const OPTIONS = Object.freeze({
   crops: [{ code: "FT01010100010100", name: "사과(가상 코드)" }, { code: "FT01020100020100", name: "배(가상 코드)" },
     { code: "VC02100100100102", name: "노지가을배추" }],
+  // 서버는 이전 클라이언트 호환용으로 workTypes를 계속 보낼 수 있다. 새 화면은 검사·선택하지 않는다(2026-12-01 작업군 단일 선택 계약).
   workTypes: [{ code: "0058", name: "수확" }, { code: "0001", name: "토양검정" }],
 });
 export const WORK_GROUPS = ["OPEN_FIELD_HARVEST", "OPEN_FIELD_TRANSPLANTING", "OPEN_FIELD_PESTICIDE_SPRAYING",
@@ -23,8 +24,9 @@ export const WORK_GROUPS = ["OPEN_FIELD_HARVEST", "OPEN_FIELD_TRANSPLANTING", "O
 
 export const ADDRESS = "경기도 이천시 장호원읍 샘터길 12";
 // 등록 폼(FormData) 기본값: 모델 검증을 모두 통과하는 가상 입력
+// 갱신(2026-12-01 작업군 단일 선택): 이전 기본값 workTypeCode "0058" 제거. 새 화면에는 작업형태 입력이 없다.
 export const FORM = Object.freeze({
-  title: "[가상] 사과 수확", description: "사과 수확과 선별 작업", cropCode: "FT01010100010100", workTypeCode: "0058",
+  title: "[가상] 사과 수확", description: "사과 수확과 선별 작업", cropCode: "FT01010100010100",
   workGroupId: "OPEN_FIELD_HARVEST", workLocation: ADDRESS, pinAddress: ADDRESS, pinConfirmed: "yes",
   latitude: "37.1234567", longitude: "127.5678901", wage: "120000", count: "2", dates: "2026-12-21,2026-12-20",
   start: "08:00", end: "17:00", rs: "12:00", re: "13:00", experience: "", benefits: "",
@@ -36,8 +38,9 @@ export function formData(overrides = {}, remove = []) {
 }
 
 // createFarmPosting에 넘기는 PostingDraft 기본값
+// 갱신(2026-12-01 작업군 단일 선택): 이전 기본값 workTypeCode "0058" 제거. 새 요청은 작업형태를 만들거나 보내지 않는다.
 export const DRAFT = Object.freeze({
-  title: "[가상] 사과 수확", description: "사과 수확과 선별 작업", cropCode: "FT01010100010100", workTypeCode: "0058",
+  title: "[가상] 사과 수확", description: "사과 수확과 선별 작업", cropCode: "FT01010100010100",
   workGroupId: "OPEN_FIELD_HARVEST", workLocation: ADDRESS, latitude: 37.1234567, longitude: 127.5678901, timeZone: "GMT+9",
   headcount: 2, dailyWage: 120000,
   schedules: [

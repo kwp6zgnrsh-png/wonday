@@ -40,7 +40,8 @@ public class JobPosting {
 	@Column(name = "crop_code", nullable = false, length = 40)
 	private String cropCode;
 
-	@Column(name = "work_type_code", nullable = false, length = 40)
+	// 기존 작업형태 값은 보존한다. 작업군만 사용하는 신규 공고·약정은 null이다.
+	@Column(name = "work_type_code", length = 40)
 	private String workTypeCode;
 
 	@Column(name = "work_group_id", length = 40)
@@ -76,7 +77,7 @@ public class JobPosting {
 		title = request.title();
 		description = request.description();
 		cropCode = request.cropCode();
-		workTypeCode = request.workTypeCode();
+		workTypeCode = request.workTypeCode() == null || request.workTypeCode().isBlank() ? null : request.workTypeCode();
 		workGroupId = request.workGroupId();
 		workLocation = request.workLocation();
 		latitude = WorkLocationValidator.normalizeLatitude(request.latitude());

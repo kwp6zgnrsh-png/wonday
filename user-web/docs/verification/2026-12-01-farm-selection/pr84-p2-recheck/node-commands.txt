@@ -1,0 +1,28 @@
+# PR #84 P2 재검증 실행 명령 (2026-12-01, 검증자)
+# 위치: C:\Users\HCB\.codex\worktrees\farm-selection\wonday\user-web
+# 격리: 셸 VITE_* 제거, viteServer()는 envDir:false(실제 .env·.env.local 미로드), HTTP는 테스트 모의 fetch만 사용.
+# 3개 파일 묶음은 --test-concurrency=1 순차 실행(Vite 캐시 경합 방지). 파일별 실행은 한 파일씩 차례로.
+# node_modules 기존 링크 사용, 설치·업데이트 없음. API 테스트·npm test·다른 테스트 파일 미실행.
+
+[기준선] 전달받은 상태(검증자 보완 전)
+2026-12-01T23:21:38+09:00 ~ 23:21:46  exit=0
+node --test --test-concurrency=1 tests/farm-selection-hook.test.mjs tests/farm-selection-screen.test.mjs tests/farm-selection-app.test.mjs
+-> node-baseline-output.txt : tests 96, pass 96, fail 0, cancelled 0, skipped 0, todo 0
+node --test tests/farm-selection-hook.test.mjs    -> node-baseline-hook-output.txt   : 42/42 exit 0
+node --test tests/farm-selection-screen.test.mjs  -> node-baseline-screen-output.txt : 48/48 exit 0
+node --test tests/farm-selection-app.test.mjs     -> node-baseline-app-output.txt    : 6/6  exit 0
+
+[작성 중 확인] 보완 테스트 첫 작성본에서 훅 1건·화면 1건 실패(검증자 테스트 오류, 운영 결함 아님).
+  - 훅: 다른 회원의 confirmExisting이 null일 것이라 잘못 기대(다른 회원은 자기 기록으로 새 확인 요청이 정상) → 해당 단언 삭제
+  - 화면: 취소 약정 change 픽스처의 필수 필드 누락으로 상세 파싱 실패 → 기존 테스트(189줄)와 같은 형식으로 수정
+  두 수정 모두 검증자가 새로 추가한 테스트 안에서만 했다. 이 중간 실행 출력은 보존 대상 아님(최종 결과만 아래 기록).
+
+[최종] 검증자 보완 후(훅 +4, 화면 +2)
+2026-12-01T23:22:54+09:00 ~ 23:23:01  exit=0
+node --test --test-concurrency=1 (같은 3개 파일)
+-> node-final-output.txt : tests 102, pass 102, fail 0, cancelled 0, skipped 0, todo 0
+node --test tests/farm-selection-hook.test.mjs    -> node-final-hook-output.txt   : 46/46 exit 0
+node --test tests/farm-selection-screen.test.mjs  -> node-final-screen-output.txt : 50/50 exit 0
+node --test tests/farm-selection-app.test.mjs     -> node-final-app-output.txt    : 6/6  exit 0
+
+# 로그 줄 끝: 모든 로그 CRLF(Node 출력 그대로), 줄 끝 공백 0줄.

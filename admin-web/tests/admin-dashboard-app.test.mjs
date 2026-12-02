@@ -20,7 +20,7 @@ async function mount(hash = "#dashboard") {
   history.replaceState(null, "", "/" + hash); container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   await act(async () => root.render(h(App))); await settle();
 }
-async function period(days) { await act(async () => setInput($('[aria-label="접수 추이 조회 기간"]'), String(days))); await settle(); }
+async function period(days) { await press("button", "최근 7일"); await press(".period-picker-panel button", `최근 ${days}일`); }
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); fx = installFetch(); timers = installTimers();
   fx.always("GET", "/api/insurance/auth/me", () => json(200, ADMIN))
@@ -49,10 +49,14 @@ test("관리자 확인 중에는 집계를 요청하지 않으며 미인증·권
   const reply = deferred(); fx.on("GET", "/api/insurance/auth/me", reply.promise); await mount(); assert.equal(fx.calls.length, 1);
   reply.resolve(empty(401)); await settle(); assert.ok($(".admin-access-error")); await press("button", "접근 상태 다시 확인"); assert.ok($(".admin-live-dashboard"));
 });
-test("최근 접수의 고객·계약·접수 링크는 실제 서버 상세를 열고 시연 ID로 대체하지 않음", async () => {
-  await mount(); await press(".live-recent-claims button", "계약 #42"); assert.equal(location.hash, "#contracts/42"); assert.ok($(".admin-contract-detail"));
-  await go("#dashboard"); await press(".live-recent-claims button", "회원 #3"); assert.equal(location.hash, "#customers/3"); assert.ok($(".admin-customer-detail"));
-  await go("#dashboard"); await press(".live-recent-claims button", "접수 #101"); assert.equal(location.hash, "#claims/101"); assert.match($(".live-claim-facts").textContent, /테스트 근로자/); assert.equal(fx.calls.filter(call => call.url.endsWith("/admin/claims/101")).length, 1);
+test("최근 접수 선택 상세의 고객·계약·접수 링크는 실제 서버 ID로 이동", async () => {
+  await mount(); await press(".live-recent-claims button", "접수 #101");
+  assert.equal(location.hash, "#dashboard"); assert.match($(".dashboard-detail").textContent, /경기 가평군 약정 농장/);
+  await press(".dashboard-detail button", "계약 #42"); assert.equal(location.hash, "#contracts/42"); assert.ok($(".admin-contract-detail"));
+  await go("#dashboard"); await press(".live-recent-claims button", "접수 #101"); await press(".dashboard-detail button", "회원 #3");
+  assert.equal(location.hash, "#customers/3"); assert.ok($(".admin-customer-detail"));
+  await go("#dashboard"); await press(".live-recent-claims button", "접수 #101"); await press(".dashboard-detail button", "접수 #101");
+  assert.equal(location.hash, "#claims/101"); assert.match($(".live-claim-facts").textContent, /테스트 근로자/);
 });
 test("전체 고객·계약·접수 링크는 실제 목록으로 이동", async () => {
   await mount(); await press("button", "고객 목록 보기"); assert.equal(location.hash, "#customers"); assert.ok($(".admin-customer-results"));
@@ -89,7 +93,74 @@ test("메뉴 이동 뒤 늦은 집계 응답은 다른 화면을 덮어쓰지 �
   const reply = deferred(); reply.promise.ignoreAbort = true; fx.on("GET", "/api/insurance/admin/dashboard?days=7", reply.promise); await mount();
   await go("#contracts"); reply.resolve(json(200, dashboardFixture())); await settle(); assert.ok($(".admin-contract-results")); assert.equal($(".admin-live-dashboard"), null);
 });
-test("시안 미리보기는 기존 대시보드를 유지하며 실제 API·브라우저 저장소를 사용하지 않음", async () => {
-  await mount("?preview=1#dashboard"); assert.equal($(".preview-banner"), null); assert.ok($(".collection-card")); assert.equal($(".admin-live-dashboard"), null); assert.equal(fx.calls.length, 0);
+test("기존 preview 주소도 별도 시안 없이 운영 대시보드와 실제 집계를 표시", async () => {
+  await mount("?preview=1#dashboard"); assert.equal($(".preview-banner"), null); assert.equal($(".collection-card"), null); assert.ok($(".admin-live-dashboard"));
+  assert.equal(fx.calls[0].url, "/api/insurance/auth/me");
+  assert.ok(fx.calls.some(call => call.url === "/api/insurance/admin/dashboard?days=7"));
   assert.equal(localStorage.length, 0); assert.equal(sessionStorage.length, 0);
+});
+
+test("운영 대시보드는 3카드·고객 목록·선택 상세 배치를 사용", async () => {
+  await mount();
+  assert.equal(container.querySelectorAll(".overview-cards > .overview-card").length, 3);
+  assert.ok($(".review-summary .summary-actions")); assert.ok($(".occurrence-card"));
+  assert.ok($(".customer-workspace .dashboard-customers")); assert.ok($(".dashboard-selection-empty"));
+  assert.equal(fx.calls.filter(call => call.url.includes("/admin/claims/101")).length, 0);
+  await press(".live-recent-claims button", "접수 #101");
+  assert.ok($(".dashboard-detail .customer-profile-summary")); assert.ok($(".detail-facts-grid"));
+  assert.match($(".dashboard-detail").textContent, /가평 관측소/);
+  assert.ok(!$(".dashboard-detail").textContent.includes("예시 산정액"));
+});
+
+test("고객 검색·상태 필터는 최근 접수만 대상으로 하며 선택 상세를 초기화", async () => {
+  await mount(); await press(".live-recent-claims button", "접수 #101");
+  await act(async () => setInput($('[aria-label="고객 또는 접수번호 검색"]'), "없는 회원")); await settle();
+  assert.equal($(".dashboard-customer"), null); assert.ok($(".dashboard-selection-empty")); assert.equal($(".customer-profile-summary"), null);
+  await act(async () => setInput($('[aria-label="고객 또는 접수번호 검색"]'), "101")); await settle();
+  assert.match($(".dashboard-customer").textContent, /테스트 근로자/);
+  await press(".customer-filters button", "지급 대기"); assert.equal($(".dashboard-customer"), null);
+  await press(".customer-filters button", "전체 접수"); assert.ok($(".dashboard-customer"));
+  assert.ok($(".customer-list-footer").textContent.includes("최대 10건"));
+});
+
+test("상단 심사 집계는 최근 접수 수가 아닌 서버 전체 집계를 사용", async () => {
+  const data = dashboardFixture();
+  data.claims = { total: 12, byStatus: [{ status: "REVIEWING", count: 3 }, { status: "APPROVED", count: 2 }, { status: "PAID", count: 5 }, { status: "REJECTED", count: 2 }] };
+  data.recentClaims = Array.from({ length: 10 }, (_, index) => ({ ...CLAIM, id: 120 - index }));
+  fx.on("GET", "/api/insurance/admin/dashboard?days=7", json(200, data)); await mount();
+  assert.match($(".review-summary").textContent, /전체 12건/); assert.match($(".review-summary .overview-number").textContent, /75%/);
+  assert.equal(container.querySelectorAll(".dashboard-customer").length, 10);
+  assert.equal($(".summary-actions button strong").textContent, "3");
+});
+
+for (const status of [401, 403]) test(`${status} 선택 상세 권한 상실은 목록·집계·선택 상세를 함께 제거`, async () => {
+  await mount(); fx.on("GET", "/api/insurance/admin/claims/101", call => stalledJson(status, call.signal));
+  await press(".live-recent-claims button", "접수 #101");
+  assert.ok($(".admin-access-error")); assert.equal($(".admin-live-dashboard"), null); assert.ok(!container.textContent.includes("테스트 근로자"));
+});
+
+test("선택 상세 장애는 실패 안내와 재조회를 제공하고 서버 자료로 복구", async () => {
+  await mount(); fx.on("GET", "/api/insurance/admin/claims/101", empty(500)); await press(".live-recent-claims button", "접수 #101");
+  assert.ok($(".dashboard-detail [role=alert]")); assert.ok($(".dashboard-customer"));
+  await press(".dashboard-detail button", "상세 다시 조회"); assert.match($(".dashboard-detail").textContent, /가평 관측소/);
+});
+
+test("운영 기간 선택은 서버 지원 7일·14일만 노출", async () => {
+  await mount(); await press("button", "최근 7일"); assert.equal(byText(container, ".period-picker-panel button", "최근 30일"), undefined);
+  assert.equal(container.querySelectorAll(".period-picker-panel button").length, 2);
+});
+
+test("접수 A의 늦은 상세 응답은 새로 선택한 B 상세를 덮어쓰지 않음", async () => {
+  const data = dashboardFixture();
+  data.claims = { total: 2, byStatus: [{ status: "REVIEWING", count: 2 }] };
+  data.recentClaims = [{ ...CLAIM, id: 102, memberName: "새 접수 고객" }, CLAIM];
+  fx.on("GET", "/api/insurance/admin/dashboard?days=7", json(200, data)); await mount();
+  const reply = deferred(); reply.promise.ignoreAbort = true;
+  fx.on("GET", "/api/insurance/admin/claims/101", reply.promise);
+  await press(".live-recent-claims button", "접수 #101");
+  fx.on("GET", "/api/insurance/admin/claims/102", json(200, { ...DETAIL, claim: data.recentClaims[0], weatherStation: { ...DETAIL.weatherStation, claimCaseId: 102 } }));
+  await press(".live-recent-claims button", "접수 #102"); reply.resolve(json(200, DETAIL)); await settle();
+  assert.match($(".customer-profile-summary").textContent, /새 접수 고객/);
+  assert.ok(!$(".dashboard-detail").textContent.includes("테스트 근로자"));
+  assert.ok(fx.calls.find(call => call.url.endsWith("/admin/claims/101")).signal.aborted);
 });

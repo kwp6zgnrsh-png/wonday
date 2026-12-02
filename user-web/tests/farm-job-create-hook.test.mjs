@@ -270,7 +270,7 @@ describe("PR #76: 요청별 등록 결과 확인 후 새 공고 작성", () => {
     return hook.recoveryRequestId;
   }
   function saved(overrides = {}) {
-    return empPosting(501, { ...DRAFT, ...overrides, schedules: DRAFT.schedules.map((row,i)=>empSchedule(9001+i,row.workDate,{...row,remainingSlots:DRAFT.headcount})) });
+    return empPosting(501, { /* 갱신(2026-12-01): 새 요청으로 저장된 공고는 workTypeCode null. 이전 픽스처는 기본값 "0003"(DRAFT가 "0058"로 덮음)이었다. */ ...DRAFT, workTypeCode: null, workTypeName: null, ...overrides, schedules: DRAFT.schedules.map((row,i)=>empSchedule(9001+i,row.workDate,{...row,remainingSlots:DRAFT.headcount})) });
   }
   async function confirm(id, requestId) {
     let result; await act(async()=>{result=hook.confirmRecovered(id,requestId);}); await settle(); return await result;
@@ -329,7 +329,7 @@ describe("PR #76 재검증 보완: 복구 차단 유지 조건", () => {
     return hook.recoveryRequestId;
   }
   const schedulesOf = (rows, edit = x => x) => rows.map((row, i) => empSchedule(9001 + i, row.workDate, edit({ ...row, remainingSlots: DRAFT.headcount })));
-  const saved = (overrides = {}, edit) => empPosting(501, { ...DRAFT, ...overrides, schedules: schedulesOf(DRAFT.schedules, edit) });
+  const saved = (overrides = {}, edit) => empPosting(501, { /* 갱신(2026-12-01): 새 요청으로 저장된 공고는 workTypeCode null. 이전 픽스처는 기본값 "0003"(DRAFT가 "0058"로 덮음)이었다. */ ...DRAFT, workTypeCode: null, workTypeName: null, ...overrides, schedules: schedulesOf(DRAFT.schedules, edit) });
   async function confirm(id, requestId) { let result; await act(async () => { result = hook.confirmRecovered(id, requestId); }); await settle(); return await result; }
   const meCount = () => fx.calls.filter(c => c.url === ME_URL).length;
   test("목록에 없는 공고 번호를 입력하면 해제하지 않고 안내", async () => {
@@ -343,7 +343,7 @@ describe("PR #76 재검증 보완: 복구 차단 유지 조건", () => {
     const requestId = await unknown();
     fx.on("GET", MINE_URL, json(200, mineBody([saved({}, row => ({ ...row, plannedStartAt: row.plannedStartAt.replace(/T\d\d/, "T05") }))])));
     assert.equal(await confirm(501, requestId), false);
-    const fewer = empPosting(501, { ...DRAFT, schedules: schedulesOf(DRAFT.schedules.slice(0, 1)) });
+    const fewer = empPosting(501, { /* 갱신(2026-12-01): 새 요청으로 저장된 공고는 workTypeCode null. 이전 픽스처는 기본값 "0003"(DRAFT가 "0058"로 덮음)이었다. */ ...DRAFT, workTypeCode: null, workTypeName: null, schedules: schedulesOf(DRAFT.schedules.slice(0, 1)) });
     fx.on("GET", MINE_URL, json(200, mineBody([fewer])));
     assert.equal(await confirm(501, requestId), false);
     assert.equal(hook.phase, "unknown");
@@ -387,5 +387,35 @@ describe("PR #76 재검증 보완: 복구 차단 유지 조건", () => {
     assert.equal(await confirm(501, second), false, "첫 공고 내용은 두 번째 요청과 불일치");
     assert.equal(hook.phase, "unknown");
     assert.equal(posts(fx).length, 2);
+  });
+});
+
+// 작업군 단일 선택 보완(검증자 추가, 2026-12-01): 미확정 복구가 작업형태 없음까지 최초 요청과 대조하는지.
+describe("작업군 단일 선택 보완(검증자)", () => {
+  async function unknown() {
+    ready(); fx.on("POST", CREATE_URL, () => { throw new TypeError("응답 유실"); });
+    await render(); await submitAndWait(); await settle();
+    assert.equal(hook.phase, "unknown");
+    return hook.recoveryRequestId;
+  }
+  const saved = (extra = {}) => empPosting(501, { ...DRAFT, workTypeCode: null, workTypeName: null, ...extra,
+    schedules: DRAFT.schedules.map((row, i) => empSchedule(9001 + i, row.workDate, { ...row, remainingSlots: DRAFT.headcount })) });
+  async function confirm(id, requestId) {
+    let result; await act(async () => { result = hook.confirmRecovered(id, requestId); }); await settle(); return await result;
+  }
+  test("다른 필드가 모두 같아도 이전 작업형태가 있는 공고로는 새 요청의 차단을 풀지 않음, 작업형태 없는 같은 공고로만 해제", async () => {
+    const requestId = await unknown();
+    assert.ok(!("workTypeCode" in JSON.parse(posts(fx)[0].init.body)), "최초 요청에 작업형태 없음");
+    for (const legacy of [{ workTypeCode: "0003", workTypeName: "가상 작업" }, { workTypeCode: "0058", workTypeName: "수확" }]) {
+      fx.on("GET", MINE_URL, json(200, mineBody([saved(legacy)])));
+      assert.equal(await confirm(501, requestId), false, legacy.workTypeCode);
+      assert.equal(hook.phase, "unknown");
+    }
+    fx.on("GET", MINE_URL, json(200, mineBody([saved({ workGroupId: "FACILITY_HARVEST" })])));
+    assert.equal(await confirm(501, requestId), false, "작업군이 다르면 해제하지 않음");
+    fx.on("GET", MINE_URL, json(200, mineBody([saved()])));
+    assert.equal(await confirm(501, requestId), true);
+    assert.equal(hook.phase, "editing");
+    assert.equal(posts(fx).length, 1, "최초 POST 재전송 없음");
   });
 });

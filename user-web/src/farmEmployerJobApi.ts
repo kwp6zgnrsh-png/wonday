@@ -4,7 +4,7 @@ export type EmployerSchedule = { workScheduleId: number; workDate: string; plann
   breakStartAt: string | null; breakEndAt: string | null; status: "OPEN" | "PAUSED" | "CLOSED" | "REMOVED";
   termsVersion: number; applicantCount: number; pendingCount: number; confirmedCount: number; remainingSlots: number; recruiting: boolean };
 export type EmployerPosting = { jobPostingId: number; title: string; description: string; cropCode: string; cropName: string | null;
-  workTypeCode: string; workTypeName: string | null; workLocation: string; timeZone: string | null; headcount: number; dailyWage: number;
+  workTypeCode: string | null; workTypeName: string | null; workLocation: string; timeZone: string | null; headcount: number; dailyWage: number;
   latitude: number | null; longitude: number | null; workGroupId: string | null; schedules: EmployerSchedule[];
   applicantCount: number; pendingCount: number; recruiting: boolean };
 export type EmployerSummary = { postingCount: number; recruitingPostingCount: number; applicantCount: number; pendingCount: number };
@@ -41,7 +41,7 @@ function schedule(v: unknown): EmployerSchedule {
     remainingSlots: v.remainingSlots, recruiting: v.recruiting };
 }
 function posting(v: unknown): EmployerPosting {
-  if (!object(v) || !id(v.jobPostingId) || !text(v.title) || !text(v.description) || !text(v.cropCode) || !text(v.workTypeCode) ||
+  if (!object(v) || !id(v.jobPostingId) || !text(v.title) || !text(v.description) || !text(v.cropCode) || !nullableText(v.workTypeCode) ||
       !nullableText(v.cropName) || !nullableText(v.workTypeName) || !text(v.workLocation) || !nullableText(v.timeZone) || !id(v.headcount) || !id(v.dailyWage) ||
       !nullableText(v.workGroupId) || !count(v.applicantCount) || !count(v.pendingCount) || v.pendingCount > v.applicantCount || typeof v.recruiting !== "boolean" ||
       !Array.isArray(v.schedules)) invalid();
@@ -70,7 +70,7 @@ export async function getEmployerPostings(memberId: number, signal?: AbortSignal
   try {
     await sameMember(); if (controller.signal.aborted) throw new FarmEmployerJobError();
     const response = await fetch("/api/farm/job-postings/mine", { method: "GET", credentials: "same-origin", cache: "no-store", redirect: "error", signal: controller.signal,
-      headers: { Accept: "application/json" } });
+      headers: { Accept: "application/json", "X-Farm-Posting-Contract": "2" } });
     if (response.status !== 200) throw new FarmEmployerJobError(response.status === 401 || response.status === 403 ? "고용주 로그인 상태를 다시 확인해 주세요." : "내 공고를 불러오지 못했어요. 다시 조회해 주세요.", response.status, response.status === 401 || response.status === 403);
     if (response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") invalid();
     let body: unknown; try { body = await response.json(); } catch { invalid(); }

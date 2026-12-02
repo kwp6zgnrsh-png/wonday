@@ -45,7 +45,7 @@ final class FarmWorkResponse {
 		@NotBlank @Size(max = 64) String agreedTimeZone,
 		@NotBlank @Size(max = 500) String agreedWorkLocation,
 		@NotBlank @Size(max = 40) String agreedCropCode,
-		@NotBlank @Size(max = 40) String agreedWorkTypeCode,
+		@Size(max = 40) String agreedWorkTypeCode,
 		@NotNull OffsetDateTime agreedStartAt,
 		@NotNull OffsetDateTime agreedEndAt,
 		OffsetDateTime agreedBreakStartAt,
@@ -56,5 +56,12 @@ final class FarmWorkResponse {
 		@DecimalMin("-180") @DecimalMax("180")
 		@JsonDeserialize(using = CoordinateDeserializer.class) BigDecimal agreedLongitude,
 		// 기존 약정의 누락·null은 허용한다. 값이 있으면 합의한 6개 문자열만 역직렬화한다.
-		WorkGroupId agreedWorkGroupId) {}
+		WorkGroupId agreedWorkGroupId) {
+		// 작업군만 사용하는 신규 약정은 코드가 null이다. 기존 코드가 있으면 원문을 보존한다.
+		@jakarta.validation.constraints.AssertTrue
+		@com.fasterxml.jackson.annotation.JsonIgnore
+		public boolean isWorkTypeCompatible() {
+			return agreedWorkTypeCode == null ? agreedWorkGroupId != null : !agreedWorkTypeCode.isBlank();
+		}
+	}
 }

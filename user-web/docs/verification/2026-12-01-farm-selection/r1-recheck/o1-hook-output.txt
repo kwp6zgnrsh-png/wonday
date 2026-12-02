@@ -1,0 +1,100 @@
+▶ 성공·기존 결과
+  ✔ 신규 201 → success·결과 보관, 같은 건 일반 제출은 다시 보내지 않음, 결과 확인(retry)은 최초 요청으로 200 기존 결과 (96.4287ms)
+  ✔ 결과 확인 중 미확정이 나도 기존 성공 결과는 유지(미확정으로 바꾸지 않음) (6.6907ms)
+✔ 성공·기존 결과 (104.1914ms)
+▶ 중복 클릭·동시 요청
+  ✔ 같은 틱 두 번 제출 → POST 1회 (4.2741ms)
+  ✔ 한 건 진행 중에는 다른 지원자 선정도 시작하지 않음 (4.2052ms)
+✔ 중복 클릭·동시 요청 (8.8528ms)
+▶ 확정 거절(409 등)
+  ✔ 409 → rejected·안내, 자동 재전송 없음, reset 뒤에만 새로 제출 가능 (4.3527ms)
+  ✔ 409 TERMS_VERSION_CONFLICT → 같은 버전 자동 재선정 없음 (4.3106ms)
+✔ 확정 거절(409 등) (8.9645ms)
+▶ 미확정·재확인
+  ✔ 전송 후 5xx → uncertain, 일반 제출 차단, 재확인은 같은 지원 ID·최초 버전만 사용 (5.8887ms)
+  ✔ 기록이 없는 건의 retry는 아무것도 보내지 않음 (2.2207ms)
+  ✔ 미확정 재확인의 전처리 실패(/me 500)는 이전 미확정을 해제하지 않음 (3.4885ms)
+  ✔ 미확정 재확인의 전처리 실패(CSRF 500)는 이전 미확정을 해제하지 않음 (3.3256ms)
+  ✔ 미확정 재확인의 전처리 실패(두 번째 /me 다른 고용주)는 이전 미확정을 해제하지 않음 (3.8502ms)
+  ✔ 미확정 재확인의 전처리 실패(/me 401)는 이전 미확정을 해제하지 않음 (2.6438ms)
+  ✔ 재확인 POST가 409 확정 거절이면 미확정 해제·거절로 전환 (3.4701ms)
+  ✔ 재확인 중 또 미확정이면 미확정 유지 (3.2198ms)
+✔ 미확정·재확인 (28.8226ms)
+▶ 요청 전 이탈·전송 후 이탈
+  ✔ cancel(key): 전처리 중이면 POST 없음·미확정 아님 (3.1465ms)
+  ✔ cancel(key): POST 대기 중이면 미확정, 중단을 무시한 늦은 201도 성공으로 바꾸지 않음, 이후 같은 건 재확인 가능 (3.0929ms)
+  ✔ 다른 키의 cancel은 진행 중 요청을 건드리지 않음 (2.0239ms)
+  ✔ 탭 숨김: 전처리 중이면 POST 없음, 숨김 중 제출 무시, 보이면 다시 제출 가능 (2.9948ms)
+  ✔ 탭 숨김·pagehide: POST 대기 중이면 미확정, 늦은 응답 무시 (3.7469ms)
+✔ 요청 전 이탈·전송 후 이탈 (15.3578ms)
+▶ 회원 변경·재인증
+  ✔ 다른 회원에게는 이전 회원의 기록 키가 보이지 않고, 같은 회원 복귀 시 미확정 기록 유지 (4.7732ms)
+  ✔ POST 대기 중 회원이 null로 바뀌면(재인증) 요청 중단·미확정으로 기록 (2.7965ms)
+  ✔ 세션 변경(전송 전 /me 401) → sessionBlocked, 결과 숨김, reset으로 해제되지 않음 (1.5301ms)
+  ✔ 세션 차단 후 같은 회원으로 재확인(retry) 성공 → 차단 해제 (2.9261ms)
+✔ 회원 변경·재인증 (12.3205ms)
+▶ F01 회귀: 미전송 요청과 결과 확인 분리
+  ✔ 전송 전 세션 실패는 retry로 첫 POST를 보내지 않으며 명시적 새 확인 준비 후 최신 버전 사용 (14.8335ms)
+  ✔ 한 번 전송된 미확정 기록은 후속 전처리 실패 뒤에도 새 확인 준비로 지울 수 없음 (8.1528ms)
+✔ F01 회귀: 미전송 요청과 결과 확인 분리 (23.2324ms)
+▶ F01 재검증 보완(검증자)
+  ✔ 최초 전송 뒤 재확인의 CSRF 실패도 everSent·미확정을 지우지 않고 prepareNew·reset·일반 제출로 우회되지 않음 (2.2465ms)
+  ✔ 세션 차단이 아닌 전송 전 실패(CSRF 500)는 prepareNew 대상이 아니고 retry로 보내지 않으며, 일반 제출로만 최신 버전 첫 POST (2.13ms)
+  ✔ 미전송 세션 차단 건을 prepareNew로 정리한 뒤 다시 전송 전 세션 실패면 다시 차단되고 everSent는 false 유지 (1.6924ms)
+✔ F01 재검증 보완(검증자) (6.2874ms)
+▶ R-1 회귀: 인증 거절 후 최신 확인창 준비
+  ✔ POST 401 거절은 retry 금지·재인증 후 명시적 준비로 최신 버전 사용 (2.7805ms)
+  ✔ 이전 미확정의 재확인 POST 401 거절은 최초 미확정을 해제하지 않음 (2.8029ms)
+  ✔ POST 403 거절은 retry 금지·재인증 후 명시적 준비로 최신 버전 사용 (2.4165ms)
+  ✔ 이전 미확정의 재확인 POST 403 거절은 최초 미확정을 해제하지 않음 (2.7732ms)
+✔ R-1 회귀: 인증 거절 후 최신 확인창 준비 (11.0761ms)
+▶ R-1 재검증 O-1: 성공 뒤 결과 재확인 POST 인증 거절
+  ⚠ 성공 건의 결과 재확인 POST 401 거절은 최신 확인창 재선정 대상으로 바꾸지 않음 (2.8812ms) # O-1 재현: freshConfirmationRequired = postRejected && !entry.unresolved 가 entry.result(이전 성공)를 고려하지 않음
+  ⚠ 성공 건의 결과 재확인 POST 403 거절은 최신 확인창 재선정 대상으로 바꾸지 않음 (2.6749ms) # O-1 재현: freshConfirmationRequired = postRejected && !entry.unresolved 가 entry.result(이전 성공)를 고려하지 않음
+✔ R-1 재검증 O-1: 성공 뒤 결과 재확인 POST 인증 거절 (5.9688ms)
+ℹ tests 34
+ℹ suites 10
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 2
+ℹ duration_ms 1200.1698
+
+✖ failing tests:
+
+test at tests\farm-selection-hook.test.mjs:391:5
+⚠ 성공 건의 결과 재확인 POST 401 거절은 최신 확인창 재선정 대상으로 바꾸지 않음 (2.8812ms) # O-1 재현: freshConfirmationRequired = postRejected && !entry.unresolved 가 entry.result(이전 성공)를 고려하지 않음
+  AssertionError [ERR_ASSERTION]: 이전 성공 건은 '거절됐으니 최신 조건으로 다시 선정' 대상이 아님
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-selection/wonday/user-web/tests/farm-selection-hook.test.mjs:400:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\farm-selection-hook.test.mjs:391:5
+⚠ 성공 건의 결과 재확인 POST 403 거절은 최신 확인창 재선정 대상으로 바꾸지 않음 (2.6749ms) # O-1 재현: freshConfirmationRequired = postRejected && !entry.unresolved 가 entry.result(이전 성공)를 고려하지 않음
+  AssertionError [ERR_ASSERTION]: 이전 성공 건은 '거절됐으니 최신 조건으로 다시 선정' 대상이 아님
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-selection/wonday/user-web/tests/farm-selection-hook.test.mjs:400:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
