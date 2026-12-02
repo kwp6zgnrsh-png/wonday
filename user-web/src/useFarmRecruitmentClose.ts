@@ -59,7 +59,9 @@ export function useFarmRecruitmentClose(memberId:number|null){
    }catch(e){
      if(pending.current===task&&!task.controller.signal.aborted){
        const error=e instanceof FarmRecruitmentCloseError?e:new FarmRecruitmentCloseError("마감 결과를 확인하지 못했어요.",null,null,task.sent);
-       const unresolved=!entry.result&&(entry.unresolved||error.outcomeUnknown);
+       // 영수증 재처리가 해시 검사보다 먼저이므로 이 응답은 해당 키의 미성공을 확정한다.
+       const targetsRejected=error.status===409&&error.code==="TARGETS_CHANGED"&&!error.outcomeUnknown&&!error.sessionChanged;
+       const unresolved=!entry.result&&!targetsRejected&&(entry.unresolved||error.outcomeUnknown);
        const sessionBlocked=entry.sessionBlocked||error.sessionChanged;
        publish(key,{...entry,phase:unresolved?"uncertain":entry.result?"success":"rejected",error,unresolved,sessionBlocked,everSent:entry.everSent||task.sent});
        if(error.sessionChanged){hidden.current=true;setView({owner,blocked:true,error});}

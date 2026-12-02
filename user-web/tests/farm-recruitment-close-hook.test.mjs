@@ -209,7 +209,6 @@ describe("결과 미확정", () => {
       () => fx.on("GET", CSRF_URL, json(500, {})),
       () => fx.on("POST", CLOSE_URL(), json(401, {})),
       () => fx.on("POST", CLOSE_URL(), json(403, { code: "EMPLOYER_ROLE_REQUIRED" })),
-      () => fx.on("POST", CLOSE_URL(), json(409, { code: "TARGETS_CHANGED" })),
       () => fx.on("POST", CLOSE_URL(), json(409, { code: "IDEMPOTENCY_KEY_CONFLICT" })),
     ];
     for (const failure of failures) {
@@ -412,4 +411,58 @@ describe("D-1 재검증 보완: 포커스 복귀 확인 분류", () => {
       assert.equal(hook.ready, true); assert.equal(hook.sessionError, null);
     });
   }
+});
+
+describe("PR 리뷰: 명단 변경으로 미확정 해소", () => {
+  test("미확정 → 같은 키 TARGETS_CHANGED → 새 명단·새 키로 제출", async () => {
+    await render();
+    const first = await prepared();
+    fx.on("POST", CLOSE_URL(), json(503, {})); await run("submit", first);
+    assert.equal(entry().unresolved, true);
+    fx.on("POST", CLOSE_URL(), json(409, { code: "TARGETS_CHANGED" })); await run("retry");
+    assert.equal(entry().unresolved, false); assert.equal(entry().phase, "rejected");
+    assert.equal(keyOf(closeCalls(fx)[1]), first.idempotencyKey);
+    assert.equal(await run("retry"), null);
+    const next = await prepared(previewBody({ targetsVersion: HASH2 }));
+    assert.equal(closeCalls(fx).length, 2, "조회만으로 POST 없음");
+    fx.on("POST", CLOSE_URL(), json(200, receiptBody())); await run("submit", next);
+    assert.equal(entry().phase, "success");
+    assert.notEqual(keyOf(closeCalls(fx)[2]), first.idempotencyKey);
+    assert.deepEqual(bodyOf(closeCalls(fx)[2]), { expectedTargetsVersion: HASH2 });
+  });
+});
+
+// PR 피드백 재검증 보완(검증자 추가, 2026-12-02): 미확정 재확인에서 TARGETS_CHANGED만 미성공 확정으로 보고, 그 밖의 거절은 미확정을 유지한다.
+describe("PR 피드백 재검증 보완: TARGETS_CHANGED 외 재확인 거절", () => {
+  for (const [status, code] of [[409, "WORK_STATE_CONFLICT"], [409, "RECRUITMENT_CANCELLED"], [409, "RECRUITMENT_CLOSE_NOT_ALLOWED"], [404, "WORK_SCHEDULE_NOT_FOUND"], [400, "INVALID_REQUEST"], [409, null]]) {
+    test("미확정 재확인 " + status + " " + code + " → 미확정 유지, 새 키 제출 차단", async () => {
+      await render();
+      const first = await prepared();
+      fx.on("POST", CLOSE_URL(), json(503, {})); await run("submit", first);
+      fx.on("POST", CLOSE_URL(), json(status, code ? { code } : {})); await run("retry");
+      assert.equal(entry().unresolved, true); assert.equal(entry().phase, "uncertain");
+      assert.equal(await run("submit", await prepared(previewBody({ targetsVersion: HASH2 }))), null);
+      assert.equal(closeCalls(fx).length, 2);
+      assert.ok(closeCalls(fx).every(c => keyOf(c) === first.idempotencyKey));
+    });
+  }
+
+  test("성공 건의 재확인이 TARGETS_CHANGED를 받아도 기존 성공 결과 유지", async () => {
+    await render();
+    const first = await prepared();
+    fx.on("POST", CLOSE_URL(), json(200, receiptBody())); await run("submit", first);
+    fx.on("POST", CLOSE_URL(), json(409, { code: "TARGETS_CHANGED" })); await run("retry");
+    assert.equal(entry().phase, "success"); assert.equal(entry().result.closureId, 9001); assert.equal(entry().lastSuccess.closureId, 9001);
+  });
+
+  test("미확정 재확인 TARGETS_CHANGED 뒤에도 자동 POST 없음, 이전 키 재사용 일반 제출 거절", async () => {
+    await render();
+    const first = await prepared();
+    fx.on("POST", CLOSE_URL(), json(503, {})); await run("submit", first);
+    fx.on("POST", CLOSE_URL(), json(409, { code: "TARGETS_CHANGED" })); await run("retry");
+    await settle(30);
+    assert.equal(closeCalls(fx).length, 2, "자동 재전송 없음");
+    assert.equal(await run("submit", first), null, "이미 보낸 키로 새 제출 불가");
+    assert.equal(closeCalls(fx).length, 2);
+  });
 });

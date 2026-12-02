@@ -1,0 +1,19 @@
+date: 2026-12-02T11:02:35+09:00
+pwd: C:/Users/HCB/.codex/worktrees/farm-recruitment-close/wonday
+branch: codex/farm-recruitment-close
+HEAD: f99f589bee672655dee7c6d86732c7c6dd35f3d7
+f99f589 feat: 일반 모집 마감 API 프런트 연결
+6d02286 Merge pull request #89 from kwp6zgnrsh-png/test/wonbank-auth-account
+55a9976 test(wonbank): HMAC v1 호환성 및 계좌 조회 검증 보완
+staged:
+(end staged)
+index sha256: e11aebb36bf83575a67954e6437c82e0c5519cb29eda8dd4fdfea94d40e09c24
+status:
+ M user-web/docs/farm-recruitment-close-api.md
+ M user-web/src/FarmEmployerPostingDetail.tsx
+ M user-web/src/FarmRecruitmentClosePanel.tsx
+ M user-web/src/useFarmRecruitmentClose.ts
+ M user-web/tests/farm-recruitment-close-app.test.mjs
+ M user-web/tests/farm-recruitment-close-hook.test.mjs
+ M user-web/tests/farm-recruitment-close-screen.test.mjs
+?? user-web/docs/verification/2026-12-02-farm-recruitment-close/pr-feedback-recheck/

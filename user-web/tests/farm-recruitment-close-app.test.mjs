@@ -332,10 +332,41 @@ describe("D-1 재검증 보완: 포커스 복귀 /me 403", () => {
     assert.match(section().textContent, /마감 여부가 아직 확정되지 않았어요/);
     fx.on("GET", ME_URL, json(500, {}));
     await windowEvent("focus");
-    assert.equal(section(), null, "확인 실패 중 날짜별 모집 현황·마감 패널 숨김");
+    assert.ok(section(), "일시적 마감 확인 실패에도 날짜별 모집 현황 유지");
+    assert.ok(byText(section(), "button", "이 날짜 지원자 조회"), "지원자 조회 진입 유지");
+    assert.equal(closeButton(), undefined, "마감 작업만 차단");
     await windowEvent("focus");
     assert.match(section().textContent, /마감 여부가 아직 확정되지 않았어요/, "미확정 기록 유지");
     assert.equal(closeButton(), undefined, "새 마감 버튼 없음");
     assert.equal(closeCalls(fx).length, 1, "복구만으로 POST 없음");
   });
+});
+
+describe("PR 리뷰: 마감 확인 차단 범위", () => {
+  for (const result of [500, 401, 403, "other"]) {
+    test("날짜 목록의 focus 확인 대기와 응답 " + result + "에서 지원자 진입·정보 숨김", async () => {
+      await toDetail();
+      let release;
+      fx.on("GET", ME_URL, new Promise(resolve => { release = resolve; }));
+      await windowEvent("focus");
+      assert.ok(section(), "확인 대기 중 공고·날짜 유지");
+      assert.ok(byText(section(), "button", "이 날짜 지원자 조회"));
+      assert.equal(closeButton(), undefined, "마감만 차단");
+      release(json(result === "other" ? 200 : result, result === "other" ? OTHER : {}));
+      await settle();
+      if (result === 500) {
+        assert.ok(section(), "일시 오류에도 날짜 유지");
+        assert.equal(closeButton(), undefined);
+        fx.always("GET", LIST_URL(), () => json(200, page([item(1), item(2)])));
+        await press(byText(section(), "button", "이 날짜 지원자 조회"));
+        assert.ok($(".farm-management-applicant"), "기존 지원자 조회 진입 가능");
+      } else {
+        assert.equal(section(), null, "확인된 인증·회원 변경은 전체 숨김");
+        assert.equal($(".farm-employer-job-detail"), null);
+        assert.ok(byText(container, "button", "로그인 상태 확인"));
+      }
+      assert.equal(closeCalls(fx).length, 0);
+      assert.equal(selectCalls(fx).length, 0);
+    });
+  }
 });

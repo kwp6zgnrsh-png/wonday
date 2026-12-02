@@ -42,7 +42,6 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
       scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
   </article>;
-  if (recruitmentCloseActions && !recruitmentCloseActions.ready) return closeSessionNotice;
   return <article className="farm-job-detail farm-employer-job-detail">
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     {query.data && !posting && <div className="farm-query-notice" role="alert"><p>내 공고에서 이 공고를 찾을 수 없어요. 목록을 다시 확인해 주세요.</p>

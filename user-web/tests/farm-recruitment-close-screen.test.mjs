@@ -234,9 +234,9 @@ describe("결과 미확정", () => {
     assert.match(text(), /마감 여부가 아직 확정되지 않았어요/);
     assert.equal(button("모집 마감"), undefined); assert.equal(button("최신 명단으로 다시 준비"), undefined);
     assert.equal(changed, 0);
-    fx.on("POST", CLOSE_URL(), json(409, { code: "TARGETS_CHANGED" }));
+    fx.on("POST", CLOSE_URL(), json(409, { code: "IDEMPOTENCY_KEY_CONFLICT" }));
     await press(button("같은 요청으로 마감 결과 확인"));
-    assert.match(text(), /마감 여부가 아직 확정되지 않았어요/, "재확인 409가 선행 미확정을 지우지 않음");
+    assert.match(text(), /마감 여부가 아직 확정되지 않았어요/, "키 충돌만으로 선행 미확정을 지우지 않음");
     assert.equal(button("모집 마감"), undefined);
     fx.on("POST", CLOSE_URL(), json(200, receiptBody()));
     await press(button("같은 요청으로 마감 결과 확인"));
@@ -352,5 +352,279 @@ describe("이탈·계정 변경", () => {
     assert.equal(closeCalls(fx).length, 0);
     assert.ok(button("최신 명단으로 다시 준비"), "전처리 중단은 명확한 미전송");
     assert.ok(!/마감 여부가 아직 확정되지 않았어요/.test(text()));
+  });
+});
+
+describe("PR 리뷰 회귀", () => {
+  test("미확정 → 명단 변경 409 → 최신 명단·새 확인·새 키로 마감", async () => {
+    await render(); previewOk();
+    fx.on("POST", CLOSE_URL(), json(503, {})); await closeNow();
+    fx.on("POST", CLOSE_URL(), json(409, { code: "TARGETS_CHANGED" }));
+    await press(button("같은 요청으로 마감 결과 확인"));
+    assert.ok(!text().includes("마감 여부가 아직 확정되지 않았어요"));
+    assert.equal(button("같은 요청으로 마감 결과 확인"), undefined);
+    previewOk(previewBody({ targetsVersion: HASH2, items: [confirmed(1), confirmed(2), pending(3), pending(4)] }));
+    await openDialog("최신 명단으로 다시 준비");
+    assert.match(dialog().textContent, /지원 대기 2명/);
+    assert.equal(closeCalls(fx).length, 2);
+    fx.on("POST", CLOSE_URL(), json(200, receiptBody({ notSelectedCount: 2 })));
+    await press(confirmButton());
+    const calls = closeCalls(fx);
+    assert.equal(keyOf(calls[0]), keyOf(calls[1]));
+    assert.notEqual(keyOf(calls[0]), keyOf(calls[2]));
+    assert.deepEqual(bodyOf(calls[2]), { expectedTargetsVersion: HASH2 });
+    assert.match(text(), /미선정 처리 2명/);
+  });
+
+  test("저장 성공·응답 유실 뒤 같은 키는 변경된 현재 명단과 무관하게 최초 영수증 표시", async () => {
+    await render(); previewOk();
+    fx.on("POST", CLOSE_URL(), json(503, {})); await closeNow();
+    // 서버의 저장 영수증 우선 반환 계약을 모의한다. 현재 명단은 재조회하지 않는다.
+    fx.on("POST", CLOSE_URL(), json(200, receiptBody()));
+    await press(button("같은 요청으로 마감 결과 확인"));
+    const calls = closeCalls(fx);
+    assert.equal(keyOf(calls[0]), keyOf(calls[1]));
+    assert.equal(calls[0].init.body, calls[1].init.body);
+    assert.match(text(), /마감 이력 9001/); assert.equal(changed, 1);
+  });
+
+  test("두 날짜: Tab·Shift+Tab 순환·배경 비활성·중복 창 차단·Escape 포커스 복원", async () => {
+    await render(); previewOk();
+    const trigger = button("모집 마감"), other = button("모집 마감", SCHEDULE2);
+    trigger.focus(); await openDialog();
+    const choices = [...dialog().querySelectorAll("button")];
+    const key = async (value, shiftKey = false) => {
+      await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key: value, shiftKey, bubbles: true, cancelable: true })); }); await settle();
+    };
+    choices.at(-1).focus(); await key("Tab"); assert.equal(document.activeElement, choices[0]);
+    await key("Tab", true); assert.equal(document.activeElement, choices.at(-1));
+    assert.ok(other.closest("[inert]"));
+    await act(async () => { other.focus(); });
+    assert.ok(dialog().contains(document.activeElement));
+    await press(other);
+    assert.equal(container.querySelectorAll('[role="dialog"]').length, 1);
+    assert.equal(previewCalls(fx).length, 1);
+    await key("Escape");
+    assert.equal(dialog(), null); assert.equal(document.activeElement, trigger);
+    assert.equal(other.closest("[inert]"), null); assert.equal(closeCalls(fx).length, 0);
+  });
+});
+
+// PR 피드백 재검증 보완(검증자 추가, 2026-12-02): 확인창을 닫을 때 포커스가 실제로 화면에 남아 있는 호출 버튼으로 돌아가는지
+// 별도로 확인한다. preview 조회 중에도 호출 버튼은 비활성 상태로 유지한다.
+describe("PR 피드백 재검증 보완: 포커스 복원 대상", () => {
+  for (const [name, close] of [
+    ["Escape", async () => { await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); }); await settle(); }],
+    ["돌아가기", async () => press(byText(dialog(), "button", "돌아가기"))],
+  ]) {
+    test(name + "로 닫으면 화면에 있는 같은 날짜의 호출 버튼으로 포커스 복원, 배경 inert 해제", async () => {
+      await render(); previewOk();
+      const before = button("모집 마감"); before.focus();
+      await openDialog();
+      await close();
+      assert.equal(dialog(), null);
+      const now = button("모집 마감");
+      assert.ok(now, "같은 날짜 호출 버튼");
+      const active = document.activeElement;
+      assert.ok(active === now, "포커스가 호출 버튼으로 복원돼야 함. 실제 activeElement: " + (active === document.body ? "body" : active?.tagName + " " + (active?.textContent ?? "").slice(0, 30)));
+      assert.equal(container.querySelector("[inert]"), null, "배경 inert 모두 해제");
+      assert.equal(closeCalls(fx).length, 0);
+    });
+  }
+});
+
+// PR 피드백 재검증 보완(검증자 추가, 2026-12-02): 한 날짜만 준비·확인하는 잠금이 취소·실패·이탈·언마운트 뒤 풀리는지
+describe("PR 피드백 재검증 보완: 날짜 준비 잠금 해제", () => {
+  const openOther = async () => {
+    previewOk(previewBody({ workScheduleId: SCHEDULE2, workDate: WORK_DATE2 }), SCHEDULE2);
+    await press(button("모집 마감", SCHEDULE2));
+    assert.ok(dialog(), "다른 날짜 확인창");
+    assert.match(dialog().textContent, /2026-12-21/);
+  };
+
+  test("A 조회 중 B 클릭 → B 조회 없음(한 날짜만 준비)", async () => {
+    await render();
+    const late = deferred(); fx.on("GET", PREVIEW_URL(), late.promise);
+    await press(button("모집 마감"));
+    await press(button("모집 마감", SCHEDULE2));
+    assert.equal(previewCalls(fx).length, 1, "B preview 없음");
+    late.resolve(json(200, previewBody())); await settle();
+    assert.equal(container.querySelectorAll('[role="dialog"]').length, 1);
+    assert.match(dialog().textContent, /2026-12-20/);
+  });
+
+  test("A 조회 실패(500) 뒤 B 준비 가능", async () => {
+    await render();
+    fx.on("GET", PREVIEW_URL(), json(500, {}));
+    await press(button("모집 마감"));
+    assert.equal(dialog(), null);
+    await openOther();
+  });
+
+  test("A 확인창 '돌아가기' 뒤 B 준비 가능, 배경 inert 없음", async () => {
+    await render(); previewOk(); await openDialog();
+    await press(byText(dialog(), "button", "돌아가기"));
+    assert.equal(container.querySelector("[inert]"), null);
+    await openOther();
+  });
+
+  test("A 확인창이 열린 채 blur(이탈) → 확인창 닫힘·inert 해제 → 복귀 뒤 B 준비 가능", async () => {
+    await render(); previewOk(); await openDialog();
+    await act(async () => { window.dispatchEvent(new window.Event("blur")); }); await settle();
+    assert.equal(dialog(), null); assert.equal(container.querySelector("[inert]"), null);
+    await returnVisible();
+    await openOther();
+    assert.equal(closeCalls(fx).length, 0);
+  });
+
+  test("A 조회 중 패널 언마운트(상세 재진입) → 새 패널에서 B 준비 가능", async () => {
+    await render();
+    const late = deferred(); fx.on("GET", PREVIEW_URL(), late.promise);
+    await press(button("모집 마감"));
+    generation++; await render();
+    late.resolve(json(200, previewBody())); await settle();
+    assert.equal(dialog(), null, "늦은 A 응답으로 확인창 없음");
+    await openOther();
+  });
+
+  test("A 확인창이 열린 채 언마운트 → 문서에 inert가 남지 않음, 재진입 뒤 B 준비 가능", async () => {
+    await render(); previewOk(); await openDialog();
+    assert.ok(document.querySelector("[inert]"), "열린 동안 배경 inert");
+    generation++; await render();
+    assert.equal(document.querySelector("[inert]"), null, "언마운트 뒤 inert 정리");
+    await openOther();
+  });
+
+  test("A 확정 성공 뒤 B 준비 가능(잠금 해제)", async () => {
+    await render(); previewOk(); fx.on("POST", CLOSE_URL(), json(200, receiptBody()));
+    await closeNow();
+    assert.equal(container.querySelector("[inert]"), null);
+    await openOther();
+  });
+});
+
+// PR 피드백 재검증 보완(검증자 추가, 2026-12-02): 포커스 순환·배경 포커스 차단을 포커스 복원과 분리해 확인한다(jsdom 모의, 실제 브라우저 아님).
+describe("PR 피드백 재검증 보완: 확인창 포커스 가두기", () => {
+  const key = async (value, shiftKey = false) => {
+    await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key: value, shiftKey, bubbles: true, cancelable: true })); }); await settle();
+  };
+  test("열리면 확인창 첫 버튼에 포커스, Tab은 마지막→첫, Shift+Tab은 첫→마지막, 중간 Tab은 다음 버튼", async () => {
+    await render(); previewOk(); await openDialog();
+    const choices = [...dialog().querySelectorAll("button:not(:disabled)")];
+    assert.ok(choices.length >= 2);
+    assert.ok(document.activeElement === choices[0], "첫 버튼 포커스");
+    await key("Tab"); assert.ok(document.activeElement === choices[1], "다음 버튼");
+    choices.at(-1).focus(); await key("Tab"); assert.ok(document.activeElement === choices[0], "마지막에서 Tab → 첫 버튼");
+    await key("Tab", true); assert.ok(document.activeElement === choices.at(-1), "첫에서 Shift+Tab → 마지막 버튼");
+    assert.equal(closeCalls(fx).length, 0, "Tab 이동만으로 POST 없음");
+  });
+
+  test("배경(다른 날짜 버튼·지원자 조회 등)으로 포커스가 이동하면 확인창 안으로 되돌림, 배경은 inert", async () => {
+    await render(); previewOk(); await openDialog();
+    const other = button("모집 마감", SCHEDULE2);
+    assert.ok(other.closest("[inert]"), "다른 날짜 패널 inert");
+    await act(async () => { other.focus(); }); await settle();
+    assert.ok(dialog().contains(document.activeElement), "포커스가 확인창 안");
+    assert.equal(closeCalls(fx).length, 0); assert.equal(previewCalls(fx).length, 1);
+  });
+});
+
+// F-1 회귀: 조회 중 버튼 보존, 닫기 방식별 복원, 전송 후 호출 버튼이 없을 때 패널로 복원.
+describe("F-1 포커스 복원 회귀", () => {
+  for (const status of ["OPEN", "CLOSED"]) {
+    for (const method of ["Escape", "돌아가기", "배경 클릭"]) {
+      test(status + " 조회 대기 후 " + method + ": 같은 날짜 호출 버튼으로 복원", async () => {
+        statuses[SCHEDULE] = status; await render();
+        const label = status === "CLOSED" ? "마감 상태 확인" : "모집 마감";
+        const trigger = button(label); trigger.focus();
+        const reply = deferred(); fx.on("GET", PREVIEW_URL(), reply.promise);
+        await press(trigger);
+        assert.ok(button(label) === trigger, "조회 중에도 같은 호출 버튼 유지");
+        assert.equal(trigger.disabled, true, "조회 중 중복 준비 차단");
+        assert.equal(dialog(), null);
+        reply.resolve(json(200, previewBody({ recruitmentStatus: status, items: [confirmed(1), confirmed(2)] })));
+        await settle();
+        assert.ok(dialog());
+        assert.equal(trigger.disabled, false);
+        if (method === "Escape") {
+          await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); }); await settle();
+        } else if (method === "돌아가기") await press(byText(dialog(), "button", "돌아가기"));
+        else await press(container.querySelector(".modal-shade"));
+        assert.equal(dialog(), null);
+        assert.ok(document.activeElement === trigger, "원래 호출 버튼으로 포커스 복원");
+        assert.equal(container.querySelector("[inert]"), null);
+        assert.equal(closeCalls(fx).length, 0);
+        assert.equal(fx.calls.filter(call => call.url === CSRF_URL).length, 0);
+      });
+    }
+  }
+
+  test("확정 뒤 호출 버튼이 사라지면 해당 날짜 마감 패널로 포커스 복원", async () => {
+    await render(); previewOk(); await openDialog();
+    const reply = deferred(); fx.on("POST", CLOSE_URL(), reply.promise);
+    await act(async () => { click(confirmButton()); });
+    await waitFor(() => closeCalls(fx).length === 1);
+    assert.equal(dialog(), null);
+    const region = panel().querySelector('[aria-label="날짜별 모집 마감"]');
+    assert.ok(document.activeElement === region, "진행 상태를 담은 같은 날짜 패널로 이동");
+    assert.equal(container.querySelector("[inert]"), null);
+    reply.resolve(json(200, receiptBody())); await settle();
+    assert.equal(closeCalls(fx).length, 1);
+    assert.match(text(), /마감 이력 9001/);
+  });
+});
+
+// F-1 재검증 보완(검증자 추가, 2026-12-02): 다른 날짜·다시 준비 버튼·세션 확인으로 확인창이 숨겨지는 경우에도
+// 포커스가 body로 떨어지지 않고 같은 날짜로 돌아가는지 확인한다.
+describe("F-1 재검증 보완: 포커스 복원 범위", () => {
+  const escape = async () => { await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); }); await settle(); };
+  const where = el => el === document.body ? "body" : (el?.tagName ?? "null") + " " + (el?.textContent ?? "").slice(0, 30);
+
+  test("두 번째 날짜에서 열고 Escape → 두 번째 날짜 호출 버튼으로 복원(첫 날짜 아님)", async () => {
+    await render();
+    previewOk(previewBody({ workScheduleId: SCHEDULE2, workDate: WORK_DATE2 }), SCHEDULE2);
+    const trigger = button("모집 마감", SCHEDULE2); trigger.focus();
+    await openDialog("모집 마감", SCHEDULE2);
+    await escape();
+    assert.equal(dialog(), null);
+    assert.ok(document.activeElement === trigger, "두 번째 날짜 호출 버튼. 실제: " + where(document.activeElement));
+    assert.equal(container.querySelector("[inert]"), null);
+    assert.equal(closeCalls(fx).length, 0);
+  });
+
+  test("409 뒤 '최신 명단으로 다시 준비'로 연 확인창을 돌아가기로 닫으면 그 버튼으로 복원, POST 추가 없음", async () => {
+    await render(); previewOk();
+    fx.on("POST", CLOSE_URL(), json(409, { code: "TARGETS_CHANGED" }));
+    await closeNow();
+    const trigger = button("최신 명단으로 다시 준비"); assert.ok(trigger); trigger.focus();
+    const reply = deferred(); fx.on("GET", PREVIEW_URL(), reply.promise);
+    await press(trigger);
+    assert.ok(button("최신 명단으로 다시 준비") === trigger, "조회 중에도 같은 버튼 유지");
+    assert.equal(trigger.disabled, true);
+    reply.resolve(json(200, previewBody({ targetsVersion: HASH2 }))); await settle();
+    assert.ok(dialog());
+    await press(byText(dialog(), "button", "돌아가기"));
+    assert.equal(dialog(), null);
+    assert.ok(document.activeElement === trigger, "다시 준비 버튼. 실제: " + where(document.activeElement));
+    assert.equal(closeCalls(fx).length, 1, "닫기만으로 POST 추가 없음");
+  });
+
+  test("확인창이 열린 채 세션 재확인 대기(focus) → 확인창 숨김, 포커스는 같은 날짜 패널(body 아님) → 확인 후 다시 열린 창을 닫아도 같은 날짜에 남음", async () => {
+    await render(); previewOk();
+    button("모집 마감").focus(); await openDialog();
+    const me = deferred(); fx.on("GET", ME_URL, me.promise);
+    await act(async () => { window.dispatchEvent(new window.Event("focus")); }); await settle();
+    assert.equal(dialog(), null, "세션 확인 중 확인창 숨김");
+    const region = panel().querySelector('[aria-label="날짜별 모집 마감"]');
+    assert.ok(document.activeElement === region, "같은 날짜 패널로 이동. 실제: " + where(document.activeElement));
+    assert.equal(container.querySelector("[inert]"), null);
+    me.resolve(json(200, EMPLOYER)); await settle();
+    assert.ok(dialog(), "세션 확인 성공 뒤 같은 확인창 재표시(자동 POST 없음)");
+    await escape();
+    assert.equal(dialog(), null);
+    assert.ok(panel().contains(document.activeElement), "같은 날짜 안(body 아님). 실제: " + where(document.activeElement));
+    assert.equal(container.querySelector("[inert]"), null);
+    assert.equal(closeCalls(fx).length, 0);
+    assert.equal(fx.calls.filter(call => call.url === CSRF_URL).length, 0);
   });
 });
