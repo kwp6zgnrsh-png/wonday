@@ -1,0 +1,2 @@
+start 12:36:52 end 12:37:39 exit 1
+무효: 변이 확인(별도 프로세스)과 동시에 실행해 화면 파일 프로세스가 시작 중 'Zone Allocation failed - process out of memory'로 종료(테스트 미실행). 공식 결과로 쓰지 않음.

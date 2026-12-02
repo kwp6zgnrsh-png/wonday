@@ -20,6 +20,7 @@ import FarmLogin from "./FarmLogin";
 import { useFarmConditionConfirmation } from "./useFarmConditionConfirmation";
 import { useFarmSelection } from "./useFarmSelection";
 import { useFarmRecruitmentClose } from "./useFarmRecruitmentClose";
+import { useFarmWorkCancelAll } from "./useFarmWorkCancelAll";
 import { useFarmAuth } from "./useFarmAuth";
 import { useFarmInsuranceGuide } from "./useFarmInsuranceGuide";
 import FarmApplicationHistory, { ApplicationQueryError } from "./FarmApplicationHistory";
@@ -297,6 +298,7 @@ function App() {
   const farmConfirmation = useFarmConditionConfirmation(farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
   const farmSelection = useFarmSelection(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmRecruitmentClose = useFarmRecruitmentClose(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmWorkCancelAll = useFarmWorkCancelAll(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
   const insuranceContext = useRef(app);
@@ -1003,7 +1005,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} workCancelAllActions={farmWorkCancelAll}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}

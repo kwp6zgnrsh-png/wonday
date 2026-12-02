@@ -1,0 +1,20 @@
+기준(변이 없음): tests=192 fail=0 skipped=0 todo=0
+M1 재확인 WORK_STATE_CONFLICT도 미확정 해제 | tests=192 fail=1 | 실패 예: 미확정 → 재확인 409 WORK_STATE_CONFLICT → 미확정 유지(일괄 해제하지 않음), 새 요청 계속 차단;
+M2 재확인 TARGETS_CHANGED를 해제 목록에서 제거 | tests=192 fail=2 | 실패 예: 미확정 → 같은 키 재확인 409 WORK_CANCELLATION_TARGETS_CHANGED → 미확정 해제(rejected), 자동 POST 없음, 새 키로만 다음 요청;미확정 → 재확인 409 TARGETS_CHANGED → 미확정 해제·'다시 준비' → 새 확인창·새 키로 성공;
+M3 응답 새 취소 인원 대조 제거 | tests=192 fail=2 | 실패 예: 잘못된 성공 응답 → 미확정, 새 요청(새 키) 차단, 재확인은 최초 키·본문;잘못된 성공 응답(새 취소 인원 불일치) → 성공 아님, 결과 미확정;
+M4 응답 대상 ID 순서 대조 제거 | tests=192 fail=2 | 실패 예: 잘못된 성공 응답(대상 ID 다름) → 성공 아님, 결과 미확정;잘못된 성공 응답(대상 ID 순서 다름) → 성공 아님, 결과 미확정;
+M5 설명 정규화를 String.trim으로 | tests=192 fail=1 | 실패 예: 설명 정규화: 서버 Character.isWhitespace∪isSpaceChar와 같은 문자만 양 끝 제거, 중간·FEFF·NEL 유지, 빈 값은 null;
+M6 길이를 UTF-16 길이로 | tests=192 fail=1 | 실패 예: 설명 길이: 정리 후 500 코드 포인트까지(이모지 500개·앞뒤 공백 포함 허용), 501은 REASON_DETAIL_TOO_LONG;
+M7 CSRF 헤더 이름 검사 제거 | tests=192 fail=1 | 실패 예: CSRF 이상(다른 헤더 이름) → POST 없음, 결과 미확정 아님;
+anchor count 0
+M8 POST 뒤 /me 확인 제거: 적용 실패
+M9 이탈 시 전송 이력 미확정 보존 누락 | tests=192 fail=4 | 실패 예: POST 전송 뒤 blur → 미확정 보존(롤백으로 보지 않음), 늦은 200 무시, 복귀만으로 POST 없음;POST 전송 뒤 hidden → 미확정 보존(롤백으로 보지 않음), 늦은 200 무시, 복귀만으로 POST 없음;POST 전송 뒤 pagehide → 미확정 보존(롤백으로 보지 않음), 늦은 200 무시, 복귀만으로 POST 없음;
+M10 세션 차단 중 결과 숨김 제거 | tests=192 fail=0 | 실패 예:
+M11 상세의 공유 busy 제거(전체 취소) | tests=192 fail=1 | 실패 예: 모집 마감 POST 진행 중 모든 날짜의 전체 취소 버튼 비활성, 전체 취소 POST 진행 중 모집 마감 버튼 비활성;
+M12 상세가 전체 취소 세션 변경을 무시 | tests=189 fail=1 | 실패 예: 전체 취소 POST 401 → 공고 상세 전체 숨김(전체 취소 훅의 세션 변경도 상세를 가림), 같은 고용주 확인 뒤 '다시 준비'(자동 POST 없음);
+M13 모집 마감이 별도 잠금 사용(공유 해제) | tests=192 fail=4 | 실패 예: 모집 마감 확인창이 열린 동안 전체 취소(같은 날짜·다른 날짜)는 preview 없음, 확인창 하나;모집 마감 확인창이 열린 동안 전체 취소는 preview 없음(공유 잠금);전체 취소 preview 조회 중 모집 마감 클릭 → 모집 마감 preview 없음(한 번에 하나만 준비);
+M14 조기종료·완료 확정 차단 제거(화면) | tests=192 fail=2 | 실패 예: preview에 COMPLETED → 확인창 안내, 사유를 골라도 확정 비활성·POST 없음;preview에 EARLY_ENDED → 확인창 안내, 사유를 골라도 확정 비활성·POST 없음;
+M15 포커스 순환에서 select·textarea 제외 | tests=192 fail=2 | 실패 예: Tab·Shift+Tab 순환에 사유 select·세부 select·설명 textarea·버튼 포함, 비활성 확정 버튼 제외;조회 중 호출 버튼 유지·비활성, 열리면 첫 입력(사유 select)에 포커스;
+M16 조회 중 호출 버튼 비활성 제거 | tests=192 fail=1 | 실패 예: 조회 중 호출 버튼 유지·비활성, 열리면 첫 입력(사유 select)에 포커스;
+M17 WEATHER 세부 사유 필수 검사 제거(화면) | tests=192 fail=1 | 실패 예: WEATHER는 세부 사유를 골라야 확정 활성, 사유를 바꾸면 세부 초기화, 농장 사정·기타는 바로 활성;
+M18 미확정 중 새 요청 차단 제거 | tests=192 fail=11 | 실패 예: 200 뒤 /me 500 → 미확정, 새 요청(새 키) 차단, 재확인은 최초 키·본문;503 → 미확정, 새 요청(새 키) 차단, 재확인은 최초 키·본문;미확정 → 재확인 400 INVALID_REQUEST → 미확정 유지(일괄 해제하지 않음), 새 요청 계속 차단;
