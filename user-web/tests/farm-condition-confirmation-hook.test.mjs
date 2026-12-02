@@ -416,3 +416,105 @@ describe("POST 인증 거절 재검증 보완(검증자)", () => {
     assert.equal(entry().result.conditionConfirmation.acknowledgementId, 55);
   });
 });
+
+describe("PR #85: 마지막 성공과 새 버전 요청 분리", () => {
+  for (const failureKind of ["409", "401", "이탈"]) {
+    test("버전 2 성공 뒤 버전 3 " + failureKind + "에도 마지막 성공 보존", async () => {
+      await render(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await run();
+      const prior = entry().lastSuccess;
+      const request3 = REQUEST(1, { termsVersion: 3 });
+      if (failureKind === "이탈") {
+        const gate = deferred(); fx.on("POST", CONFIRM_URL(), () => gate.promise);
+        const [pending] = await start("submit", request3); await settle(); await hide();
+        assert.equal(entry().unresolved, true, "새 버전의 미확정은 이전 성공으로 덮지 않음");
+        gate.resolve(json(200, reconfirmBody(1, {}, { confirmedTermsVersion: 3, acknowledgedTermsVersion: 3 })));
+        await pending; await settle();
+      } else {
+        fx.on("POST", CONFIRM_URL(), json(Number(failureKind), { code: "WORK_STATE_CONFLICT" }));
+        await run("submit", request3);
+      }
+      assert.equal(entry().request.termsVersion, 3);
+      assert.equal(entry().result, null, "새 요청 결과와 이전 성공 분리");
+      if (failureKind === "401") {
+        assert.equal(entry().lastSuccess, null, "세션 차단 중 이전 성공도 숨김");
+        session = OTHER; await render(OTHER.id); assert.equal(entry(1, OTHER.id), undefined);
+        await render(null); session = WORKER; await render(WORKER.id);
+        assert.equal(entry().lastSuccess, null);
+        assert.equal(await prepare(request3), true);
+        assert.deepEqual(entry().lastSuccess, prior, "동일 회원의 명시적 새 확인 준비 뒤 이전 성공 보존");
+      } else {
+        assert.deepEqual(entry().lastSuccess, prior);
+        assert.equal(entry().lastSuccess.conditionConfirmation.confirmedTermsVersion, 2);
+        if (failureKind === "409") {
+          await reset(request3);
+          assert.equal(entry().phase, "idle"); assert.deepEqual(entry().lastSuccess, prior);
+        }
+      }
+      assert.deepEqual(bodies().map(b => b[1]), [2, 3]);
+    });
+  }
+  test("선행 미확정 뒤 WORK_STATE_CONFLICT는 최초 미확정을 지우지 않음", async () => {
+    await render(); fx.on("POST", CONFIRM_URL(), json(503, {})); await run();
+    fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_STATE_CONFLICT" })); await run("retry");
+    assert.equal(entry().unresolved, true); assert.equal(entry().error.code, "WORK_STATE_CONFLICT");
+    await reset(REQUEST()); assert.equal(entry().unresolved, true);
+    assert.equal(await prepare(REQUEST(1, { termsVersion: 3 })), false);
+    assert.deepEqual(bodies().map(b => b[1]), [2, 2]);
+  });
+});
+
+// PR #85 재검증 보완(검증자 추가, 2026-12-02): 새 버전 미확정의 재확인 버전, 전송 전 실패, 다른 기록 정리, 충돌 뒤 일반 제출.
+describe("PR #85 재검증 보완(검증자)", () => {
+  test("버전 2 성공 뒤 버전 3 POST 500 → 버전 3 미확정, 재확인은 버전 3 원요청으로만, 성공 뒤 마지막 성공이 버전 3", async () => {
+    await render(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await run();
+    fx.on("POST", CONFIRM_URL(), json(500, {})); await run("submit", REQUEST(1, { termsVersion: 3 }));
+    assert.equal(entry().phase, "uncertain"); assert.equal(entry().unresolved, true); assert.equal(entry().result, null, "이전 성공으로 새 미확정을 성공 처리하지 않음");
+    assert.equal(entry().lastSuccess.conditionConfirmation.confirmedTermsVersion, 2);
+    assert.equal(await run("submit", REQUEST(1, { termsVersion: 4 })), null, "미확정 중 새 제출 불가");
+    fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody(1, {}, { confirmedTermsVersion: 3, acknowledgedTermsVersion: 3, acknowledgementId: 56 })));
+    await run("retry", REQUEST(1, { termsVersion: 4 }));
+    assert.deepEqual(bodies().map(b => b[1]), [2, 3, 3]);
+    assert.equal(entry().lastSuccess.conditionConfirmation.confirmedTermsVersion, 3);
+  });
+  test("버전 2 성공 뒤 버전 3 전송 전 /me 401 → 차단 중 마지막 성공 숨김, 재인증만으로는 숨김 유지, prepareNew 뒤 idle로 버전 2 보존", async () => {
+    await render(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await run();
+    fx.on("GET", ME_URL, json(401, {})); await run("submit", REQUEST(1, { termsVersion: 3 }));
+    assert.equal(entry().sessionBlocked, true); assert.equal(entry().everSent, false); assert.equal(entry().lastSuccess, null);
+    await render(null); await render(WORKER.id);
+    assert.equal(entry().lastSuccess, null);
+    assert.equal(await prepare(REQUEST(1, { termsVersion: 3 })), true);
+    assert.equal(entry().phase, "idle"); assert.equal(entry().lastSuccess.conditionConfirmation.confirmedTermsVersion, 2);
+    assert.equal(await run("retry"), null, "idle 기록은 결과 확인 POST 대상이 아님");
+    assert.deepEqual(bodies().map(b => b[1]), [2]);
+  });
+  test("다른 지원 건의 reset·prepareNew가 차단된 기록의 result·lastSuccess를 다시 노출하지 않음", async () => {
+    await render(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await run();
+    fx.on("POST", CONFIRM_URL(), json(401, {})); await run("submit", REQUEST(1, { termsVersion: 3 }));
+    assert.equal(entry().lastSuccess, null);
+    fx.on("POST", CONFIRM_URL(2), json(409, { code: "TERMS_VERSION_CONFLICT" })); await run("submit", REQUEST(2)); await reset(REQUEST(2));
+    assert.equal(entry().result, null); assert.equal(entry().lastSuccess, null);
+    fx.on("GET", ME_URL, json(401, {})); await run("submit", REQUEST(3));
+    assert.equal(await prepare(REQUEST(3)), true);
+    assert.equal(entry().result, null); assert.equal(entry().lastSuccess, null);
+  });
+  test("최초 WORK_STATE_CONFLICT → 거절(미확정 아님), retry 금지, reset 뒤 새 제출만 가능", async () => {
+    await render(); fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_STATE_CONFLICT" })); await run();
+    assert.equal(entry().phase, "rejected"); assert.equal(entry().unresolved, false); assert.equal(entry().freshConfirmationRequired, false);
+    await settle(20);
+    assert.equal(confirmCalls(fx).length, 1, "자동 재전송 없음");
+    await reset(REQUEST());
+    assert.equal(entry(), undefined, "이전 성공이 없으면 기록 제거");
+    fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody(1, {}, { confirmedTermsVersion: 3, acknowledgedTermsVersion: 3 })));
+    await run("submit", REQUEST(1, { termsVersion: 3 }));
+    assert.deepEqual(bodies().map(b => b[1]), [2, 3]);
+  });
+  test("선행 미확정 뒤 WORK_STATE_CONFLICT → 일반 제출(새 버전)로도 우회 불가, 최초 버전 재확인 유지", async () => {
+    await render(); fx.on("POST", CONFIRM_URL(), () => new TypeError("lost")); await run();
+    fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_STATE_CONFLICT" })); await run("retry", REQUEST(1, { termsVersion: 3 }));
+    assert.equal(entry().unresolved, true); assert.equal(entry().everSent, true);
+    assert.equal(await run("submit", REQUEST(1, { termsVersion: 3 })), null);
+    fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await run("retry", REQUEST(1, { termsVersion: 3 }));
+    assert.deepEqual(bodies().map(b => b[1]), [2, 2, 2]);
+    assert.equal(entry().unresolved, false); assert.equal(entry().phase, "success");
+  });
+});

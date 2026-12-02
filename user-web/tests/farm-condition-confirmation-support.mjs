@@ -31,7 +31,7 @@ export const confirmedDetail = (id = 1, extra = {}) => needDetail(id, {
     acknowledgementId: 55, acknowledgedTermsVersion: 2, acknowledgedAt: "2026-12-01T10:00:00+09:00" }), ...extra });
 // 확인창 전 공고 재조회 응답: 지원 n의 일정(100+n)의 상태·버전
 export const postingFor = (id = 1, schedule = {}) => postingDetail(POSTING_ID, {
-  schedules: [detailSchedule(100 + id, "2026-12-10", { status: "OPEN", termsVersion: 2, ...schedule })] });
+  schedules: [detailSchedule(100 + id, "2026-12-10", { status: "OPEN", termsVersion: 2, beforeStart: true, ...schedule })] });
 
 export const confirmCalls = fx => fx.calls.filter(c => c.method === "POST" && c.url.endsWith("/condition-confirmation"));
 export const postingCalls = fx => fx.calls.filter(c => c.url === POSTING_URL());

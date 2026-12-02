@@ -210,8 +210,9 @@ describe("처리 제한(최종 판단은 서버)", () => {
     await press(panelButton("최신 조건 재확인"));
     assert.equal(dialog(), null); assert.match(panelText(), /근무 조건이 변경됐어요/);
   });
-  test("근무 시작 시각이 지났으면 확인창 없이 시작 전까지만 안내", async () => {
-    await ready(needDetail(1, { latestConditions: conditions({ dailyWage: 130000, plannedStartAt: "2026-11-30T09:00:00+09:00" }) }));
+  test("서버가 근무 시작을 판단하면 확인창 없이 시작 전까지만 안내", async () => {
+    // 이전에는 단말 시각과 비교했다. 현재는 서버 beforeStart=false를 기준으로 같은 차단 목적을 검증한다.
+    await ready(undefined, { beforeStart: false });
     await press(panelButton("최신 조건 재확인"));
     assert.equal(dialog(), null); assert.match(panelText(), /근무 시작 전까지만 재확인할 수 있어요/);
   });
@@ -506,5 +507,119 @@ describe("POST 인증 거절 재검증 보완(검증자)", () => {
     const mark = fx.calls.length;
     await reenter();
     assert.ok(!fx.calls.slice(mark).some(c => c.url === CSRF_URL || c.method !== "GET"));
+  });
+});
+
+describe("PR #85: 성공 버전·충돌·서버 시각", () => {
+  test("이전 성공 버전 2와 실패한 새 요청 버전 3을 구분하고 최신 조회에도 성공 유지", async () => {
+    await ready(); await openDialog(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await press(confirmButton());
+    detailOk(1, needDetail(1, { latestTermsVersion: 3 })); postingOk({ termsVersion: 3 }); await reenter();
+    await openDialog(); fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_STATE_CONFLICT" })); await press(confirmButton());
+    assert.match(panelText(), /확인 완료 버전 2/); assert.match(panelText(), /현재 요청 버전 3/);
+    assert.equal(panelButton("최초 버전으로 재확인 결과 확인"), undefined);
+    const count = confirmCalls(fx).length;
+    await press(panelButton("최신 상세 다시 조회"));
+    assert.equal(confirmCalls(fx).length, count); assert.match(panelText(), /확인 완료 버전 2/);
+    await openDialog(); assert.match(dialog().textContent, /조건 버전 3/);
+    assert.equal(confirmCalls(fx).length, count, "최신 조회와 확인창은 자동 POST하지 않음");
+  });
+  test("새 버전 401 차단 중 이전 성공 숨김, 복구 후 최신 확인창 준비에도 성공 보존", async () => {
+    await ready(); await openDialog(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await press(confirmButton());
+    detailOk(1, needDetail(1, { latestTermsVersion: 3 })); postingOk({ termsVersion: 3 }); await reenter();
+    await openDialog(); fx.on("POST", CONFIRM_URL(), json(401, {})); await press(confirmButton());
+    assert.equal($(".farm-application-detail"), null); assert.ok(!text().includes("확인 완료 버전 2"));
+    await reenter(); assert.ok(!panelText().includes("확인 완료 버전 2"));
+    await press(panelButton("최신 조건으로 다시 확인"));
+    assert.ok(dialog()); assert.match(panelText(), /확인 완료 버전 2/);
+    assert.equal(confirmCalls(fx).length, 2);
+  });
+  test("새 버전 전송 중 이탈 후에도 이전 성공과 새 미확정을 함께 표시", async () => {
+    await ready(); await openDialog(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await press(confirmButton());
+    detailOk(1, needDetail(1, { latestTermsVersion: 3 })); postingOk({ termsVersion: 3 }); await reenter(); await openDialog();
+    const late = lateIgnoringAbort(); fx.on("POST", CONFIRM_URL(), () => late.promise); await press(confirmButton());
+    await press(byText(container, "button", "← 지원 목록으로"));
+    late.resolve(json(200, reconfirmBody(1, {}, { confirmedTermsVersion: 3, acknowledgedTermsVersion: 3 })));
+    await settle(); await openDetail(1);
+    assert.match(panelText(), /확인 완료 버전 2/); assert.match(panelText(), /현재 요청 버전 3 · 결과 미확정/);
+    assert.ok(panelButton("최초 버전으로 재확인 결과 확인"));
+  });
+  test("최초 WORK_STATE_CONFLICT는 최신 상세 조회 후 새 동의만 허용", async () => {
+    await ready(); await openDialog(); fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_STATE_CONFLICT" })); await press(confirmButton());
+    assert.equal(panelButton("최초 버전으로 재확인 결과 확인"), undefined);
+    const details = detailCalls(); await press(panelButton("최신 상세 다시 조회"));
+    assert.ok(detailCalls() > details); assert.equal(confirmCalls(fx).length, 1);
+    await openDialog(); assert.equal(confirmCalls(fx).length, 1);
+    fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await press(confirmButton());
+    assert.equal(confirmCalls(fx).length, 2);
+  });
+  test("단말 시계만 빨라도 서버 beforeStart=true면 확인창 허용", async () => {
+    await ready(); const original = Date.now;
+    try {
+      Date.now = () => Date.parse("2036-01-01T00:00:00Z");
+      await openDialog(); assert.ok(dialog()); assert.equal(confirmCalls(fx).length, 0);
+    } finally { Date.now = original; }
+  });
+  test("서버 시작 상태 미제공은 단말 시계로 추측하지 않음", async () => {
+    await ready(undefined, { beforeStart: undefined }); await press(panelButton("최신 조건 재확인"));
+    assert.equal(dialog(), null); assert.match(panelText(), /서버의 근무 시작 상태를 확인할 수 없어요/);
+  });
+  test("조회 뒤 서버 시각이 시작에 도달하면 WORK_ALREADY_STARTED 안내", async () => {
+    await ready(); await openDialog(); fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_ALREADY_STARTED" })); await press(confirmButton());
+    assert.match(panelText(), /근무 시작 전까지만/); assert.equal(panelButton("최초 버전으로 재확인 결과 확인"), undefined);
+    assert.equal(confirmCalls(fx).length, 1);
+  });
+});
+
+// PR #85 재검증 보완(검증자 추가, 2026-12-02): 다른 회원 숨김, 선행 미확정 뒤 충돌, 단말 시계가 느린 경우, 재진입만으로 POST 없음.
+describe("PR #85 재검증 보완(검증자)", () => {
+  test("버전 2 성공 뒤 버전 3 미확정 → 다른 회원에게 확인 완료·미확정 안내 비노출, 로그아웃 중 표시 없음", async () => {
+    await ready(); await openDialog(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await press(confirmButton());
+    detailOk(1, needDetail(1, { latestTermsVersion: 3 })); postingOk({ termsVersion: 3 }); await reenter();
+    await openDialog(); fx.on("POST", CONFIRM_URL(), json(500, {})); await press(confirmButton());
+    assert.match(panelText(), /확인 완료 버전 2/); assert.match(panelText(), /현재 요청 버전 3 · 결과 미확정/);
+    await render(null);
+    assert.equal(container.textContent, "");
+    session = OTHER; generation++; await render(OTHER.id); await openDetail(1);
+    assert.ok(!/확인 완료 버전|현재 요청 버전|결과 미확정|최초 버전으로/.test(panelText()), panelText());
+    assert.ok(panelButton("최신 조건 재확인"));
+  });
+  test("버전 2 성공 뒤 버전 3 POST 401 → 같은 회원 재진입만으로는 POST·CSRF 없고 이전 성공도 숨김 유지", async () => {
+    await ready(); await openDialog(); fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await press(confirmButton());
+    detailOk(1, needDetail(1, { latestTermsVersion: 3 })); postingOk({ termsVersion: 3 }); await reenter();
+    await openDialog(); fx.on("POST", CONFIRM_URL(), json(401, {})); await press(confirmButton());
+    const mark = fx.calls.length;
+    await reenter(); await reenter();
+    assert.ok(!fx.calls.slice(mark).some(c => c.url === CSRF_URL || c.method !== "GET"), "재진입만으로 POST·CSRF 없음");
+    assert.ok(!panelText().includes("확인 완료 버전"));
+    assert.equal(confirmCalls(fx).length, 2);
+  });
+  test("선행 미확정 뒤 재확인 WORK_STATE_CONFLICT → 최초 버전 결과 확인 유지, '최신 상세 다시 조회'는 조회만, 다시 확인은 버전 2", async () => {
+    await ready(); await openDialog();
+    fx.on("POST", CONFIRM_URL(), json(503, {})); await press(confirmButton());
+    fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_STATE_CONFLICT" })); await press(panelButton("최초 버전으로 재확인 결과 확인"));
+    assert.ok(panelButton("최초 버전으로 재확인 결과 확인"));
+    assert.match(panelText(), /현재 요청 버전 2 · 결과 미확정/);
+    detailOk(1, needDetail(1, { latestTermsVersion: 3 }));
+    const details = fx.calls.filter(c => c.url === DETAIL(1)).length;
+    await press(panelButton("최신 상세 다시 조회"));
+    assert.ok(fx.calls.filter(c => c.url === DETAIL(1)).length > details);
+    assert.equal(confirmCalls(fx).length, 2, "조회만으로 POST 없음");
+    assert.equal(panelButton("최신 조건 재확인"), undefined, "미확정 중 새 확인창 없음");
+    fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody())); await press(panelButton("최초 버전으로 재확인 결과 확인"));
+    assert.deepEqual(confirmCalls(fx).map(c => JSON.parse(c.init.body).termsVersion), [2, 2, 2]);
+  });
+  test("단말 시계가 느려도 서버 beforeStart=false면 확인창 차단", async () => {
+    await ready(undefined, { beforeStart: false }); const original = Date.now;
+    try {
+      Date.now = () => Date.parse("2020-01-01T00:00:00Z");
+      await press(panelButton("최신 조건 재확인"));
+      assert.equal(dialog(), null); assert.match(panelText(), /근무 시작 전까지만 재확인할 수 있어요/);
+    } finally { Date.now = original; }
+    assert.deepEqual(confirmCalls(fx), []);
+  });
+  test("PAUSED·정원 충족·이미 지원(canApply false)이어도 서버 beforeStart=true면 확인창 허용", async () => {
+    await ready(undefined, { status: "PAUSED", remainingSlots: 0, confirmedCount: 3, canApply: false, unavailableReason: "ALREADY_APPLIED", beforeStart: true });
+    await openDialog();
+    assert.deepEqual(confirmCalls(fx), []);
   });
 });

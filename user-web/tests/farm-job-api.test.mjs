@@ -324,3 +324,33 @@ describe("상세 응답 검증", () => {
     assert.deepEqual((await getFarmPosting(WORKER.id, 7)).schedules, []);
   });
 });
+
+describe("서버 시작 상태 파싱", () => {
+  for (const beforeStart of [true, false]) {
+    test("beforeStart " + beforeStart + " 보존", async () => {
+      meAlways(fx).on("GET", DETAIL_URL(1), json(200, detail(1, { schedules: [detailSchedule(101, "2026-12-10", { beforeStart })] })));
+      assert.equal((await getFarmPosting(WORKER.id, 1)).schedules[0].beforeStart, beforeStart);
+    });
+  }
+  test("시작 상태가 문자열이면 거절", async () => {
+    meAlways(fx).on("GET", DETAIL_URL(1), json(200, detail(1, { schedules: [detailSchedule(101, "2026-12-10", { beforeStart: "true" })] })));
+    await assert.rejects(getFarmPosting(WORKER.id, 1));
+  });
+});
+
+// PR #85 재검증 보완(검증자 추가, 2026-12-02): beforeStart의 null·숫자 거절과 이전 서버 응답(필드 누락) 허용.
+describe("서버 시작 상태 파싱 보완(검증자)", () => {
+  for (const [name, value] of [["null", null], ["숫자 1", 1], ["숫자 0", 0]]) {
+    test("beforeStart " + name + "이면 거절", async () => {
+      meAlways(fx).on("GET", DETAIL_URL(1), json(200, detail(1, { schedules: [detailSchedule(101, "2026-12-10", { beforeStart: value })] })));
+      await assert.rejects(getFarmPosting(WORKER.id, 1));
+    });
+  }
+  test("beforeStart가 없는 이전 서버 응답은 다른 조회 화면을 위해 허용하고 값을 추측하지 않음(undefined)", async () => {
+    const schedule = detailSchedule(101, "2026-12-10"); delete schedule.beforeStart;
+    meAlways(fx).on("GET", DETAIL_URL(1), json(200, detail(1, { schedules: [schedule] })));
+    const parsed = await getFarmPosting(WORKER.id, 1);
+    assert.equal(parsed.schedules[0].beforeStart, undefined);
+    assert.ok(!("beforeStart" in parsed.schedules[0]) || parsed.schedules[0].beforeStart === undefined);
+  });
+});

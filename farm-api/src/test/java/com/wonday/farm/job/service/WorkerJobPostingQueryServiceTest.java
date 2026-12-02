@@ -681,7 +681,7 @@ class WorkerJobPostingQueryServiceTest {
 				"latitude", "longitude", "workGroupId");
 			assertThat(componentNames(WorkerJobPostingResponse.Schedule.class)).containsExactly("workScheduleId", "workDate",
 				"plannedStartAt", "plannedEndAt", "breakStartAt", "breakEndAt", "status", "termsVersion", "confirmedCount",
-				"remainingSlots", "canApply", "unavailableReason");
+				"remainingSlots", "canApply", "unavailableReason", "beforeStart");
 			assertThat(componentNames(WorkerJobPostingsResponse.Posting.class)).containsExactly("jobPostingId", "title",
 				"workLocation", "cropCode", "cropName", "workTypeCode", "workTypeName", "headcount", "dailyWage",
 				"recruitingWorkDates", "recruitingSchedules", "latitude", "longitude", "workGroupId");
@@ -896,6 +896,26 @@ class WorkerJobPostingQueryServiceTest {
 			assertThat(detail.workTypeName()).isNull();
 			assertThat(listed.cropName()).isNull();
 		}
+	}
+
+	@Test
+	void beforeStartUsesServerClockAtExactBoundaryEvenForPausedSchedule() {
+		var posting = posting(1, "GMT+9", 3);
+		schedule(11, posting, "2026-11-25", WorkSchedule.Status.PAUSED);
+		assertThat(service(Clock.fixed(NOW.minusNanos(1), ZoneOffset.UTC)).detail(WORKER_ID, 1).schedules().getFirst().beforeStart()).isTrue();
+		assertThat(service(Clock.fixed(NOW, ZoneOffset.UTC)).detail(WORKER_ID, 1).schedules().getFirst().beforeStart()).isFalse();
+		assertThat(service(Clock.fixed(NOW.plusSeconds(1), ZoneOffset.UTC)).detail(WORKER_ID, 1).schedules().getFirst().beforeStart()).isFalse();
+	}
+
+	@Test
+	void fullCapacityAndExistingApplicationDoNotMeanWorkHasStarted() {
+		var posting = posting(1, "GMT+9", 3);
+		schedule(11, posting, "2026-11-26", WorkSchedule.Status.OPEN);
+		counts.put(11L, 3L);
+		applications.put(11L, new Application(11L, "PENDING", null, null));
+		var row = service().detail(WORKER_ID, 1).schedules().getFirst();
+		assertThat(row.canApply()).isFalse();
+		assertThat(row.beforeStart()).isTrue();
 	}
 
 	private WorkerJobPostingQueryService service() {

@@ -186,3 +186,24 @@ describe("POST 거절 후 App 재인증·최신 동의", () => {
     });
   }
 });
+
+// PR #85 재검증 보완(검증자 추가, 2026-12-02): App 수명 동안 이전 성공(버전 2)과 새 요청(버전 3) 실패를 분리해 유지.
+describe("PR #85 재검증 보완(검증자)", () => {
+  test("버전 2 성공 → 다른 탭 갔다가 버전 3 상세에서 WORK_STATE_CONFLICT → 확인 완료 버전 2 유지·현재 요청 버전 3 표시, 자동 재전송 없음", async () => {
+    await mount(); await openFarm(); await toDetail();
+    fx.on("POST", CONFIRM_URL(), json(200, reconfirmBody()));
+    detailOk(confirmedDetail());
+    await confirmNow();
+    await nav("홈");
+    detailOk(needDetail(1, { latestTermsVersion: 3 }));
+    fx.always("GET", POSTING_URL(), () => json(200, postingFor(1, { termsVersion: 3 })));
+    await toDetail();
+    assert.match(panelText(), /확인 완료 버전 2/);
+    await openDialog();
+    fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_STATE_CONFLICT" }));
+    await pressConfirm();
+    assert.match(panelText(), /확인 완료 버전 2/); assert.match(panelText(), /현재 요청 버전 3/);
+    assert.equal(panelButton("최초 버전으로 재확인 결과 확인"), undefined);
+    assert.deepEqual(confirmCalls(fx).map(c => JSON.parse(c.init.body).termsVersion), [2, 3]);
+  });
+});

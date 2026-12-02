@@ -308,3 +308,13 @@ describe("POST 인증 거절 재검증 보완(검증자)", () => {
     });
   }
 });
+
+describe("PR #85 WORK_STATE_CONFLICT", () => {
+  test("최초 POST의 서버 충돌은 결과 미확정이 아닌 최신 상태 조회 대상", async () => {
+    fx.on("POST", CONFIRM_URL(), json(409, { code: "WORK_STATE_CONFLICT" }));
+    const e = await failure(confirm());
+    assert.equal(e.status, 409); assert.equal(e.code, "WORK_STATE_CONFLICT");
+    assert.equal(e.outcomeUnknown, false); assert.equal(e.requestSent, true);
+    assert.match(e.message, /최신 상세/); assert.equal(confirmCalls(fx).length, 1);
+  });
+});

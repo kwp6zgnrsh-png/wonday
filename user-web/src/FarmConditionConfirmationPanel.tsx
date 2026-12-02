@@ -37,7 +37,8 @@ export default function FarmConditionConfirmationPanel({memberId,data,actions,on
      const schedule=posting.schedules.find(x=>x.workScheduleId===data.workScheduleId);
      if(!schedule||schedule.termsVersion!==data.latestTermsVersion)throw new Error("근무 조건이 변경됐어요. 최신 상세를 다시 조회하고 읽어 주세요.");
      if(!["OPEN","PAUSED"].includes(schedule.status))throw new Error("모집 중·일시중단인 날짜에서만 재확인할 수 있어요.");
-     if(!c.plannedStartAt||Date.parse(c.plannedStartAt)<=Date.now())throw new Error("근무 시작 전까지만 재확인할 수 있어요.");
+     if(schedule.beforeStart===undefined)throw new Error("서버의 근무 시작 상태를 확인할 수 없어요. 최신 상세를 다시 조회해 주세요.");
+     if(!schedule.beforeStart)throw new Error("근무 시작 전까지만 재확인할 수 있어요.");
      if(entry?.sessionBlocked&&!actions.prepareNew(request))return;
      setConfirmation(Object.freeze({...request}));
    }catch(error){
@@ -52,17 +53,19 @@ export default function FarmConditionConfirmationPanel({memberId,data,actions,on
    const result=retry?await actions.retry(request):snapshot?await actions.submit(snapshot):null;
    if(result&&mounted.current)onChanged();
  }
- const stored=entry?.result?.conditionConfirmation;
+ const stored=(entry?.lastSuccess??entry?.result)?.conditionConfirmation;
  const blocked=!!entry?.sessionBlocked;
  return <section className="farm-condition-confirmation" aria-label="근로자 조건 재확인">
    <h3>최신 근무 조건 재확인</h3>
    <p className="fine">위의 지원 당시 조건과 최신 조건을 비교해 주세요. 재확인은 선정이나 자리 확보를 의미하지 않아요.</p>
    {blocked?<p role="alert">로그인 상태를 확인한 뒤 다시 진행해 주세요.</p>:<>
-     {stored&&<p role="status">요청 버전 {stored.confirmedTermsVersion} 확인 결과: {stored.source==="INITIAL_APPLICATION"?"최초 지원으로 이미 확인한 조건이에요.":at(stored.acknowledgedAt)}</p>}
+     {stored&&<p role="status">확인 완료 버전 {stored.confirmedTermsVersion} · 요청 버전 {stored.confirmedTermsVersion} 확인 결과: {stored.source==="INITIAL_APPLICATION"?"최초 지원으로 이미 확인한 조건이에요.":at(stored.acknowledgedAt)}</p>}
+     {entry&&entry.phase!=="idle"&&<p role="status">현재 요청 버전 {entry.request.termsVersion} · {entry.phase==="submitting"?"처리 중":entry.unresolved?"결과 미확정":entry.phase==="success"?"확인 완료":"요청 실패"}</p>}
      {entry?.error&&<div role="alert" className="farm-auth-error"><p>{entry.error.message}</p>{entry.error.status!==null&&<p>HTTP {entry.error.status}</p>}</div>}
    </>}
    {blocked&&<button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>}
    {prepareError&&<div role="alert" className="farm-auth-error"><p>{prepareError}</p><button type="button" className="secondary" onClick={onChanged}>최신 상세 다시 조회</button></div>}
+   {entry?.unresolved&&entry.error?.code==="WORK_STATE_CONFLICT"&&<button type="button" className="secondary" disabled={busy} onClick={onChanged}>최신 상세 다시 조회</button>}
    {busy?<p role="status">로그인·조건 재확인 결과를 확인하고 있어요.</p>:
      entry?.unresolved||blocked&&entry?.everSent&&!entry.freshConfirmationRequired?<button type="button" className="primary" onClick={()=>{void send(true);}}>최초 버전으로 재확인 결과 확인</button>:
      blocked?<><p>{entry?.freshConfirmationRequired?"조건 재확인 요청이 인증·권한 검사에서 거절됐어요. 최신 조건의 확인창을 다시 거쳐 주세요.":"요청은 전송되지 않았어요. 최신 조건의 확인창을 다시 거쳐 주세요."}</p><button type="button" className="primary" disabled={!!reason||preparing} onClick={()=>{void begin();}}>최신 조건으로 다시 확인</button>{reason&&<p className="fine">{reason}</p>}</>:

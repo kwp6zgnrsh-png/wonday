@@ -107,7 +107,7 @@ public class WorkerJobPostingQueryService {
 				String reason = unavailableReason(schedule, remaining, context.applications().get(schedule.getId()), now);
 				return new WorkerJobPostingResponse.Schedule(schedule.getId(), schedule.getWorkDate(), schedule.getPlannedStartAt(),
 					schedule.getPlannedEndAt(), schedule.getBreakStartAt(), schedule.getBreakEndAt(), schedule.getStatus(),
-					schedule.getTermsVersion(), confirmed, remaining, reason == null, reason);
+					schedule.getTermsVersion(), confirmed, remaining, reason == null, reason, startUnavailableReason(schedule, now) == null);
 			}).toList(), posting.getLatitude(), posting.getLongitude(), posting.getWorkGroupId());
 	}
 

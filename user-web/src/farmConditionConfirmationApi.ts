@@ -18,6 +18,7 @@ const messages:Record<string,string>={
  APPLICATION_NOT_PENDING:"본인의 현재 회차 지원 대기 건만 재확인할 수 있어요.",
  SELECTION_NOT_ALLOWED:"모집 중·일시중단인 날짜에서만 재확인할 수 있어요.",
  WORK_ALREADY_STARTED:"근무 시작 전까지만 재확인할 수 있어요.",
+ WORK_STATE_CONFLICT:"다른 변경과 충돌했어요. 최신 상세를 조회하고 조건을 다시 확인해 주세요.",
  WORK_TERMS_UNAVAILABLE:"근무 조건을 확인할 수 없어요. 최신 상세를 확인해 주세요.",
 };
 function parse(v:unknown,r:ConfirmationRequest):ConfirmationReceipt{
