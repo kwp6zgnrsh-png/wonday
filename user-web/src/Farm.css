@@ -1800,6 +1800,12 @@
 .farm-applicant-contact { padding: 16px; border: 1px solid #dce7dc; border-radius: 16px; display: grid; gap: 10px; }
 .farm-applicant-detail-host p, .farm-applicant-detail p, .farm-server-applicants small { overflow-wrap: anywhere; }
 
+/* 약정 아래 개인별 조기 종료: 기존 카드·확인창 배치를 유지한다. */
+.farm-applicant-early-end { margin-top: 18px; padding-top: 16px; border-top: 1px solid #dce7dc; }
+.farm-applicant-early-end .sheet form, .farm-applicant-early-end .sheet label { display: grid; gap: 10px; }
+.farm-applicant-early-end .sheet textarea { min-height: 100px; resize: vertical; }
+.farm-early-end-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* 개인별 취소: 기존 상세·약정 배치를 유지하고 취소 동작만 구분한다. */
 .farm-applicant-cancellation { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3d6d1; }
 .farm-ui .farm-cancellation-trigger { border: 1px solid #b94c40; color: #913b32; background: #fff8f5; }
@@ -1807,6 +1813,7 @@
 .farm-applicant-cancellation .sheet form, .farm-applicant-cancellation .sheet label { display: grid; gap: 10px; }
 .farm-applicant-cancellation .sheet textarea { min-height: 100px; resize: vertical; }
 .farm-cancellation-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .farm-selection-controls { min-width: 0; border: 0; margin: 0; padding: 0; }
 
 /* 날짜 전체 취소: 기존 날짜 카드·모달 배치를 유지하며 모집 마감과 구분한다. */

@@ -1,0 +1,65 @@
+date: 2026-12-02 21:11:42
+path: /c/Users/HCB/.codex/worktrees/farm-work-early-end/wonday
+branch: codex/farm-work-early-end
+HEAD: bee9f8fd1029fb543b5a7db59db73e745b9d3d55
+staged: 0
+index sha256: fcda3c82626b848efc0736db0bda37450abf616a61d5815ba623a5c8523ed1c4
+--- status -uall (기록 폴더 제외)
+ M user-web/docs/farm-early-end-api.md
+ M user-web/src/Farm.css
+ M user-web/src/FarmApplicants.tsx
+ M user-web/tests/farm-applicants-app.test.mjs
+ M user-web/tests/farm-early-end-app.test.mjs
+ M user-web/tests/farm-early-end-screen.test.mjs
+ M user-web/tests/farm-selection-app.test.mjs
+ M user-web/tests/farm-selection-screen.test.mjs
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/DEFECTS.md
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/E1-E2-fix-notes.md
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/OBSERVATIONS.md
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/VERIFICATION_REPORT.md
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/baseline-script.sh
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/baseline/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/baseline/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/baseline/farm-early-end-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/baseline/farm-early-end-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/baseline/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/baseline/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/baseline/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/commands.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/diagnosis/farm-applicants-screen-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/diagnosis/farm-selection-app-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/diagnosis/farm-selection-screen-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/env.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/eslint-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/final-run-script.sh
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/meta.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/node-final-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/per-file-final/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/per-file-final/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/per-file-final/farm-early-end-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/per-file-final/farm-early-end-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/per-file-final/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/per-file-final/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/per-file-final/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/preserve-after.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/preserve-before.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/prior-records-hashes-after.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/prior-records-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/src-hashes-after.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/src-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/tests-hashes-after.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/tests-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-early-end/pr94-feedback-recheck/tsc-output.txt
+--- diff --stat
+warning: in the working copy of 'user-web/docs/farm-early-end-api.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-early-end-app.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-early-end-screen.test.mjs', LF will be replaced by CRLF the next time Git touches it
+ user-web/docs/farm-early-end-api.md           |  12 ++
+ user-web/src/Farm.css                         |   4 +-
+ user-web/src/FarmApplicants.tsx               |  19 ++-
+ user-web/tests/farm-applicants-app.test.mjs   |   2 +-
+ user-web/tests/farm-early-end-app.test.mjs    |  24 +++
+ user-web/tests/farm-early-end-screen.test.mjs | 223 ++++++++++++++++++++++++++
+ user-web/tests/farm-selection-app.test.mjs    |   2 +-
+ user-web/tests/farm-selection-screen.test.mjs |   4 +-
+ 8 files changed, 278 insertions(+), 12 deletions(-)

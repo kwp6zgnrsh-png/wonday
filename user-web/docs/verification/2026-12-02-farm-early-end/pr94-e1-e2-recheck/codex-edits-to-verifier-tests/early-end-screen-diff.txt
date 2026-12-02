@@ -1,0 +1,12 @@
+# 검증자 이전 판(pr94-feedback-recheck 보강 블록, 세션 기록에서 복원) 대비 Codex 수정분. 단언 추가만 있고 삭제·완화 없음.
+98c98
+<     const post = await postPending(); const original = panel(), get = deferred();
+---
+>     const post = await postPending(); const original = panel(), host = $(".farm-applicant-detail-host"), get = deferred();
+101a102,103
+>     assert.ok(host && $(".farm-applicant-detail-host") === host, "요청 수명용 컨테이너 유지");
+>     assert.equal(earlyEndCalls(fx)[0].signal.aborted, false, "상세 숨김이 POST를 중단하지 않음");
+104a107,109
+>     assert.ok(panel() === original, "상세 복구 후에도 같은 패널 유지");
+>     assert.ok($(".farm-applicant-detail"), "새 조회 완료 후 실제 상세 복구");
+>     assert.match(text(), /조기 종료를 기록했어요/);

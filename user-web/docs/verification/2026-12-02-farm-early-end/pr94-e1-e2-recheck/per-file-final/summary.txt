@@ -1,0 +1,6 @@
+farm-early-end-screen | exit=0 | tests=59 pass=59 fail=0
+farm-early-end-app | exit=0 | tests=15 pass=15 fail=0
+farm-applicants-screen | exit=0 | tests=54 pass=54 fail=0
+farm-applicants-app | exit=0 | tests=6 pass=6 fail=0
+farm-selection-screen | exit=0 | tests=50 pass=50 fail=0
+farm-selection-app | exit=0 | tests=6 pass=6 fail=0
