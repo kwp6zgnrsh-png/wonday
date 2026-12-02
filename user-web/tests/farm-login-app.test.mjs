@@ -113,6 +113,7 @@ describe("서버 회원 연결", () => {
     assert.match(profileText(), /가상 근로자님/);
     const workerHistoryCalls = historyCalls();
     assert.ok(workerHistoryCalls >= 1, "근로자 홈·MY 전체 건수·지원 내역 조회");
+    const workerAuthCalls = fx.auth().length;
     await unmount();
     current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
@@ -121,7 +122,11 @@ describe("서버 회원 연결", () => {
     const mineCalls = fx.calls.filter(c => c.url === MINE).length;
     assert.ok(mineCalls >= 1, "고용주 재마운트 후 본인 공고 조회");
     assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
-    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls() + mineCalls) * 2).fill("GET /me"));
+    // 2026-12-02 farm-work-cancellation(검증자 보완): 고용주 세션에서만 개인별 취소 훅(useFarmWorkCancellation)이 마운트 때 /me를 1회 확인한다.
+    // 이전 기대: Array(4 + (근로자 조회 + 계좌 + /mine) × 2). 바꾼 기대: 같은 식 + 고용주 마운트 확인 1회. 근로자 구간은 이전 식 그대로(아래 단언)이고 취소 확인이 없어야 한다.
+    const EMPLOYER_CANCELLATION_MOUNT_CHECKS = 1;
+    assert.equal(workerAuthCalls, 3 + (workerHistoryCalls + salaryCalls()) * 2, "근로자 구간(세션 복원 1 + 공고 목록 전후 2 + 조회별 전후)에는 개인별 취소 /me 확인 없음");
+    assert.deepEqual(fx.auth(), Array(4 + (workerHistoryCalls + salaryCalls() + mineCalls) * 2 + EMPLOYER_CANCELLATION_MOUNT_CHECKS).fill("GET /me"));
     assert.deepEqual(fx.pending(), [], "준비한 응답을 모두 사용");
     assert.deepEqual(fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings") && c.url !== MINE).map(c => c.url), ["/api/farm/job-postings?page=0&size=20"]);
     assert.ok(!fx.auth().some(x => x.includes("login")));
@@ -236,7 +241,9 @@ describe("다른 앱 이동·회원가입·보험", () => {
     setInput($("input[name=password]"), SIGNUP_REQUEST.password);
     await act(async () => { loginInput().form.requestSubmit(); await flush(); }); await settle();
     assert.deepEqual(fx.auth().slice(0, 6), ["GET /me", "GET /csrf", "POST /signup", "GET /csrf", "POST /login", "GET /me"]);
-    assert.deepEqual(fx.auth().slice(6), Array(fx.calls.filter(c => c.url === MINE).length * 2).fill("GET /me"), "추가 인증 요청은 /mine 전후 확인뿐");
+    // 2026-12-02 farm-work-cancellation(검증자 보완): 고용주 로그인 뒤 개인별 취소 훅이 마운트 때 /me를 1회 확인한다.
+    // 이전 기대: /mine 조회 수 × 2. 바꾼 기대: /mine 조회 수 × 2 + 1. 모두 GET /me여야 하는 조건과 앞 6개 순서는 그대로다.
+    assert.deepEqual(fx.auth().slice(6), Array(fx.calls.filter(c => c.url === MINE).length * 2 + 1).fill("GET /me"), "추가 인증 요청은 /mine 전후 확인과 개인별 취소 훅의 마운트 확인 1회뿐");
     const login = new URLSearchParams(fx.calls.find(c => c.url.endsWith("/login")).init.body);
     assert.equal(login.get("loginId"), SIGNUP_REQUEST.loginId);
     assert.equal(login.get("password"), SIGNUP_REQUEST.password, "다시 입력한 비밀번호 원문");
