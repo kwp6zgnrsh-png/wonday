@@ -1,5 +1,9 @@
 # React + TypeScript + Vite
 
+## 변경 결과 조회·사유 보완 연결
+
+고용주 지원자 상세와 근로자 내 지원 상세에서 최신 취소·조기 종료 기록을 조회합니다. 고용주는 사유·기상 세부 사유·설명만 전체 교체하며 CSRF·변경 버전·409·결과 미확정·계정 변경 시 정보 숨김을 처리합니다. [처리 흐름과 검증 범위](docs/farm-change-reason-api.md)를 참고하세요.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

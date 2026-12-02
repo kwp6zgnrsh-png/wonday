@@ -1,0 +1,25 @@
+작업 폴더 /c/Users/HCB/.codex/worktrees/farm-change-reason/wonday/user-web
+branch codex/farm-change-reason
+HEAD ef3d3a2f5664c85f9c150a9a593d1e60e55e8538
+staged: 0
+index C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday8/index 7a2e565432065b7f03b0e1bd501044c45cf43e9ef4c9b0f1133700e486cb6609
+--- status
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/Farm.css
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/FarmApplicationHistory.tsx
+ M user-web/src/FarmEmployerPostingDetail.tsx
+?? user-web/docs/farm-change-reason-api.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/preserve-before.txt
+?? user-web/src/FarmChangeReasonPanel.tsx
+?? user-web/src/farmChangeReasonApi.ts
+?? user-web/src/useFarmChangeReason.ts
+--- diff --stat
+ user-web/README.md                         |  4 ++++
+ user-web/src/App.tsx                       |  6 ++++--
+ user-web/src/Farm.css                      |  7 +++++++
+ user-web/src/FarmApplicants.tsx            | 11 +++++++----
+ user-web/src/FarmApplicationHistory.tsx    | 13 ++++++++-----
+ user-web/src/FarmEmployerPostingDetail.tsx |  6 ++++--
+ 6 files changed, 34 insertions(+), 13 deletions(-)

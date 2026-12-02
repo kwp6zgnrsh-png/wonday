@@ -6,6 +6,7 @@ import type { FarmRecruitmentClose } from "./useFarmRecruitmentClose";
 import type { FarmEarlyEnd } from "./useFarmEarlyEnd";
 import type { FarmWorkCancellation } from "./useFarmWorkCancellation";
 import type { FarmSelection } from "./useFarmSelection";
+import type { FarmChangeReason } from "./useFarmChangeReason";
 import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
@@ -25,7 +26,8 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, workCancellationActions, workCancelAllActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+  changeReasonActions?: FarmChangeReason;
   selectionActions?: FarmSelection;
   recruitmentCloseActions?: FarmRecruitmentClose;
   earlyEndActions?: FarmEarlyEnd;
@@ -60,7 +62,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     <h2>{posting?.title??selectedDate.title}</h2>
     <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
-      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} earlyEndActions={earlyEndActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
+      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
   </article>;
   return <article className="farm-job-detail farm-employer-job-detail">
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />

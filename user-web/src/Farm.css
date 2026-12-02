@@ -1,3 +1,10 @@
+.farm-ui .farm-change-reason { margin: 16px 0; padding: 16px; border: 1px solid #dce8dc; border-radius: 16px; }
+.farm-ui .farm-change-reason-record { margin: 12px 0; overflow-wrap: anywhere; }
+.farm-ui .farm-change-reason-description { white-space: pre-wrap; }
+.farm-ui .farm-change-reason fieldset { border: 0; padding: 0; margin: 12px 0; display: grid; gap: 12px; min-width: 0; }
+.farm-ui .farm-change-reason label { display: grid; gap: 8px; }
+.farm-ui .farm-change-reason textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.farm-ui .farm-change-reason .sheet { max-height: 85dvh; overflow-y: auto; }
 .studio.farm-ui {
   font-family: var(--app-font);
   --farm-ink: #172e22;
