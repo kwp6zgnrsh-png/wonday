@@ -10,17 +10,17 @@ import { useInsuranceContractEnrollment } from "./useInsuranceContractEnrollment
 import InsuranceContractList from "./InsuranceContractList";
 import WeatherTermsConsent from "./WeatherTermsConsent";
 
-export default function InsuranceEnrollment({ productId, member, onCreated, onBrowseProducts, onLink, onSessionCheck }: {
+export default function InsuranceEnrollment({ productId, member, onCreated, onBrowseProducts, onLink, onSessionCheck, onSessionExpired }: {
   productId: number; member: InsuranceSessionMember; onCreated: (contract: InsuranceContract) => void;
-  onBrowseProducts: () => void; onLink: () => void; onSessionCheck: () => void;
+  onBrowseProducts: () => void; onLink: () => void; onSessionCheck: () => void; onSessionExpired?: () => void;
 }) {
   // 오래 열어 둔 상품·이전 동의 상태로 가입하지 않도록 최종 단계 진입 시 다시 조회한다.
   const load = useCallback(async (signal: AbortSignal) => {
     const [product, link] = await Promise.all([getInsuranceProduct(productId, signal), getPlatformLink(signal)]);
     return { product, link };
   }, [productId]);
-  const query = useInsuranceContractQuery(load);
-  const enrollment = useInsuranceContractEnrollment();
+  const query = useInsuranceContractQuery(load, onSessionExpired);
+  const enrollment = useInsuranceContractEnrollment(onSessionExpired);
   const active = useRef(false);
   const [nationality, setNationality] = useState(member.nationalityType ?? "DOMESTIC");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -67,7 +67,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     {sessionError && <button className="secondary" onClick={onSessionCheck}>보험 로그인 다시 확인</button>}
     {consentMismatch ? <button className="secondary" onClick={() => { enrollment.reviewConsent(); query.refresh(); }}>동의 정보 다시 확인</button> : reviewRequired ? <>
       <p role="status">중복 가입을 막기 위해 먼저 내 계약을 확인해 주세요. 가입 요청은 자동으로 다시 보내지 않아요.</p>
-      <InsuranceContractList onSessionCheck={onSessionCheck}/>
+      <InsuranceContractList onSessionCheck={onSessionCheck} onSessionExpired={onSessionExpired}/>
       <button className="secondary" onClick={onBrowseProducts}>상품 목록에서 다시 확인</button>
     </> : <form className="insurance-enrollment-form" method="post" onSubmit={submit} aria-busy={enrollment.busy}>
       <fieldset disabled={enrollment.busy || sessionError}>

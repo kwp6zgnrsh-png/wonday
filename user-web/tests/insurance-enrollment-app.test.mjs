@@ -155,10 +155,8 @@ test("응답 시간 초과는 미확정으로 처리하고 내 계약을 조회�
   await press(".insurance-enrollment .insurance-contract-list button", "내 계약 다시 조회"); assert.equal(posts().length, 1);
 });
 
-test("세션 만료는 계약 생성 완료로 바꾸지 않고 로그인 상태 재확인으로 복구", async () => {
+test("세션 만료는 계약 생성 완료로 바꾸지 않고 자동으로 로그인 화면으로 이동", async () => {
   await mount(); await finalStep(); csrf().on("POST", "/api/insurance/contracts", empty(401)); await submit();
-  assert.match($(".insurance-enrollment [role=alert]").textContent, /로그인이 만료/);
-  fx.on("GET", "/api/insurance/auth/me", empty(401)); await press(".insurance-enrollment button", "보험 로그인 다시 확인");
   assert.ok($(".insurance-server-login")); assert.equal($(".insurance-enrollment-form"), null);
 });
 
