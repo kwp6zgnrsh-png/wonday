@@ -1,0 +1,183 @@
+package com.wonday.wonbankapi.transaction.entity;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Objects;
+import java.util.UUID;
+
+import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "bank_transaction")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class BankTransaction {
+
+	public enum TransactionType {
+		TRANSFER, SALARY, PREMIUM, CLAIM_PAYOUT, REWARD, REFUND, ONE_WON_VERIFICATION
+	}
+
+	public enum Status {
+		REQUESTED, PROCESSING, SUCCEEDED, FAILED
+	}
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@Column(name = "transaction_ref", nullable = false, length = 36, columnDefinition = "char(36)")
+	private String transactionRef;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "client_service", nullable = false, length = 16)
+	private ClientService clientService;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "transaction_type", nullable = false, length = 24)
+	private TransactionType transactionType;
+
+	@Column(name = "business_reference", nullable = false, length = 100)
+	private String businessReference;
+
+	@Column(name = "source_account_id", nullable = false)
+	private Long sourceAccountId;
+
+	@Column(name = "destination_account_id", nullable = false)
+	private Long destinationAccountId;
+
+	@Column(name = "debit_grant_id")
+	private Long debitGrantId;
+
+	@Column(nullable = false, length = 3, columnDefinition = "char(3)")
+	private String currency;
+
+	@Column(nullable = false)
+	private long amount;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 16)
+	private Status status;
+
+	@Column(name = "failure_code", length = 64)
+	private String failureCode;
+
+	@Column(name = "reversal_of_transaction_id")
+	private Long reversalOfTransactionId;
+
+	@Column(name = "depositor_name", length = 100)
+	private String depositorName;
+
+	@Column(name = "requested_at", nullable = false)
+	private LocalDateTime requestedAt;
+
+	@Column(name = "completed_at")
+	private LocalDateTime completedAt;
+
+	public static BankTransaction requestOneWonVerification(ClientService clientService, String verificationRef,
+		Long sourceAccountId, Long destinationAccountId, String depositorName, LocalDateTime nowUtc) {
+		Objects.requireNonNull(clientService, "호출 서비스가 필요합니다.");
+
+		if (sourceAccountId == null || sourceAccountId <= 0 || destinationAccountId == null
+			|| destinationAccountId <= 0) {
+			throw new IllegalArgumentException("유효한 출금·입금 계좌 ID가 필요합니다.");
+		}
+
+		if (sourceAccountId.equals(destinationAccountId)) {
+			throw new IllegalArgumentException("출금 계좌와 입금 계좌는 달라야 합니다.");
+		}
+
+		if (verificationRef == null) {
+			throw new IllegalArgumentException("인증 참조값이 필요합니다.");
+		}
+
+		String canonicalRef = UUID.fromString(verificationRef).toString();
+
+		if (!canonicalRef.equalsIgnoreCase(verificationRef)) {
+			throw new IllegalArgumentException("인증 참조값은 UUID 형식이어야 합니다.");
+		}
+
+		if (depositorName == null || !depositorName.matches("원뱅킹[0-9]{6}")) {
+			throw new IllegalArgumentException("입금자명은 원뱅킹과 인증번호 6자리로 구성해야 합니다.");
+		}
+
+		BankTransaction transaction = new BankTransaction();
+
+		transaction.transactionRef = UUID.randomUUID().toString();
+		transaction.clientService = clientService;
+		transaction.transactionType = TransactionType.ONE_WON_VERIFICATION;
+		transaction.businessReference = canonicalRef;
+		transaction.sourceAccountId = sourceAccountId;
+		transaction.destinationAccountId = destinationAccountId;
+		transaction.currency = "KRW";
+		transaction.amount = 1L;
+		transaction.status = Status.REQUESTED;
+		transaction.depositorName = depositorName;
+		transaction.requestedAt = normalizeTime(nowUtc);
+
+		return transaction;
+	}
+
+	public void markProcessing() {
+		if (status != Status.REQUESTED) {
+			throw new IllegalStateException("요청 상태의 거래만 처리 중으로 변경할 수 있습니다.");
+		}
+
+		status = Status.PROCESSING;
+	}
+
+	public void succeed(LocalDateTime nowUtc) {
+		requireUnfinished();
+
+		LocalDateTime completionTime = validateCompletionTime(nowUtc);
+
+		completedAt = completionTime;
+		status = Status.SUCCEEDED;
+	}
+
+	public void fail(String failureCode, LocalDateTime nowUtc) {
+		requireUnfinished();
+
+		if (failureCode == null || !failureCode.matches("[\\x21-\\x7E]{1,64}")) {
+			throw new IllegalArgumentException("실패 코드는 공백 없는 ASCII 문자 1~64자여야 합니다.");
+		}
+
+		LocalDateTime completionTime = validateCompletionTime(nowUtc);
+
+		this.failureCode = failureCode;
+		completedAt = completionTime;
+		status = Status.FAILED;
+	}
+
+	private void requireUnfinished() {
+		if (status != Status.REQUESTED && status != Status.PROCESSING) {
+			throw new IllegalStateException("이미 종료된 거래입니다.");
+		}
+	}
+
+	private LocalDateTime validateCompletionTime(LocalDateTime nowUtc) {
+		LocalDateTime completionTime = normalizeTime(nowUtc);
+
+		if (completionTime.isBefore(requestedAt)) {
+			throw new IllegalArgumentException("거래 완료 시각은 요청 시각보다 빠를 수 없습니다.");
+		}
+
+		return completionTime;
+	}
+
+	private static LocalDateTime normalizeTime(LocalDateTime time) {
+		return Objects.requireNonNull(time, "거래 시각이 필요합니다.").truncatedTo(ChronoUnit.MICROS);
+	}
+}

@@ -1,0 +1,22 @@
+PR #93 R-1·R-2 재검증 — 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+공통
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-work-cancellation/wonday/user-web/.vite/pr93-r1-r2-recheck
+  node, node_modules = 기존 설치(읽기만, 설치·업데이트 없음) — env.txt
+
+1. 보존 상태(전): branch / HEAD / 스테이징 / index sha256 / status -uall / diff --stat → preserve-before.txt
+   src-hashes-before.txt, tests-hashes-before.txt, prior-records-hashes-before.txt(같은 날짜 폴더의 기존 기록 77개)
+2. 코드 검토: git diff -- src/FarmApplicants.tsx src/Farm.css tests/farm-selection-*.test.mjs tests/farm-applicants-app.test.mjs, 문서 2개 확인
+3. 기준선(Codex 수정 상태, 검증자 보강 전): bash baseline-script.sh — 8파일 단독 순차 → baseline/
+4. 검증자 테스트 보강: tests/farm-work-cancellation-screen.test.mjs 끝에 7건 추가
+   초안 확인: node --test --test-timeout=60000 --test-name-pattern="R-1·R-2 재검증" tests/farm-work-cancellation-screen.test.mjs
+   (POST 먼저 완료 사례가 자동 갱신 GET 미고려로 실패 → 절차 수정 후 7/7, OBSERVATIONS O-1)
+5. 최종 실행: bash final-run-script.sh(순차)
+   tsc -p tsconfig.app.json --noEmit --incremental false → tsc-output.txt
+   eslint --no-cache <관련 src 4 + 테스트 7> → eslint-output.txt
+   8파일 단독 → per-file-final/, 묶음 --test-concurrency=1 → node-final-output.txt, meta.txt
+6. 보존 상태(후): preserve-after.txt, src-hashes-after.txt(cmp 동일), tests-hashes-after.txt(취소 화면 테스트 1파일만 변경),
+   prior-records-hashes-after.txt(cmp 동일)
+
+실행하지 않은 것: 요청 8파일 외 테스트, 전체 npm test, 변이 검사, 통합 테스트, 실제 브라우저 E2E, 실제 서버·DB·외부 API,
+다른 worktree 접근(CHANGE-04, PR #94 포함), 스테이징·커밋·푸시·병합·브랜치 전환, 패키지 설치

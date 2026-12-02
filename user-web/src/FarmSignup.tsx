@@ -1,9 +1,10 @@
 import DemoSmsVerification from "./DemoSmsVerification";
+import DemoAccountVerification from "./DemoAccountVerification";
 import { useEffect, useRef, useState } from "react";
 import { FarmAuthError, signupFarm } from "./farmAuthApi";
 import type { FarmSignupResult } from "./farmAuthApi";
 import type { FarmNationality } from "./farmRegistration";
-import { formatSignupAccount, readFarmSignup, signupAccountHint, signupBanks } from "./farmSignupForm";
+import { formatSignupAccount, readFarmSignup, signupBanks } from "./farmSignupForm";
 
 export default function FarmSignup({
   initialRole,
@@ -11,7 +12,7 @@ export default function FarmSignup({
   onCancel,
 }: {
   initialRole: string;
-  onRegister: (member: FarmSignupResult) => void;
+  onRegister: (member: FarmSignupResult, password: string) => void | Promise<void>;
   onCancel: () => void;
 }) {
   const [memberRole, setMemberRole] = useState(initialRole);
@@ -24,6 +25,7 @@ export default function FarmSignup({
   const [bank, setBank] = useState("");
   const [customBank, setCustomBank] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
+  const [accountHolder, setAccountHolder] = useState("");
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const active = useRef<AbortController | null>(null);
   const mounted = useRef(false);
@@ -39,8 +41,6 @@ export default function FarmSignup({
 
   return (
     <section className="farm-signup" aria-labelledby="farm-signup-title">
-      <h2 id="farm-signup-title">회원가입</h2>
-      <p>회원 구분과 가입 정보를 입력해 주세요. 가입 후에는 별도로 로그인해 주세요.</p>
 
       <form
         aria-busy={submitting}
@@ -92,6 +92,10 @@ export default function FarmSignup({
             setErrorStatus(null);
             return;
           }
+          if (includeAccount && data.get("accountDemoVerified") !== "verified") {
+            setErrorStatus(null);
+            return setError("급여 수령 계좌의 1원 체험 인증을 완료해 주세요.");
+          }
           const controller = new AbortController();
           active.current = controller;
           setSubmitting(true);
@@ -101,7 +105,7 @@ export default function FarmSignup({
             const member = await signupFarm(input, controller.signal);
             if (!mounted.current || controller.signal.aborted) return;
             form.reset();
-            onRegister(member);
+            await onRegister(member, input.password);
           } catch (failure) {
             if (mounted.current && !controller.signal.aborted) {
               setError(failure instanceof Error ? failure.message : "가입 결과를 확인하지 못했어요.");
@@ -113,10 +117,12 @@ export default function FarmSignup({
           }
         }}
       >
-        <fieldset className="farm-signup-fields" disabled={submitting}>
+        <div className="farm-signup-heading">
+        <h2 id="farm-signup-title">회원가입</h2>
         <button
           type="button"
-          className="secondary"
+          className="farm-signup-autofill"
+          disabled={submitting}
           onClick={(event) => {
             const form = event.currentTarget.form;
             if (!form) return;
@@ -143,6 +149,8 @@ export default function FarmSignup({
         >
           체험 정보 자동 입력
         </button>
+        </div>
+        <fieldset className="farm-signup-fields" disabled={submitting}>
 
         <fieldset className="farm-signup-choice">
           <legend>이용 유형</legend>
@@ -241,13 +249,10 @@ export default function FarmSignup({
               name="memberId"
               autoComplete="username"
               maxLength={100}
-              aria-describedby="farm-signup-id-help"
+              placeholder="아이디는 최대 100자까지 입력할 수 있어요."
               required
             />
           </label>
-          <p id="farm-signup-id-help" className="farm-signup-help">
-            아이디는 최대 100자까지 입력할 수 있어요.
-          </p>
         </div>
 
         <div className="farm-signup-reveal" hidden={visibleStep < 4}>
@@ -280,7 +285,9 @@ export default function FarmSignup({
         <div className="farm-signup-reveal" hidden={visibleStep < 6}>
         <label className="farm-signup-account-toggle">
           <input type="checkbox" name="includeSalaryAccount" checked={includeAccount} onChange={event => setIncludeAccount(event.currentTarget.checked)} />
-          계좌도 함께 등록하기 · 선택
+          <span className="farm-signup-account-title">급여 수령 계좌도 함께 등록하기</span>
+          <span className="farm-signup-account-optional">선택</span>
+          <span className="farm-signup-account-reward">우리은행 계좌 등록하면 꿀머니 지급</span>
         </label>
         {includeAccount && <fieldset className="farm-signup-account">
           <legend>계좌 정보</legend>
@@ -307,15 +314,13 @@ export default function FarmSignup({
               while (end < formatted.length && seen < count) { if (formatted[end] !== "-") seen++; end++; }
               element.setSelectionRange(end, end);
             });
-          }} inputMode="numeric" maxLength={100} autoComplete="off" placeholder={bankReady ? "숫자와 하이픈" : "은행을 먼저 선택하세요"} required /></label>
-          <p className="farm-signup-help">{signupAccountHint(bankCode)} 확인된 대표 형식만 하이픈을 자동 표시하며 다른 상품·구계좌 형식도 입력할 수 있어요.</p>
-          <label>예금주명<input name="accountHolderName" autoComplete="off" maxLength={100} required /></label>
-          <p className="farm-signup-help">계좌번호는 하이픈을 제외한 숫자 1~30자리예요. 실제 계좌·예금주 인증은 하지 않아요.</p>
+          }} inputMode="numeric" maxLength={100} autoComplete="off" placeholder={bankReady ? "" : "은행을 먼저 선택하세요"} required /></label>
+          <label>예금주명<input name="accountHolderName" autoComplete="off" maxLength={100} required value={accountHolder} onChange={event => setAccountHolder(event.target.value)} /></label>
+          <DemoAccountVerification key={JSON.stringify([bankCode, accountNumber.replace(/-/g, ""), accountHolder])} ready={bankReady && /^[0-9]{1,30}$/.test(accountNumber.replace(/-/g, "")) && !!accountHolder.trim()} />
         </fieldset>}
-        <p className="farm-signup-help">식별번호와 계좌번호는 서버에서 암호화해 저장하며 브라우저 저장소에는 보관하지 않아요.</p>
         </div>
 
-        {error && (
+      {error && (
           <p className="farm-signup-error" role="alert">
             {errorStatus !== null ? "HTTP " + errorStatus + " · " : ""}{error}
           </p>

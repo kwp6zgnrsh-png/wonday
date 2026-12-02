@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.wonbankapi.account.api.AccountApi;
@@ -19,10 +20,16 @@ public class AccountErrorHandler {
 		String code = switch (exception.getStatusCode().value()) {
 			case 401 -> "UNAUTHORIZED";
 			case 403 -> "ACCESS_DENIED";
+			case 404 -> "RESOURCE_NOT_FOUND";
 			default -> "INVALID_REQUEST";
 		};
 
 		return ResponseEntity.status(exception.getStatusCode()).body(new ApiError(code, exception.getReason()));
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiError> invalidParameter() {
+		return ResponseEntity.badRequest().body(new ApiError("INVALID_REQUEST", "조회 커서와 개수는 올바른 숫자로 전달해 주세요."));
 	}
 
 	@ExceptionHandler(DataIntegrityViolationException.class)

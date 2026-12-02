@@ -9,6 +9,7 @@ import type { WorkspaceRow, Selection } from "../api/adminWorkspaceApi";
 import { useAdminCursorQuery, useAdminQuery } from "../hooks/useAdminQuery";
 import { Contracts, Customers, Reviews, Payments, DecisionDialog } from "./CustomerOperations";
 import WeatherRetryAction from "../components/WeatherRetryAction";
+import ClaimDocumentsPanel from "../components/ClaimDocumentsPanel";
 import Weather from "./Weather";
 import type { WeatherViewFilters } from "./Weather";
 import Stations from "./Stations";
@@ -90,7 +91,7 @@ function RecordView({ records, selection, selectionMessage, onNotice, adminId, o
     const actual = jobs.map(job=>({...job, stationName: stations.find(station=>station.stationCode===job.stationCode)?.name ?? job.stationCode}));
     content = <Weather filters={weatherFilters} listLoading={listLoading} onFiltersChange={value=>onWeatherFiltersChange(value, value.query===weatherFilters.query ? weatherStationCode : stations.find(station=>station.stationCode===value.query.trim() || station.name===value.query.trim())?.stationCode ?? "")} reloadAttempts={attempts.refresh} reloadOriginal={original.refresh} selectedJob={selectedJob ? named(selectedJob) : undefined} jobs={actual} selected={props.selected} navigate={props.navigate} retry={()=>{}} detailMessage={selectionMessage} retryContent={job => job.source ? <WeatherRetryAction job={job.source} adminId={adminId} requestKeys={props.requestKeys} onDenied={onDenied} onStarted={()=>onNotice("")} onSettled={message=>{onNotice(message);refresh();}}/> : null}/>;
   } else content = props.page === "payments" ? <Payments detailMessage={selectionMessage} cases={items} selected={props.selected} navigate={props.navigate} act={act}/> : <Reviews detailMessage={selectionMessage} cases={items} selected={props.selected} navigate={props.navigate} act={act}/>;
-  return <>{content}{catalog.status === "error" && props.page === "weather" && <p role="alert">{catalog.error.message}</p>}
+  return <>{content}{selection.item && props.page === "claims" && <ClaimDocumentsPanel key={selection.item.claim.id} claimId={selection.item.claim.id} />}{catalog.status === "error" && props.page === "weather" && <p role="alert">{catalog.error.message}</p>}
     {decision && decision === selection.item && <RejectDialog item={decision} adminId={adminId} close={()=>setDecision(null)} onDenied={onDenied} saved={()=>{setDecision(null);refresh();}}/>}</>;
 }
 function Records(props: Props & { adminId: number; onDenied: Denied }) {

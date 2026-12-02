@@ -68,7 +68,7 @@ test("상품 ID로 상세를 조회하고 최신 버전·약관·작업군·GMT+
   for (const value of [latest.product.name, "7,000원", "노지 수확 · 시설 정식", "09:00 (GMT+9)", "종료일 미정", latest.termsText]) assert.ok(detail.textContent.includes(value), value);
   assert.equal(detail.querySelector("script"), null, "약관을 HTML로 실행하지 않음");
   assert.ok(!detail.textContent.includes("threshold")); assert.ok(!detail.textContent.includes("9,900"));
-  await press("button", "상품 가입하기");
+  await agreeProductTerms(); await press("button", "상품 가입하기");
   assert.ok($(".insurance-server-login"), "미로그인 가입 동작은 기존 인증 흐름으로");
   assert.equal($("[role=dialog]"), null);
   assert.equal(fx.calls.filter(call => call.method !== "GET").length, 0, "조회만으로 가입·결제 요청 없음");
@@ -78,7 +78,7 @@ test("로그인한 근로자는 상세 조회에서 확인한 최신 상품 이�
   fx.on("GET", "/api/insurance/auth/me", json(200, WORKER));
   fx.on("GET", "/api/insurance/products", json(200, [PRODUCT]))
     .on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, { ...DETAIL, product: { ...PRODUCT, name: "변경된 상품 이름" } }));
-  await mount(); await openProduct(); await press("button", "상품 가입하기");
+  await mount(); await openProduct(); await agreeProductTerms(); await press("button", "상품 가입하기");
   assert.match($(".enrollment-header").textContent, /변경된 상품 이름/);
   assert.ok(container.textContent.includes("개인정보 동의"));
   assert.equal(fx.calls.filter(call => call.method !== "GET").length, 0);
@@ -146,4 +146,29 @@ test("상세를 다시 열면 재조회하여 이전 성공 정보로 판매 종
   await openProduct();
   assert.ok($("[role=dialog] [role=alert]"));
   assert.equal(byText(container, "button", "상품 가입하기"), undefined);
+});
+
+async function agreeProductTerms() {
+  while (true) {
+    const box = $(".insurance-product-detail .weather-terms-item input");
+    assert.ok(box);
+    if (!box.checked) await act(async () => click(box));
+    const next = $(".insurance-product-detail .privacy-consent-pager button:last-child");
+    if (next.disabled) break;
+    await act(async () => click(next));
+  }
+}
+
+test("미동의 항목이 있으면 상품 가입 단계로 이동하지 않고 체크를 취소하면 다시 차단한다", async () => {
+  fx.on("GET", "/api/insurance/products", json(200, [PRODUCT]));
+  fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, DETAIL));
+  await mount(); await openProduct();
+  await press("button", "상품 가입하기");
+  assert.ok($(".insurance-product-detail"));
+  assert.match($(".insurance-product-detail [role=alert]").textContent, /모든 약관/);
+  await agreeProductTerms();
+  await act(async () => click($(".insurance-product-detail .weather-terms-item input")));
+  await press("button", "상품 가입하기");
+  assert.ok($(".insurance-product-detail"));
+  assert.match($(".insurance-product-detail [role=alert]").textContent, /모든 약관/);
 });

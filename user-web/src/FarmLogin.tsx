@@ -66,6 +66,5 @@ export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false
     {!workerOnly && <button type="button" className="text-button farm-signup-link" disabled={busy} onClick={onSignup}>
       처음이신가요? 회원가입
     </button>}
-    <p className="fine">로그인한 계정의 이용 유형에 맞는 화면으로 이동해요.</p>
   </div>;
 }

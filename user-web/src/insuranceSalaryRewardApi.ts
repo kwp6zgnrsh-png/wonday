@@ -54,6 +54,7 @@ export async function checkSalaryReward(requestKey: string, signal?: AbortSignal
     const response = await fetch("/api/insurance/rewards/salary-account/checks", { method: "POST", credentials: "same-origin", cache: "no-store",
       redirect: "error", signal: controller.signal, headers: { Accept: "application/json", ...csrf, "Idempotency-Key": requestKey.toLowerCase() } });
     if (response.status !== 200) {
+      if (response.status === 401) throw new SalaryRewardError("보험 로그인이 만료됐어요. 다시 로그인해 주세요.", 401);
       let code: string | null = null;
       if (response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
         try { const error: unknown = await response.json(); if (object(error) && typeof error.code === "string" && Object.hasOwn(messages, error.code)) code = error.code; }

@@ -14,7 +14,7 @@ import type { ApplicationFilter, ApplicationItem, ConditionValues } from "./farm
 import { useFarmApplicationDetail, useFarmApplicationPage } from "./useFarmApplicationHistory";
 
 const names: Record<string, string> = { ALL: "전체", PENDING: "지원 중", CONFIRMED: "근무 확정",
-  NOT_SELECTED: "미선정", CANCELLED: "취소", EARLY_ENDED: "조기 종료", COMPLETED: "완료", UNKNOWN: "확인 필요" };
+  NOT_SELECTED: "미선정", CANCELLED: "근무 취소", EARLY_ENDED: "조기 종료", COMPLETED: "근무 완료", UNKNOWN: "확인 필요" };
 const fields: Record<string, string> = { workDate: "근무일", timeZone: "시간대", workLocation: "작업지",
   cropCode: "작목", workTypeCode: "작업 유형", workGroupId: "작업군", dailyWage: "일급", description: "작업 내용",
   headcount: "모집 인원", plannedStartAt: "시작", plannedEndAt: "종료", breakStartAt: "휴게 시작",
@@ -84,20 +84,27 @@ export default function FarmApplicationHistory({ memberId, onCheckSession, onOpe
       <ApplicationDetail key={memberId + ":" + selectedId} memberId={memberId} applicationId={selectedId}
         confirmationActions={confirmationActions} onConfirmationChanged={query.refresh} onSelect={setSelectedId} onSessionBlocked={setSessionError} onCheckSession={onCheckSession} onOpenPosting={onOpenPosting} /></>}
     <div hidden={selectedId !== null && !sessionBlocked}>
+      <div className="farm-work-filters">
       <FarmWorkPeriodFilter period={period} range={range} direction={direction} onDirectionChange={setDirection}
         onPeriodChange={value => { if (value === "직접 설정" && period !== "직접 설정") setCustom(range.from ? range : { from: today(), to: today() }); setPeriod(value); }}
         onRangeChange={setCustom} />
+      </div>
+      <div className="farm-work-result-toolbar">
+        <p className="farm-work-result-count">{!rangeError && !query.loading && !query.error ? <>불러온 내역 <strong>{query.items.length}건</strong></> : "지원 내역"}</p>
+        <details className="farm-work-info">
+          <summary><FarmIcon name="info" /><span>조회 기준 안내</span></summary>
+          <p className="farm-query-caption">날짜별 현재 회차만 표시해요. 확정 전은 최신 모집 근무일, 확정 후는 약정 근무일 기준이에요. 근무일 미확인 내역은 전체 기간에서 확인할 수 있어요.</p>
+        </details>
+        <label className="farm-work-page-size"><select aria-label="조회 개수" value={limit} onChange={event => setLimit(Number(event.target.value))}>
+          {[1, 20, 50, 100].map(size => <option key={size} value={size}>{size}건</option>)}</select></label>
+      </div>
       <div className="farm-work-status-filter" role="group" aria-label="내 지원 상태 필터">
         {applicationStatuses.map(value => <button type="button" key={value} aria-pressed={status === value} onClick={() => setStatus(value)}>{names[value]}</button>)}
       </div>
-      <p className="farm-query-caption">날짜별 현재 회차만 표시해요. 확정 전은 최신 모집 근무일, 확정 후는 약정 근무일 기준이에요. 근무일 미확인 내역은 전체 기간에서 확인할 수 있어요.</p>
-      <label className="farm-query-caption">조회 개수 <select value={limit} onChange={event => setLimit(Number(event.target.value))}>
-        {[1, 20, 50, 100].map(size => <option key={size} value={size}>{size}건</option>)}</select></label>
-      <button type="button" className="secondary" onClick={query.refresh}>목록 새로고침</button>
       {rangeError ? <p role="alert">{rangeError}</p> : <>
         {query.loading && <p role="status">지원 내역을 불러오고 있어요.</p>}
         {query.error && <ApplicationQueryError error={query.error} onRetry={query.refresh} onCheckSession={onCheckSession} />}
-        {!query.loading && !query.error && <><p className="farm-work-result-count">불러온 내역 <strong>{query.items.length}건</strong></p>
+        {!query.loading && !query.error && <>
           {!query.items.length && <p className="farm-empty" role="status">선택한 기간과 상태에 해당하는 지원 내역이 없어요.</p>}
           {query.items.map(item => <ApplicationCard key={item.applicationId} item={item} onOpen={() => setSelectedId(item.applicationId)} />)}
           {query.moreError && <ApplicationQueryError error={query.moreError} onRetry={query.moreError.code === "INVALID_CURSOR" ? query.refresh : () => { void query.loadMore(); }} onCheckSession={onCheckSession} />}

@@ -1,0 +1,9 @@
+✔ 도농·보험 로그인과 회원가입에서 하단 메뉴를 렌더링하지 않는다 (117.7751ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2697.6592

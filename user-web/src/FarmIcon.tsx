@@ -1,4 +1,6 @@
 const shapes = {
+  info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 11v6M12 7h.01",
+  refresh: "M20 4v6h-6M20 10a8 8 0 1 0-.7 6",
   chevronLeft: "m15 5-7 7 7 7",
   clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2",
   cup: "M4 8h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Zm12 1h2a3 3 0 0 1 0 6h-2M7 3v2m4-2v2M3 22h15",

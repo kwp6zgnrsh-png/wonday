@@ -1,0 +1,1 @@
+tsc start 12:35:19 exit 0

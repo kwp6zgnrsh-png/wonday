@@ -1,0 +1,9 @@
+farm-work-cancel-all-api start 12:40:00 exit 0 tests=93 pass=93 fail=0 cancelled=0 skipped=0 todo=0
+farm-work-cancel-all-hook start 12:40:01 exit 0 tests=38 pass=38 fail=0 cancelled=0 skipped=0 todo=0
+farm-work-cancel-all-screen start 12:40:02 exit 0 tests=44 pass=44 fail=0 cancelled=0 skipped=0 todo=0
+farm-work-cancel-all-app start 12:40:04 exit 0 tests=18 pass=18 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-screen start 12:40:07 exit 0 tests=51 pass=51 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-app start 12:40:09 exit 0 tests=20 pass=20 fail=0 cancelled=0 skipped=0 todo=0
+farm-applicants-app start 12:40:12 exit 0 tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-selection-app start 12:40:14 exit 0 tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-employer-app start 12:40:17 exit 0 tests=18 pass=18 fail=0 cancelled=0 skipped=0 todo=0

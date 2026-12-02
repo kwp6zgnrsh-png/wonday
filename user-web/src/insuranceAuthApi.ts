@@ -139,7 +139,7 @@ export async function logoutInsurance(signal?: AbortSignal): Promise<void> {
   }, { method: "POST", headers }, signal);
 }
 
-export type InsuranceSignupRequest = { loginId: string; name: string; password: string; nationalityType: "DOMESTIC" | "FOREIGN" };
+export type InsuranceSignupRequest = { loginId: string; name: string; password: string; nationalityType: "DOMESTIC" | "FOREIGN"; platformConsentDraft?: import("./platformConsentDraft").PlatformConsentDraft };
 
 export async function signupInsurance(input: InsuranceSignupRequest, signal?: AbortSignal): Promise<void> {
   const headers = await getInsuranceCsrfHeaders(signal);

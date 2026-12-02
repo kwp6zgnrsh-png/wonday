@@ -1,4 +1,4 @@
-package com.wonday.wonbankapi.exception;
+package com.wonday.wonbankapi.customer.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -47,6 +47,11 @@ public class CustomerErrorHandler {
 						return ResponseEntity.status(HttpStatus.CONFLICT)
 							.body(new ApiError("LOGIN_ID_ALREADY_EXISTS", "이미 사용 중인 아이디입니다."));
 					}
+
+					if (normalized.equals("uq_bank_customer_identity_hmac") || normalized.endsWith(
+						".uq_bank_customer_identity_hmac")) {
+						return identityAlreadyRegistered();
+					}
 				}
 			}
 		}
@@ -63,6 +68,12 @@ public class CustomerErrorHandler {
 	public ResponseEntity<ApiError> authenticationFailed() {
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
 			.body(new ApiError("INVALID_CREDENTIALS", "아이디 또는 비밀번호를 확인해 주세요."));
+	}
+
+	@ExceptionHandler(IdentityAlreadyRegisteredException.class)
+	public ResponseEntity<ApiError> identityAlreadyRegistered() {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+			.body(new ApiError("IDENTITY_ALREADY_REGISTERED", "이미 등록된 식별번호입니다."));
 	}
 
 	private ResponseEntity<ApiError> internalError() {

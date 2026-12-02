@@ -1,0 +1,7 @@
+farm-applicants-screen start 13:52:48 exit 0 tests=54 pass=54 fail=0 cancelled=0 skipped=0 todo=0
+farm-applicants-app start 13:53:49 exit 0 tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-selection-screen start 13:53:56 exit 0 tests=50 pass=50 fail=0 cancelled=0 skipped=0 todo=0
+farm-selection-app start 13:53:59 exit 0 tests=6 pass=6 fail=0 cancelled=0 skipped=0 todo=0
+farm-employer-app start 13:54:03 exit 0 tests=18 pass=18 fail=0 cancelled=0 skipped=0 todo=0
+farm-recruitment-close-app start 13:54:06 exit 0 tests=20 pass=20 fail=0 cancelled=0 skipped=0 todo=0
+farm-login-app start 13:54:13 exit 1 tests=14 pass=12 fail=2 cancelled=0 skipped=0 todo=0
