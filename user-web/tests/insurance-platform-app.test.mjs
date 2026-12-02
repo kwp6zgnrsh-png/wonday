@@ -180,11 +180,9 @@ test("이미 연동된 회원의 가입 단계는 GET 확인과 명시적 확인
   assert.ok($(".enrollment-footer")); assert.equal(posts().length, 0);
 });
 
-test("세션 만료 뒤 다시 확인하면 가입 중에도 보험 로그인 화면으로 돌아감", async () => {
+test("연동 제출 중 세션 만료는 추가 확인 없이 보험 로그인 화면으로 돌아감", async () => {
   await mount(); await enrollment();
   csrf().on("POST", "/api/insurance/platform/link", empty(401)); await submit();
-  assert.match($(".insurance-platform-link [role=alert]").textContent, /로그인이 만료/);
-  fx.on("GET", "/api/insurance/auth/me", empty(401)); await press("button", "보험 로그인 다시 확인");
   assert.ok($(".insurance-server-login")); assert.equal($(".insurance-platform-form"), null); assert.equal($(".enrollment-footer"), null);
 });
 
