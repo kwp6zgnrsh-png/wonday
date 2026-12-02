@@ -1,6 +1,8 @@
 package com.wonday.wonbankapi.auth;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -24,6 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -52,16 +55,19 @@ class CustomerAuthIntegrationTest {
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {
+		properties.add("wonbank.one-won.code-hmac-key", () -> TestFixtures.key(31));
 		properties.add("spring.datasource.url", MYSQL::getJdbcUrl);
 		properties.add("spring.datasource.username", MYSQL::getUsername);
 		properties.add("spring.datasource.password", MYSQL::getPassword);
 		properties.add("wonbank.account.encryption-key", () -> TestFixtures.key(11));
 		properties.add("wonbank.account.hmac-key", () -> TestFixtures.key(12));
+		properties.add("wonbank.customer-identity.encryption-key", () -> TestFixtures.key(21));
+		properties.add("wonbank.customer-identity.hmac-key", () -> TestFixtures.key(22));
 		properties.add("wonbank.account.initialize-existing-key", () -> false);
 	}
 
 	@Autowired private MockMvc mvc;
-	@Autowired private BankCustomerRepository customers;
+	@MockitoSpyBean private BankCustomerRepository customers;
 	@Autowired private BankAccountRepository accounts;
 	@Autowired private PasswordEncoder encoder;
 
@@ -91,6 +97,9 @@ class CustomerAuthIntegrationTest {
 			.andExpect(jsonPath("$.loginId").value("testuser"))
 			.andExpect(jsonPath("$.passwordHash").doesNotExist())
 			.andExpect(jsonPath("$.password").doesNotExist())
+			.andExpect(jsonPath("$.identityNumber").doesNotExist())
+			.andExpect(jsonPath("$.identityCiphertext").doesNotExist())
+			.andExpect(jsonPath("$.identityHmac").doesNotExist())
 			.andExpect(jsonPath("$.id").doesNotExist());
 
 		// 로그인 전에 발급한 토큰은 로그인 이후 더 이상 사용할 수 없다.
@@ -111,12 +120,20 @@ class CustomerAuthIntegrationTest {
 		mvc.perform(post("/api/auth/signup").session(csrf.session()).header(csrf.headerName(), csrf.token())
 			.contentType(MediaType.APPLICATION_JSON).content(signupBody("testuser", PASSWORD, nationality)))
 			.andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("홍길동"))
-			.andExpect(jsonPath("$.passwordHash").doesNotExist()).andExpect(jsonPath("$.password").doesNotExist());
+			.andExpect(jsonPath("$.passwordHash").doesNotExist()).andExpect(jsonPath("$.password").doesNotExist())
+			.andExpect(jsonPath("$.identityNumber").doesNotExist())
+			.andExpect(jsonPath("$.identityCiphertext").doesNotExist())
+			.andExpect(jsonPath("$.identityHmac").doesNotExist());
 		BankCustomer saved = customers.findByLoginId("testuser").orElseThrow();
 		assertThat(saved.passwordHash()).isNotEqualTo(PASSWORD);
 		assertThat(encoder.matches(PASSWORD, saved.passwordHash())).isTrue();
 		assertThat(saved.getIdentityType().name()).isEqualTo(nationality.equals("DOMESTIC")
 			? "RESIDENT_REGISTRATION_NUMBER" : "FOREIGN_REGISTRATION_NUMBER");
+		assertThat(saved.hasRegisteredIdentity()).isTrue();
+		assertThat(ReflectionTestUtils.getField(saved, "identityHmac")).isEqualTo(nationality.equals("DOMESTIC")
+			? TestFixtures.IDENTITY_HMAC_V1 : TestFixtures.FOREIGN_IDENTITY_HMAC_V1);
+		assertThat(ReflectionTestUtils.getField(saved, "identityCiphertext")).asString().startsWith("v1:")
+			.doesNotContain(TestFixtures.IDENTITY_NUMBER);
 		mvc.perform(get("/api/auth/me").session(csrf.session())).andExpect(status().isUnauthorized());
 	}
 
@@ -128,6 +145,31 @@ class CustomerAuthIntegrationTest {
 			.contentType(MediaType.APPLICATION_JSON).content(signupBody("testuser", PASSWORD, "DOMESTIC")))
 			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("LOGIN_ID_ALREADY_EXISTS"));
 		assertThat(customers.count()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("아이디가 달라도 하이픈 유무만 다른 동일 식별번호로 재가입하면 409를 반환한다")
+	void rejectsSameIdentityWithDifferentLoginId() throws Exception {
+		CsrfState csrf = signup();
+		String body = signupBody("anotheruser", PASSWORD, "DOMESTIC")
+			.replace(TestFixtures.IDENTITY_NUMBER, "000000-0000000");
+		mvc.perform(post("/api/auth/signup").session(csrf.session()).header(csrf.headerName(), csrf.token())
+			.contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDENTITY_ALREADY_REGISTERED"));
+		assertThat(customers.count()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("사전 중복 조회를 통과해도 DB 식별번호 UNIQUE 위반은 409로 응답하고 가입을 롤백한다")
+	void translatesDatabaseIdentityConflict() throws Exception {
+		CsrfState csrf = signup();
+		// 동시 가입으로 사전 조회가 중복을 놓친 상황을 재현한다. 저장은 실제 DB를 사용한다.
+		doReturn(false).when(customers).existsByIdentityHmac(anyString());
+		mvc.perform(post("/api/auth/signup").session(csrf.session()).header(csrf.headerName(), csrf.token())
+			.contentType(MediaType.APPLICATION_JSON).content(signupBody("anotheruser", PASSWORD, "DOMESTIC")))
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDENTITY_ALREADY_REGISTERED"));
+		assertThat(customers.count()).isEqualTo(1L);
+		assertThat(customers.findByLoginId("anotheruser")).isEmpty();
 	}
 
 	@ParameterizedTest
@@ -229,13 +271,16 @@ class CustomerAuthIntegrationTest {
 		return Stream.of(signupBody("x", PASSWORD, "DOMESTIC"), signupBody("testuser", "short", "DOMESTIC"),
 			signupBody("testuser", "가".repeat(25), "DOMESTIC"), valid.replace("  홍길동  ", "   "),
 			valid.replace("\"phone\": null", "\"phone\": \"invalid\""),
-			valid.replace("\"DOMESTIC\"", "null"), "{");
+			valid.replace("\"DOMESTIC\"", "null"), "{",
+			valid.replace(",\"identityNumber\":\"" + TestFixtures.IDENTITY_NUMBER + "\"", ""),
+			valid.replace("\"identityNumber\":\"" + TestFixtures.IDENTITY_NUMBER + "\"", "\"identityNumber\":null"),
+			valid.replace(TestFixtures.IDENTITY_NUMBER, ""), valid.replace(TestFixtures.IDENTITY_NUMBER, "123"));
 	}
 
 	private static String signupBody(String loginId, String password, String nationality) {
 		return """
-			{"loginId":"%s","password":"%s","name":"  홍길동  ","phone": null,"nationalityType":"%s"}
-			""".formatted(loginId, password, nationality);
+			{"loginId":"%s","password":"%s","name":"  홍길동  ","phone": null,"nationalityType":"%s","identityNumber":"%s"}
+			""".formatted(loginId, password, nationality, TestFixtures.IDENTITY_NUMBER);
 	}
 
 	private static String loginBody(String loginId, String password) {

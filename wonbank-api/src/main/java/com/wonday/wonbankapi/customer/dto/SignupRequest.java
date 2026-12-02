@@ -24,10 +24,15 @@ public record SignupRequest(
 	String phone,
 
 	@NotNull
-	NationalityType nationalityType
+	NationalityType nationalityType,
+
+	@NotBlank
+	@Pattern(regexp = "[0-9]{6}-?[0-9]{7}")
+	String identityNumber
 ) {
+
 	@Override
 	public String toString() {
-		return "SignupRequest[redacted]";
+		return "SignupRequest[REDACTED]";
 	}
 }

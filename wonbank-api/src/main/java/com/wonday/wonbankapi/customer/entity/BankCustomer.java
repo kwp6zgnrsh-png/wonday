@@ -3,7 +3,14 @@ package com.wonday.wonbankapi.customer.entity;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -26,8 +33,7 @@ public class BankCustomer {
 	}
 
 	public enum IdentityType {
-		RESIDENT_REGISTRATION_NUMBER,
-		FOREIGN_REGISTRATION_NUMBER
+		RESIDENT_REGISTRATION_NUMBER, FOREIGN_REGISTRATION_NUMBER
 	}
 
 	@Id
@@ -69,6 +75,12 @@ public class BankCustomer {
 	@Getter
 	private IdentityType identityType;
 
+	@Column(name = "identity_ciphertext", length = 512)
+	private String identityCiphertext;
+
+	@Column(name = "identity_hmac", length = 64, columnDefinition = "char(64)")
+	private String identityHmac;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 16)
 	@Getter
@@ -89,8 +101,7 @@ public class BankCustomer {
 		this.name = name;
 		this.phone = phone;
 		this.nationalityType = nationalityType;
-		this.identityType = nationalityType == null ? null
-			: switch (nationalityType) {
+		this.identityType = nationalityType == null ? null : switch (nationalityType) {
 			case DOMESTIC -> IdentityType.RESIDENT_REGISTRATION_NUMBER;
 			case FOREIGN -> IdentityType.FOREIGN_REGISTRATION_NUMBER;
 		};
@@ -102,5 +113,35 @@ public class BankCustomer {
 	// 다음 로그인 구현에서 비밀번호 검증에 사용한다.
 	public String passwordHash() {
 		return passwordHash;
+	}
+
+	public void registerIdentity(String ciphertext, String hmac, LocalDateTime nowUtc) {
+		if (identityType == null) {
+			throw new IllegalStateException("식별번호 종류가 설정되어 있지 않습니다.");
+		}
+
+		if (identityCiphertext != null || identityHmac != null) {
+			throw new IllegalStateException("이미 식별번호가 등록되어 있습니다.");
+		}
+
+		if (ciphertext == null || ciphertext.isBlank() || ciphertext.length() > 512) {
+			throw new IllegalArgumentException("유효한 식별번호 암호문이 필요합니다.");
+		}
+
+		if (hmac == null || !hmac.matches("[0-9a-f]{64}")) {
+			throw new IllegalArgumentException("유효한 식별번호 검색값이 필요합니다.");
+		}
+
+		if (nowUtc == null || nowUtc.isBefore(updatedAt)) {
+			throw new IllegalArgumentException("식별번호 등록 시각이 올바르지 않습니다.");
+		}
+
+		this.identityCiphertext = ciphertext;
+		this.identityHmac = hmac;
+		this.updatedAt = nowUtc;
+	}
+
+	public boolean hasRegisteredIdentity() {
+		return identityCiphertext != null && identityHmac != null;
 	}
 }

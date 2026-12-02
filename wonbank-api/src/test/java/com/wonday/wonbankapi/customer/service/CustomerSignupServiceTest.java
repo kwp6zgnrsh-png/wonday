@@ -21,6 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.wonbankapi.customer.dto.SignupRequest;
 import com.wonday.wonbankapi.customer.dto.SignupResponse;
+import com.wonday.wonbankapi.customer.crypto.CustomerIdentityCrypto;
+import com.wonday.wonbankapi.customer.exception.IdentityAlreadyRegisteredException;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.IdentityType;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
@@ -34,11 +36,12 @@ class CustomerSignupServiceTest {
 	@Mock
 	private BankCustomerRepository customers;
 	private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
+	private final CustomerIdentityCrypto identityCrypto = TestFixtures.identityCrypto();
 	private CustomerSignupService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new CustomerSignupService(customers, encoder, TestFixtures.CLOCK);
+		service = new CustomerSignupService(customers, encoder, TestFixtures.CLOCK, identityCrypto);
 	}
 
 	@ParameterizedTest
@@ -46,7 +49,8 @@ class CustomerSignupServiceTest {
 	@DisplayName("비밀번호를 해시하고 이름을 정리하며 국적에 맞는 신분 유형으로 가입한다")
 	void signsUpWithHashedPasswordAndIdentityType(NationalityType nationality) {
 		when(customers.saveAndFlush(any(BankCustomer.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		SignupRequest request = new SignupRequest("testuser", "TestPassword123!", "  홍길동  ", null, nationality);
+		SignupRequest request = new SignupRequest("testuser", "TestPassword123!", "  홍길동  ", null, nationality,
+			TestFixtures.IDENTITY_NUMBER);
 
 		SignupResponse response = service.signup(request);
 
@@ -59,6 +63,11 @@ class CustomerSignupServiceTest {
 			? IdentityType.RESIDENT_REGISTRATION_NUMBER : IdentityType.FOREIGN_REGISTRATION_NUMBER);
 		assertThat(response.name()).isEqualTo("홍길동");
 		assertThat(response.customerRef()).isNotBlank();
+		assertThat(saved.hasRegisteredIdentity()).isTrue();
+		assertThat(ReflectionTestUtils.getField(saved, "identityCiphertext")).asString().startsWith("v1:")
+			.doesNotContain(TestFixtures.IDENTITY_NUMBER);
+		assertThat(ReflectionTestUtils.getField(saved, "identityHmac")).isEqualTo(nationality == NationalityType.DOMESTIC
+			? TestFixtures.IDENTITY_HMAC_V1 : TestFixtures.FOREIGN_IDENTITY_HMAC_V1);
 		assertThat(ReflectionTestUtils.getField(saved, "createdAt")).isEqualTo(TestFixtures.nowUtc());
 		assertThat(ReflectionTestUtils.getField(saved, "updatedAt")).isEqualTo(TestFixtures.nowUtc());
 	}
@@ -89,7 +98,27 @@ class CustomerSignupServiceTest {
 		assertThatCode(() -> service.signup(request("가".repeat(24)))).doesNotThrowAnyException();
 	}
 
+	@Test
+	@DisplayName("이미 등록된 식별번호는 중복 예외를 반환하고 고객을 저장하지 않는다")
+	void rejectsDuplicateIdentity() {
+		when(customers.existsByIdentityHmac(TestFixtures.IDENTITY_HMAC_V1)).thenReturn(true);
+		assertThatThrownBy(() -> service.signup(request("TestPassword123!")))
+			.isInstanceOf(IdentityAlreadyRegisteredException.class);
+		verify(customers, never()).saveAndFlush(any());
+	}
+
+	@Test
+	@DisplayName("직접 호출에서도 잘못된 식별번호 형식은 400으로 변환하고 저장하지 않는다")
+	void rejectsInvalidIdentity() {
+		SignupRequest request = new SignupRequest("testuser", "TestPassword123!", "홍길동", null,
+			NationalityType.DOMESTIC, "invalid");
+		assertThatThrownBy(() -> service.signup(request)).isInstanceOfSatisfying(ResponseStatusException.class,
+			error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+		verify(customers, never()).saveAndFlush(any());
+	}
+
 	private SignupRequest request(String password) {
-		return new SignupRequest("testuser", password, "홍길동", null, NationalityType.DOMESTIC);
+		return new SignupRequest("testuser", password, "홍길동", null, NationalityType.DOMESTIC,
+			TestFixtures.IDENTITY_NUMBER);
 	}
 }
