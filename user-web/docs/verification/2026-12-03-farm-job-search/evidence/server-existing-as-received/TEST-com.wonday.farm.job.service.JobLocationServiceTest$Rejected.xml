@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="좌표 검증 실패 — 저장 호출 없음" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.287Z" hostname="DESKTOP-AREU9S4" time="0.027">
+  <properties/>
+  <testcase name="lat=&quot;90.0000004&quot;, lon=&quot;127.1&quot; → &quot;latitude&quot;" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.009"/>
+  <testcase name="lat=&quot;-90.0000004&quot;, lon=&quot;127.1&quot; → &quot;latitude&quot;" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.001"/>
+  <testcase name="lat=&quot;90.0000000000000001&quot;, lon=&quot;127.1&quot; → &quot;latitude&quot;" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.0"/>
+  <testcase name="lat=&quot;37.1&quot;, lon=&quot;180.0000004&quot; → &quot;longitude&quot;" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.001"/>
+  <testcase name="lat=&quot;37.1&quot;, lon=&quot;-180.0000004&quot; → &quot;longitude&quot;" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.001"/>
+  <testcase name="lat=null, lon=&quot;127.1&quot; → &quot;latitude&quot;" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.001"/>
+  <testcase name="lat=&quot;37.1&quot;, lon=null → &quot;longitude&quot;" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.001"/>
+  <testcase name="lat=null, lon=null → &quot;latitude&quot;" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.001"/>
+  <testcase name="고용주가 아니면 좌표가 정상이어도 기존처럼 AccessDenied이고 저장하지 않는다" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.001"/>
+  <testcase name="기존 일정·시간대 검증이 좌표 검증보다 먼저 실행된다 (시간대 오류와 좌표 오류가 함께 있으면 INVALID_TIME_ZONE)" classname="com.wonday.farm.job.service.JobLocationServiceTest$Rejected" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FarmJobApiError, getFarmPosting, getFarmPostings, isFarmJobSessionError } from "../api/farmJobApi";
 import type { FarmPosting, FarmPostingDetail } from "../api/farmJobApi";
 
+import { emptyServerSearch, normalizeServerSearch } from "../model/farmServerSearch";
+import type { FarmServerSearch } from "../model/farmServerSearch";
+
 type Owner = { memberId: number | null; attempt: number };
 type ListState = {
   owner: Owner; status: "success" | "error"; items: FarmPosting[]; page: number; hasNext: boolean;
@@ -10,9 +13,10 @@ type ListState = {
 function errorValue(error: unknown) {
   return error instanceof FarmJobApiError ? error : new FarmJobApiError("공고를 불러오지 못했어요. 다시 조회해 주세요.");
 }
-export function useFarmPostingList(memberId: number | null) {
+export function useFarmPostingList(memberId: number | null, search: FarmServerSearch = emptyServerSearch) {
   const [attempt, setAttempt] = useState(0);
-  const owner = useMemo(() => ({ memberId, attempt }), [memberId, attempt]);
+  const searchKey = JSON.stringify(normalizeServerSearch(search));
+  const owner = useMemo(() => ({ memberId, attempt, search: JSON.parse(searchKey) as FarmServerSearch }), [memberId, attempt, searchKey]);
   const [state, setState] = useState<ListState | null>(null);
   const task = useRef<{ owner: Owner; controller: AbortController; next: AbortController | null; busy: boolean } | null>(null);
   useEffect(() => {
@@ -20,7 +24,7 @@ export function useFarmPostingList(memberId: number | null) {
     const controller = new AbortController();
     const current = { owner, controller, next: null as AbortController | null, busy: false };
     task.current = current;
-    void getFarmPostings(owner.memberId, 0, 20, controller.signal).then(page => {
+    void getFarmPostings(owner.memberId, 0, 20, controller.signal, owner.search).then(page => {
       if (!controller.signal.aborted) setState({ owner, status: "success", items: page.jobPostings,
         page: page.page, hasNext: page.hasNext, error: null, loadingMore: false, moreError: null });
     }).catch(error => {
@@ -43,7 +47,7 @@ export function useFarmPostingList(memberId: number | null) {
     current.next = controller;
     setState(previous => previous?.owner === owner ? { ...previous, loadingMore: true, moreError: null } : previous);
     try {
-      const page = await getFarmPostings(owner.memberId, visible.page + 1, 20, controller.signal);
+      const page = await getFarmPostings(owner.memberId, visible.page + 1, 20, controller.signal, owner.search);
       if (!controller.signal.aborted) setState(previous => {
         if (previous?.owner !== owner) return previous;
         const items = new Map(previous.items.map(item => [item.jobPostingId, item]));

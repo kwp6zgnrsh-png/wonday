@@ -41,7 +41,7 @@ class WorkGroupOnlyContractTest {
 	private static CreateJobPostingRequest request(String workTypeCode, String workGroupId) {
 		return new CreateJobPostingRequest("[가상] 사과 수확", "가상 작업 내용", "FC03030100030103", workTypeCode, "가상 작업지 1",
 			new BigDecimal("37.123456"), new BigDecimal("127.654321"), "GMT+9", 2, 120000L,
-			List.of(new CreateJobPostingRequest.Schedule(DAY, DAY.atTime(9, 0), DAY.atTime(17, 0), null, null)), workGroupId);
+			List.of(new CreateJobPostingRequest.Schedule(DAY, DAY.atTime(9, 0), DAY.atTime(17, 0), null, null)), workGroupId, "41", "41500");
 	}
 	private static List<String> violations(CreateJobPostingRequest request) {
 		return FACTORY.getValidator().validate(request).stream().map(v -> v.getPropertyPath().toString()).toList();

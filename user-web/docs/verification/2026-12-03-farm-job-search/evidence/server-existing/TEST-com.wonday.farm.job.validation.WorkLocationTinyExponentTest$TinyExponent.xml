@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="1. 극소 지수 입력" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.620Z" hostname="DESKTOP-AREU9S4" time="0.012">
+  <properties/>
+  <testcase name="음수 극소값의 결과에 음수 부호가 남지 않는다 (-0.000000이 아님)" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$TinyExponent" time="0.001"/>
+  <testcase name="&quot;1E-10000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$TinyExponent" time="0.005"/>
+  <testcase name="&quot;-1E-10000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$TinyExponent" time="0.0"/>
+  <testcase name="&quot;0E-10000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$TinyExponent" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

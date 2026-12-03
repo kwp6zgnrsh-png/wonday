@@ -5,6 +5,7 @@ import type { PostingOptions } from "../model/farmJobCreateModel";
 import type { FarmJobCreation } from "../hooks/useFarmJobCreation";
 import FarmWorkdayPicker from "./FarmWorkdayPicker";
 import FarmWorkplacePicker from "./FarmWorkplacePicker";
+import FarmCreateSearchRegion from "./FarmCreateSearchRegion";
 import { gyeonggiRegions } from "../../weather/gyeonggiRegions";
 import { experienceOptions } from "../model/farmSearch";
 
@@ -91,6 +92,7 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
           <label>상세 작업지<input name="place" value={place} required maxLength={450} onChange={event => setPlace(event.currentTarget.value)} placeholder="예: 장호원읍 샘터길 12" /></label>
           <input type="hidden" name="workLocation" value={address} />
           <FarmWorkplacePicker address={address} disabled={blocked} />
+          <FarmCreateSearchRegion memberId={memberId} address={address} disabled={blocked} onCheckSession={onCheckSession} />
           <div className="form-grid">
             <label>일급 (원)<input name="wage" type="number" min="1" step="1" required defaultValue="120000" /></label>
             <label>하루 모집 인원<input name="count" type="number" min="1" step="1" required defaultValue="2" /></label>

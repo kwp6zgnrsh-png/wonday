@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="실제 변경" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.663Z" hostname="DESKTOP-AREU9S4" time="0.026">
+  <properties/>
+  <testcase name="OPEN" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.004"/>
+  <testcase name="PAUSED" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.001"/>
+  <testcase name="CLOSED" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.001"/>
+  <testcase name="REMOVED 날짜: 확인 목록에는 포함, 버전 증가·UPDATED 없음, 기준 이력만 보존, 시작했어도 막지 않음" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.002"/>
+  <testcase name="기존 null 작업군 공고: 변경 전 BASELINE에 null 보존, UPDATED에 새 값" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.001"/>
+  <testcase name="이력: 변경 전 BASELINE을 모두 먼저 저장(이전 작업군), 그다음 UPDATED(새 작업군·증가 버전·변경자·시각)" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.003"/>
+  <testcase name="다른 작업군: changed=true·새 값, 대상 일정 버전 각각 +1, ID·상태 유지, 공고 → 일정 순서로 조회" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.004"/>
+  <testcase name="시작 시각 1마이크로초 전이면 변경 가능" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.002"/>
+  <testcase name="이미 있는 버전 이력은 다시 만들거나 덮어쓰지 않음(없는 일정만 BASELINE)" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

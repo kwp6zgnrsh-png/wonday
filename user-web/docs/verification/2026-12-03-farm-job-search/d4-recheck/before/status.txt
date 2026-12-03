@@ -1,0 +1,231 @@
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/job/api/WorkerJobPostingApi.java
+ M farm-api/src/main/java/com/wonday/farm/job/dto/CreateJobPostingRequest.java
+ M farm-api/src/main/java/com/wonday/farm/job/entity/JobPosting.java
+ M farm-api/src/main/java/com/wonday/farm/job/repository/JobPostingRepository.java
+ M farm-api/src/main/java/com/wonday/farm/job/service/JobPostingService.java
+ M farm-api/src/main/java/com/wonday/farm/job/service/WorkerJobPostingQueryService.java
+ M farm-api/src/test/java/com/wonday/farm/demo/cancelall/DemoWorkCancellationAllFixtureServiceTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/api/JobLocationApiTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/dto/CreateJobPostingRequestValidationTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/dto/JobLocationRequestTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/JobLocationServiceTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/JobPostingWorkGroupServiceTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/testsupport/JobPostingFixtures.java
+ M farm-api/src/test/java/com/wonday/farm/job/testsupport/JobPostingRequests.java
+ M farm-api/src/test/java/com/wonday/farm/job/validation/WorkLocationTinyExponentTest.java
+ M farm-api/src/test/java/com/wonday/farm/work/service/WorkGroupOnlyContractTest.java
+ M user-web/README.md
+ M user-web/src/app/App.tsx
+ M user-web/src/domains/farm/api/farmJobApi.ts
+ M user-web/src/domains/farm/api/farmJobCreateApi.ts
+ M user-web/src/domains/farm/components/FarmDiscovery.tsx
+ M user-web/src/domains/farm/components/FarmEmployerPostingDetail.tsx
+ M user-web/src/domains/farm/components/FarmJobCreate.tsx
+ M user-web/src/domains/farm/hooks/useFarmJobQuery.ts
+ M user-web/src/domains/farm/model/farmJobCreateModel.ts
+ M user-web/src/domains/farm/styles/Farm.css
+ M user-web/tests/farm-job-create-app.test.mjs
+ M user-web/tests/farm-job-create-model.test.mjs
+ M user-web/tests/farm-job-create-support.mjs
+ M user-web/tests/farm-job-list-app.test.mjs
+ M user-web/tests/farm-job-screens.test.mjs
+ M user-web/tests/farm-login-support.mjs
+?? farm-api/scripts/build-reviewed-search-region-sql.mjs
+?? farm-api/src/main/java/com/wonday/farm/job/api/JobSearchOptionsApi.java
+?? farm-api/src/main/java/com/wonday/farm/job/api/PostingRegionApi.java
+?? farm-api/src/main/java/com/wonday/farm/job/exception/PostingRegionErrorHandler.java
+?? farm-api/src/main/java/com/wonday/farm/job/service/JobPostingSearch.java
+?? farm-api/src/main/java/com/wonday/farm/reference/SearchRegionCatalog.java
+?? farm-api/src/main/resources/db/migration/V18__add_job_search_region.sql
+?? farm-api/src/main/resources/reference/search-regions-source.md
+?? farm-api/src/main/resources/reference/search-regions.csv
+?? farm-api/src/test/java/com/wonday/farm/job/api/PostingRegionApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/api/WorkerJobPostingSearchApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchPolicyTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchRulesTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/WorkerJobPostingSearchServiceTest.java
+?? farm-api/src/test/java/com/wonday/farm/reference/SearchRegionCatalogTest.java
+?? user-web/docs/farm-job-server-search-api.md
+?? user-web/docs/verification/2026-12-03-farm-job-search/COMMANDS.md
+?? user-web/docs/verification/2026-12-03-farm-job-search/DEFECTS.md
+?? user-web/docs/verification/2026-12-03-farm-job-search/VERIFICATION_REPORT.md
+?? user-web/docs/verification/2026-12-03-farm-job-search/after/changed-files.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/after/files.sha256
+?? user-web/docs/verification/2026-12-03-farm-job-search/after/head.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/after/node_modules.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/after/status.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/FlywayMigrationTests.java.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/JobLocationApiTest.java.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/JobLocationRequestTest.java.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/WorkLocationTinyExponentTest.java.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/farm-job-create-app.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/farm-job-create-model.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/farm-job-list-app.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/farm-job-screens.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/farm-login-support.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/files.sha256
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/head.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/index.sha256
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/node_modules.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/before/status.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-implementation-fixes.md
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/RECHECK_REPORT.md
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/after/changed-files.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/after/git.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/after/status.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/before/app.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/before/git.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/before/hashes.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/before/hook.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/before/screen.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/before/status.txt
+?? user-web/docs/verification/2026-12-03-farm-job-search/d1-d3-recheck/d4-implementation-fixes.md
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Prepare.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.JobLocationApiTest$Accepted.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.JobLocationApiTest$Invalid.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.JobLocationApiTest$Malformed.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.JobPostingApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.JobPostingReadContractAdviceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.JobPostingReadContractMvcTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.JobPostingWorkGroupApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.WorkerJobPostingApiTest$Delegation.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.WorkerJobPostingApiTest$Errors.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.api.WorkerJobPostingApiTest$Json.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$Accepted.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$Separator.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.JobLocationRequestTest$Reading.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.JobLocationRequestTest$Validating.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.exception.JobPostingErrorHandlerTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.repository.ApplicationRoundQueryDeclarationTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobLocationQueryTest$Mine.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobLocationQueryTest$Worker.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobLocationServiceTest$Entity.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobLocationServiceTest$Rejected.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobLocationServiceTest$Success.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$Authorization.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$CountsAndRemainingSlots.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$EmptyResults.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$FieldMapping.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$OwnershipScope.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$ReadOnly.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingServiceTest$Authorization.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingServiceTest$Success.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingServiceTest$Validation.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Query.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$SameGroup.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Versions.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$CodeNames.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ConfirmedAndRemaining.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$OwnApplication.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$WorkerRole.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.validation.WorkLocationTinyExponentTest$TinyExponent.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.job.validation.WorkScheduleValidatorTest$Rules.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing-as-received/TEST-com.wonday.farm.work.service.WorkGroupOnlyContractTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Prepare.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.JobLocationApiTest$Accepted.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.JobLocationApiTest$Invalid.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.JobLocationApiTest$Malformed.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.JobPostingApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.JobPostingReadContractAdviceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.JobPostingReadContractMvcTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.JobPostingWorkGroupApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.WorkerJobPostingApiTest$Delegation.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.WorkerJobPostingApiTest$Errors.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.api.WorkerJobPostingApiTest$Json.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$Accepted.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$Separator.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.JobLocationRequestTest$Reading.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.JobLocationRequestTest$Validating.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.exception.JobPostingErrorHandlerTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.repository.ApplicationRoundQueryDeclarationTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobLocationQueryTest$Mine.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobLocationQueryTest$Worker.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobLocationServiceTest$Entity.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobLocationServiceTest$Rejected.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobLocationServiceTest$Success.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$Authorization.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$CountsAndRemainingSlots.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$EmptyResults.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$FieldMapping.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$OwnershipScope.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingQueryServiceTest$ReadOnly.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingServiceTest$Authorization.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingServiceTest$Success.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingServiceTest$Validation.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Query.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Change.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$SameGroup.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Versions.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkGroupUpdateServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$CodeNames.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ConfirmedAndRemaining.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$OwnApplication.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$WorkerRole.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.validation.WorkLocationTinyExponentTest$TinyExponent.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.job.validation.WorkScheduleValidatorTest$Rules.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-existing/TEST-com.wonday.farm.work.service.WorkGroupOnlyContractTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-new/TEST-com.wonday.farm.job.api.PostingRegionApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-new/TEST-com.wonday.farm.job.api.WorkerJobPostingSearchApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-new/TEST-com.wonday.farm.job.service.JobPostingSearchPolicyTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-new/TEST-com.wonday.farm.job.service.JobPostingSearchRulesTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-new/TEST-com.wonday.farm.job.service.WorkerJobPostingSearchServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-search/evidence/server-new/TEST-com.wonday.farm.reference.SearchRegionCatalogTest.xml
+?? user-web/src/domains/farm/api/farmJobSearchApi.ts
+?? user-web/src/domains/farm/components/FarmCreateSearchRegion.tsx
+?? user-web/src/domains/farm/components/FarmPostingRegionPanel.tsx
+?? user-web/src/domains/farm/components/FarmSearchRegionFields.tsx
+?? user-web/src/domains/farm/components/FarmServerSearchControls.tsx
+?? user-web/src/domains/farm/hooks/useFarmPostingRegion.ts
+?? user-web/src/domains/farm/hooks/useFarmSearchOptions.ts
+?? user-web/src/domains/farm/model/farmServerSearch.ts
+?? user-web/tests/farm-job-server-search-api.test.mjs
+?? user-web/tests/farm-job-server-search-app.test.mjs
+?? user-web/tests/farm-job-server-search-batch-tool.test.mjs
+?? user-web/tests/farm-job-server-search-hook.test.mjs
+?? user-web/tests/farm-job-server-search-model.test.mjs
+?? user-web/tests/farm-job-server-search-screen.test.mjs
+?? user-web/tests/farm-job-server-search-support.mjs

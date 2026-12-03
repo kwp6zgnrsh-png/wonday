@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="5. 상세 조회와 응답 보존" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.461Z" hostname="DESKTOP-AREU9S4" time="0.033">
+  <properties/>
+  <testcase name="jobPostingId=0" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.003"/>
+  <testcase name="jobPostingId=-1" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.002"/>
+  <testcase name="jobPostingId=-9223372036854775808" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.002"/>
+  <testcase name="응답 레코드에 로그인 ID·전화번호·주민번호·고용주·다른 지원자 정보 필드가 없다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.003"/>
+  <testcase name="공고 정보와 모든 일정의 ID·날짜·근무/휴게 일시(마이크로초)·상태·버전을 그대로 반환한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.001"/>
+  <testcase name="전체 취소·마감·과거 날짜뿐인 공고도 상세를 반환하고 모든 일정을 유지한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.003"/>
+  <testcase name="조회 중 일정의 상태·조건·버전을 바꾸지 않고 저장·삭제를 호출하지 않는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.002"/>
+  <testcase name="일정이 없으면 schedules=[]이고 집계·지원 조회를 하지 않는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.002"/>
+  <testcase name="존재하지 않는 양수 ID는 404 JOB_POSTING_NOT_FOUND다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Detail" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

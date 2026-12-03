@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="DEFECT-5 날짜·일시의 배열 형식은 거절한다" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:36.715Z" hostname="DESKTOP-AREU9S4" time="0.011">
+  <properties/>
+  <testcase name="&quot;workDate&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation" time="0.001"/>
+  <testcase name="&quot;plannedStartAt&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation" time="0.001"/>
+  <testcase name="&quot;workDate&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation" time="0.0"/>
+  <testcase name="&quot;plannedStartAt&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation" time="0.001"/>
+  <testcase name="&quot;plannedEndAt&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation" time="0.001"/>
+  <testcase name="&quot;breakStartAt&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation" time="0.0"/>
+  <testcase name="&quot;breakEndAt&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonNotationTest$ArrayNotation" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

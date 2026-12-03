@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="작업군 단일 선택: 작업형태 nullable 서버 계약" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.702Z" hostname="DESKTOP-AREU9S4" time="0.047">
+  <properties/>
+  <testcase name="복사: 신규 공고의 null은 조건 이력·약정에 null 그대로, 기존 값은 기존 값 그대로 복사" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.013"/>
+  <testcase name="workGroupId=[null]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.01"/>
+  <testcase name="workGroupId=[&quot;&quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="workGroupId=[&quot;HARVEST&quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="workGroupId=[&quot;open_field_harvest&quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="workTypeCode=[null]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="workTypeCode=[&quot;&quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="workTypeCode=[&quot; &quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.0"/>
+  <testcase name="workTypeCode=[&quot;\t\n&quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.0"/>
+  <testcase name="workTypeCode=[&quot;W&quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="workTypeCode=[null]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.0"/>
+  <testcase name="workTypeCode=[&quot;&quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="workTypeCode=[&quot; &quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.0"/>
+  <testcase name="workTypeCode=[&quot;\t\n&quot;]" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="조건 원문: 신규는 workTypeCode null을 명시, 기존 값은 그대로" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.003"/>
+  <testcase name="요청: 작업형태 40자 허용·41자 거절(기존 길이 제한 유지)" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.001"/>
+  <testcase name="저장: 기존 클라이언트가 보낸 값은 원문 그대로(앞뒤 공백 포함) 보존" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.0"/>
+  <testcase name="선정·조건 재확인: 유효 작업군이면 작업형태 없이 통과, 작업군도 없거나 허용값 외면 기존처럼 거절" classname="com.wonday.farm.work.service.WorkGroupOnlyContractTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

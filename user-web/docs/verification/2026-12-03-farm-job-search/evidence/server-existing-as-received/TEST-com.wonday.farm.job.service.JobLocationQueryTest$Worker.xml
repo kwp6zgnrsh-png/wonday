@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="근로자 목록·상세" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.247Z" hostname="DESKTOP-AREU9S4" time="0.04">
+  <properties/>
+  <testcase name="상세: 저장 좌표를 연결하고, 좌표 없는 공고는 두 필드 null이며 날짜·조건 버전·지원 가능 여부는 그대로다" classname="com.wonday.farm.job.service.JobLocationQueryTest$Worker" time="0.004"/>
+  <testcase name="목록·상세 조회는 엔티티 좌표를 바꾸거나 저장하지 않는다" classname="com.wonday.farm.job.service.JobLocationQueryTest$Worker" time="0.01"/>
+  <testcase name="JSON: 목록·상세 모두 좌표는 숫자, 좌표 없는 공고는 명시적 null" classname="com.wonday.farm.job.service.JobLocationQueryTest$Worker" time="0.009"/>
+  <testcase name="목록: 공고마다 좌표를 연결하고, 좌표 없는 공고도 숨기지 않으며 지원 가능 여부가 같다" classname="com.wonday.farm.job.service.JobLocationQueryTest$Worker" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

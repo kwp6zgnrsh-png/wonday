@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.JobPostingQueryServiceTest$CountsAndRemainingSlots" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.333Z" hostname="DESKTOP-AREU9S4" time="0.029">
+  <properties/>
+  <testcase name="eachPostingUsesItsOwnHeadcount()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$CountsAndRemainingSlots" time="0.002"/>
+  <testcase name="longCountsAreNotTruncatedToInt()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$CountsAndRemainingSlots" time="0.001"/>
+  <testcase name="eachScheduleIsCalculatedIndependently()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$CountsAndRemainingSlots" time="0.002"/>
+  <testcase name="largeHeadcountMinusConfirmedIsComputedInLong()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$CountsAndRemainingSlots" time="0.001"/>
+  <testcase name="countsAreMatchedByScheduleIdRegardlessOfReturnOrder()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$CountsAndRemainingSlots" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

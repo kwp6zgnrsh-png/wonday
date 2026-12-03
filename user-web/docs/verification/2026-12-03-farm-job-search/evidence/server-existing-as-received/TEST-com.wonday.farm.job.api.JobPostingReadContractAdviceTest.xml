@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.api.JobPostingReadContractAdviceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:35.514Z" hostname="DESKTOP-AREU9S4" time="0.182">
+  <properties/>
+  <testcase name="explicitVersionTwoPreservesRealNullsForEveryQueryResponse()" classname="com.wonday.farm.job.api.JobPostingReadContractAdviceTest" time="0.036"/>
+  <testcase name="unknownVersionKeepsLegacyContractAndErrorsAreNotChanged()" classname="com.wonday.farm.job.api.JobPostingReadContractAdviceTest" time="0.001"/>
+  <testcase name="legacyDetailUsesAnEmptyCodeWithoutInventingAWorkType()" classname="com.wonday.farm.job.api.JobPostingReadContractAdviceTest" time="0.001"/>
+  <testcase name="legacyWorkerListAcceptsNewAndOldPostings()" classname="com.wonday.farm.job.api.JobPostingReadContractAdviceTest" time="0.127"/>
+  <testcase name="legacyEmployerListAcceptsNewAndOldPostingsWithoutChangingStoredDto()" classname="com.wonday.farm.job.api.JobPostingReadContractAdviceTest" time="0.015"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="2. 목록 노출과 날짜 필터링" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.725Z" hostname="DESKTOP-AREU9S4" time="0.013">
+  <properties/>
+  <testcase name="정원 충족이나 본인의 지원·확정 이력이 있어도 공고를 숨기지 않는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility" time="0.002"/>
+  <testcase name="recruitingWorkDates와 recruitingSchedules는 같은 날짜를 같은 순서로 표현한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility" time="0.002"/>
+  <testcase name="시작 전 OPEN 날짜만 모집 날짜에 넣고, 상태가 섞인 공고는 정상 날짜만 포함한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility" time="0.001"/>
+  <testcase name="후보 조회는 OPEN 상태와 '서버 시각 - 18시간 1초'(초 절삭) 하한, 100개 배치로 호출한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility" time="0.004"/>
+  <testcase name="빈 결과는 빈 배열과 hasNext=false다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility" time="0.001"/>
+  <testcase name="모든 날짜가 중단·마감·취소·시작 후인 공고와 일정이 없는 공고는 제외한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ListVisibility" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

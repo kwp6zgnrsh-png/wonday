@@ -27,6 +27,7 @@ export const ADDRESS = "경기도 이천시 장호원읍 샘터길 12";
 // 갱신(2026-12-01 작업군 단일 선택): 이전 기본값 workTypeCode "0058" 제거. 새 화면에는 작업형태 입력이 없다.
 export const FORM = Object.freeze({
   title: "[가상] 사과 수확", description: "사과 수확과 선별 작업", cropCode: "FT01010100010100",
+  provinceCode: "41", districtCode: "41500", searchRegionConfirmed: "yes",
   workGroupId: "OPEN_FIELD_HARVEST", workLocation: ADDRESS, pinAddress: ADDRESS, pinConfirmed: "yes",
   latitude: "37.1234567", longitude: "127.5678901", wage: "120000", count: "2", dates: "2026-12-21,2026-12-20",
   start: "08:00", end: "17:00", rs: "12:00", re: "13:00", experience: "", benefits: "",
@@ -41,6 +42,7 @@ export function formData(overrides = {}, remove = []) {
 // 갱신(2026-12-01 작업군 단일 선택): 이전 기본값 workTypeCode "0058" 제거. 새 요청은 작업형태를 만들거나 보내지 않는다.
 export const DRAFT = Object.freeze({
   title: "[가상] 사과 수확", description: "사과 수확과 선별 작업", cropCode: "FT01010100010100",
+  provinceCode: "41", districtCode: "41500",
   workGroupId: "OPEN_FIELD_HARVEST", workLocation: ADDRESS, latitude: 37.1234567, longitude: 127.5678901, timeZone: "GMT+9",
   headcount: 2, dailyWage: 120000,
   schedules: [
