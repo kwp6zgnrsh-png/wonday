@@ -8,7 +8,7 @@ import { dateTime, money } from "../lib/presentation";
 export default function ReviewProgress({ item, open }: { item: ReviewCase; open: () => void }) {
   const { claim, stage, assessment } = item;
   const prepared = claim.preparation === "READY" && claim.stationCode !== null;
-  const decided = stage !== "REVIEWING" && stage !== "UNKNOWN";
+  const decided = stage !== "REVIEWING" && stage !== "ON_HOLD" && stage !== "UNKNOWN";
   const rejected = stage === "REJECTED";
   const active = decided ? (rejected ? 3 : 4) : !prepared ? 1 : !assessment ? 2 : 3;
   const cycleStart = item.history.findLastIndex(event => event.action === "서류 보완 재접수");
@@ -19,7 +19,7 @@ export default function ReviewProgress({ item, open }: { item: ReviewCase; open:
   const steps = [
     { label: "접수", at: item.resubmittedAt ?? claim.openedAt, detail: "보상 접수 등록", done: true },
     { label: "자료 확인", at: preparationEvent?.at, detail: prepared ? "근무·기상 자료 준비" : preparationLabels[claim.preparation].label, done: prepared },
-    { label: "분석 결과", at: analysisEvent?.at, detail: assessment ? "예시 산정액 " + money(assessment.amount) : "분석 결과 대기", done: assessment !== null },
+    { label: "분석 결과", at: analysisEvent?.at, detail: assessment ? (item.serverRecord ? "지급표 기준 금액 " : "예시 산정액 ") + money(assessment.amount) : "분석 결과 대기", done: assessment !== null },
     { label: "심사 결정", at: decision?.at, detail: decision ? rejected ? "반려 처리" : "승인 처리" : "담당자 검토 대기", done: decided },
     { label: "지급", at: item.paidAt, detail: item.paidAt ? "모의 지급 완료" : rejected ? "반려로 종료" : stage === "APPROVED" ? "승인 금액 지급 대기" : "승인 후 진행", done: stage === "PAID" },
   ];

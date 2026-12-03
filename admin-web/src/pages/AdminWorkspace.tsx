@@ -4,7 +4,7 @@ import { AdminApiError } from "../api/adminApi";
 import { getAdminIdentity } from "../api/adminClaimApi";
 import { getWeatherStations } from "../api/adminWeatherApi";
 import type { PendingWeatherRetry } from "../api/adminWeatherApi";
-import { loadAdminPage, loadSelection, loadWeatherAttempts, loadWeatherOriginal, rejectAdminClaim } from "../api/adminWorkspaceApi";
+import { loadAdminPage, loadSelection, loadWeatherAttempts, loadWeatherOriginal, rejectAdminClaim, reviewAdminClaim } from "../api/adminWorkspaceApi";
 import type { WorkspaceRow, Selection } from "../api/adminWorkspaceApi";
 import { useAdminCursorQuery, useAdminQuery } from "../hooks/useAdminQuery";
 import { Contracts, Customers, Reviews, Payments, DecisionDialog } from "./CustomerOperations";
@@ -39,30 +39,33 @@ function useSelection(page: Page, selected: number | null, revision: number, onD
   return state?.key===key ? {value:state.value,error:state.error,loading:false} : {value:{},error:null,loading:true};
 }
 
-function RejectDialog({ item, adminId, onDenied, close, saved }: { item: ReviewCase; adminId: number; onDenied: Denied; close: () => void; saved: () => void }) {
+function ReviewDialog({ item, action, adminId, onDenied, close, saved }: { item: ReviewCase; action: "REJECT" | "HOLD" | "RESUME" | "APPROVE"; adminId: number; onDenied: Denied; close: () => void; saved: () => void }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
   async function confirm(reason: string) {
     if (pending.current) return;
     const controller = new AbortController(); pending.current = controller; setBusy(true); setError("");
-    try { await rejectAdminClaim(item.claim.id, reason, adminId, controller.signal); if (!controller.signal.aborted) saved(); }
+    try { if (action === "REJECT") await rejectAdminClaim(item.claim.id, reason, adminId, controller.signal, item.source?.claim.updatedAt);
+      else await reviewAdminClaim(item, action, reason, adminId, controller.signal);
+      if (!controller.signal.aborted) saved(); }
     catch (failure) {
       if (controller.signal.aborted) return;
       if (failure instanceof AdminApiError && (failure.status === 401 || failure.status === 403)) onDenied(failure);
-      else setError(failure instanceof AdminApiError && failure.status === 409 ? "접수 상태가 변경됐어요. 닫은 뒤 새로고침해 주세요." : "반려 결과를 확인하지 못했어요. 닫은 뒤 상세·이력을 새로고침해서 확인해 주세요.");
+      else setError(failure instanceof AdminApiError && failure.status === 409 ? "접수 상태나 승인 근거가 변경됐어요. 닫은 뒤 새로고침해 주세요." : "처리 결과를 확인하지 못했어요. 닫은 뒤 상세·이력을 새로고침해서 확인해 주세요.");
     } finally { if (!controller.signal.aborted) { pending.current = null; setBusy(false); } }
   }
-  return <DecisionDialog item={item} action="REJECT" close={close} confirm={reason => { void confirm(reason); }} busy={busy} error={error} live/>;
+  return <DecisionDialog item={item} action={action} close={close} confirm={reason => { void confirm(reason); }} busy={busy} error={error} live/>;
 }
 function RecordView({ records, selection, selectionMessage, onNotice, adminId, onDenied, refresh, weatherFilters, weatherStationCode, onWeatherFiltersChange, listLoading, ...props }: Props & { records: WorkspaceRow[]; selection: Selection; selectionMessage?: ReactNode; weatherFilters: WeatherViewFilters; weatherStationCode: string; onWeatherFiltersChange: (value: WeatherViewFilters, stationCode: string) => void; listLoading: boolean; onNotice: (message:string)=>void; adminId: number; onDenied: Denied; refresh: () => void }) {
-  const [decision, setDecision] = useState<ReviewCase | null>(null);
+  const [decision, setDecision] = useState<{item:ReviewCase;action:"REJECT"|"HOLD"|"RESUME"|"APPROVE"} | null>(null);
   const rows = selection.contractRow ? [...records.filter(row=>row.id!==selection.contractRow!.id), selection.contractRow] : records;
   const cases = [...rows.flatMap(row => row.item ? [row.item] : row.related ?? []), ...(selection.related ?? [])];
   const uniqueCases = [...new Map(cases.map(item=>[item.claim.id,item])).values()];
   const items = selection.item ? [...uniqueCases.filter(item => item.claim.id !== selection.item!.claim.id), selection.item].sort((a,b) => b.claim.id-a.claim.id) : uniqueCases;
   const act = (item: ReviewCase, action: CaseAction) => {
-    if (action === "REJECT" && item.stage === "REVIEWING") setDecision(item);
+    if ((action === "REJECT" || action === "HOLD" || action === "APPROVE") && item.stage === "REVIEWING" && !item.historyError && !item.detailError) setDecision({item,action});
+    else if (action === "RESUME" && item.stage === "ON_HOLD" && !item.historyError && !item.detailError) setDecision({item,action});
     else onNotice("이 처리 기능은 아직 준비 중이에요. 저장된 상태는 변경되지 않았어요.");
   };
   const loadCatalog = useCallback((signal: AbortSignal)=>props.page === "weather" ? getWeatherStations(signal) : Promise.resolve([]), [props.page]);
@@ -92,7 +95,7 @@ function RecordView({ records, selection, selectionMessage, onNotice, adminId, o
     content = <Weather filters={weatherFilters} listLoading={listLoading} onFiltersChange={value=>onWeatherFiltersChange(value, value.query===weatherFilters.query ? weatherStationCode : stations.find(station=>station.stationCode===value.query.trim() || station.name===value.query.trim())?.stationCode ?? "")} reloadAttempts={attempts.refresh} reloadOriginal={original.refresh} selectedJob={selectedJob ? named(selectedJob) : undefined} jobs={actual} selected={props.selected} navigate={props.navigate} retry={()=>{}} detailMessage={selectionMessage} retryContent={job => job.source ? <WeatherRetryAction job={job.source} adminId={adminId} requestKeys={props.requestKeys} onDenied={onDenied} onStarted={()=>onNotice("")} onSettled={message=>{onNotice(message);refresh();}}/> : null}/>;
   } else content = props.page === "payments" ? <Payments detailMessage={selectionMessage} cases={items} selected={props.selected} navigate={props.navigate} act={act}/> : <Reviews detailMessage={selectionMessage} cases={items} selected={props.selected} navigate={props.navigate} act={act}/>;
   return <>{content}{selection.item && props.page === "claims" && <ClaimDocumentsPanel key={selection.item.claim.id} claimId={selection.item.claim.id} />}{catalog.status === "error" && props.page === "weather" && <p role="alert">{catalog.error.message}</p>}
-    {decision && decision === selection.item && <RejectDialog item={decision} adminId={adminId} close={()=>setDecision(null)} onDenied={onDenied} saved={()=>{setDecision(null);refresh();}}/>}</>;
+    {decision && decision.item === selection.item && <ReviewDialog key={decision.action} item={decision.item} action={decision.action} adminId={adminId} close={()=>setDecision(null)} onDenied={onDenied} saved={()=>{setDecision(null);refresh();}}/>}</>;
 }
 function Records(props: Props & { adminId: number; onDenied: Denied }) {
   const [weather, setWeather] = useState(() => {
