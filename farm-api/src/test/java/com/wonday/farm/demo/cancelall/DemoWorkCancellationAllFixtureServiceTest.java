@@ -296,7 +296,7 @@ class DemoWorkCancellationAllFixtureServiceTest {
 			assertThat(savedPostings).hasSize(2);
 			assertThat(savedPostings.get(0).getTitle()).isNotEqualTo(savedPostings.get(1).getTitle());
 			assertThat(savedSchedules).hasSize(10);
-			verify(postings, never()).delete(any());
+			verify(postings, never()).delete(any(JobPosting.class));
 			verify(schedules, never()).deleteAll(any());
 			verify(applications, never()).delete(any());
 		}

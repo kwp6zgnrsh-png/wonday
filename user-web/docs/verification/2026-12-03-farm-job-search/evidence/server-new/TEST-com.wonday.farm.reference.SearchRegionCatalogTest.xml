@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="검색 지역 목록과 신규 등록" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:32:58.783Z" hostname="DESKTOP-AREU9S4" time="0.169">
+  <properties/>
+  <testcase name="신규 등록은 고른 지역을 버전 1·고용주 확인으로 저장한다" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.009"/>
+  <testcase name="일반시 전체는 일반구를 포함하고, 일반구·다른 시는 자기만 포함하며 시도를 넘지 않는다" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.011"/>
+  <testcase name="코드는 중복 없이 5자리이고 앞 두 자리가 시도 코드이며 시도 이름이 하나로 정해진다" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.007"/>
+  <testcase name="지역이 없는 기존 자료는 비어 있는 상태로 남고 잘못된 확인은 값을 바꾸지 않는다" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.001"/>
+  <testcase name="시도·시군구만 알려진 코드로 본다" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.001"/>
+  <testcase name="요청 검사도 두 지역 코드를 모두 요구한다" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.088"/>
+  <testcase name="[1] province = null, district = null" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.002"/>
+  <testcase name="[2] province = &quot;41&quot;, district = null" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.022"/>
+  <testcase name="[3] province = null, district = &quot;41500&quot;" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.002"/>
+  <testcase name="[4] province = &quot;11&quot;, district = &quot;41500&quot;" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.002"/>
+  <testcase name="[5] province = &quot;41&quot;, district = &quot;99999&quot;" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.002"/>
+  <testcase name="[6] province = &quot;41&quot;, district = &quot;41&quot;" classname="com.wonday.farm.reference.SearchRegionCatalogTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

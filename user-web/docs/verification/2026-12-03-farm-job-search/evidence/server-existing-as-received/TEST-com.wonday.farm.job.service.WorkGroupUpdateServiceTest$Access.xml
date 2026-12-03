@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="권한·입력" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.633Z" hostname="DESKTOP-AREU9S4" time="0.03">
+  <properties/>
+  <testcase name="요청 null → 400 INVALID_REQUEST" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.002"/>
+  <testcase name="회원 없음·근로자 → AccessDenied(403), 공고 잠금 없음" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.002"/>
+  <testcase name="[null]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.002"/>
+  <testcase name="[&quot;&quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.001"/>
+  <testcase name="[&quot; &quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.001"/>
+  <testcase name="[&quot;facility_harvest&quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.001"/>
+  <testcase name="[&quot; FACILITY_HARVEST&quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.001"/>
+  <testcase name="[&quot;FACILITY_HARVEST &quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.001"/>
+  <testcase name="[&quot;UNKNOWN&quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.001"/>
+  <testcase name="postingId=0" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.004"/>
+  <testcase name="postingId=-1" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.001"/>
+  <testcase name="타인 공고·없는 공고 → 404 JOB_POSTING_NOT_FOUND, 일정 조회 없음" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Access" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

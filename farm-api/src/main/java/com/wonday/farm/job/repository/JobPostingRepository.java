@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
+public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<JobPosting> {
 	List<JobPosting> findByEmployer_IdOrderByIdDesc(long employerId);
 
 	// 후보를 ID 역순으로 제한 조회한다. 정확한 시작 판정은 저장 시간대를 해석하는 서비스에서 수행한다.

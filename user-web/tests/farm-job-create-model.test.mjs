@@ -22,8 +22,11 @@ describe("정상 변환", () => {
   test("서버 요청 형식: 필드 집합 고정, GMT+9, JSON 숫자, 날짜 정렬·날짜별 일정, 동결 객체", () => {
     const d = build();
     // 갱신(2026-12-01): 이전 기대 필드 집합에 workTypeCode가 있었다. 새 계약은 작업형태를 만들거나 보내지 않으므로 필드 집합에서 뺐다(고정 집합 검사는 유지).
-    assert.deepEqual(Object.keys(d).sort(), ["cropCode", "dailyWage", "description", "headcount", "latitude", "longitude", "schedules",
+    assert.deepEqual(Object.keys(d).sort(), ["cropCode", "dailyWage", "description", "districtCode", "headcount", "latitude", "longitude", "provinceCode", "schedules",
       "timeZone", "title", "workGroupId", "workLocation"]);
+    // 갱신(2026-12-03 서버 검색): 신규 등록은 검색 지역 코드가 필수다. 고정 집합 검사는 유지하고 값과 누락·미확인 거절을 더했다.
+    assert.deepEqual([d.provinceCode, d.districtCode], ["41", "41500"]);
+    for (const bad of [{ provinceCode: "" }, { districtCode: "" }, { provinceCode: "11" }, { districtCode: "4150" }, { searchRegionConfirmed: "" }]) assert.throws(() => build(bad), JSON.stringify(bad));
     assert.equal(d.timeZone, "GMT+9");
     assert.equal(d.workLocation, ADDRESS);
     assert.deepEqual([d.latitude, d.longitude, d.headcount, d.dailyWage], [37.1234567, 127.5678901, 2, 120000]);

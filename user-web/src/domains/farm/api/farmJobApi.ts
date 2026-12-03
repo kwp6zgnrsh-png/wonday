@@ -1,4 +1,6 @@
 import { FarmAuthError, getFarmMe } from "./farmAuthApi";
+import { emptyServerSearch, serverSearchParams } from "../model/farmServerSearch";
+import type { FarmServerSearch } from "../model/farmServerSearch";
 
 export type RecruitmentStatus = "OPEN" | "PAUSED" | "CLOSED" | "REMOVED";
 export type RecruitingSchedule = {
@@ -129,9 +131,11 @@ async function request(path: string, memberId: number, signal?: AbortSignal): Pr
     signal?.removeEventListener("abort", abort);
   }
 }
-export async function getFarmPostings(memberId: number, page = 0, size = 20, signal?: AbortSignal): Promise<FarmPostingPage> {
+export async function getFarmPostings(memberId: number, page = 0, size = 20, signal?: AbortSignal, search: FarmServerSearch = emptyServerSearch): Promise<FarmPostingPage> {
   if (!integer(page) || !integer(size, 1) || size > 100) throw new FarmJobApiError("페이지 입력값을 확인해 주세요.", 400);
-  const value = await request("?" + new URLSearchParams({ page: String(page), size: String(size) }), memberId, signal);
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  for (const [key, value] of serverSearchParams(search)) params.append(key, value);
+  const value = await request("?" + params, memberId, signal);
   if (!object(value) || value.page !== page || value.size !== size || typeof value.hasNext !== "boolean" ||
       !Array.isArray(value.jobPostings) || value.jobPostings.length > size) invalid();
   const items: FarmPosting[] = value.jobPostings.map(item => {

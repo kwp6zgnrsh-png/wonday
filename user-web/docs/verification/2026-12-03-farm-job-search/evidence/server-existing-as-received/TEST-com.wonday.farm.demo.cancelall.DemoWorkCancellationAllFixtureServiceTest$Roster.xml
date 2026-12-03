@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="명단 변경 보조" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:31.485Z" hostname="DESKTOP-AREU9S4" time="0.286">
+  <properties/>
+  <testcase name="시연 근로자 4 없음·역할 불일치는 409, 고용주 아님은 403" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster" time="0.085"/>
+  <testcase name="과거 회차가 있으면 다음 회차로 생성, 회차 값 이상(음수·MAX)은 503" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster" time="0.018"/>
+  <testcase name="새 선정: 기존 WorkSelectionService.select 계약(고용주·공고·일정·지원·현재 조건 버전) 사용, 재요청 결과면 changed=false" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster" time="0.035"/>
+  <testcase name="잠금 순서: 고용주 → 요청 잠금 → 공고 → 일정 → Clock → 시연 근로자 → 지원 잠금" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster" time="0.083"/>
+  <testcase name="종료된 사례(OPEN 아님)는 409 DEMO_ROSTER_NOT_EDITABLE, 시작 이후는 409 WORK_ALREADY_STARTED" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster" time="0.013"/>
+  <testcase name="대기자 추가: 시연 근로자 4의 새 회차 PENDING 생성(changed), 반복 호출은 중복 생성 없음(changed=false)" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster" time="0.009"/>
+  <testcase name="소유자·전용 표식 확인: 타인 공고 404, 표식 없음·다른 고용주 표식·잘못된 날짜 404" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster" time="0.01"/>
+  <testcase name="TARGET_CHANGED 사례에서만 허용: 다른 사례 일정·다른 공고 일정은 404 DEMO_FIXTURE_NOT_FOUND" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest$Roster" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

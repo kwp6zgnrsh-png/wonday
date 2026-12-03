@@ -38,6 +38,10 @@ import { useFarmPostingList } from "../domains/farm/hooks/useFarmJobQuery";
 import { postingCard } from "../domains/farm/model/farmJobPresentation";
 import FarmPostingDetail from "../domains/farm/components/FarmPostingDetail";
 import { FarmPostingQueryNotice, FarmPostingQueryPages } from "../domains/farm/components/FarmPostingQueryState";
+import FarmServerSearchControls from "../domains/farm/components/FarmServerSearchControls";
+import { emptyServerSearch } from "../domains/farm/model/farmServerSearch";
+import type { FarmServerSearch } from "../domains/farm/model/farmServerSearch";
+import { useFarmPostingRegion } from "../domains/farm/hooks/useFarmPostingRegion";
 import { useFarmWorkGroupUpdate } from "../domains/farm/hooks/useFarmWorkGroupUpdate";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -313,6 +317,7 @@ function App() {
   const farmEarlyEnd = useFarmEarlyEnd(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmScheduleUpdate = useFarmScheduleUpdate(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkGroupUpdate = useFarmWorkGroupUpdate(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmPostingRegion = useFarmPostingRegion(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCompletion = useFarmWorkCompletion(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancellation = useFarmWorkCancellation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancelAll = useFarmWorkCancelAll(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
@@ -321,6 +326,7 @@ function App() {
   const restoreScheduleSession = farmScheduleUpdate.restoreVerifiedSession;
   const restoreWorkGroupSession = farmWorkGroupUpdate.restoreVerifiedSession;
   const restoreCompletionSession = farmWorkCompletion.restoreVerifiedSession;
+  const restorePostingRegion = farmPostingRegion.restoreVerifiedSession;
   // 인증 훅이 /me·로그인으로 새로 검증한 회원만 전달한다. 쓰기 오류만으로는 실행하지 않는다.
   useEffect(() => {
     if (farmMember?.role === "EMPLOYER" && !farmAuth.operation) {
@@ -328,8 +334,9 @@ function App() {
       restoreScheduleSession(farmMember);
       restoreWorkGroupSession(farmMember);
       restoreCompletionSession(farmMember);
+      restorePostingRegion(farmMember);
     }
-  }, [farmMember, farmAuth.operation, restoreCancelAllSession, restoreScheduleSession, restoreWorkGroupSession, restoreCompletionSession]);
+  }, [farmMember, farmAuth.operation, restoreCancelAllSession, restoreScheduleSession, restoreWorkGroupSession, restoreCompletionSession, restorePostingRegion]);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const [insuranceSignupLoginId,setInsuranceSignupLoginId]=useState("");
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
@@ -345,7 +352,10 @@ function App() {
     platformLink?.status.linked === true && !platformLink.status.consentRequired;
   const [jobs, setJobs] = useFarmJobs();
   const jobCreation = useFarmJobCreation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null, app === "farm" && tab === "공고 등록");
-  const farmPostingQuery = useFarmPostingList(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
+  const [serverSearch, setServerSearch] = useState<{ memberId: string; value: FarmServerSearch } | null>(null);
+  const appliedServerSearch = serverSearch?.memberId === farmMemberId ? serverSearch.value : emptyServerSearch;
+  const effectiveServerSearch = tab === "일자리" ? appliedServerSearch : emptyServerSearch;
+  const farmPostingQuery = useFarmPostingList(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null, effectiveServerSearch);
   const [works, setWorks] = useSaved("onday-works-v2", initialWork, (saved) => saved.map(updateDemoWorkPlace));
   // 납입 시연용 자료다. 실제 계약·보상 목록과 홈 건수는 보험 API만 사용한다.
   const [policies, setPolicies] = useSaved<Policy[]>("onday-policies-v2", []);
@@ -595,7 +605,8 @@ function App() {
         : insuranceScreenDescriptions[tab === "홈" ? tab : guideTitle] ?? "현재 화면에서 보험 서비스 정보를 확인하세요.";
   const employerId = farmMemberId;
   const ownedJobs = employerPostingQuery.data?.jobPostings.map(posting => employerPostingCard(posting, employerId)) ?? [];
-  const listedJobs = isEmployer ? ownedJobs : farmPostingQuery.items.map(postingCard);
+  const listedJobs = isEmployer ? ownedJobs : farmPostingQuery.items.map(item => ({ ...postingCard(item),
+    matchingDates: !!(effectiveServerSearch.dates.length || effectiveServerSearch.startTime || effectiveServerSearch.endTime) }));
   const farmJobListTab = isEmployer ? "내 공고" : "일자리";
   const canApply = app === "farm" && farmLogin && !isEmployer && !!detail && !detail.serverPosting && !work;
 
@@ -1068,7 +1079,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} scheduleUpdateActions={farmScheduleUpdate} workGroupUpdateActions={farmWorkGroupUpdate} completionActions={farmWorkCompletion} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} scheduleUpdateActions={farmScheduleUpdate} workGroupUpdateActions={farmWorkGroupUpdate} postingRegionActions={farmPostingRegion} completionActions={farmWorkCompletion} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
@@ -1255,6 +1266,9 @@ function App() {
                           <FarmJobList key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} regionContent={isEmployer ? (employerPostingQuery.data ? <FarmWorkManagement serverMode onOpenWorker={setWork} jobs={ownedJobs} works={[]} selectedFarmId={managementFarmId} onChooseFarm={setManagementFarmId} onOpen={openFarmJob} openDays={countOpenDays} onCreate={() => nav("공고 등록")} /> : <p className="fine">내 공고를 조회한 뒤 농장별 현황을 확인할 수 있어요.</p>) : undefined} employer={isEmployer} jobs={listedJobs} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
                             mode={farmBrowseMode} onModeChange={openFarmList} filters={farmFilters}
                             onFilterChange={setFarmFilters} preferences={farmPreferences}
+                            serverSearchKey={JSON.stringify(effectiveServerSearch)}
+                            serverSearchContent={!isEmployer && farmMember ? <FarmServerSearchControls key={farmMemberId} memberId={farmMember.id} applied={appliedServerSearch} onCheckSession={() => { void farmAuth.refresh(); }}
+                              onApply={value => setServerSearch({ memberId: farmMemberId, value })} /> : undefined}
                             searchFilters={farmSearchFilters} onSearchFilterChange={setFarmSearchFilters}
                             onSettings={() => openFarmProfile("맞춤 설정")} onOpen={openFarmJob}
                             openDays={countOpenDays} availableDates={availableFarmDates} />

@@ -107,6 +107,9 @@ public class SecurityConfig {
 					.requestMatchers(HttpMethod.POST, "/api/job-postings").hasRole("EMPLOYER")
 					.requestMatchers(HttpMethod.GET, "/api/job-postings/mine").hasRole("EMPLOYER")
                     .requestMatchers(HttpMethod.GET, "/api/job-postings/options").hasRole("EMPLOYER")
+                    .requestMatchers(HttpMethod.GET, "/api/job-search/options").hasAnyRole("WORKER", "EMPLOYER")
+                    .requestMatchers(HttpMethod.GET, "/api/job-postings/*/search-region").hasRole("EMPLOYER")
+                    .requestMatchers(HttpMethod.PUT, "/api/job-postings/*/search-region").hasRole("EMPLOYER")
                     // 새 선정과 조건 재확인은 기존 농업 세션·CSRF 보호를 그대로 사용한다.
                     .requestMatchers(HttpMethod.POST, "/api/job-postings/*/schedules/*/applications/*/selection").hasRole("EMPLOYER")
                     .requestMatchers(HttpMethod.POST, "/api/me/applications/*/condition-confirmation").hasRole("WORKER")

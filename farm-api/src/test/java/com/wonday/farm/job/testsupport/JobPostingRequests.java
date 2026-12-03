@@ -26,6 +26,8 @@ public final class JobPostingRequests {
 		body.put("cropCode", CROP_CODE);
 		body.put("workTypeCode", WORK_TYPE_CODE);
 		body.put("workGroupId", "OPEN_FIELD_HARVEST");
+		body.put("provinceCode", "43");
+		body.put("districtCode", "43130");
 		body.put("workLocation", "충청북도 충주시 예시농장");
 		body.put("latitude", new BigDecimal("37.123456"));
 		body.put("longitude", new BigDecimal("127.123456"));

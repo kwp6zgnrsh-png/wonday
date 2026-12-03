@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="7. 본인 지원 이력과 지원 불가 사유" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.862Z" hostname="DESKTOP-AREU9S4" time="0.008">
+  <properties/>
+  <testcase name="목록과 상세는 같은 조건의 날짜를 같은 사유로 판정한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$OwnApplication" time="0.002"/>
+  <testcase name="사유 우선순위: 모집 상태 → 시간대·시작 → 정원 → 본인 지원" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$OwnApplication" time="0.001"/>
+  <testcase name="지원 이력·상태별 판정" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$OwnApplication" time="0.001"/>
+  <testcase name="본인 workerId와 대상 일정 ID들로 지원·집계를 조회한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$OwnApplication" time="0.001"/>
+  <testcase name="시간대 오류는 정원·본인 지원보다 우선한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$OwnApplication" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

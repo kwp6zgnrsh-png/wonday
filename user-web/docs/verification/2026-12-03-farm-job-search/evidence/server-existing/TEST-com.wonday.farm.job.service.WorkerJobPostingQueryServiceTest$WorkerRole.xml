@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="1. 근로자 역할 확인" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.599Z" hostname="DESKTOP-AREU9S4" time="0.012">
+  <properties/>
+  <testcase name="EMPLOYER·회원 없음·해석할 수 없는 역할이면 거부하고 공고·일정을 조회하지 않는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$WorkerRole" time="0.002"/>
+  <testcase name="현재 DB 역할이 WORKER이면 목록과 상세를 조회할 수 있다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$WorkerRole" time="0.002"/>
+  <testcase name="트랜잭션은 읽기 전용 REPEATABLE_READ다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$WorkerRole" time="0.001"/>
+  <testcase name="'내 공고'가 아니므로 여러 고용주의 공고가 함께 노출된다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$WorkerRole" time="0.002"/>
+  <testcase name="로그인 당시가 아니라 호출 시점의 DB 역할을 매번 다시 확인한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$WorkerRole" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

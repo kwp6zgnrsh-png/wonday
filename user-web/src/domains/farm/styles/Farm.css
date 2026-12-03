@@ -1858,3 +1858,9 @@
 .farm-work-group-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .farm-work-group-update p { overflow-wrap: anywhere; }
 .farm-work-group-update .sheet form, .farm-work-group-update .sheet label { display: grid; gap: 10px; }
+
+.farm-server-search fieldset { min-width: 0; border: 1px solid #dce7dc; border-radius: 12px; padding: 12px; margin: 10px 0; }
+.farm-server-search select[multiple] { min-height: 110px; }
+.farm-posting-region, .farm-search-region-fields { min-width: 0; margin: 16px 0; padding: 14px; border: 1px solid #dce7dc; border-radius: 12px; }
+.farm-posting-region p, .farm-job-dates { overflow-wrap: anywhere; }
+.farm-job-dates { display: block; font-size: .88em; line-height: 1.6; }
