@@ -15,8 +15,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmRecruitmentClose, recruitmentCloseKey } = await vite.ssrLoadModule("/src/useFarmRecruitmentClose.ts");
-const { getRecruitmentClosePreview, prepareRecruitmentClose } = await vite.ssrLoadModule("/src/farmRecruitmentCloseApi.ts");
+const { useFarmRecruitmentClose, recruitmentCloseKey } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmRecruitmentClose.ts");
+const { getRecruitmentClosePreview, prepareRecruitmentClose } = await vite.ssrLoadModule("/src/domains/farm/api/farmRecruitmentCloseApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, root, container, hook, session, visibility;

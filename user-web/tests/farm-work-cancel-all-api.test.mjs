@@ -11,7 +11,7 @@ import { CANCEL_TIMEOUT, CANCEL_URL, CSRF_URL, HASH, ME_URL, POSTING, PREVIEW_UR
 
 const vite = await viteServer();
 after(() => vite.close());
-const { FarmWorkCancelAllError, cancelAllFarmWork, getWorkCancelAllPreview, normalizeCancelDetail, prepareWorkCancelAll } = await vite.ssrLoadModule("/src/farmWorkCancelAllApi.ts");
+const { FarmWorkCancelAllError, cancelAllFarmWork, getWorkCancelAllPreview, normalizeCancelDetail, prepareWorkCancelAll } = await vite.ssrLoadModule("/src/domains/farm/api/farmWorkCancelAllApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, session;

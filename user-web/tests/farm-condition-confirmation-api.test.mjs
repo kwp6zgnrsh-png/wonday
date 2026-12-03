@@ -9,7 +9,7 @@ import { CONFIRM_TIMEOUT, CONFIRM_URL, CSRF_URL, ME_URL, REQUEST, confirmCalls, 
 installDom();
 const vite = await viteServer();
 after(() => vite.close());
-const { confirmFarmConditions, FarmConfirmationError } = await vite.ssrLoadModule("/src/farmConditionConfirmationApi.ts");
+const { confirmFarmConditions, FarmConfirmationError } = await vite.ssrLoadModule("/src/domains/farm/api/farmConditionConfirmationApi.ts");
 
 const OTHER = { ...WORKER, id: 1002, name: "다른 가상 근로자" };
 let fx, clock;

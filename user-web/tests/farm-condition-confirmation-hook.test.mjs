@@ -13,7 +13,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmConditionConfirmation, confirmationKey } = await vite.ssrLoadModule("/src/useFarmConditionConfirmation.ts");
+const { useFarmConditionConfirmation, confirmationKey } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmConditionConfirmation.ts");
 
 const OTHER = { ...WORKER, id: 1002, name: "다른 가상 근로자" };
 let fx, clock, logs, root, container, hook, session, visibility;

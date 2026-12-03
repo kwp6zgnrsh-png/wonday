@@ -4,7 +4,7 @@ import { CSRF, deferred, empty, html, installFetch, installTimers, json, stalled
 import { ELIGIBLE, OTHER_BANK, NO_ACCOUNT, UNAVAILABLE, REWARD_KEY } from "./insurance-salary-reward-fixtures.mjs";
 
 const vite = await viteServer(); after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/insuranceSalaryRewardApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/insurance/api/insuranceSalaryRewardApi.ts");
 let fx, timers;
 beforeEach(() => { fx = installFetch(); timers = installTimers(); }); afterEach(() => timers.restore());
 const route = "/api/insurance/rewards/salary-account/checks";

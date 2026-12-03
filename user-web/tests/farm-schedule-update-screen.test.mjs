@@ -13,10 +13,10 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: Panel } = await vite.ssrLoadModule("/src/FarmScheduleUpdatePanel.tsx");
-const { useFarmScheduleUpdate } = await vite.ssrLoadModule("/src/useFarmScheduleUpdate.ts");
-const { default: ClosePanel } = await vite.ssrLoadModule("/src/FarmRecruitmentClosePanel.tsx");
-const { useFarmRecruitmentClose } = await vite.ssrLoadModule("/src/useFarmRecruitmentClose.ts");
+const { default: Panel } = await vite.ssrLoadModule("/src/domains/farm/components/FarmScheduleUpdatePanel.tsx");
+const { useFarmScheduleUpdate } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmScheduleUpdate.ts");
+const { default: ClosePanel } = await vite.ssrLoadModule("/src/domains/farm/components/FarmRecruitmentClosePanel.tsx");
+const { useFarmRecruitmentClose } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmRecruitmentClose.ts");
 // datetime-local 입력칸은 HTML 규격대로 사용자가 넣은 :00 초를 줄인다(같은 시각). 사용자가 입력한 값의 기대 본문이다.
 const TYPED = body({ plannedEndAt: DATE2 + "T06:00", breakStartAt: DATE2 + "T01:00", breakEndAt: DATE2 + "T02:00" });
 const ID = EMPLOYER.id, LABEL = "날짜·근무시간·휴게 수정", TRIGGER = "날짜·시간 수정";

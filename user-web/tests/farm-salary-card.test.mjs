@@ -12,7 +12,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: Card } = await vite.ssrLoadModule("/src/FarmServerSalaryAccountCard.tsx");
+const { default: Card } = await vite.ssrLoadModule("/src/domains/farm/components/FarmServerSalaryAccountCard.tsx");
 
 let fx, root, container, logs, session, checks;
 const settle = async (n = 14) => { await act(async () => { await flush(n); }); };
@@ -140,7 +140,7 @@ describe("입력 편집기", () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
     await press(button("계좌 등록"));
-    const { signupBanks } = await vite.ssrLoadModule("/src/farmSignupForm.ts");
+    const { signupBanks } = await vite.ssrLoadModule("/src/domains/farm/model/farmSignupForm.ts");
     const names = [...container.querySelectorAll(".farm-bank-options button")].map(b => b.textContent.replace("✓", ""));
     assert.deepEqual(names, ["선택 안 함", ...signupBanks.map(([, name]) => name), "기타 은행 · 코드 직접 입력"]);
   });

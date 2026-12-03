@@ -4,7 +4,7 @@ import { CSRF, WORKER, deferred, empty, flush, html, installFetch, installTimers
 
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/insuranceAuthApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/insurance/api/insuranceAuthApi.ts");
 let fx, timers;
 beforeEach(() => { fx = installFetch(); timers = installTimers(); });
 afterEach(() => timers.restore());

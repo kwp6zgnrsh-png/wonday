@@ -10,7 +10,7 @@ import { CLOSE_TIMEOUT, CLOSE_URL, CSRF_URL, HASH, HASH2, ME_URL, POSTING, PREVI
 
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/farmRecruitmentCloseApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/farm/api/farmRecruitmentCloseApi.ts");
 const { FarmRecruitmentCloseError, closeFarmRecruitment, getRecruitmentClosePreview, prepareRecruitmentClose } = api;
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };

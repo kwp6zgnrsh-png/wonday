@@ -4,7 +4,7 @@ import { CSRF, deferred, empty, html, installFetch, installTimers, json, stalled
 import { INPUT, LINKED, UNLINKED } from "./insurance-platform-fixtures.mjs";
 
 const vite = await viteServer(); after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/insurancePlatformLinkApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/insurance/api/insurancePlatformLinkApi.ts");
 let fx, timers;
 beforeEach(() => { fx = installFetch(); timers = installTimers(); });
 afterEach(() => timers.restore());

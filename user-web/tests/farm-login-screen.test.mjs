@@ -9,8 +9,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h, useState } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: FarmLogin } = await vite.ssrLoadModule("/src/FarmLogin.tsx");
-const { useFarmAuth } = await vite.ssrLoadModule("/src/useFarmAuth.ts");
+const { default: FarmLogin } = await vite.ssrLoadModule("/src/domains/farm/components/FarmLogin.tsx");
+const { useFarmAuth } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmAuth.ts");
 
 let fx, clock, root, container, successes, roleChanges, signups, currentRole;
 function Screen({ workerOnly = false, initialRole = "근로자" }) {

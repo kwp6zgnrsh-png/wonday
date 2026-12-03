@@ -14,7 +14,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmEarlyEnd, earlyEndKey } = await vite.ssrLoadModule("/src/useFarmEarlyEnd.ts");
+const { useFarmEarlyEnd, earlyEndKey } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmEarlyEnd.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, root, container, hook, session, visibility;

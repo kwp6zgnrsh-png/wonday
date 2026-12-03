@@ -12,7 +12,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmScheduleUpdate, scheduleUpdateKey } = await vite.ssrLoadModule("/src/useFarmScheduleUpdate.ts");
+const { useFarmScheduleUpdate, scheduleUpdateKey } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmScheduleUpdate.ts");
 const ID = EMPLOYER.id, OTHER = { ...EMPLOYER, id: 2003 }, AS_WORKER = { ...WORKER, id: ID };
 let fx, clock, logs, root, container, hook, session, visibility;
 function Harness({ memberId }) { hook = useFarmScheduleUpdate(memberId); return null; }

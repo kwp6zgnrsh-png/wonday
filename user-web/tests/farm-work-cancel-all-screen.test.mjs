@@ -16,10 +16,10 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: FarmWorkCancelAllPanel } = await vite.ssrLoadModule("/src/FarmWorkCancelAllPanel.tsx");
-const { default: FarmRecruitmentClosePanel } = await vite.ssrLoadModule("/src/FarmRecruitmentClosePanel.tsx");
-const { useFarmWorkCancelAll } = await vite.ssrLoadModule("/src/useFarmWorkCancelAll.ts");
-const { useFarmRecruitmentClose } = await vite.ssrLoadModule("/src/useFarmRecruitmentClose.ts");
+const { default: FarmWorkCancelAllPanel } = await vite.ssrLoadModule("/src/domains/farm/components/FarmWorkCancelAllPanel.tsx");
+const { default: FarmRecruitmentClosePanel } = await vite.ssrLoadModule("/src/domains/farm/components/FarmRecruitmentClosePanel.tsx");
+const { useFarmWorkCancelAll } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmWorkCancelAll.ts");
+const { useFarmRecruitmentClose } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmRecruitmentClose.ts");
 
 let fx, clock, logs, root, container, session, visibility, checks, changed, statuses, generation;
 function Harness({ memberId, statuses, generation }) {

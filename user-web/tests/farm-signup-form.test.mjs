@@ -7,7 +7,7 @@ import { REQUEST, SCREEN } from "./farm-signup-support.mjs";
 
 const vite = await viteServer();
 after(() => vite.close());
-const { readFarmSignup, formatSignupAccount, signupBanks } = await vite.ssrLoadModule("/src/farmSignupForm.ts");
+const { readFarmSignup, formatSignupAccount, signupBanks } = await vite.ssrLoadModule("/src/domains/farm/model/farmSignupForm.ts");
 
 // 화면 FormData와 같은 구성: 기존 필드명 + 화면 전용 값(confirmPassword·smsVerified)
 function form(overrides = {}) {

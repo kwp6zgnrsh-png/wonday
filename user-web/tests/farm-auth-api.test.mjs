@@ -8,7 +8,7 @@ import { CSRF, EMPLOYER, WORKER, deferred, empty, flush, html, installFetch, ins
 
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/farmAuthApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/farm/api/farmAuthApi.ts");
 const { getFarmMe, loginFarm, logoutFarm, FarmAuthError } = api;
 
 let fx, clock;
