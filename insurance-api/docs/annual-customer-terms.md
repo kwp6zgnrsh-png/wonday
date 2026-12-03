@@ -12,6 +12,14 @@
 
 동일 내용의 검토용 HTML/JSON을 `annual-customer-terms.html`과 `annual-customer-terms.json`에 둔다. 청약철회·설명의무 위반·소멸시효 권리는 유지하고 중복 문장을 합쳤다. 참고 원문은 [금융소비자보호법 제46조](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031275051), [상법 제638조의3](https://www.law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1000737694), [상법](https://www.law.go.kr/LSW/lsInfoP.do?ancYnChk=&chrClsCd=010202&efYd=20260723&lsiSeq=272919&urlMode=lsInfoP)이다. 이 문서 정리가 상업 판매를 위한 법률 검토나 인수 승인 완료를 뜻하지 않는다.
 
+### 앱의 지급 기준표
+
+상품 상세·가입 동의는 현재 판매된 최초 고객 약관(e77f925, 본문 SHA256 `012833bac2d57612eee91edd510e07fac631863c42e40a9aca7cf84014c37edb`)과 개정 본문을 각각 인식한다. `weatherTermsInitialSections.json`은 최초 고객 약관의 표시용 사본이며 보험 DB의 버전을 새로 만들지 않는다. 전체 서버 원문과 일치하는 사본에만 표 서식을 적용하므로 과거 본문에 개정 조항을 삽입하지 않는다. 알 수 없는 본문은 계속 원문으로 표시한다.
+
+비교할 때 공백·줄바꿈을 정규화하지 않는다. 지급 행 사이 줄바꿈 하나만 공백으로 바뀌어도 다른 본문으로 취급하고 원문을 그대로 표시한다. SQL에 저장되는 최초·개정 본문은 각각의 표시용 사본에서 만든 문자열과 그대로 일치하므로 두 지급표는 유지된다.
+
+지급 단계·R1·R2·지급률·일별 보험금을 HTML 표로 표시하고, 좁은 화면에서는 표 영역만 가로로 스크롤한다. 이 표시 수정은 프론트 배포로 적용하며 SQL 재실행이 필요하지 않다. 대체 증빙 조항 등 DB 약관 본문 자체의 개정은 별도 작업이다.
+
 ## 적용
 
 1. 보험 백엔드와 프론트 변경 배포
