@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:59:02.908Z" hostname="DESKTOP-AREU9S4" time="1.866">
+  <properties/>
+  <testcase name="oneNanosecondBeforeTheOriginalStartIsStillEditable()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.087"/>
+  <testcase name="[1] status = OPEN" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.013"/>
+  <testcase name="[2] status = PAUSED" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.043"/>
+  <testcase name="[3] status = CLOSED" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.042"/>
+  <testcase name="sameLocalTextIsPastInTheKoreanZone()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.019"/>
+  <testcase name="startedScheduleCannotBypassThePolicyWithADistantFutureDate()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.01"/>
+  <testcase name="clockIsReadOnceAfterThePostingLockAndBothStartsShareIt()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.645"/>
+  <testcase name="originalStartInADaylightSavingGapIsNotGuessed()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.097"/>
+  <testcase name="originalStartComparisonDoesNotTruncateServerNanos()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.044"/>
+  <testcase name="onlyTheBreakCannotBeChangedAfterTheStartEither()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.032"/>
+  <testcase name="[1] jvmZone = &quot;UTC&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.032"/>
+  <testcase name="[2] jvmZone = &quot;Pacific/Kiritimati&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.121"/>
+  <testcase name="[3] jvmZone = &quot;America/Los_Angeles&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.056"/>
+  <testcase name="oneNanosecondAfterTheOriginalStartIsAlreadyStarted()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.054"/>
+  <testcase name="duplicateDateIsStillRejectedForAFutureStart()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.05"/>
+  <testcase name="newStartUsesThePostingZoneNotTheClockZone()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.017"/>
+  <testcase name="earlierChecksStillWinOverTheStartPolicy()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$ServerStartPolicyBoundaries" time="0.035"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.validation.WorkScheduleValidatorTest$Rules" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:56:31.613Z" hostname="DESKTOP-AREU9S4" time="0.005">
+  <properties/>
+  <testcase name="validScheduleWithAndWithoutBreakPasses()" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$Rules" time="0.001"/>
+  <testcase name="codesDistinguishWorkBreakAndLocalTimeErrors()" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$Rules" time="0.001"/>
+  <testcase name="localTimeThatDoesNotExistInAStoredDstZoneIsInvalid()" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$Rules" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

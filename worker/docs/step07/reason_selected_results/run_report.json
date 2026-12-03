@@ -1,0 +1,42 @@
+{
+  "version": "cause_conditional_evaluation_v1",
+  "decision_policy_version": "reason_selected_index_20_40_70_v1",
+  "algorithm": "FrozenECOD_training_frozen_v1",
+  "sample_days_per_group_reason": 16110,
+  "daily_scenario_rows": 193320,
+  "observed_cancellation_reasons": false,
+  "synthetic_actual_claims_created": false,
+  "equal_three_train_cuts": [
+    34.68464763203463,
+    36.888242999999996,
+    42.233828688172046
+  ],
+  "equal_three_training_rows": 58105,
+  "existing_cuts_and_weights_unchanged": true,
+  "production_selected_inference_replayed": true,
+  "macro_f1_zero_division": 0,
+  "sources": {
+    "worker\\code\\step07\\reference\\evaluation_inputs.csv.gz": "e9b0008cc778ba6b6a6c3b63cedb88e7ebb4c80e4b79ee6749b663c774c317ad",
+    "worker\\code\\step07\\reference\\input_manifest.json": "035aa42baff486c5192e89b35169b4e0f7f3f5a981a892cbc2c381528c12e4df",
+    "worker\\code\\step07\\reference\\ecod_query_features.csv.gz": "5b652a07a06f4396d05a52b641134f14ec2df5d46c466a2d3289d3516579ed32",
+    "worker\\code\\step07\\ordinal_reference.json": "90f82d4f19786007c7dd1b8a0a01e5a2e6cec2e51c4a6b4748ae5827e59cbcb5",
+    "worker\\code\\step07\\comparison_rules.json": "1d561736957e69cbec3064a328686bef9597a33e1a883202c18dc1c0feec034a",
+    "worker\\code\\step05\\weights.json": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+    "worker\\code\\step06\\shared_payout_rules.json": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
+    "worker\\code\\step06\\reason_selected_policy.json": "f4fcc6eea68f37e6712c6f712c29dc2b58030ffcf6daa2dabf177b2e0570351f",
+    "worker\\code\\step07\\score_ecod_weather.py": "2d036c0b55d2af85f574f01150bfe512150d08e18949f9ff069da1b8e271adc3",
+    "worker\\code\\step06\\payout_rules.py": "c60b472ad685cf1fe4b08b308a69a64590876864d68e9ea031d1ed4c9ffce749",
+    "worker\\code\\step07\\evaluate_reason_selected.py": "2006d362a3953942b11c550e56ae353b2f068f2a8d25bdb36bb70476362dece2"
+  },
+  "limitations": [
+    "Every day is evaluated under each reason separately, not an observed cancellation-reason mixture.",
+    "No portfolio Precision/Recall/F1 is inferred by equally mixing or work-group weighting these reason scenarios.",
+    "R1 ordinal truth is maximum of rain and wind physical grades; R2 truth is heat grade only.",
+    "R1 warning reference covers official rain warnings only; wind warnings are unavailable.",
+    "A_rain_only cannot cover HEAT; its heat predictions are explicitly zero.",
+    "Unified research comparators require all hazard features; only C_selected_ECOD is the current production path.",
+    "2024-2025 has been repeatedly explored; no untouched holdout or actual loss labels.",
+    "Shared external weather proxies do not establish facility work-cancellation accuracy.",
+    "Different comparator thresholds confound architecture-only or AI-only causal interpretations."
+  ]
+}

@@ -1,7 +1,13 @@
 package com.wonday.wonbankapi.account.entity;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Objects;
 import java.util.UUID;
+
+import com.wonday.wonbankapi.account.exception.AccountBalanceException;
+import com.wonday.wonbankapi.account.exception.AccountBalanceException.Reason;
+import com.wonday.wonbankapi.customer.entity.BankCustomer;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,7 +29,7 @@ import lombok.NoArgsConstructor;
 public class BankAccount {
 
 	public enum AccountType {
-		CUSTOMER, INSURER_COLLECTION, INSURER_PAYOUT, REWARD_POOL, SYSTEM
+		CUSTOMER, INSURER_COLLECTION, INSURER_PAYOUT, REWARD_POOL, SYSTEM, INSURER_VERIFICATION
 	}
 
 	public enum AccountStatus {
@@ -103,5 +109,81 @@ public class BankAccount {
 		account.openedAt = nowUtc;
 
 		return account;
+	}
+
+	public void credit(long amount) {
+		validateAmount(amount);
+		requireActive();
+
+		long updatedBalance;
+
+		try {
+			updatedBalance = Math.addExact(balance, amount);
+		} catch (ArithmeticException exception) {
+			throw new AccountBalanceException(Reason.BALANCE_LIMIT_EXCEEDED);
+		}
+
+		balance = updatedBalance;
+	}
+
+	public void debit(long amount) {
+		validateAmount(amount);
+		requireActive();
+
+		if (balance < amount) {
+			throw new AccountBalanceException(Reason.INSUFFICIENT_BALANCE);
+		}
+
+		balance -= amount;
+	}
+
+	public static BankAccount openInsurerVerificationAccount(BankCustomer owner, String bankCode,
+		String accountNumberCiphertext, String accountNumberHmac, String lastFour, LocalDateTime nowUtc) {
+		if (owner == null || owner.getId() == null || owner.getId() <= 0) {
+			throw new IllegalArgumentException("저장된 보험사 고객이 필요합니다.");
+		}
+
+		if (owner.getCustomerType() != BankCustomer.CustomerType.CORPORATE
+			|| owner.getStatus() != BankCustomer.CustomerStatus.ACTIVE) {
+			throw new IllegalStateException("활성 법인 고객만 인증 전용 계좌를 개설할 수 있습니다.");
+		}
+
+		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
+			throw new IllegalArgumentException("은행 코드는 숫자 3자리여야 합니다.");
+		}
+
+		if (accountNumberCiphertext == null || accountNumberCiphertext.isBlank()
+			|| accountNumberCiphertext.length() > 512) {
+			throw new IllegalArgumentException("유효한 계좌번호 암호문이 필요합니다.");
+		}
+
+		if (accountNumberHmac == null || !accountNumberHmac.matches("[0-9a-f]{64}")) {
+			throw new IllegalArgumentException("계좌번호 검색값은 소문자 16진수 64자리여야 합니다.");
+		}
+
+		if (lastFour == null || !lastFour.matches("[0-9]{4}")) {
+			throw new IllegalArgumentException("계좌번호 마지막 4자리가 필요합니다.");
+		}
+
+		LocalDateTime openedAt = Objects.requireNonNull(nowUtc, "계좌 개설 시각이 필요합니다.").truncatedTo(ChronoUnit.MICROS);
+
+		BankAccount account = openCustomerAccount(owner.getId(), bankCode, accountNumberCiphertext, accountNumberHmac,
+			lastFour, openedAt);
+
+		account.accountType = AccountType.INSURER_VERIFICATION;
+
+		return account;
+	}
+
+	private void validateAmount(long amount) {
+		if (amount <= 0) {
+			throw new IllegalArgumentException("입출금 금액은 0보다 커야 합니다.");
+		}
+	}
+
+	private void requireActive() {
+		if (status != AccountStatus.ACTIVE) {
+			throw new AccountBalanceException(Reason.ACCOUNT_INACTIVE);
+		}
 	}
 }

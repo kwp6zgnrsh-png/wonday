@@ -1,0 +1,35 @@
+time: 2026-12-02 14:10:13
+pwd: /c/Users/HCB/.codex/worktrees/farm-work-cancellation/wonday
+branch: codex/farm-work-cancellation
+HEAD: ad06020987ac8c2094cdb0b74ceb4a9d5374799e
+staged: 0
+index sha256: 97c0f2a9f7cc6dfd3250d10698e768889abd22e8d92c955e0f7b46b360b5256f
+--- status
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/Farm.css
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/FarmEmployerPostingDetail.tsx
+ M user-web/tests/farm-login-app.test.mjs
+?? user-web/docs/farm-work-cancellation-api.md
+?? user-web/src/FarmApplicantCancellation.tsx
+?? user-web/src/farmWorkCancellationApi.ts
+?? user-web/src/useFarmWorkCancellation.ts
+?? user-web/tests/farm-work-cancellation-api.test.mjs
+?? user-web/tests/farm-work-cancellation-app.test.mjs
+?? user-web/tests/farm-work-cancellation-hook.test.mjs
+?? user-web/tests/farm-work-cancellation-screen.test.mjs
+?? user-web/tests/farm-work-cancellation-support.mjs
+(검증 기록 폴더 docs/verification/2026-12-02-farm-work-cancellation/ 는 제외하고 표시)
+--- diff stat
+warning: in the working copy of 'user-web/tests/farm-login-app.test.mjs', LF will be replaced by CRLF the next time Git touches it
+ user-web/README.md                         |  4 ++++
+ user-web/src/App.tsx                       |  4 +++-
+ user-web/src/Farm.css                      |  9 +++++++++
+ user-web/src/FarmApplicants.tsx            | 22 +++++++++++++---------
+ user-web/src/FarmEmployerPostingDetail.tsx | 17 ++++++++++-------
+ user-web/tests/farm-login-app.test.mjs     | 11 +++++++++--
+ 6 files changed, 48 insertions(+), 19 deletions(-)
+--- git diff --check
+warning: in the working copy of 'user-web/tests/farm-login-app.test.mjs', LF will be replaced by CRLF the next time Git touches it
+exit 0

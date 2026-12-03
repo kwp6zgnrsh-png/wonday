@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:59:23.557Z" hostname="DESKTOP-AREU9S4" time="0.162">
+  <properties/>
+  <testcase name="expectedTermsVersion=&quot;1.5&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.004"/>
+  <testcase name="expectedTermsVersion=&quot;1.0&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.004"/>
+  <testcase name="expectedTermsVersion=&quot;1e0&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.004"/>
+  <testcase name="expectedTermsVersion=&quot;\&quot;1\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.004"/>
+  <testcase name="expectedTermsVersion=&quot;\&quot;\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.003"/>
+  <testcase name="expectedTermsVersion=&quot;[1]&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.002"/>
+  <testcase name="expectedTermsVersion=&quot;{}&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.004"/>
+  <testcase name="expectedTermsVersion=&quot;true&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.003"/>
+  <testcase name="expectedTermsVersion=&quot;false&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.002"/>
+  <testcase name="expectedTermsVersion=&quot;2147483648&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.004"/>
+  <testcase name="expectedTermsVersion=&quot;-2147483649&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.012"/>
+  <testcase name="expectedTermsVersion=&quot;0&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.045"/>
+  <testcase name="expectedTermsVersion=&quot;-1&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.005"/>
+  <testcase name="expectedTermsVersion=&quot;null&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ExpectedTermsVersion" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,13 @@
+date: 2026-12-02 21:06:20
+path: /c/Users/HCB/.codex/worktrees/farm-work-cancellation/wonday
+branch: codex/farm-work-cancellation
+HEAD: 3cb442003b36796d323c716b10c0383c69172b41
+HEAD subject: Merge branch 'main' into codex/farm-work-cancellation
+staged: 0
+index sha256: f29c993bbc25475312a31e81efd990515c8fd43a62981806b368138cea62c380
+upstream: origin/codex/farm-work-cancellation ahead/behind(local): 0	0
+--- status -uall (기록 폴더 제외)
+ M user-web/src/FarmEmployerPostingDetail.tsx
+--- diff --stat
+ user-web/src/FarmEmployerPostingDetail.tsx | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)

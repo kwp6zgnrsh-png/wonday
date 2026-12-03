@@ -1,0 +1,25 @@
+D-1 수정 재검증: 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+환경
+  작업 폴더: C:\Users\HCB\.codex\worktrees\farm-change-reason\wonday (브랜치 codex/farm-work-completion)
+  대상 HEAD: 525d6470dda24c70ec4b5e722a208c3b613e5b77 + 미커밋 구현(preserve-before.txt)
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-change-reason/wonday/user-web/.vite/farm-work-completion-d1 (worktree 내부 전용)
+  node v26.13.1, 기존 node_modules 읽기만(설치·업데이트 없음). 버전 상세는 상위 폴더 env.txt와 같음
+
+1. 보존 상태(전): preserve-before.txt, src-hashes-before.txt, tests-hashes-before.txt, prior-records-hashes-before.txt
+   초기 검증 후 해시와 비교해 바뀐 파일 확인: src/FarmApplicantCompletion.tsx, tests/farm-work-completion-screen·app
+2. 문서·코드 검토: docs/farm-work-completion-api.md, D1-fix-notes.md, 초기 VERIFICATION_REPORT.md·DEFECTS.md, FarmApplicantCompletion.tsx
+3. 검증자 보강: 두 파일 끝에 describe 하나씩 추가(screen 5건, App 3건)
+   초안 확인: node --test --test-timeout=120000 --test-name-pattern="재검증 보강" tests/<파일>  (파일별)
+   App 보강 초안의 의미 없는 단언(항상 참)은 실행 전에 구체적 단언으로 바꿨다
+4. 최종 실행(순차, 파일별 단독)
+   node --test --test-timeout=120000 tests/farm-work-completion-screen.test.mjs > farm-work-completion-screen.txt
+   node --test --test-timeout=120000 tests/farm-work-completion-app.test.mjs > farm-work-completion-app.txt
+   요약: summary.txt
+5. 테스트 이름 비교: 상위 per-file/의 초기 로그와 이번 로그
+6. 정적 검사: node node_modules/eslint/bin/eslint.js --no-cache (두 테스트 파일) → eslint-output.txt
+7. 보존 상태(후): preserve-after.txt, src-hashes-after.txt(cmp 동일), tests-hashes-after.txt(두 파일만 변경),
+   prior-records-hashes-after.txt(cmp 동일)
+
+실행하지 않은 것: 두 파일 외 테스트, tsc, 전체 npm test, HTTP 통합 테스트, E2E, 실제 서버·DB·외부 API,
+다른 worktree 접근, 의존성 설치·업데이트, 커밋·푸시·병합·스테이징, 운영 코드 수정

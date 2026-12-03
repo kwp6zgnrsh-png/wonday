@@ -1,0 +1,9 @@
+bundle exit=1
+ℹ tests 492
+ℹ suites 91
+ℹ pass 490
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44827.7029

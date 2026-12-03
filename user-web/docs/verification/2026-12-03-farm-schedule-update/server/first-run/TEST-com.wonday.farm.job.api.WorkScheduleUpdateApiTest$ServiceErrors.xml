@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:56:30.103Z" hostname="DESKTOP-AREU9S4" time="0.301">
+  <properties/>
+  <testcase name="&quot;INVALID_REQUEST&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.033"/>
+  <testcase name="&quot;DUPLICATE_WORK_DATE&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.014"/>
+  <testcase name="&quot;INVALID_BREAK_TIME&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.013"/>
+  <testcase name="&quot;JOB_POSTING_NOT_FOUND&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.013"/>
+  <testcase name="&quot;WORK_SCHEDULE_NOT_FOUND&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.014"/>
+  <testcase name="&quot;SCHEDULE_VERSION_CONFLICT&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.012"/>
+  <testcase name="&quot;SCHEDULE_NOT_EDITABLE&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.012"/>
+  <testcase name="&quot;SCHEDULE_ALREADY_CONFIRMED&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.014"/>
+  <testcase name="&quot;TIME_ZONE_UNAVAILABLE&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.011"/>
+  <testcase name="&quot;EMPLOYER_ROLE_REQUIRED&quot;" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.014"/>
+  <testcase name="org.springframework.dao.DataIntegrityViolationException: Duplicate entry '1-2026-12-02' for key 'uq_posting_work_date' SQL [update work_schedule]" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.011"/>
+  <testcase name="org.springframework.dao.PessimisticLockingFailureException: Deadlock found when trying to get lock; SQL [select ... for update]" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.014"/>
+  <testcase name="org.springframework.dao.CannotAcquireLockException: Lock wait timeout exceeded; SQL [select ... for update]" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$ServiceErrors" time="0.012"/>
+  <system-out><![CDATA[08:56:30.117 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.117 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.117 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.151 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.151 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.151 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.182 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.182 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.182 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.200 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.200 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.200 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.216 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.216 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.216 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.239 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.239 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.239 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.264 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.264 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.265 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+08:56:30.282 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.282 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.282 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.302 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.302 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.302 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.317 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.326 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.326 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.343 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.343 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.348 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 5 ms
+08:56:30.369 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.370 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.370 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+08:56:30.382 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:56:30.382 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:56:30.382 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

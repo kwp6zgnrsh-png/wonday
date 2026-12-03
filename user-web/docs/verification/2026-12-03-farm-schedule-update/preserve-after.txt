@@ -1,0 +1,42 @@
+HEAD 525d6470dda24c70ec4b5e722a208c3b613e5b77
+branch codex/farm-schedule-update
+staged 0
+index 4df2106afe6daa3ada4481b62998ea188c6b6faac354e346464005e397b97cb3
+ M farm-api/src/main/java/com/wonday/farm/job/service/WorkScheduleUpdateService.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/WorkScheduleUpdateServiceTest.java
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/Farm.css
+ M user-web/src/FarmEmployerPostingDetail.tsx
+?? "ersHCBDesktopwonday\357\200\276 git diff --cached --name-status"
+?? "erver\357\200\272"
+?? farm-api/docs/development-log/
+?? farm-api/docs/job-06-schedule-update-api.md
+?? farm-api/docs/requirements/
+?? farm-api/docs/verification/2026-11-23/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/jacoco-recheck/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/jacoco/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/test-results/
+?? farm-api/docs/verification/2026-11-24-job-05-mine/jacoco-recheck/
+?? farm-api/docs/verification/2026-11-24-job-05-mine/jacoco/
+?? farm-api/docs/verification/2026-11-24-job-posting-recheck/
+?? farm-api/docs/verification/2026-11-24-job-posting-recheck2/
+?? farm-api/docs/verification/2026-11-24-job-posting/
+?? farm-api/docs/verification/2026-11-25-job-06-schedule-update/jacoco/
+?? farm-api/docs/verification/2026-11-25-job-06-schedule-update/test-results-html/
+?? farm-api/docs/verification/2026-11-30-work-05-recruitment-close/evidence/
+?? git
+?? user-web/docs/farm-schedule-update-api.md
+?? user-web/docs/verification/2026-11-30-farm-job-list/main-integration-recheck/
+?? user-web/docs/verification/2026-12-03-farm-schedule-update/
+?? user-web/docs/verification/worktree-recovery/
+?? user-web/src/FarmScheduleUpdatePanel.tsx
+?? user-web/src/farmScheduleUpdateApi.ts
+?? user-web/src/farmScheduleUpdateModel.ts
+?? user-web/src/useFarmScheduleUpdate.ts
+?? user-web/tests/farm-schedule-update-api.test.mjs
+?? user-web/tests/farm-schedule-update-app.test.mjs
+?? user-web/tests/farm-schedule-update-hook.test.mjs
+?? user-web/tests/farm-schedule-update-model.test.mjs
+?? user-web/tests/farm-schedule-update-screen.test.mjs
+?? user-web/tests/farm-schedule-update-support.mjs

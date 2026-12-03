@@ -1,0 +1,23 @@
+PR #93 원격 통합 재검증 — 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+공통
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-work-cancellation/wonday/user-web/.vite/pr93-remote-integration-recheck
+  node, node_modules = 기존 설치(읽기만, 설치·업데이트 없음) — env.txt
+
+1. 보존 상태(전): branch / HEAD / upstream 앞섬·뒤처짐 / 스테이징 / index sha256 / status -uall / diff --stat → preserve-before.txt
+   src-hashes-before.txt, tests-hashes-before.txt, prior-records-hashes-before.txt(같은 날짜 폴더의 기존 기록 114개)
+   요청 21개 파일 존재 확인(모두 있음)
+2. 코드 검토: git diff -- src/FarmEmployerPostingDetail.tsx
+   git show 9fcee88:… / 1cfcab4:…(병합 두 부모, 읽기만)로 actionSessionError·actionBusy 비교, App.tsx 연결 확인
+3. 기준선: bash baseline-script.sh — 21파일 단독 순차 → baseline/
+4. 최종 실행: bash final-run-script.sh(순차)
+   tsc -p tsconfig.app.json --noEmit --incremental false → tsc-output.txt
+   eslint --no-cache src/FarmEmployerPostingDetail.tsx src/App.tsx → eslint-output.txt
+   git diff --check → git-diff-check.txt
+   21파일 단독 → per-file-final/, 묶음 --test-concurrency=1 → node-final-output.txt, meta.txt
+   로딩 오류 문구 검색: grep -E "Warning:|Error when evaluating|Failed to load url|SyntaxError"(결과 없음)
+5. 보존 상태(후): preserve-after.txt, src-hashes-after.txt·tests-hashes-after.txt·prior-records-hashes-after.txt(cmp 모두 동일)
+
+테스트·운영 코드 변경: 없음
+실행하지 않은 것: 21파일 외 테스트(개별 API·훅·화면 포함), 전체 npm test, 변이 검사, 통합 테스트, 실제 브라우저 E2E,
+실제 서버·DB·외부 API, 다른 worktree 접근(CHANGE-04, PR #94 포함), 스테이징·커밋·푸시·병합·원격 반영·브랜치 전환, 패키지 설치

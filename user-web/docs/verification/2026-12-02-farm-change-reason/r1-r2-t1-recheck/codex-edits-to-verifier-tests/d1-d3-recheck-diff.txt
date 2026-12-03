@@ -1,0 +1,9 @@
+# 검증자 이전 판(d1-d3-recheck 최종, 해시 일치 확인) 대비 Codex 수정분. 검증자의 이번 추가분은 제외.
+133a134,135
+>     assert.equal(s.$(".farm-applicant-detail"), null, "조회 중 실제 상세 영역 없음");
+>     assert.ok(s.$(".farm-applicant-detail-host"), "요청 수명용 바깥 컨테이너 유지");
+141c143,144
+<     assert.ok(!personal()); assert.ok(s.panel() === original); assert.ok(s.panel().textContent.includes("현재 저장된 변경 기록"));
+---
+>     assert.ok(!personal()); assert.equal(s.$(".farm-applicant-detail"), null, "조회 오류 중 실제 상세 영역 없음");
+>     assert.ok(s.panel() === original); assert.ok(s.panel().textContent.includes("현재 저장된 변경 기록"));

@@ -1,0 +1,9 @@
+# 서버 (farm-api)
+./gradlew unitTest --offline --no-daemon --console=plain --tests '*job.service.WorkScheduleUpdateServiceTest' --tests '*job.dto.UpdateWorkScheduleRequestTest' --tests '*job.api.WorkScheduleUpdateApiTest' --tests '*job.validation.WorkScheduleValidatorTest'
+./gradlew compileJava compileTestJava --offline --no-daemon --console=plain
+# 프런트 (user-web, 파일별 순차 실행. <파일>은 front/summary.txt의 11개)
+FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/Desktop/wonday/user-web/.vite/schedule-update-test node --test --test-reporter=spec tests/<파일>.test.mjs
+npx --no-install eslint --no-cache tests/farm-schedule-update-*.mjs src/farmScheduleUpdate*.ts src/useFarmScheduleUpdate.ts src/FarmScheduleUpdatePanel.tsx src/App.tsx src/FarmEmployerPostingDetail.tsx
+npx --no-install tsc -p tsconfig.app.json --noEmit --incremental false
+npx --no-install tsc -p tsconfig.node.json --noEmit --incremental false
+git diff --check

@@ -1,0 +1,12 @@
+farm-change-reason-api | exit=0 | tests=57 pass=57 fail=0
+farm-change-reason-hook | exit=0 | tests=46 pass=46 fail=0
+farm-change-reason-screen | exit=0 | tests=20 pass=20 fail=0
+farm-change-reason-app | exit=0 | tests=11 pass=11 fail=0
+farm-applicants-screen | exit=1 | tests=1 pass=0 fail=1
+farm-applicants-app | exit=0 | tests=6 pass=6 fail=0
+farm-app-history-screens | exit=0 | tests=24 pass=24 fail=0
+farm-app-history-app | exit=0 | tests=10 pass=10 fail=0
+farm-selection-screen | exit=0 | tests=50 pass=50 fail=0
+farm-selection-app | exit=0 | tests=6 pass=6 fail=0
+farm-work-cancel-all-app | exit=0 | tests=26 pass=26 fail=0
+farm-login-app | exit=0 | tests=14 pass=14 fail=0

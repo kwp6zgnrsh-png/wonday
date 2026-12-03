@@ -1,5 +1,7 @@
 # 새 기상자료의 ECOD 계산
 
+실제 지급은 고용주가 도농에서 선택한 `cancellation_reason`에 따라 `RAIN_WIND→R1·AI1`, `HEAT→R2·AI2` **하나만** 계산한다. 사유가 없으면 오류이며 지급 시 두 지수 중 큰 값을 고르지 않는다. 오프라인 [메인 모델 평가](MAIN_MODEL_EVALUATION.md)는 기존 전체 위험 탐지 방식이고, [사유별 보조 진단](REASON_SELECTED_EVALUATION.md)과 구분한다. [작업군별 잠재 보험금](EXPECTED_BENEFITS.md)도 별도로 제공한다.
+
 ## 원시 10분 관측부터 계산할 때
 
 새로 연결한 [통합 파이프라인 실행 안내](../../code/pipeline/README.md)를 사용한다.
@@ -14,7 +16,7 @@ python worker/code/pipeline/run_weather_pipeline.py --weather input/new_weather.
 
 ## 자동화된 범위
 
-검증된 전처리 기상 특성 CSV → ECOD AI1/AI2 → 관측소별 동결 강수 보정 S_R → 작업군별 R1/R2 → 잠재 지급률 → 취소 확인 상태별 지급 판단을 계산한다. 원시 기상 수집, 10분 관측·직전24시간 집계, 실제 취소 확인, 상품 등록과 송금은 별도다. 날짜별 혼합 작업 견적도 이 명령에서 제공하지 않는다.
+검증된 전처리 기상 특성 CSV와 취소 사유 → 선택 ECOD 하나 → 선택 R값 → 해당 지수 경계·잠재 지급률 → 취소 확인 상태별 지급 판단을 계산한다. R1은 강수·강풍 특성 및 AI1 품질 플래그만, R2는 온열 특성 및 AI2 품질 플래그만 필요하다. 원시 기상 수집, 실제 취소 확인, 상품 등록과 송금은 별도다. 혼합 작업의 일별 합산은 상위 파일 파이프라인에서 제공하고 판매 보험료 견적과 구분한다.
 
 ## 입력 필드
 
@@ -22,6 +24,7 @@ python worker/code/pipeline/run_weather_pipeline.py --weather input/new_weather.
 | --- | --- |
 | station_code, work_date | 등록 관측소 코드, YYYY-MM-DD |
 | work_start, work_end | 현재 모델은 08:00, 17:00만 지원 |
+| cancellation_reason | `RAIN_WIND` 또는 `HEAT`. CSV나 필수 CLI 옵션 `--cancellation-reason`으로 전달. 양쪽을 주면 일치해야 함 |
 | S_W, S_H | 기존 Step03 방식과 품질 검사를 거친 강풍·온열 점수, 0~100 |
 | rain_full_score | 강수 최고점 조건 여부, true/false. S_R은 이 값과 동결 강수 기준으로 재계산 |
 | work_rain_mm | 작업시간 강수량 mm |
@@ -42,14 +45,14 @@ python worker/code/pipeline/run_weather_pipeline.py --weather input/new_weather.
 저장소 루트에서 실행한다. 기본 일급은 142,300원이고 계약 일급을 명시할 수 있다.
 
 ```powershell
-python worker/code/step07/score_ecod_weather.py --features worker/code/step07/reference/new_weather_example.csv --output output/ecod_prediction_example.csv --work-group OPEN_FIELD_HARVEST --daily-wage 142300 --cancellation unknown
+python worker/code/step07/score_ecod_weather.py --features worker/code/step07/reference/new_weather_example.csv --output output/ecod_prediction_example.csv --work-group OPEN_FIELD_HARVEST --daily-wage 142300 --cancellation unknown --cancellation-reason HEAT
 ```
 
 예시 입력은 과거 공개 기상 특성의 형식 예시이며 취소·지급 실적이 아니다. 출력은 기존 파일을 덮어쓰지 않으므로 새 경로를 사용한다. 실제 새 날짜도 동일한 필드로 입력한다.
 
 ## 출력과 지급 상태
 
-출력에는 ECOD 알고리즘, 모델 manifest SHA256, 지급 정책 버전, AI1/AI2·S_R·S_W·S_H·R1·R2, 잠재 지급률과 지급 상태가 포함된다. 모델·정책 버전은 계약 시점 스냅샷과 함께 보존해야 하며 기존 계약을 소급 변경하지 않는다.
+출력에는 취소 사유·선택 target_index·decision_policy_version·ECOD 알고리즘·모델 해시·선택한 AI/R값·잠재 지급률과 지급 상태가 포함된다. 미선택 AI/R값과 미선택 물리점수 열은 빈 값이며 0이 아니다. 모델·정책 버전은 계약 시점 스냅샷과 함께 보존하고 기존 계약을 소급 변경하지 않는다.
 
 | 상태 | 의미 |
 | --- | --- |

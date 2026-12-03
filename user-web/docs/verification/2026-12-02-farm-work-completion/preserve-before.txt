@@ -1,0 +1,37 @@
+date: 2026-12-02 22:45:54
+path: /c/Users/HCB/.codex/worktrees/farm-change-reason/wonday
+branch: codex/farm-work-completion
+HEAD: 525d6470dda24c70ec4b5e722a208c3b613e5b77
+HEAD subject: Merge pull request #99 from kwp6zgnrsh-png/codex/farm-change-reason
+merge-base with 525d647: 525d6470dda24c70ec4b5e722a208c3b613e5b77
+upstream: origin/main
+staged: 0
+index sha256: 0f61dbd162b7420d943da0c0e6d2749bfbf9e054234a4c916f2afb796c911446
+--- status -uall
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/Farm.css
+ M user-web/src/FarmApplicantCancellation.tsx
+ M user-web/src/FarmApplicantEarlyEnd.tsx
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/FarmEmployerPostingDetail.tsx
+ M user-web/src/farmEmployerModalOwners.ts
+?? user-web/docs/farm-work-completion-api.md
+?? user-web/docs/verification/2026-12-02-farm-work-completion/preserve-before.txt
+?? user-web/src/FarmApplicantCompletion.tsx
+?? user-web/src/farmWorkCompletionApi.ts
+?? user-web/src/useFarmWorkCompletion.ts
+--- diff --stat
+warning: in the working copy of 'user-web/src/App.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/Farm.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/FarmApplicants.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/FarmEmployerPostingDetail.tsx', LF will be replaced by CRLF the next time Git touches it
+ user-web/README.md                         |  4 ++++
+ user-web/src/App.tsx                       | 12 +++++++++---
+ user-web/src/Farm.css                      |  6 +++++-
+ user-web/src/FarmApplicantCancellation.tsx |  2 +-
+ user-web/src/FarmApplicantEarlyEnd.tsx     |  2 +-
+ user-web/src/FarmApplicants.tsx            | 14 +++++++++-----
+ user-web/src/FarmEmployerPostingDetail.tsx |  8 ++++++--
+ user-web/src/farmEmployerModalOwners.ts    |  2 +-
+ 8 files changed, 36 insertions(+), 14 deletions(-)

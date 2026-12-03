@@ -20,8 +20,13 @@ import FarmServerSalaryAccountCard from "../domains/farm/components/FarmServerSa
 import FarmSignup from "../domains/farm/components/FarmSignup";
 import FarmLogin from "../domains/farm/components/FarmLogin";
 import { useFarmConditionConfirmation } from "../domains/farm/hooks/useFarmConditionConfirmation";
+import { useFarmChangeReason } from "../domains/farm/hooks/useFarmChangeReason";
 import { useFarmSelection } from "../domains/farm/hooks/useFarmSelection";
 import { useFarmRecruitmentClose } from "../domains/farm/hooks/useFarmRecruitmentClose";
+import { useFarmEarlyEnd } from "../domains/farm/hooks/useFarmEarlyEnd";
+import { useFarmScheduleUpdate } from "../domains/farm/hooks/useFarmScheduleUpdate";
+import { useFarmWorkCompletion } from "../domains/farm/hooks/useFarmWorkCompletion";
+import { useFarmWorkCancellation } from "../domains/farm/hooks/useFarmWorkCancellation";
 import { useFarmWorkCancelAll } from "../domains/farm/hooks/useFarmWorkCancelAll";
 import { useFarmAuth } from "../domains/farm/hooks/useFarmAuth";
 import { useFarmInsuranceGuide } from "../domains/farm/hooks/useFarmInsuranceGuide";
@@ -301,14 +306,26 @@ function App() {
   const role = farmMember ? (farmMember.role === "EMPLOYER" ? "고용주" : "근로자") : farmRoleChoice;
   const farmLogin = farmAuth.status === "authenticated" && farmMember !== null;
   const farmConfirmation = useFarmConditionConfirmation(farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
+  const farmChangeReason = useFarmChangeReason(farmLogin && farmMember && !farmAuth.operation ? farmMember.id : null, farmLogin && farmMember && !farmAuth.operation ? farmMember.role : null);
   const farmSelection = useFarmSelection(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmRecruitmentClose = useFarmRecruitmentClose(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmEarlyEnd = useFarmEarlyEnd(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmScheduleUpdate = useFarmScheduleUpdate(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmWorkCompletion = useFarmWorkCompletion(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmWorkCancellation = useFarmWorkCancellation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancelAll = useFarmWorkCancelAll(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+
   const restoreCancelAllSession = farmWorkCancelAll.restoreVerifiedSession;
-  // 인증 훅이 /me·로그인으로 새로 검증한 회원만 전달한다. POST 오류만으로는 실행하지 않는다.
+  const restoreScheduleSession = farmScheduleUpdate.restoreVerifiedSession;
+  const restoreCompletionSession = farmWorkCompletion.restoreVerifiedSession;
+  // 인증 훅이 /me·로그인으로 새로 검증한 회원만 전달한다. 쓰기 오류만으로는 실행하지 않는다.
   useEffect(() => {
-    if (farmMember?.role === "EMPLOYER") restoreCancelAllSession(farmMember);
-  }, [farmMember, restoreCancelAllSession]);
+    if (farmMember?.role === "EMPLOYER" && !farmAuth.operation) {
+      restoreCancelAllSession(farmMember);
+      restoreScheduleSession(farmMember);
+      restoreCompletionSession(farmMember);
+    }
+  }, [farmMember, farmAuth.operation, restoreCancelAllSession, restoreScheduleSession, restoreCompletionSession]);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const [insuranceSignupLoginId,setInsuranceSignupLoginId]=useState("");
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
@@ -1036,7 +1053,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} workCancelAllActions={farmWorkCancelAll}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} scheduleUpdateActions={farmScheduleUpdate} completionActions={farmWorkCompletion} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
@@ -1238,7 +1255,7 @@ function App() {
                         {tab === "내 근무" && farmMember && (
                           <>
                             <h2>차곡차곡, 나의 하루</h2>
-                            <FarmApplicationHistory confirmationActions={farmConfirmation} key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
+                            <FarmApplicationHistory confirmationActions={farmConfirmation} changeReasonActions={farmChangeReason} key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
                               onCheckSession={() => { void farmAuth.refresh(); }} onOpenPosting={openFarmJob} />
                           </>
                         )}

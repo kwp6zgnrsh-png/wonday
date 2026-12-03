@@ -3,7 +3,13 @@ import FarmRecruitmentClosePanel from "./FarmRecruitmentClosePanel";
 import FarmWorkCancelAllPanel from "./FarmWorkCancelAllPanel";
 import type { FarmWorkCancelAll } from "../hooks/useFarmWorkCancelAll";
 import type { FarmRecruitmentClose } from "../hooks/useFarmRecruitmentClose";
+import type { FarmEarlyEnd } from "../hooks/useFarmEarlyEnd";
+import type { FarmWorkCompletion } from "../hooks/useFarmWorkCompletion";
+import type { FarmWorkCancellation } from "../hooks/useFarmWorkCancellation";
 import type { FarmSelection } from "../hooks/useFarmSelection";
+import type { FarmChangeReason } from "../hooks/useFarmChangeReason";
+import type { FarmScheduleUpdate } from "../hooks/useFarmScheduleUpdate";
+import FarmScheduleUpdatePanel from "./FarmScheduleUpdatePanel";
 import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
@@ -23,16 +29,36 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, workCancelAllActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+  scheduleUpdateActions?: FarmScheduleUpdate;
+  completionActions?: FarmWorkCompletion;
+  changeReasonActions?: FarmChangeReason;
   selectionActions?: FarmSelection;
   recruitmentCloseActions?: FarmRecruitmentClose;
+  earlyEndActions?: FarmEarlyEnd;
+  workCancellationActions?: FarmWorkCancellation;
   workCancelAllActions?: FarmWorkCancelAll;
   query: FarmEmployerJobsQuery; postingId: number; memberId: number; onBack: () => void; onCheckSession: () => void;
 }) {
   const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string } | null>(null);
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
-  const actionSessionError = workCancelAllActions?.sessionError?.sessionChanged ? workCancelAllActions.sessionError : recruitmentCloseActions?.sessionError;
-  const actionBusy = !!(recruitmentCloseActions?.busy || workCancelAllActions?.busy);
+  const actionSessionError = [
+    scheduleUpdateActions?.sessionError,
+    completionActions?.sessionError,
+    earlyEndActions?.sessionError,
+    workCancellationActions?.sessionError,
+    workCancelAllActions?.sessionError,
+    recruitmentCloseActions?.sessionError,
+  ].find(error => error?.sessionChanged) ?? recruitmentCloseActions?.sessionError;
+
+  const actionBusy = !!(
+    recruitmentCloseActions?.busy ||
+    scheduleUpdateActions?.busy ||
+    completionActions?.busy ||
+    earlyEndActions?.busy ||
+    workCancellationActions?.busy ||
+    workCancelAllActions?.busy
+  );
   const closeSessionNotice = <section className="farm-auth-error" aria-label="모집 현황 로그인 확인">
     <p role={actionSessionError ? "alert" : "status"}>{actionSessionError?.message ?? "로그인 상태를 확인하고 있어요."}</p>
     {actionSessionError && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>}
@@ -45,7 +71,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     <h2>{posting?.title??selectedDate.title}</h2>
     <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
-      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
+      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} completionActions={completionActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
   </article>;
   return <article className="farm-job-detail farm-employer-job-detail">
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
@@ -66,6 +92,8 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
           <p>무급 휴게 {row.breakStartAt && row.breakEndAt ? timeRange(row.breakStartAt, row.breakEndAt, row.workDate) : "없음"}</p>
           <dl className="farm-employer-counts"><div><dt>지원자</dt><dd>{row.applicantCount}명</dd></div><div><dt>지원 대기</dt><dd>{row.pendingCount}명</dd></div>
             <div><dt>확정 인원</dt><dd>{row.confirmedCount}명</dd></div><div><dt>남은 정원</dt><dd>{row.remainingSlots}명</dd></div></dl>
+          {scheduleUpdateActions && query.data && <FarmScheduleUpdatePanel key={"schedule-edit:" + memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId}
+            snapshot={{ postingId, timeZone: posting.timeZone, asOf: query.data.asOf, schedule: row }} actions={{...scheduleUpdateActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
           <button type="button" className="secondary" onClick={() => setSelection({ postingId, scheduleId: row.workScheduleId, workDate: row.workDate, title: posting.title })}>이 날짜 지원자 조회</button>
           {recruitmentCloseActions && <FarmRecruitmentClosePanel key={memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={{...recruitmentCloseActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
           {workCancelAllActions && <FarmWorkCancelAllPanel key={"cancel-all:" + memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={{...workCancelAllActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}

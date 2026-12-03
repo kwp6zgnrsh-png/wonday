@@ -1,0 +1,25 @@
+time: 2026-12-02 14:29:09
+pwd: /c/Users/HCB/.codex/worktrees/farm-work-early-end/wonday
+branch: codex/farm-work-early-end
+HEAD: ad06020987ac8c2094cdb0b74ceb4a9d5374799e
+staged: 0
+index: C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday7/index
+index sha256: 3a2c660010c1626d394c13c991a5127a07dfb84497a1fae40dffb5e24a01d0cf
+--- status
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/Farm.css
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/FarmEmployerPostingDetail.tsx
+?? user-web/docs/farm-early-end-api.md
+?? user-web/src/FarmApplicantEarlyEnd.tsx
+?? user-web/src/farmEarlyEndApi.ts
+?? user-web/src/farmEarlyEndTime.ts
+?? user-web/src/useFarmEarlyEnd.ts
+--- diff stat
+ user-web/README.md                         |  4 ++++
+ user-web/src/App.tsx                       |  4 +++-
+ user-web/src/Farm.css                      |  7 +++++++
+ user-web/src/FarmApplicants.tsx            | 22 +++++++++++++---------
+ user-web/src/FarmEmployerPostingDetail.tsx | 17 ++++++++++-------
+ 5 files changed, 37 insertions(+), 17 deletions(-)

@@ -1,0 +1,50 @@
+package com.wonday.wonbankapi.memberlink.security;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.context.NullSecurityContextRepository;
+
+@Configuration(proxyBeanMethods = false)
+public class MemberLinkSecurityConfig {
+
+	@Bean
+	@Order(1)
+	public SecurityFilterChain memberLinkSecurityFilterChain(HttpSecurity http,
+		@Value("${wonbank.member-link.farm-service-token:}") String farmToken,
+		@Value("${wonbank.member-link.insurance-service-token:}") String insuranceToken) throws Exception {
+		MemberLinkServiceTokenFilter tokenFilter = new MemberLinkServiceTokenFilter(farmToken, insuranceToken);
+
+		return http.securityMatcher("/api/internal/member-links", "/api/internal/member-links/**",
+				"/api/internal/account-verifications", "/api/internal/account-verifications/**",
+				"/api/internal/one-won-verifications", "/api/internal/one-won-verifications/**")
+			.csrf(AbstractHttpConfigurer::disable)
+			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
+			.requestCache(AbstractHttpConfigurer::disable)
+			.formLogin(AbstractHttpConfigurer::disable)
+			.httpBasic(AbstractHttpConfigurer::disable)
+			.logout(AbstractHttpConfigurer::disable)
+			.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, "/api/internal/member-links",
+					"/api/internal/account-verifications", "/api/internal/one-won-verifications",
+					"/api/internal/one-won-verifications/{verificationRef}/confirm")
+				.hasAuthority("MEMBER_LINK_SERVICE")
+				.anyRequest()
+				.denyAll())
+			.exceptionHandling(errors -> errors.authenticationEntryPoint(
+					(request, response, exception) -> MemberLinkServiceTokenFilter.writeError(response, 401,
+						"INVALID_SERVICE_TOKEN", "서버 인증 토큰을 확인해 주세요."))
+				.accessDeniedHandler(
+					(request, response, exception) -> MemberLinkServiceTokenFilter.writeError(response, 403,
+						"SERVICE_ACCESS_DENIED", "이 API를 호출할 권한이 없습니다.")))
+			.addFilterBefore(tokenFilter, AnonymousAuthenticationFilter.class)
+			.build();
+	}
+}
