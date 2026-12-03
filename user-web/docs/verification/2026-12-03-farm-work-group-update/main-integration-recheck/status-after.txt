@@ -1,0 +1,446 @@
+M  .github/workflows/ci-cd.yml
+M  user-web/.gitignore
+M  user-web/README.md
+A  user-web/docs/platform-consent-document.md
+M  user-web/index.html
+M  user-web/package-lock.json
+M  user-web/package.json
+A  user-web/playwright.config.ts
+D  user-web/public/won-banking-onboarding/assets/index-TVRc86It.js
+D  user-web/public/won-banking-onboarding/index.html
+D  user-web/src/PlatformPrivacyConsent.tsx
+D  user-web/src/WooriBankingApp.tsx
+R  user-web/src/App.css -> user-web/src/app/App.css
+R  user-web/src/App.tsx -> user-web/src/app/App.tsx
+R  user-web/src/assets/apple-messages.png -> user-web/src/app/assets/apple-messages.png
+R  user-web/src/assets/apple-music.png -> user-web/src/app/assets/apple-music.png
+R  user-web/src/assets/apple-phone.png -> user-web/src/app/assets/apple-phone.png
+R  user-web/src/assets/apple-safari.png -> user-web/src/app/assets/apple-safari.png
+R  user-web/src/IphoneDock.tsx -> user-web/src/app/components/IphoneDock.tsx
+R  user-web/src/IphoneHomeWidgets.tsx -> user-web/src/app/components/IphoneHomeWidgets.tsx
+R  user-web/src/screenGuide.ts -> user-web/src/app/screenGuide.ts
+A  user-web/src/domains/banking/BankingScreen.tsx
+R  user-web/public/won-banking-onboarding/assets/PretendardVariable.woff2 -> user-web/src/domains/banking/PretendardVariable.woff2
+A  user-web/src/domains/banking/README.md
+R  user-web/src/WooriBanking.css -> user-web/src/domains/banking/WooriBanking.css
+A  user-web/src/domains/banking/WooriBankingApp.tsx
+R  user-web/src/assets/won-banking-icon.png -> user-web/src/domains/banking/assets/won-banking-icon.png
+R  user-web/src/assets/won-banking-reference.png -> user-web/src/domains/banking/assets/won-banking-reference.png
+R  user-web/src/assets/won-global-icon.png -> user-web/src/domains/banking/assets/won-global-icon.png
+R  user-web/src/assets/won-global-reference.png -> user-web/src/domains/banking/assets/won-global-reference.png
+R  user-web/src/assets/woori-global-home-reference.png -> user-web/src/domains/banking/assets/woori-global-home-reference.png
+R  user-web/public/won-banking-onboarding/favicon.svg -> user-web/src/domains/banking/favicon.svg
+R  user-web/public/won-banking-onboarding/assets/global-jobs.css -> user-web/src/domains/banking/global-jobs.css
+R  user-web/public/won-banking-onboarding/assets/global-jobs.js -> user-web/src/domains/banking/global-jobs.js
+R  user-web/public/won-banking-onboarding/assets/honey-mascot.png -> user-web/src/domains/banking/honey-mascot.png
+R  user-web/public/won-banking-onboarding/assets/honey-pick.css -> user-web/src/domains/banking/honey-pick.css
+R  user-web/public/won-banking-onboarding/assets/honey-pick.js -> user-web/src/domains/banking/honey-pick.js
+R  user-web/public/won-banking-onboarding/assets/index-ChqE7wAw.css -> user-web/src/domains/banking/index-ChqE7wAw.css
+A  user-web/src/domains/banking/runtime.d.ts
+A  user-web/src/domains/banking/runtime.js
+R  user-web/public/won-banking-onboarding/assets/taegeukgi.png -> user-web/src/domains/banking/taegeukgi.png
+R  user-web/public/won-banking-onboarding/assets/won-global-icon-C8vmaUi6.png -> user-web/src/domains/banking/won-global-icon-C8vmaUi6.png
+R  user-web/public/won-banking-onboarding/assets/woori-financial-symbol-bZAUehy1.ico -> user-web/src/domains/banking/woori-financial-symbol-bZAUehy1.ico
+R  user-web/public/won-banking-onboarding/assets/woori-global-home-reference-B2__Fike.png -> user-web/src/domains/banking/woori-global-home-reference-B2__Fike.png
+R  user-web/src/farmApplicantApi.ts -> user-web/src/domains/farm/api/farmApplicantApi.ts
+R  user-web/src/farmApplicationHistoryApi.ts -> user-web/src/domains/farm/api/farmApplicationHistoryApi.ts
+R  user-web/src/farmApplyApi.ts -> user-web/src/domains/farm/api/farmApplyApi.ts
+R  user-web/src/farmAuthApi.ts -> user-web/src/domains/farm/api/farmAuthApi.ts
+R  user-web/src/farmChangeReasonApi.ts -> user-web/src/domains/farm/api/farmChangeReasonApi.ts
+R  user-web/src/farmConditionConfirmationApi.ts -> user-web/src/domains/farm/api/farmConditionConfirmationApi.ts
+R  user-web/src/farmEarlyEndApi.ts -> user-web/src/domains/farm/api/farmEarlyEndApi.ts
+R  user-web/src/farmEmployerJobApi.ts -> user-web/src/domains/farm/api/farmEmployerJobApi.ts
+R  user-web/src/farmInsuranceStatusApi.ts -> user-web/src/domains/farm/api/farmInsuranceStatusApi.ts
+R  user-web/src/farmJobApi.ts -> user-web/src/domains/farm/api/farmJobApi.ts
+R  user-web/src/farmJobCreateApi.ts -> user-web/src/domains/farm/api/farmJobCreateApi.ts
+R  user-web/src/farmRecruitmentCloseApi.ts -> user-web/src/domains/farm/api/farmRecruitmentCloseApi.ts
+R  user-web/src/farmSalaryAccountApi.ts -> user-web/src/domains/farm/api/farmSalaryAccountApi.ts
+R  user-web/src/farmScheduleUpdateApi.ts -> user-web/src/domains/farm/api/farmScheduleUpdateApi.ts
+R  user-web/src/farmSelectionApi.ts -> user-web/src/domains/farm/api/farmSelectionApi.ts
+R  user-web/src/farmWorkCancelAllApi.ts -> user-web/src/domains/farm/api/farmWorkCancelAllApi.ts
+R  user-web/src/farmWorkCancellationApi.ts -> user-web/src/domains/farm/api/farmWorkCancellationApi.ts
+R  user-web/src/farmWorkCompletionApi.ts -> user-web/src/domains/farm/api/farmWorkCompletionApi.ts
+R  user-web/src/farmWorkGroupUpdateApi.ts -> user-web/src/domains/farm/api/farmWorkGroupUpdateApi.ts
+R  user-web/src/assets/agriwork-logo.svg -> user-web/src/domains/farm/assets/agriwork-logo.svg
+R  user-web/src/assets/agriwork-symbol.png -> user-web/src/domains/farm/assets/agriwork-symbol.png
+R  user-web/src/assets/wonday-field-banner.jpg -> user-web/src/domains/farm/assets/wonday-field-banner.jpg
+R  user-web/src/FarmApplicantAlerts.tsx -> user-web/src/domains/farm/components/FarmApplicantAlerts.tsx
+R  user-web/src/FarmApplicantCancellation.tsx -> user-web/src/domains/farm/components/FarmApplicantCancellation.tsx
+R  user-web/src/FarmApplicantCompletion.tsx -> user-web/src/domains/farm/components/FarmApplicantCompletion.tsx
+R  user-web/src/FarmApplicantEarlyEnd.tsx -> user-web/src/domains/farm/components/FarmApplicantEarlyEnd.tsx
+R  user-web/src/FarmApplicantSchedulePanel.tsx -> user-web/src/domains/farm/components/FarmApplicantSchedulePanel.tsx
+R  user-web/src/FarmApplicantSelection.tsx -> user-web/src/domains/farm/components/FarmApplicantSelection.tsx
+R  user-web/src/FarmApplicants.tsx -> user-web/src/domains/farm/components/FarmApplicants.tsx
+R  user-web/src/FarmApplicationBanner.tsx -> user-web/src/domains/farm/components/FarmApplicationBanner.tsx
+R  user-web/src/FarmApplicationHistory.tsx -> user-web/src/domains/farm/components/FarmApplicationHistory.tsx
+R  user-web/src/FarmChangeReasonPanel.tsx -> user-web/src/domains/farm/components/FarmChangeReasonPanel.tsx
+R  user-web/src/FarmConditionConfirmationPanel.tsx -> user-web/src/domains/farm/components/FarmConditionConfirmationPanel.tsx
+R  user-web/src/FarmConfirmedWorkerCard.tsx -> user-web/src/domains/farm/components/FarmConfirmedWorkerCard.tsx
+R  user-web/src/FarmCropIcon.tsx -> user-web/src/domains/farm/components/FarmCropIcon.tsx
+R  user-web/src/FarmCropSelection.tsx -> user-web/src/domains/farm/components/FarmCropSelection.tsx
+R  user-web/src/FarmCursorList.tsx -> user-web/src/domains/farm/components/FarmCursorList.tsx
+R  user-web/src/FarmDiscovery.tsx -> user-web/src/domains/farm/components/FarmDiscovery.tsx
+R  user-web/src/FarmEmployerPostingDetail.tsx -> user-web/src/domains/farm/components/FarmEmployerPostingDetail.tsx
+R  user-web/src/FarmFavoriteButton.tsx -> user-web/src/domains/farm/components/FarmFavoriteButton.tsx
+R  user-web/src/FarmHomeJobs.tsx -> user-web/src/domains/farm/components/FarmHomeJobs.tsx
+R  user-web/src/FarmIcon.tsx -> user-web/src/domains/farm/components/FarmIcon.tsx
+R  user-web/src/FarmJobCreate.tsx -> user-web/src/domains/farm/components/FarmJobCreate.tsx
+R  user-web/src/FarmLocationDisclosure.tsx -> user-web/src/domains/farm/components/FarmLocationDisclosure.tsx
+R  user-web/src/FarmLogin.tsx -> user-web/src/domains/farm/components/FarmLogin.tsx
+R  user-web/src/FarmMultiSelect.tsx -> user-web/src/domains/farm/components/FarmMultiSelect.tsx
+R  user-web/src/FarmPostingDetail.tsx -> user-web/src/domains/farm/components/FarmPostingDetail.tsx
+R  user-web/src/FarmPostingQueryState.tsx -> user-web/src/domains/farm/components/FarmPostingQueryState.tsx
+R  user-web/src/FarmProfileJobs.tsx -> user-web/src/domains/farm/components/FarmProfileJobs.tsx
+R  user-web/src/FarmRecruitmentClosePanel.tsx -> user-web/src/domains/farm/components/FarmRecruitmentClosePanel.tsx
+R  user-web/src/FarmRegionMap.tsx -> user-web/src/domains/farm/components/FarmRegionMap.tsx
+R  user-web/src/FarmSalaryAccountCard.tsx -> user-web/src/domains/farm/components/FarmSalaryAccountCard.tsx
+R  user-web/src/FarmScheduleFilter.tsx -> user-web/src/domains/farm/components/FarmScheduleFilter.tsx
+R  user-web/src/FarmScheduleUpdatePanel.tsx -> user-web/src/domains/farm/components/FarmScheduleUpdatePanel.tsx
+R  user-web/src/FarmScrollTop.tsx -> user-web/src/domains/farm/components/FarmScrollTop.tsx
+R  user-web/src/FarmSearchControls.tsx -> user-web/src/domains/farm/components/FarmSearchControls.tsx
+R  user-web/src/FarmServerSalaryAccountCard.tsx -> user-web/src/domains/farm/components/FarmServerSalaryAccountCard.tsx
+R  user-web/src/FarmSignup.tsx -> user-web/src/domains/farm/components/FarmSignup.tsx
+R  user-web/src/FarmWorkCancelAllPanel.tsx -> user-web/src/domains/farm/components/FarmWorkCancelAllPanel.tsx
+R  user-web/src/FarmWorkCard.tsx -> user-web/src/domains/farm/components/FarmWorkCard.tsx
+R  user-web/src/FarmWorkGroupUpdatePanel.tsx -> user-web/src/domains/farm/components/FarmWorkGroupUpdatePanel.tsx
+R  user-web/src/FarmWorkManagement.tsx -> user-web/src/domains/farm/components/FarmWorkManagement.tsx
+R  user-web/src/FarmWorkPeriodFilter.tsx -> user-web/src/domains/farm/components/FarmWorkPeriodFilter.tsx
+R  user-web/src/FarmWorkdayPicker.tsx -> user-web/src/domains/farm/components/FarmWorkdayPicker.tsx
+R  user-web/src/FarmWorkplaceMap.tsx -> user-web/src/domains/farm/components/FarmWorkplaceMap.tsx
+R  user-web/src/FarmWorkplacePicker.tsx -> user-web/src/domains/farm/components/FarmWorkplacePicker.tsx
+R  user-web/src/useFarmApplicants.ts -> user-web/src/domains/farm/hooks/useFarmApplicants.ts
+R  user-web/src/useFarmApplication.ts -> user-web/src/domains/farm/hooks/useFarmApplication.ts
+R  user-web/src/useFarmApplicationHistory.ts -> user-web/src/domains/farm/hooks/useFarmApplicationHistory.ts
+R  user-web/src/useFarmAuth.ts -> user-web/src/domains/farm/hooks/useFarmAuth.ts
+R  user-web/src/useFarmChangeReason.ts -> user-web/src/domains/farm/hooks/useFarmChangeReason.ts
+R  user-web/src/useFarmConditionConfirmation.ts -> user-web/src/domains/farm/hooks/useFarmConditionConfirmation.ts
+R  user-web/src/useFarmEarlyEnd.ts -> user-web/src/domains/farm/hooks/useFarmEarlyEnd.ts
+R  user-web/src/useFarmEmployerJobs.ts -> user-web/src/domains/farm/hooks/useFarmEmployerJobs.ts
+R  user-web/src/useFarmInsuranceGuide.ts -> user-web/src/domains/farm/hooks/useFarmInsuranceGuide.ts
+R  user-web/src/useFarmJobCreation.ts -> user-web/src/domains/farm/hooks/useFarmJobCreation.ts
+R  user-web/src/useFarmJobQuery.ts -> user-web/src/domains/farm/hooks/useFarmJobQuery.ts
+R  user-web/src/useFarmRecruitmentClose.ts -> user-web/src/domains/farm/hooks/useFarmRecruitmentClose.ts
+R  user-web/src/useFarmSalaryAccount.ts -> user-web/src/domains/farm/hooks/useFarmSalaryAccount.ts
+R  user-web/src/useFarmScheduleUpdate.ts -> user-web/src/domains/farm/hooks/useFarmScheduleUpdate.ts
+R  user-web/src/useFarmSelection.ts -> user-web/src/domains/farm/hooks/useFarmSelection.ts
+R  user-web/src/useFarmWorkCancelAll.ts -> user-web/src/domains/farm/hooks/useFarmWorkCancelAll.ts
+R  user-web/src/useFarmWorkCancellation.ts -> user-web/src/domains/farm/hooks/useFarmWorkCancellation.ts
+R  user-web/src/useFarmWorkCompletion.ts -> user-web/src/domains/farm/hooks/useFarmWorkCompletion.ts
+R  user-web/src/useFarmWorkGroupUpdate.ts -> user-web/src/domains/farm/hooks/useFarmWorkGroupUpdate.ts
+R  user-web/src/agriworkBrand.ts -> user-web/src/domains/farm/model/agriworkBrand.ts
+R  user-web/src/farmApplicantSchedule.ts -> user-web/src/domains/farm/model/farmApplicantSchedule.ts
+R  user-web/src/farmCropCatalog.ts -> user-web/src/domains/farm/model/farmCropCatalog.ts
+R  user-web/src/farmEarlyEndTime.ts -> user-web/src/domains/farm/model/farmEarlyEndTime.ts
+R  user-web/src/farmEmployerJobPresentation.ts -> user-web/src/domains/farm/model/farmEmployerJobPresentation.ts
+R  user-web/src/farmEmployerJobs.ts -> user-web/src/domains/farm/model/farmEmployerJobs.ts
+R  user-web/src/farmEmployerModalOwners.ts -> user-web/src/domains/farm/model/farmEmployerModalOwners.ts
+R  user-web/src/farmJobCalendar.ts -> user-web/src/domains/farm/model/farmJobCalendar.ts
+R  user-web/src/farmJobCreateModel.ts -> user-web/src/domains/farm/model/farmJobCreateModel.ts
+R  user-web/src/farmJobPresentation.ts -> user-web/src/domains/farm/model/farmJobPresentation.ts
+R  user-web/src/farmKakaoMap.ts -> user-web/src/domains/farm/model/farmKakaoMap.ts
+R  user-web/src/farmMapLocation.ts -> user-web/src/domains/farm/model/farmMapLocation.ts
+R  user-web/src/farmRegionalJobs.ts -> user-web/src/domains/farm/model/farmRegionalJobs.ts
+R  user-web/src/farmRegistration.ts -> user-web/src/domains/farm/model/farmRegistration.ts
+R  user-web/src/farmSalaryAccount.ts -> user-web/src/domains/farm/model/farmSalaryAccount.ts
+R  user-web/src/farmScheduleUpdateModel.ts -> user-web/src/domains/farm/model/farmScheduleUpdateModel.ts
+R  user-web/src/farmSearch.ts -> user-web/src/domains/farm/model/farmSearch.ts
+R  user-web/src/farmSignupForm.ts -> user-web/src/domains/farm/model/farmSignupForm.ts
+R  user-web/src/farmWorkActions.ts -> user-web/src/domains/farm/model/farmWorkActions.ts
+R  user-web/src/farmWorkGroupUpdateModel.ts -> user-web/src/domains/farm/model/farmWorkGroupUpdateModel.ts
+R  user-web/src/farmWorkPeriod.ts -> user-web/src/domains/farm/model/farmWorkPeriod.ts
+R  user-web/src/gyeonggiMapRegions.ts -> user-web/src/domains/farm/model/gyeonggiMapRegions.ts
+R  user-web/src/Farm.css -> user-web/src/domains/farm/styles/Farm.css
+R  user-web/src/insuranceAuthApi.ts -> user-web/src/domains/insurance/api/insuranceAuthApi.ts
+R  user-web/src/insuranceClaimApi.ts -> user-web/src/domains/insurance/api/insuranceClaimApi.ts
+R  user-web/src/insuranceContractApi.ts -> user-web/src/domains/insurance/api/insuranceContractApi.ts
+R  user-web/src/insurancePlatformLinkApi.ts -> user-web/src/domains/insurance/api/insurancePlatformLinkApi.ts
+R  user-web/src/insuranceProductApi.ts -> user-web/src/domains/insurance/api/insuranceProductApi.ts
+R  user-web/src/insuranceSalaryRewardApi.ts -> user-web/src/domains/insurance/api/insuranceSalaryRewardApi.ts
+R  user-web/src/ClaimDocuments.tsx -> user-web/src/domains/insurance/components/ClaimDocuments.tsx
+R  user-web/src/ClaimGuide.tsx -> user-web/src/domains/insurance/components/ClaimGuide.tsx
+R  user-web/src/EnrollmentProgress.tsx -> user-web/src/domains/insurance/components/EnrollmentProgress.tsx
+A  user-web/src/domains/insurance/components/InsuranceAccountCard.tsx
+A  user-web/src/domains/insurance/components/InsuranceAccountFields.tsx
+R  user-web/src/InsuranceAuth.tsx -> user-web/src/domains/insurance/components/InsuranceAuth.tsx
+R  user-web/src/InsuranceClaimCount.tsx -> user-web/src/domains/insurance/components/InsuranceClaimCount.tsx
+R  user-web/src/InsuranceClaimDetail.tsx -> user-web/src/domains/insurance/components/InsuranceClaimDetail.tsx
+R  user-web/src/InsuranceClaimList.tsx -> user-web/src/domains/insurance/components/InsuranceClaimList.tsx
+R  user-web/src/InsuranceConsentDraftSummary.tsx -> user-web/src/domains/insurance/components/InsuranceConsentDraftSummary.tsx
+R  user-web/src/InsuranceContractCount.tsx -> user-web/src/domains/insurance/components/InsuranceContractCount.tsx
+R  user-web/src/InsuranceContractList.tsx -> user-web/src/domains/insurance/components/InsuranceContractList.tsx
+R  user-web/src/InsuranceEnrollment.tsx -> user-web/src/domains/insurance/components/InsuranceEnrollment.tsx
+R  user-web/src/InsuranceIcon.tsx -> user-web/src/domains/insurance/components/InsuranceIcon.tsx
+R  user-web/src/InsurancePlatformLink.tsx -> user-web/src/domains/insurance/components/InsurancePlatformLink.tsx
+R  user-web/src/InsuranceProductDetail.tsx -> user-web/src/domains/insurance/components/InsuranceProductDetail.tsx
+R  user-web/src/InsuranceProducts.tsx -> user-web/src/domains/insurance/components/InsuranceProducts.tsx
+R  user-web/src/InsuranceSalaryReward.tsx -> user-web/src/domains/insurance/components/InsuranceSalaryReward.tsx
+R  user-web/src/InsuranceTermsViewer.tsx -> user-web/src/domains/insurance/components/InsuranceTermsViewer.tsx
+A  user-web/src/domains/insurance/components/PlatformPrivacyConsent.tsx
+R  user-web/src/PolicyPaymentCard.tsx -> user-web/src/domains/insurance/components/PolicyPaymentCard.tsx
+A  user-web/src/domains/insurance/components/PremiumPaymentDetails.tsx
+R  user-web/src/PremiumPaymentForm.tsx -> user-web/src/domains/insurance/components/PremiumPaymentForm.tsx
+R  user-web/src/ServerClaims.tsx -> user-web/src/domains/insurance/components/ServerClaims.tsx
+A  user-web/src/domains/insurance/components/WeatherCoverageGuide.tsx
+R  user-web/src/WeatherTermsConsent.tsx -> user-web/src/domains/insurance/components/WeatherTermsConsent.tsx
+R  user-web/src/useInsuranceAuth.ts -> user-web/src/domains/insurance/hooks/useInsuranceAuth.ts
+R  user-web/src/useInsuranceClaims.ts -> user-web/src/domains/insurance/hooks/useInsuranceClaims.ts
+R  user-web/src/useInsuranceContractEnrollment.ts -> user-web/src/domains/insurance/hooks/useInsuranceContractEnrollment.ts
+R  user-web/src/useInsuranceContractQuery.ts -> user-web/src/domains/insurance/hooks/useInsuranceContractQuery.ts
+R  user-web/src/useInsurancePlatformLink.ts -> user-web/src/domains/insurance/hooks/useInsurancePlatformLink.ts
+R  user-web/src/useInsuranceProductQuery.ts -> user-web/src/domains/insurance/hooks/useInsuranceProductQuery.ts
+R  user-web/src/useSalaryRewardCheck.ts -> user-web/src/domains/insurance/hooks/useSalaryRewardCheck.ts
+R  user-web/src/enrollmentSteps.ts -> user-web/src/domains/insurance/model/enrollmentSteps.ts
+A  user-web/src/domains/insurance/model/insuranceAccountForm.ts
+R  user-web/src/insuranceClaimPresentation.ts -> user-web/src/domains/insurance/model/insuranceClaimPresentation.ts
+R  user-web/src/insuranceContractPresentation.ts -> user-web/src/domains/insurance/model/insuranceContractPresentation.ts
+R  user-web/src/insurancePolicies.ts -> user-web/src/domains/insurance/model/insurancePolicies.ts
+R  user-web/src/insuranceProductPresentation.ts -> user-web/src/domains/insurance/model/insuranceProductPresentation.ts
+A  user-web/src/domains/insurance/model/paymentDetailsModel.ts
+R  user-web/src/platformConsentDraft.ts -> user-web/src/domains/insurance/model/platformConsentDraft.ts
+R  user-web/src/platformConsentSections.json -> user-web/src/domains/insurance/model/platformConsentSections.json
+A  user-web/src/domains/insurance/model/premiumPaymentDetails.ts
+A  user-web/src/domains/insurance/model/weatherCoverageGuide.ts
+R  user-web/src/weatherTermsPages.ts -> user-web/src/domains/insurance/model/weatherTermsPages.ts
+R  user-web/src/weatherTermsSections.json -> user-web/src/domains/insurance/model/weatherTermsSections.json
+A  user-web/src/domains/insurance/styles/InsuranceContractList.css
+A  user-web/src/domains/insurance/styles/PremiumPaymentDetails.css
+A  user-web/src/domains/insurance/styles/WeatherCoverageGuide.css
+R  user-web/src/TodayWeather.tsx -> user-web/src/domains/weather/TodayWeather.tsx
+R  user-web/src/gyeonggiRegions.ts -> user-web/src/domains/weather/gyeonggiRegions.ts
+M  user-web/src/main.tsx
+R  user-web/src/assets/PretendardVariable.woff2 -> user-web/src/shared/assets/PretendardVariable.woff2
+R  user-web/src/assets/WooridaumB.otf -> user-web/src/shared/assets/WooridaumB.otf
+R  user-web/src/assets/WooridaumL.otf -> user-web/src/shared/assets/WooridaumL.otf
+R  user-web/src/assets/WooridaumR.otf -> user-web/src/shared/assets/WooridaumR.otf
+R  user-web/src/assets/hero.png -> user-web/src/shared/assets/hero.png
+R  user-web/src/assets/react.svg -> user-web/src/shared/assets/react.svg
+R  user-web/src/assets/vite.svg -> user-web/src/shared/assets/vite.svg
+R  user-web/src/assets/woori-financial-symbol.ico -> user-web/src/shared/assets/woori-financial-symbol.ico
+R  user-web/src/DemoAccountVerification.tsx -> user-web/src/shared/components/DemoAccountVerification.tsx
+R  user-web/src/DemoSmsVerification.tsx -> user-web/src/shared/components/DemoSmsVerification.tsx
+R  user-web/src/index.css -> user-web/src/shared/styles/index.css
+M  user-web/tests/auth-bottom-navigation.test.mjs
+A  user-web/tests/banking-integration.test.mjs
+A  user-web/tests/browser/banking-harness.html
+A  user-web/tests/browser/banking-harness.tsx
+A  user-web/tests/browser/banking-layout.spec.mjs
+A  user-web/tests/browser/consent-focus.spec.mjs
+A  user-web/tests/browser/consent-harness.html
+A  user-web/tests/browser/consent-harness.tsx
+M  user-web/tests/claim-documents-retry.test.mjs
+M  user-web/tests/farm-app-history-api.test.mjs
+M  user-web/tests/farm-app-history-app.test.mjs
+M  user-web/tests/farm-app-history-hook.test.mjs
+M  user-web/tests/farm-app-history-screens.test.mjs
+M  user-web/tests/farm-applicant-schedule.test.mjs
+M  user-web/tests/farm-applicants-api.test.mjs
+M  user-web/tests/farm-applicants-app.test.mjs
+M  user-web/tests/farm-applicants-screen.test.mjs
+M  user-web/tests/farm-apply-api.test.mjs
+M  user-web/tests/farm-apply-hook.test.mjs
+M  user-web/tests/farm-auth-api.test.mjs
+M  user-web/tests/farm-auth-hook.test.mjs
+M  user-web/tests/farm-cancel-all-pr91-recheck.test.mjs
+M  user-web/tests/farm-change-reason-api.test.mjs
+M  user-web/tests/farm-change-reason-app.test.mjs
+M  user-web/tests/farm-change-reason-d1-d3-recheck.test.mjs
+M  user-web/tests/farm-change-reason-hook.test.mjs
+M  user-web/tests/farm-change-reason-regressions.test.mjs
+M  user-web/tests/farm-change-reason-screen.test.mjs
+M  user-web/tests/farm-condition-confirmation-api.test.mjs
+M  user-web/tests/farm-condition-confirmation-app.test.mjs
+M  user-web/tests/farm-condition-confirmation-hook.test.mjs
+M  user-web/tests/farm-condition-confirmation-screen.test.mjs
+M  user-web/tests/farm-early-end-api.test.mjs
+M  user-web/tests/farm-early-end-app.test.mjs
+M  user-web/tests/farm-early-end-hook.test.mjs
+M  user-web/tests/farm-early-end-screen.test.mjs
+M  user-web/tests/farm-early-end-time.test.mjs
+M  user-web/tests/farm-employer-api.test.mjs
+M  user-web/tests/farm-employer-app.test.mjs
+M  user-web/tests/farm-employer-hook.test.mjs
+M  user-web/tests/farm-employer-jobs.test.mjs
+M  user-web/tests/farm-insurance-guide-app.test.mjs
+M  user-web/tests/farm-insurance-guide-hook.test.mjs
+M  user-web/tests/farm-insurance-status-api.test.mjs
+M  user-web/tests/farm-job-api.test.mjs
+M  user-web/tests/farm-job-create-api.test.mjs
+M  user-web/tests/farm-job-create-app.test.mjs
+M  user-web/tests/farm-job-create-hook.test.mjs
+M  user-web/tests/farm-job-create-model.test.mjs
+M  user-web/tests/farm-job-list-app.test.mjs
+M  user-web/tests/farm-job-query.test.mjs
+M  user-web/tests/farm-job-screens.test.mjs
+M  user-web/tests/farm-kakao-map.test.mjs
+M  user-web/tests/farm-login-app.test.mjs
+M  user-web/tests/farm-login-screen.test.mjs
+M  user-web/tests/farm-recruitment-close-api.test.mjs
+M  user-web/tests/farm-recruitment-close-app.test.mjs
+M  user-web/tests/farm-recruitment-close-hook.test.mjs
+M  user-web/tests/farm-recruitment-close-screen.test.mjs
+M  user-web/tests/farm-registration.test.mjs
+M  user-web/tests/farm-salary-account.test.mjs
+M  user-web/tests/farm-salary-api.test.mjs
+M  user-web/tests/farm-salary-app.test.mjs
+M  user-web/tests/farm-salary-card.test.mjs
+M  user-web/tests/farm-salary-hook.test.mjs
+M  user-web/tests/farm-schedule-update-api.test.mjs
+M  user-web/tests/farm-schedule-update-app.test.mjs
+M  user-web/tests/farm-schedule-update-hook.test.mjs
+M  user-web/tests/farm-schedule-update-model.test.mjs
+M  user-web/tests/farm-schedule-update-screen.test.mjs
+M  user-web/tests/farm-search.test.mjs
+M  user-web/tests/farm-selection-api.test.mjs
+M  user-web/tests/farm-selection-app.test.mjs
+M  user-web/tests/farm-selection-hook.test.mjs
+M  user-web/tests/farm-selection-screen.test.mjs
+M  user-web/tests/farm-signup-api.test.mjs
+M  user-web/tests/farm-signup-form.test.mjs
+M  user-web/tests/farm-signup-screen.test.mjs
+M  user-web/tests/farm-work-cancel-all-api.test.mjs
+M  user-web/tests/farm-work-cancel-all-app.test.mjs
+M  user-web/tests/farm-work-cancel-all-hook.test.mjs
+M  user-web/tests/farm-work-cancel-all-screen.test.mjs
+M  user-web/tests/farm-work-cancellation-api.test.mjs
+M  user-web/tests/farm-work-cancellation-app.test.mjs
+M  user-web/tests/farm-work-cancellation-hook.test.mjs
+M  user-web/tests/farm-work-cancellation-screen.test.mjs
+M  user-web/tests/farm-work-completion-api.test.mjs
+M  user-web/tests/farm-work-completion-app.test.mjs
+M  user-web/tests/farm-work-completion-hook.test.mjs
+M  user-web/tests/farm-work-completion-screen.test.mjs
+M  user-web/tests/farm-work-group-only.test.mjs
+M  user-web/tests/farm-work-group-update-api.test.mjs
+M  user-web/tests/farm-work-group-update-app.test.mjs
+M  user-web/tests/farm-work-group-update-hook.test.mjs
+M  user-web/tests/farm-work-group-update-model.test.mjs
+M  user-web/tests/farm-work-group-update-screen.test.mjs
+M  user-web/tests/farm-work-period.test.mjs
+M  user-web/tests/insurance-auth-api.test.mjs
+M  user-web/tests/insurance-auth-app.test.mjs
+M  user-web/tests/insurance-claim-api.test.mjs
+M  user-web/tests/insurance-claim-app.test.mjs
+M  user-web/tests/insurance-contract-api.test.mjs
+M  user-web/tests/insurance-enrollment-app.test.mjs
+M  user-web/tests/insurance-platform-api.test.mjs
+M  user-web/tests/insurance-platform-app.test.mjs
+M  user-web/tests/insurance-platform-fixtures.mjs
+M  user-web/tests/insurance-product-api.test.mjs
+M  user-web/tests/insurance-product-app.test.mjs
+M  user-web/tests/insurance-salary-reward-api.test.mjs
+M  user-web/tests/insurance-salary-reward-app.test.mjs
+M  user-web/tests/insurance-session-expiry-app.test.mjs
+M  user-web/tests/insurance-signup-review.test.mjs
+M  user-web/tests/platform-consent-version.test.mjs
+A  user-web/tests/pr106-review.test.mjs
+A  user-web/tests/premium-payment-form.test.mjs
+M  user-web/tests/server-claims-session-app.test.mjs
+A  user-web/tests/weather-coverage-guide.test.mjs
+M  user-web/tests/weather-terms-consent.test.mjs
+M  worker/code/pipeline/README.md
+M  worker/code/pipeline/examples/schedule.csv
+M  worker/code/pipeline/run_weather_pipeline.py
+M  worker/code/pipeline/test_weather_pipeline.py
+M  worker/code/step06/payout_rules.py
+A  worker/code/step06/reason_selected_policy.json
+M  worker/code/step07/README.md
+A  worker/code/step07/annual_pricing_assumptions.json
+A  worker/code/step07/build_annual_pricing.py
+M  worker/code/step07/build_common_cohort_tables.py
+A  worker/code/step07/build_main_model_report.py
+A  worker/code/step07/build_profitability.py
+A  worker/code/step07/build_public_mix_pricing.py
+A  worker/code/step07/build_reason_selected_docs.py
+A  worker/code/step07/evaluate_reason_selected.py
+M  worker/code/step07/finalize_final_evaluation.py
+A  worker/code/step07/public_mix_reference/crop_exposures_2024.csv
+A  worker/code/step07/public_mix_reference/extract_from_pdfs.py
+A  worker/code/step07/public_mix_reference/sources.json
+M  worker/code/step07/score_ecod_weather.py
+A  worker/code/step07/test_annual_pricing.py
+M  worker/code/step07/test_ecod_inference.py
+A  worker/code/step07/test_profitability.py
+A  worker/code/step07/test_public_mix_pricing.py
+A  worker/code/step07/test_selected_reason.py
+A  worker/code/step07/verify_current_review.py
+A  worker/code/step07/verify_reason_selected.py
+A  worker/docs/api/INTEGRATION_COMPATIBILITY_REVIEW.md
+A  worker/docs/api/SELECTED_PAYOUT_MIGRATION.md
+M  worker/docs/api/WEATHER_ASSESSMENT_API_V1.md
+A  worker/docs/api/examples/amqp-properties.r2.json
+D  worker/docs/api/examples/request.partial.json
+D  worker/docs/api/examples/request.pending.json
+R  worker/docs/api/examples/request.calculated.json -> worker/docs/api/examples/request.r1-calculated.json
+A  worker/docs/api/examples/request.r2-below-threshold.json
+A  worker/docs/api/examples/request.r2-calculated.json
+A  worker/docs/api/examples/request.r2-missing.json
+A  worker/docs/api/examples/request.r2-pending.json
+D  worker/docs/api/examples/response.calculated.json
+D  worker/docs/api/examples/response.partial.json
+D  worker/docs/api/examples/response.pending.json
+A  worker/docs/api/examples/response.r1-calculated.json
+A  worker/docs/api/examples/response.r2-below-threshold.json
+A  worker/docs/api/examples/response.r2-calculated.json
+A  worker/docs/api/examples/response.r2-missing.json
+A  worker/docs/api/examples/response.r2-pending.json
+A  worker/docs/api/rabbitmq-contract.json
+M  worker/docs/api/validate_examples.py
+M  worker/docs/api/verification.json
+A  worker/docs/api/weather-assessment.messages.schema.json
+D  worker/docs/api/weather-assessment.openapi.json
+M  worker/docs/step06/FINAL_POLICY.md
+A  worker/docs/step07/ANNUAL_PRICING.md
+A  worker/docs/step07/EXPECTED_BENEFITS.md
+A  worker/docs/step07/MAIN_MODEL_EVALUATION.md
+M  worker/docs/step07/NEW_WEATHER_INPUT.md
+A  worker/docs/step07/PROFITABILITY.md
+A  worker/docs/step07/REASON_SELECTED_EVALUATION.md
+A  worker/docs/step07/UNIFIED_PRICING_RESEARCH.md
+A  worker/docs/step07/annual_results/ANNUAL_PRICING_TABLES.md
+A  worker/docs/step07/annual_results/annual_calendar_contracts.csv
+A  worker/docs/step07/annual_results/annual_installments.csv
+A  worker/docs/step07/annual_results/annual_prices_by_start_month.csv
+A  worker/docs/step07/annual_results/annual_pricing_report.json
+A  worker/docs/step07/annual_results/annual_pricing_summary.csv
+A  worker/docs/step07/annual_results/annual_rolling_contracts.csv
+A  worker/docs/step07/annual_results/annual_rolling_summary.csv
+A  worker/docs/step07/profitability_results/claim_cost_sensitivity.csv
+A  worker/docs/step07/profitability_results/portfolio_expectations.csv
+A  worker/docs/step07/profitability_results/report.json
+A  worker/docs/step07/profitability_results/single_group_at_unified_price.csv
+A  worker/docs/step07/public_mix_results/benefits_by_work_group.csv
+A  worker/docs/step07/public_mix_results/estimated_work_mix.csv
+A  worker/docs/step07/public_mix_results/report.json
+A  worker/docs/step07/public_mix_results/sensitivity.csv
+A  worker/docs/step07/public_mix_results/unified_installments.csv
+A  worker/docs/step07/public_mix_results/unified_pricing.csv
+A  worker/docs/step07/reason_selected_results/.gitattributes
+A  worker/docs/step07/reason_selected_results/daily_predictions.csv.gz
+A  worker/docs/step07/reason_selected_results/evaluation_report.ipynb
+A  worker/docs/step07/reason_selected_results/model_comparison.csv
+A  worker/docs/step07/reason_selected_results/ordinal_confusion.csv
+A  worker/docs/step07/reason_selected_results/run_report.json
+A  worker/docs/step07/reason_selected_results/stage_metrics.csv
+A  worker/docs/step07/reason_selected_results/verification.json
+A  worker/docs/step12/STEP12_INSURANCE_PROFITABILITY.html
+A  worker/docs/step12/STEP12_preview.png
+?? "ersHCBDesktopwonday\357\200\276 git diff --cached --name-status"
+?? "erver\357\200\272"
+?? farm-api/docs/development-log/
+?? farm-api/docs/requirements/
+?? farm-api/docs/verification/2026-11-23/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/jacoco-recheck/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/jacoco/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/test-results/
+?? farm-api/docs/verification/2026-11-24-job-05-mine/jacoco-recheck/
+?? farm-api/docs/verification/2026-11-24-job-05-mine/jacoco/
+?? farm-api/docs/verification/2026-11-24-job-posting-recheck/
+?? farm-api/docs/verification/2026-11-24-job-posting-recheck2/
+?? farm-api/docs/verification/2026-11-24-job-posting/
+?? farm-api/docs/verification/2026-11-25-job-06-schedule-update/jacoco/
+?? farm-api/docs/verification/2026-11-25-job-06-schedule-update/test-results-html/
+?? farm-api/docs/verification/2026-11-30-work-05-recruitment-close/evidence/
+?? git
+?? user-web/docs/verification/2026-11-30-farm-job-list/main-integration-recheck/
+?? user-web/docs/verification/2026-12-03-farm-work-group-update/main-integration-recheck/
+?? user-web/docs/verification/worktree-recovery/

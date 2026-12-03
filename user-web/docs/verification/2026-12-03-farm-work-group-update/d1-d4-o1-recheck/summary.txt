@@ -1,0 +1,6 @@
+received-hook 통과 91 실패 0 취소 0 건너뜀 0 종료 0
+received-screen 통과 69 실패 0 취소 0 건너뜀 0 종료 0
+received-app 통과 31 실패 0 취소 0 건너뜀 0 종료 0
+extended-hook 통과 91 실패 0 취소 0 건너뜀 0 종료 0
+extended-screen 통과 79 실패 1 취소 0 건너뜀 0 종료 1
+extended-app 통과 36 실패 1 취소 0 건너뜀 0 종료 1

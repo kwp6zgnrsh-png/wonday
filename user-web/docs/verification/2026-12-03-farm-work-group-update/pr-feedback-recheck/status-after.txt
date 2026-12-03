@@ -1,0 +1,25 @@
+ M user-web/docs/farm-work-group-update-api.md
+ M user-web/src/FarmWorkGroupUpdatePanel.tsx
+ M user-web/src/farmWorkGroupUpdateApi.ts
+ M user-web/tests/farm-work-group-update-api.test.mjs
+ M user-web/tests/farm-work-group-update-app.test.mjs
+?? "ersHCBDesktopwonday\357\200\276 git diff --cached --name-status"
+?? "erver\357\200\272"
+?? farm-api/docs/development-log/
+?? farm-api/docs/requirements/
+?? farm-api/docs/verification/2026-11-23/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/jacoco-recheck/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/jacoco/
+?? farm-api/docs/verification/2026-11-24-insurance-integration/test-results/
+?? farm-api/docs/verification/2026-11-24-job-05-mine/jacoco-recheck/
+?? farm-api/docs/verification/2026-11-24-job-05-mine/jacoco/
+?? farm-api/docs/verification/2026-11-24-job-posting-recheck/
+?? farm-api/docs/verification/2026-11-24-job-posting-recheck2/
+?? farm-api/docs/verification/2026-11-24-job-posting/
+?? farm-api/docs/verification/2026-11-25-job-06-schedule-update/jacoco/
+?? farm-api/docs/verification/2026-11-25-job-06-schedule-update/test-results-html/
+?? farm-api/docs/verification/2026-11-30-work-05-recruitment-close/evidence/
+?? git
+?? user-web/docs/verification/2026-11-30-farm-job-list/main-integration-recheck/
+?? user-web/docs/verification/2026-12-03-farm-work-group-update/pr-feedback-recheck/
+?? user-web/docs/verification/worktree-recovery/
