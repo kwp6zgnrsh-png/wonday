@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { defaultWeatherRegion, getGyeonggiRegion, gyeonggiLocations, gyeonggiRegions, isGyeonggiRegion } from "./gyeonggiRegions";
+import { defaultWeatherRegion, getGyeonggiRegion, gyeonggiLocations, isGyeonggiRegion } from "./gyeonggiRegions";
 import type { GyeonggiRegion } from "./gyeonggiRegions";
 import InsuranceIcon from "../insurance/components/InsuranceIcon";
 
@@ -10,7 +10,7 @@ type DailyForecast = {
   wind_gusts_10m_max: Array<number | null>;
 };
 
-type Forecast = { code: number; high: number; rainChance: number | null; gust: number | null };
+type Forecast = { code: number; high: number; current: number | null; rainChance: number | null; gust: number | null };
 type Result = { state: "loading" | "unavailable" } | { state: "ready"; forecast: Forecast };
 
 function weatherMessage({ code, high, rainChance, gust }: Forecast) {
@@ -28,7 +28,7 @@ function weatherMessage({ code, high, rainChance, gust }: Forecast) {
     : { icon: "cloud", title: "오늘은 구름이 많아요", tip: "일정에 맞춰 최신 예보를 확인해 주세요." } as const;
 }
 
-function WeatherForecast({ region }: { region: GyeonggiRegion }) {
+function WeatherForecast({ region, compact = false }: { region: GyeonggiRegion; compact?: boolean }) {
   const [result, setResult] = useState<Result>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -40,6 +40,7 @@ function WeatherForecast({ region }: { region: GyeonggiRegion }) {
       daily: "weather_code,temperature_2m_max,precipitation_probability_max,wind_gusts_10m_max",
       timezone: "Asia/Seoul",
       forecast_days: "1",
+      current: "temperature_2m",
     });
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 7000);
@@ -48,7 +49,7 @@ function WeatherForecast({ region }: { region: GyeonggiRegion }) {
     fetch("https://api.open-meteo.com/v1/forecast?" + query, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Forecast unavailable");
-        const { daily } = await response.json() as { daily?: DailyForecast };
+        const { daily, current } = await response.json() as { daily?: DailyForecast; current?: { temperature_2m?: number } };
         const code = daily?.weather_code?.[0];
         const high = daily?.temperature_2m_max?.[0];
         if (typeof code !== "number" || typeof high !== "number") throw new Error("Forecast incomplete");
@@ -56,6 +57,7 @@ function WeatherForecast({ region }: { region: GyeonggiRegion }) {
           state: "ready",
           forecast: {
             code, high,
+            current: typeof current?.temperature_2m === "number" && Number.isFinite(current.temperature_2m) ? current.temperature_2m : null,
             rainChance: daily?.precipitation_probability_max?.[0] ?? null,
             gust: daily?.wind_gusts_10m_max?.[0] ?? null,
           },
@@ -84,6 +86,7 @@ function WeatherForecast({ region }: { region: GyeonggiRegion }) {
   const outlook = weatherMessage(result.forecast);
   const { high, rainChance } = result.forecast;
   return <>
+    {compact && <span className="weather-current-temperature" aria-label="현재 기온">{result.forecast.current === null ? "—°C" : `${Math.round(result.forecast.current)}°C`}</span>}
     <div className="weather-report" role="status">
       <span className="weather-report-icon"><InsuranceIcon name={outlook.icon} /></span>
       <div>
@@ -91,31 +94,21 @@ function WeatherForecast({ region }: { region: GyeonggiRegion }) {
         <p>{outlook.tip}</p>
       </div>
     </div>
-    <div className="weather-details">
+    {!compact && <div className="weather-details">
       <span>최고 {Math.round(high)}°C{rainChance !== null && ` · 강수 확률 최대 ${rainChance}%`}</span>
       <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
-    </div>
+    </div>}
   </>;
 }
 
-export default function TodayWeather({ region, onRegionChange }: {
+export default function TodayWeather({ region }: {
   region: GyeonggiRegion;
   onRegionChange: (region: GyeonggiRegion) => void;
 }) {
   const currentRegion = isGyeonggiRegion(region) ? region : defaultWeatherRegion;
   return (
-    <section className="today-weather" aria-label="오늘의 날씨 안내">
-      <div className="weather-heading">
-        <h3>오늘의 날씨</h3>
-        <select aria-label="경기도 날씨 지역" value={currentRegion}
-          onChange={(event) => {
-            const city = event.target.value;
-            if (isGyeonggiRegion(city)) onRegionChange(city);
-          }}>
-          {gyeonggiRegions.map((city) => <option key={city}>{city}</option>)}
-        </select>
-      </div>
-      <WeatherForecast key={currentRegion} region={currentRegion} />
+    <section className="today-weather insurance-home-weather" aria-label={`${currentRegion} 오늘의 날씨 안내`}>
+      <WeatherForecast key={currentRegion} region={currentRegion} compact />
     </section>
   );
 }

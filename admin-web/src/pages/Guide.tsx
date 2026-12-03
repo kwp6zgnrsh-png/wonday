@@ -55,6 +55,8 @@ const contents = blocks.flatMap((block,index)=>block.kind === "heading" && block
 export function GuideContents({ active, onSelect }: { active: string; onSelect: (id: string) => void }) {
   const viewport = useRef<HTMLDivElement>(null);
   const destination = useRef<number | null>(null);
+  const followed = useRef<string | null>(null);
+  const followResize = useRef(false);
 
   const [edges, setEdges] = useState({ up: false, down: false });
   function refreshEdges() {
@@ -76,9 +78,26 @@ export function GuideContents({ active, onSelect }: { active: string; onSelect: 
     node.scrollTo({top:destination.current < 0 ? 0 : node.scrollHeight,behavior:"instant"});
     destination.current = null;
   }, [edges.up,edges.down]);
+  useLayoutEffect(() => {
+    const changed = followed.current !== active;
+    followed.current = active;
+    if (!changed && !followResize.current) return;
+    followResize.current = false;
+    const node = viewport.current;
+    const selected = node?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!node || !selected || !node.clientHeight) return;
+    const bounds = node.getBoundingClientRect(), item = selected.getBoundingClientRect();
+    const delta = item.top < bounds.top ? item.top - bounds.top : item.bottom > bounds.bottom ? item.bottom - bounds.bottom : 0;
+    if (delta) {
+      node.scrollTo({top:node.scrollTop + delta,behavior:"instant"});
+      // Only the active-section follow may trigger one correction after the top arrow resizes the viewport.
+      followResize.current = changed && (node.scrollTop > 1) !== edges.up;
+      refreshEdges();
+    }
+  }, [active, edges.up]);
   function arrow(direction: number, visible: boolean) {
     return <button type="button" className="guide-scroll-arrow" style={{visibility:visible ? "visible" : "hidden"}} aria-label={direction < 0 ? "목차 위로 이동" : "목차 아래로 이동"} aria-controls="guide-contents-list"
-      onClick={()=>{const node = viewport.current; if (node) { destination.current=direction; node.scrollTo({top:direction < 0 ? 0 : node.scrollHeight,behavior:"instant"}); refreshEdges(); }}}>
+      onClick={()=>{const node = viewport.current; if (node) { followResize.current=false; destination.current=direction; node.scrollTo({top:direction < 0 ? 0 : node.scrollHeight,behavior:"instant"}); refreshEdges(); }}}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={direction < 0 ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"}/></svg>
     </button>;
   }
@@ -95,7 +114,54 @@ export function GuideContents({ active, onSelect }: { active: string; onSelect: 
   })}</nav></div>{arrow(1,edges.down)}</section>;
 }
 
-export default function Guide({ onTop }: { onTop: () => void }) {
+export default function Guide({ onTop, onSectionChange }: { onTop: () => void; onSectionChange: (id: string) => void }) {
+  useEffect(() => {
+    let target: string | null = null;
+    function navigate(event: Event) { target = (event as CustomEvent<string>).detail; }
+    function cancel(event: Event) {
+      if (event.target instanceof Element && event.target.closest(".model-guide-contents")) return;
+      if (event instanceof window.KeyboardEvent && !["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," ","Escape"].includes(event.key)) return;
+      target = null; updateSection();
+    }
+    function finish(event: Event) { if (event.target instanceof Element && event.target.closest(".model-guide-contents")) return; target = null; updateSection(); }
+    function updateSection(event?: Event) {
+      const article = document.querySelector<HTMLElement>(".model-guide-document");
+      if (!article) return;
+      if (event?.type === "scroll" && event.target instanceof Element && !event.target.contains(article)) return;
+      let container = article.parentElement;
+      while (container && !/(auto|scroll)/.test(getComputedStyle(container).overflowY)) container = container.parentElement;
+      const bottom = container ? container.getBoundingClientRect().bottom : window.innerHeight;
+      const bounds = article.getBoundingClientRect();
+      let current = "guide-intro";
+      for (const item of contents) {
+        const heading = document.getElementById(item.id);
+        if (heading && heading.getBoundingClientRect().top <= 96) current = item.id;
+      }
+      // A short last section cannot always reach the heading threshold before scrolling stops.
+      if (bounds.top < 0 && bounds.bottom <= bottom + 1) current = contents[contents.length - 1].id;
+      if (target) {
+        if (current !== target) return;
+        target = null;
+      }
+      onSectionChange(current);
+    }
+    // Capture also covers a scrollable content container without scrolling the sidebar itself.
+    window.addEventListener("scroll", updateSection, {capture:true, passive:true});
+    window.addEventListener("resize", updateSection);
+    window.addEventListener("guide:navigate", navigate);
+    window.addEventListener("scrollend", finish);
+    window.addEventListener("wheel", cancel, {passive:true});
+    window.addEventListener("touchstart", cancel, {passive:true});
+    window.addEventListener("pointerdown", cancel);
+    window.addEventListener("keydown", cancel);
+    updateSection();
+    return () => {
+      window.removeEventListener("scroll", updateSection, true); window.removeEventListener("resize", updateSection);
+      window.removeEventListener("guide:navigate", navigate); window.removeEventListener("scrollend", finish);
+      window.removeEventListener("wheel", cancel); window.removeEventListener("touchstart", cancel);
+      window.removeEventListener("pointerdown", cancel); window.removeEventListener("keydown", cancel);
+    };
+  }, [onSectionChange]);
   return <div className="model-guide-layout">
     <article className="model-guide-document" aria-label={title}>
       <header id="guide-intro" tabIndex={-1}><span className="model-guide-eyebrow">MODEL OPERATIONS</span><h2>{title}</h2><p className="model-guide-subtitle">{subtitle}</p><span className="model-guide-version">{version}</span></header>

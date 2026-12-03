@@ -185,3 +185,61 @@ for(const [name,reply] of unclear)test("[F-1 보강] 이전 성공 뒤 새 해�
 for(const [name,reply] of unclear)test("[F-1 보강] 이미 성공한 같은 요청의 재확인 "+name+" → 성공 유지",async()=>{current={favorite:true,version:1};fx.on("PUT",putUrl,json(200,state()));await send();fx.on("PUT",putUrl,reply());await send(true);assert.equal(hook.entries[101].unresolved,false);assert.equal(hook.entries[101].phase,"success");assert.equal(hook.entries[101].lastSuccess.favorite,true);});
 test("[F-1 보강] 첫 요청의 JOB_POSTING_NOT_FOUND는 확정 거절·최신 조회, 재확인 전송 없음",async()=>{const n=reads(statusUrl);fx.on("PUT",putUrl,json(404,{code:"JOB_POSTING_NOT_FOUND"}));await send();assert.equal(hook.entries[101].unresolved,false);assert.equal(reads(statusUrl),n+1);await send(true);assert.equal(writes().length,1);});
 test("[F-1 보강] 재확인 전처리 404(코드 포함)는 최초 미확정을 해제하지 않음",async()=>{await uncertain();fx.on("GET",csrfUrl,json(404,{code:"JOB_POSTING_NOT_FOUND"}));await send(true);assert.equal(hook.entries[101].unresolved,true);assert.equal(writes().length,1);});
+
+// PR #134: 상태 조회와 목록 조회의 도착 순서가 달라도 최신 버전을 표시한다.
+const {default:FavoritesView}=await vite.ssrLoadModule("/src/domains/farm/components/FarmServerFavorites.tsx");
+function ConcurrentListHarness(){
+ list=useFarmFavorites(member,[101],true,location);
+ return h(FavoritesView,{actions:list,onOpen:()=>{},onBrowse:()=>{}});
+}
+for(const order of ["목록 먼저","상태 먼저"])test("[PR134 회귀] 최신 해제는 MY 행에서 제외하고 커서 유지: "+order,async()=>{
+ const pageReply=deferred(),statusReply=deferred();
+ fx.on("GET",listUrl,()=>pageReply.promise)
+   .on("GET",statusUrl,()=>statusReply.promise)
+   .on("GET",nextUrl,json(200,{items:[item(102)],nextCursor:null,hasMore:false}));
+ await act(async()=>root.render(h(ConcurrentListHarness)));await settle();
+ const oldPage=()=>json(200,{items:[item(101)],nextCursor:"n1",hasMore:true});
+ const removed=()=>json(200,{items:[state(false,2)]});
+ if(order==="목록 먼저"){
+  pageReply.resolve(oldPage());await settle();
+  assert.match(container.textContent,/공고 101/);
+  statusReply.resolve(removed());await settle();
+ }else{
+  statusReply.resolve(removed());await settle();
+  pageReply.resolve(oldPage());await settle();
+ }
+ assert.equal(list.states[101].version,2);
+ assert.equal(list.states[101].favorite,false);
+ assert.deepEqual(list.items,[]);
+ assert.doesNotMatch(container.textContent,/공고 101/);
+ assert.match(container.textContent,/찜한 일자리가 없어요/);
+ assert.equal(list.count,0);
+ assert.equal(list.hasMore,true,"보이는 행이 없어도 서버 다음 커서는 유지");
+ assert.equal(writes().length,0);
+ await more();
+ assert.equal(reads(nextUrl),1);
+ assert.deepEqual(list.items.map(i=>i.state.jobPostingId),[102]);
+ assert.match(container.textContent,/공고 102/);
+ assert.doesNotMatch(container.textContent,/공고 101/);
+ assert.equal(list.hasMore,false);
+ assert.equal(writes().length,0);
+});
+for(const order of ["목록 먼저","상태 먼저"])test("[PR134 회귀] 낮은 버전 해제는 최신 찜 행을 숨기지 않음: "+order,async()=>{
+ const pageReply=deferred(),statusReply=deferred();
+ fx.on("GET",listUrl,()=>pageReply.promise).on("GET",statusUrl,()=>statusReply.promise);
+ await act(async()=>root.render(h(ConcurrentListHarness)));await settle();
+ const active=item(101);active.state.version=3;
+ const oldRemoved=()=>json(200,{items:[state(false,2)]});
+ const activePage=()=>json(200,{items:[active],nextCursor:null,hasMore:false});
+ if(order==="목록 먼저"){
+  pageReply.resolve(activePage());await settle();statusReply.resolve(oldRemoved());
+ }else{
+  statusReply.resolve(oldRemoved());await settle();pageReply.resolve(activePage());
+ }
+ await settle();
+ assert.deepEqual(list.items.map(i=>i.state.jobPostingId),[101]);
+ assert.equal(list.states[101].version,3);
+ assert.equal(list.states[101].favorite,true);
+ assert.match(container.textContent,/공고 101/);
+ assert.equal(writes().length,0);
+});

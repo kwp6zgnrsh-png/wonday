@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.JobPostingQueryServiceTest$Authorization" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.363Z" hostname="DESKTOP-AREU9S4" time="0.021">
+  <properties/>
+  <testcase name="rejectsMemberWhoseRoleChangedToWorkerAfterSessionWasIssued()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$Authorization" time="0.001"/>
+  <testcase name="rejectsWorker()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$Authorization" time="0.0"/>
+  <testcase name="checksRoleOfTheSessionMemberId()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$Authorization" time="0.002"/>
+  <testcase name="rejectsUnsupportedRoleCode()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$Authorization" time="0.001"/>
+  <testcase name="rejectsMissingMemberWithoutQueryingPostings()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$Authorization" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

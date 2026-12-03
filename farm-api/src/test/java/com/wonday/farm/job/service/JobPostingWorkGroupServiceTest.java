@@ -57,7 +57,7 @@ class JobPostingWorkGroupServiceTest {
 	private static CreateJobPostingRequest withGroup(String workGroupId) {
 		var r = JobPostingFixtures.request("GMT+9", JobPostingFixtures.defaultSchedule());
 		return new CreateJobPostingRequest(r.title(), r.description(), r.cropCode(), r.workTypeCode(), r.workLocation(),
-			r.latitude(), r.longitude(), r.timeZone(), r.headcount(), r.dailyWage(), r.schedules(), workGroupId);
+			r.latitude(), r.longitude(), r.timeZone(), r.headcount(), r.dailyWage(), r.schedules(), workGroupId, r.provinceCode(), r.districtCode());
 	}
 
 	@BeforeEach

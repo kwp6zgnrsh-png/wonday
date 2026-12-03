@@ -15,7 +15,8 @@ export type ClaimWork = { assignmentId: number; workerId: number; confirmedAt: s
 export type ClaimStation = { claimCaseId: number; stationId: number; provider: string; stationCode: string; name: string;
   address: string | null; latitude: number; longitude: number; distanceMeters: number; selectionRule: string; selectedAt: string };
 export type ReviewDecision = { ready: boolean; blockedReason: string | null; assessmentId: number | null; targetIndex: "R1" | "R2" | null;
-  score: number | null; payoutBandId: number | null; amount: number | null; ruleVersion: string | null; approved: boolean };
+  score: number | null; payoutBandId: number | null; amount: number | null; ruleVersion: string | null; approved: boolean;
+  scheduledAmount?: number | null; annualLimit?: number | null; annualRemaining?: number | null };
 export type ClaimDetail = { claim: ClaimSummary; contract: ClaimContract; intakeSource: ClaimSource; work: ClaimWork; weatherStation: ClaimStation | null; review?: ReviewDecision };
 export type ClaimHistory = { id: number; action: string; fromStatus: string | null; toStatus: string; reason: string | null;
   actorId: number | null; assessmentId: number | null; createdAt: string };
@@ -69,6 +70,12 @@ function detail(value: unknown, claimId: number): ClaimDetail {
     assessmentId: nullable(id), targetIndex: v => v === null || v === "R1" || v === "R2",
     score: nullable(v => number(v) && v >= 0 && v <= 100), payoutBandId: nullable(id), amount: nullable(id), ruleVersion: nullable(text),
   });
+  if (review && object(value.review) && value.review.annualLimit !== undefined) {
+    Object.assign(review,pick(value.review,{scheduledAmount:nullable(id),annualLimit:nullable(id),annualRemaining:nullable(id)}));
+    if (review.annualLimit !== null && review.annualLimit !== undefined &&
+        (review.annualRemaining === null || review.annualRemaining === undefined || review.annualRemaining > review.annualLimit ||
+         review.amount !== null && review.amount > review.annualRemaining)) throw invalid();
+  }
   if (review && (review.ready || review.approved) && (!review.assessmentId || !review.targetIndex || review.score === null || !review.payoutBandId || !review.amount || !review.ruleVersion || review.ready && review.approved)) throw invalid();
   return { claim, contract, intakeSource, work, weatherStation, ...(review ? {review} : {}) };
 }

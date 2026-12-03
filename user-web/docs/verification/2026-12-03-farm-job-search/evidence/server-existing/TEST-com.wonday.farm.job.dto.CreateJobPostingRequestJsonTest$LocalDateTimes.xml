@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" tests="30" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:22.411Z" hostname="DESKTOP-AREU9S4" time="0.042">
+  <properties/>
+  <testcase name="plannedEndAt=&quot;2026-11-30T16:00:00Z&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.002"/>
+  <testcase name="plannedEndAt=&quot;2026-11-30T16:00:00+09:00&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.0"/>
+  <testcase name="localDateTimesWithMicrosecondsAreReadExactly()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot;2026-02-30\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot;2026/11/30\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot;2026-11-30Z\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot;2026-11-30+09:00\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot;2026-11-30T00:00:00\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.0"/>
+  <testcase name="workDate=&quot;\&quot;\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="workDate=&quot;20787&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="nullBreaksAreRead()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.0"/>
+  <testcase name="breakStartAt=&quot;2026-11-30T12:00:00Z&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="breakStartAt=&quot;2026-11-30T12:00:00+09:00&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;\&quot;2026-11-30 08:00:00\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.0"/>
+  <testcase name="plannedStartAt=&quot;\&quot;2026-11-30\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.0"/>
+  <testcase name="plannedStartAt=&quot;\&quot;2026-11-31T08:00:00\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.0"/>
+  <testcase name="plannedStartAt=&quot;\&quot;2026-11-30T24:00:00\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.0"/>
+  <testcase name="plannedStartAt=&quot;\&quot;\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;\&quot;1764489600000\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;1764489600000&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="breakEndAt=&quot;2026-11-30T13:00:00Z&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="breakEndAt=&quot;2026-11-30T13:00:00+09:00&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;2026-11-30T08:00:00Z&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.0"/>
+  <testcase name="plannedStartAt=&quot;2026-11-30T08:00:00z&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;2026-11-30T08:00:00+09:00&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;2026-11-30T08:00:00-05:00&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;2026-11-30T08:00:00+0900&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;2026-11-30T08:00:00.123456Z&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;2026-11-30T08:00:00+09:00[Asia/Seoul]&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <testcase name="plannedStartAt=&quot;2026-11-30T08:00:00[Asia/Seoul]&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$LocalDateTimes" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

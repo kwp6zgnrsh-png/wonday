@@ -1,8 +1,9 @@
 import { useCallback, useState } from "react";
 import InsuranceTermsViewer from "./InsuranceTermsViewer";
+import { productBenefit, productIntroduction } from "../model/insuranceProductCopy";
 import { getInsuranceProduct } from "../api/insuranceProductApi";
 import type { InsuranceProductDetail as ProductDetail } from "../api/insuranceProductApi";
-import { productPremium, productSaleTime, productWorkGroups } from "../model/insuranceProductPresentation";
+import { productAnnualLimit, productInstallments, productPremiumLabel, productSaleTime, productWorkGroups } from "../model/insuranceProductPresentation";
 import { useInsuranceProductQuery } from "../hooks/useInsuranceProductQuery";
 
 export default function InsuranceProductDetail({ productId, onContinue }: {
@@ -19,9 +20,12 @@ export default function InsuranceProductDetail({ productId, onContinue }: {
   const product = detail.product;
   return <div className="insurance-product-detail">
     <h3>{product.name}</h3>
-    {product.description && <p>{product.description}</p>}
+    {productIntroduction(product) && <p>{productIntroduction(product)}</p>}
+    {productBenefit(product) && <p className="product-benefit">{productBenefit(product)}</p>}
     <dl>
-      <dt>보험료</dt><dd>{productPremium(product.premiumTerms)}</dd>
+      <dt>보험료</dt><dd>{productPremiumLabel(product.premiumTerms)}</dd>
+      {productInstallments(product.premiumTerms) && <><dt>납입 일정</dt><dd>{productInstallments(product.premiumTerms)}</dd></>}
+      {productAnnualLimit(detail.payoutRules) && <><dt>보험금 한도</dt><dd>{productAnnualLimit(detail.payoutRules)}</dd></>}
       <dt>판매 시작</dt><dd>{productSaleTime(product.salesStartAt)}</dd>
       <dt>판매 종료</dt><dd>{product.salesEndAt ? productSaleTime(product.salesEndAt) : "종료일 미정"}</dd>
       <dt>대상 작업군</dt><dd>{productWorkGroups(detail.eligibleWorkGroups)}</dd>

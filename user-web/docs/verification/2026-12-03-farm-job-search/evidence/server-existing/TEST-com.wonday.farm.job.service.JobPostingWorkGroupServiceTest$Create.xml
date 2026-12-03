@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="등록 저장" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.127Z" hostname="DESKTOP-AREU9S4" time="0.021">
+  <properties/>
+  <testcase name="작목·작업 코드에서 작업군을 추론하지 않음: 같은 코드라도 요청값(시설 농약 살포)을 저장" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="[null]" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="[&quot;&quot;]" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="[&quot; &quot;]" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="[&quot;open_field_harvest&quot;]" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="[&quot; OPEN_FIELD_HARVEST&quot;]" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.0"/>
+  <testcase name="[&quot;OPEN_FIELD_HARVEST &quot;]" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="[&quot;UNKNOWN&quot;]" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="&quot;OPEN_FIELD_HARVEST&quot;" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.0"/>
+  <testcase name="&quot;OPEN_FIELD_TRANSPLANTING&quot;" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="&quot;OPEN_FIELD_PESTICIDE_SPRAYING&quot;" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="&quot;FACILITY_HARVEST&quot;" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="&quot;FACILITY_TRANSPLANTING&quot;" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <testcase name="&quot;FACILITY_PESTICIDE_SPRAYING&quot;" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Create" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

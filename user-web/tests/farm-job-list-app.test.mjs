@@ -38,6 +38,8 @@ const nonAuthWrites = () => fx.calls.filter(c => c.method !== "GET").map(c => c.
 beforeEach(() => {
   localStorage.clear(); fx = installFetch(); clock = installTimers(); member = WORKER;
   fx.always("GET", ME_URL, () => json(200, member));
+  // 갱신(2026-12-03 서버 검색): 일자리 화면은 검색 선택지를 조회한다.
+  fx.always("GET", "/api/farm/job-search/options", () => json(200, { crops: [], districts: [] }));
   // 2026-12-01 APP-04: 근로자 홈·MY는 전체 지원 건수(summary)를 조회한다. 모의하지 않으면 599 오류의 '다시 조회' 버튼이
   // 공고 목록 오류 단언과 섞일 수 있어 정상 0건으로 응답한다. 공고 목록 단언(jobCalls)은 /api/farm/job-postings만 센다.
   fx.always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }));
@@ -73,12 +75,13 @@ describe("근로자 홈·일자리에 실제 공고 전달", () => {
     for (const title of LOCAL_TITLES) assert.ok(!text().includes(title), title);
   });
 
-  test("일자리 탭: 같은 조회 결과, '조회한 공고 N건', 검색 메뉴 비활성·준비 안내", async () => {
+  test("일자리 탭: 같은 조회 결과, '조회한 공고 N건', 서버 검색 안내·맞춤 일자리만 비활성", async () => {
     fx.on("GET", LIST_URL(), json(200, page([posting(1)])));
     await mount(); await openFarm(); await nav("일자리");
     assert.match(container.querySelector(".farm-list-toolbar").textContent, /조회한 공고 1건/);
-    assert.ok([...container.querySelectorAll(".farm-browse-modes button")].every(b => b.disabled));
-    assert.match(text(), /상세검색과 맞춤·지역별 검색은 준비 중이에요/);
+    // 갱신(2026-12-03 서버 검색): 상세검색·지역별은 서버 검색으로 열렸고 맞춤 일자리만 아직 비활성이다. 검색 동작은 farm-job-server-search-app에서 본다.
+    assert.deepEqual([...container.querySelectorAll(".farm-browse-modes button")].filter(b => b.disabled).map(b => b.textContent), ["맞춤 일자리"]);
+    assert.match(text(), /서버에서 검색해요\. 맞춤 일자리는 후속/);
     assert.equal(jobCalls(fx).length, 1, "탭 이동으로 재요청하지 않음");
   });
 

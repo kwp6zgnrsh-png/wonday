@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="4. JSON 입력 경로: 실제 StrictCoordinateDeserializer → Bean Validation → JobPosting 생성자" tests="10" skipped="0" failures="2" errors="0" timestamp="2026-12-03T07:31:37.931Z" hostname="DESKTOP-AREU9S4" time="0.026">
+  <properties/>
+  <testcase name="&quot;0.00000049999999999999999999&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.003"/>
+  <testcase name="&quot;-0.00000049999999999999999999&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="0E-10000000 JSON도 0.000000 (누락으로 취급하지 않음)" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.009">
+    <failure message="java.lang.AssertionError: &#13;&#10;Expecting empty but was: [ConstraintViolationImpl{interpolatedMessage='공백일 수 없습니다', propertyPath=districtCode, rootBeanClass=class com.wonday.farm.job.dto.CreateJobPostingRequest, messageTemplate='{jakarta.validation.constraints.NotBlank.message}'},&#13;&#10;    ConstraintViolationImpl{interpolatedMessage='공백일 수 없습니다', propertyPath=provinceCode, rootBeanClass=class com.wonday.farm.job.dto.CreateJobPostingRequest, messageTemplate='{jakarta.validation.constraints.NotBlank.message}'}]" type="java.lang.AssertionError">java.lang.AssertionError:
+Expecting empty but was: [ConstraintViolationImpl{interpolatedMessage='공백일 수 없습니다', propertyPath=districtCode, rootBeanClass=class com.wonday.farm.job.dto.CreateJobPostingRequest, messageTemplate='{jakarta.validation.constraints.NotBlank.message}'},
+    ConstraintViolationImpl{interpolatedMessage='공백일 수 없습니다', propertyPath=provinceCode, rootBeanClass=class com.wonday.farm.job.dto.CreateJobPostingRequest, messageTemplate='{jakarta.validation.constraints.NotBlank.message}'}]
+	at com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath.zeroWithTinyExponent(WorkLocationTinyExponentTest.java:161)
+</failure>
+  </testcase>
+  <testcase name="극소 지수 JSON 숫자를 원본 그대로 읽고(scale 1천만) 엔티티에서 0.000000으로 빠르게 정규화한다" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.002">
+    <failure message="java.lang.AssertionError: &#13;&#10;Expecting empty but was: [ConstraintViolationImpl{interpolatedMessage='공백일 수 없습니다', propertyPath=provinceCode, rootBeanClass=class com.wonday.farm.job.dto.CreateJobPostingRequest, messageTemplate='{jakarta.validation.constraints.NotBlank.message}'},&#13;&#10;    ConstraintViolationImpl{interpolatedMessage='공백일 수 없습니다', propertyPath=districtCode, rootBeanClass=class com.wonday.farm.job.dto.CreateJobPostingRequest, messageTemplate='{jakarta.validation.constraints.NotBlank.message}'}]" type="java.lang.AssertionError">java.lang.AssertionError:
+Expecting empty but was: [ConstraintViolationImpl{interpolatedMessage='공백일 수 없습니다', propertyPath=provinceCode, rootBeanClass=class com.wonday.farm.job.dto.CreateJobPostingRequest, messageTemplate='{jakarta.validation.constraints.NotBlank.message}'},
+    ConstraintViolationImpl{interpolatedMessage='공백일 수 없습니다', propertyPath=districtCode, rootBeanClass=class com.wonday.farm.job.dto.CreateJobPostingRequest, messageTemplate='{jakarta.validation.constraints.NotBlank.message}'}]
+	at com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath.tinyExponentJson(WorkLocationTinyExponentTest.java:145)
+</failure>
+  </testcase>
+  <testcase name="&quot;0.000000499999999999&quot; → &quot;0.000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="&quot;-0.000000499999999999&quot; → &quot;0.000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.0"/>
+  <testcase name="&quot;0.0000005&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="&quot;-0.0000005&quot; → &quot;-0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="&quot;0.000000500000000001&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="&quot;-0.000000500000000001&quot; → &quot;-0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

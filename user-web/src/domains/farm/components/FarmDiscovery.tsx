@@ -17,6 +17,7 @@ import type { WorkplacePin } from "../model/farmMapLocation";
 
 export type FarmJob = {
   serverPosting?: true;
+  matchingDates?: boolean;
   serverEmployerPosting?: true;
   applicantCount?: number;
   pendingCount?: number;
@@ -64,6 +65,8 @@ export function FarmJobCard({ job, openDays, onOpen, favorite = false, onFavorit
         <strong>{job.title}</strong>
         <span className="farm-job-place"><FarmIcon name="pin" />{job.place}</span>
         <span className="farm-job-schedule">{job.serverPosting ? "상세에서 확인" : job.start + "–" + job.end} · 하루 {job.count}명</span>
+        {job.serverPosting && !job.serverEmployerPosting && <span className="farm-job-dates">{job.matchingDates ? "검색 조건에 맞는 근무일: " : "모집 근무일: "}
+          {job.dates.slice(0, 3).map(d => d.replaceAll("-", ".")).join(" · ")}{job.dates.length > 3 ? " 외 " + (job.dates.length - 3) + "일" : ""} · 전체 일정은 상세에서 확인</span>}
         <span className="farm-job-experience">경력 · {fields.experience || "조건 미기재"}</span>
         {job.serverEmployerPosting && <span className="farm-job-experience">지원자 {job.applicantCount}명 · 지원 대기 {job.pendingCount}명</span>}
         <span className="farm-job-meta">
@@ -166,11 +169,13 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
     </div>
   );
 }
-export function FarmJobList({ employer, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+export function FarmJobList({ employer, serverSearchContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
   serverMode?: boolean;
   serverPending?: boolean;
   employer: boolean;
   regionContent?: ReactNode;
+  serverSearchContent?: ReactNode;
+  serverSearchKey?: string;
   displayName?: string;
   jobs: FarmJob[];
   favoriteIds?: readonly number[];
@@ -201,11 +206,12 @@ export function FarmJobList({ employer, regionContent, jobs, mode, onModeChange,
       </div>
       {!employer && <div className="farm-segmented farm-browse-modes" role="group" aria-label="일자리 메뉴">
         {browseModes.map((value) => (
-          <button key={value} type="button" disabled={workerServerMode} aria-pressed={value === mode} onClick={() => { if (value !== mode) onModeChange(value); }}>{value}</button>
+          <button key={value} type="button" disabled={workerServerMode && value === "맞춤 일자리"} aria-pressed={value === mode} onClick={() => { if (value !== mode) onModeChange(value); }}>{value}</button>
         ))}
       </div>}
-      {workerServerMode && <p id="farm-server-search-note" className="farm-query-notice">서버에서 조회한 모집 공고예요. 상세검색과 맞춤·지역별 검색은 준비 중이에요.</p>}
-      {mode === "일자리 상세검색" && <fieldset className="farm-server-search-fields" disabled={workerServerMode} aria-describedby={workerServerMode ? "farm-server-search-note" : undefined}><FarmSearchEditor applied={searchFilters} jobs={jobs} onApply={onSearchFilterChange} regionContent={employer ? regionContent : undefined} onPanelChange={setSearchPanel} /></fieldset>}
+      {workerServerMode && <p id="farm-server-search-note" className="farm-query-notice">지역·품목·작업군·날짜·시간·검색어로 서버에서 검색해요. 맞춤 일자리는 후속으로 연결할 예정이에요.</p>}
+      {mode === "일자리 상세검색" && <fieldset className="farm-server-search-fields" disabled={workerServerMode && !serverSearchContent} aria-describedby={workerServerMode ? "farm-server-search-note" : undefined}>{workerServerMode && serverSearchContent ? serverSearchContent : <FarmSearchEditor applied={searchFilters} jobs={jobs} onApply={onSearchFilterChange} regionContent={employer ? regionContent : undefined} onPanelChange={setSearchPanel} />}</fieldset>}
+      {workerServerMode && mode === "지역별 일자리" && serverSearchContent}
       {!workerServerMode && mode === "맞춤 일자리" && (
         <section className="farm-search-note" aria-label="맞춤 조건">
           <p>{hasPreferences ? Object.values(preferences).filter(Boolean).join(" · ") : "관심 조건을 저장하면 맞춤 공고를 볼 수 있어요."}</p>
@@ -222,7 +228,7 @@ export function FarmJobList({ employer, regionContent, jobs, mode, onModeChange,
         <p role="status">{serverMode ? "조회한 공고" : "공고"} <strong>{serverPending ? "—" : results.length}건</strong></p>
       </div>
       {!serverPending && results.length === 0 && (mode !== "맞춤 일자리" || hasPreferences) && <p className="farm-empty">조건에 맞는 공고가 없어요.</p>}
-      <FarmCursorList remote={workerServerMode} items={results} queryKey={JSON.stringify([mode, filters, searchFilters, preferences])}
+      <FarmCursorList remote={workerServerMode} items={results} queryKey={JSON.stringify([mode, filters, searchFilters, preferences, serverSearchKey])}
         renderItem={(job) => <FarmJobCard key={job.id} job={job} openDays={openDays(job)} onOpen={() => onOpen(job)} favorite={favoriteIds.includes(job.id)}
           onFavoriteChange={onToggleFavorite ? () => onToggleFavorite(job) : undefined} />} />
       </>}

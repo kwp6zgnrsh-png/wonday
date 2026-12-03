@@ -117,10 +117,8 @@ test("MY에서 농업 계정 연동을 마치면 대상 확인 버튼 제공", a
   fx.always("GET", "/api/insurance/platform/link", () => json(200, UNLINKED)); await mount();
   const form = $(".insurance-platform-form");
   await act(async () => click(form.querySelector('[name=platformConsentAccepted]')));
-  const area = $(".consent-document-scroll");
-  Object.defineProperties(area, {clientHeight: {value: 400}, scrollHeight: {value: 1200}});
-  await act(async () => {area.scrollTop = 800; area.dispatchEvent(new Event("scroll"));});
-  await press("button", "동의하고 돌아가기");
+  for(const input of container.querySelectorAll('.consent-choice-options input')) if(input.getAttribute('aria-label').endsWith(' 동의함')) await act(async()=>click(input));
+  await press("button","동의하기");
   setInput(form.querySelector('[name=identityName]'), INPUT.identity.name); setInput(form.querySelector('[name=identityPhone]'), INPUT.identity.phone);
   setInput(form.querySelector('[name=identityNumber]'), INPUT.identity.identityNumber);
   csrf().on("POST", "/api/insurance/platform/link", json(200, LINKED));
@@ -167,7 +165,8 @@ test("로그아웃·다른 회원 로그인 후 이전 결과와 미확정 요�
   csrf().on("POST", "/api/insurance/auth/logout", empty(204)); await press("button", "보험 앱 로그아웃");
   csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
   setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
-  await act(async () => $(".insurance-server-login form").requestSubmit()); await settle(); assert.equal(panel().querySelector("h4"), null);
+  await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
+  assert.ok($(".insurance-home")); await press(".bottom-nav button", "MY"); assert.equal(panel().querySelector("h4"), null);
   csrf().on("POST", route, json(200, OTHER_BANK)); await press(".insurance-salary-reward button", "리워드 대상 확인");
   assert.notEqual(posts()[0].init.headers["Idempotency-Key"], posts()[1].init.headers["Idempotency-Key"]);
 });

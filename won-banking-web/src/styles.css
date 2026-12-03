@@ -40,3 +40,39 @@
 .device :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus,
 .global-registration :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus { border-color: #1685d7; outline: 2px solid #1685d726; outline-offset: 1px; }
 .device input:is([type="checkbox"], [type="radio"]), .global-registration input:is([type="checkbox"], [type="radio"]) { accent-color: #087bc6; }
+/* Swap the welcome actions' color treatments. */
+.welcome-content .start-button{background:#fff;color:#0878d1;border:1px solid #0878d1;box-shadow:0 4px 12px #0878d11a}
+.welcome-content .start-button:hover{background:#e1f1ff}
+.welcome-content .login-link{background:linear-gradient(100deg,#00a8f0,#377fea);color:#fff;border-color:transparent;box-shadow:0 7px 14px #3c9de515}
+.welcome-content .login-link:hover{background:linear-gradient(100deg,#009cde,#2c70dc);color:#fff}
+
+.won-login-splash{position:absolute;inset:0;z-index:999;background:#fff;overflow:hidden;color:#082ba8;container-type:size;isolation:isolate}.won-splash-brand{position:absolute;left:50%;top:45%;transform:translate(-50%,-10%);width:78px}.won-splash-symbol{display:block;width:100%;height:auto;overflow:visible}.won-splash-track{fill:#d9dde1;animation:won-track-ready 2s ease-in-out forwards}.won-splash-dot{fill:#929ba5;transform:translateX(0);animation:won-dot-ready 2s cubic-bezier(.55,0,.25,1) forwards}.won-splash-word{fill:currentColor;color:#929ba5;animation:won-word-ready 2s ease-in-out forwards}.won-splash-awards{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:28px;width:160px}.won-design-award{display:flex;align-items:stretch;background:#e60012;color:white;width:100px;height:50px}.won-design-award>b{font-family:Arial,sans-serif;font-size:40px;letter-spacing:-4px;line-height:50px;border-right:2px solid white;width:49px;text-align:center;padding-right:4px}.won-design-award>span{font-family:Arial,sans-serif;font-size:10px;font-weight:700;line-height:11px;display:flex;flex-direction:column;justify-content:center;padding:5px}.won-accessibility{display:flex;align-items:center;gap:5px;white-space:nowrap}.won-accessibility>b{color:#284796;font:italic 700 29px Arial;letter-spacing:-7px;padding-right:8px}.won-accessibility>span{color:#999;font:7px/1.3 Arial,sans-serif}.won-accessibility strong{color:#777;font-size:9px;letter-spacing:.4px;font-weight:500}.won-splash-bank{position:absolute;bottom:3%;left:0;right:0;text-align:center;font-size:20px;font-weight:650;color:#0068ad;letter-spacing:-1px}
+@keyframes won-dot-ready{0%,42%{transform:translateX(0);fill:#929ba5}80%,100%{transform:translateX(30px);fill:#082ba8}}
+@keyframes won-track-ready{0%,42%{fill:#d9dde1}80%,100%{fill:url(#won-splash-cyan)}}
+@keyframes won-word-ready{0%,42%{color:#929ba5}80%,100%{color:#082ba8}}
+@media(prefers-reduced-motion:reduce){.won-splash-dot{animation:none;transform:translateX(30px);fill:#082ba8}.won-splash-track{animation:none;fill:url(#won-splash-cyan)}.won-splash-word{animation:none;color:#082ba8}}
+
+/* Center the welcome group independently of the removed down indicator. */
+.welcome-content{justify-content:center;padding-block:20px 48px;box-sizing:border-box}
+.welcome-content .welcome-art{margin-top:0;flex-shrink:0}
+.welcome-content>.start-button,.welcome-content>.login-link{flex-shrink:0}
+
+/* Reference proportions; use the supplied artwork for the wordmark and badges. */
+.won-login-splash .won-splash-brand{top:38%;width:19.2%;transform:translateX(-50%)}
+.won-login-splash .won-splash-symbol{width:100%;height:auto;display:block;overflow:visible}
+.won-login-splash .won-splash-word{display:block;width:103.5%;max-width:none;height:auto;margin:9px -1.75% 0;animation:won-word-ready 2s ease-in-out forwards}
+.won-splash-award-image,.won-splash-accessibility-image,.won-splash-bank-image{position:absolute;left:50%;transform:translateX(-50%);height:auto;display:block}
+.won-splash-award-image{width:24.8%;bottom:22.5%}.won-splash-accessibility-image{width:30.1%;bottom:14.5%}.won-splash-bank-image{width:15.7%;bottom:4.8%}
+@keyframes won-dot-ready{0%,42%{transform:translateX(0);fill:#929ba5}80%,100%{transform:translateX(74px);fill:#082ba8}}
+@keyframes won-track-ready{0%,42%{fill:#d9dde1}80%,100%{fill:url(#won-splash-cyan)}}
+@keyframes won-word-ready{0%,42%{filter:grayscale(1);opacity:.6}80%,100%{filter:grayscale(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.won-login-splash .won-splash-dot{animation:none;transform:translateX(74px);fill:#082ba8}.won-login-splash .won-splash-word{animation:none;filter:none;opacity:1}}
+
+[data-banking-unavailable]{cursor:not-allowed!important}
+
+[data-banking-unavailable]{cursor:pointer!important}
+.banking-unavailable-tooltip{position:absolute;z-index:1000;box-sizing:border-box;padding:10px 12px;border-radius:8px;background:#eceff2;color:#606871;font-size:12px;line-height:1.5;font-weight:500;text-align:center;box-shadow:0 3px 10px #202b381c;pointer-events:none}.banking-unavailable-tooltip[hidden]{display:none}
+
+.banking-unavailable-tooltip{left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 40px);padding:16px 24px;background:#555d66;color:#fff;font-size:14px;border-radius:10px;box-shadow:0 5px 20px #15202d33}
+
+.banking-unavailable-tooltip{top:auto;bottom:104px;transform:translateX(-50%)}

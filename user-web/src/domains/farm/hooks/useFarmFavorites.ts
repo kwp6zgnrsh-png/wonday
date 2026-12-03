@@ -122,12 +122,17 @@ export function useFarmFavorites(memberId:number|null,postingIds:readonly number
  const states:Record<number,FavoriteState>=ready?Object.fromEntries(Object.entries(cache).filter(([k])=>k.startsWith(prefix)).map(([,v])=>[v.jobPostingId,v])):{};
  const visibleEntries:Record<number,Entry>=ready?Object.fromEntries(Object.entries(entries).filter(([k])=>k.startsWith(prefix)).map(([,v])=>[v.request.jobPostingId,v])):{};
  const currentPage=ready&&page?.owner===owner?page:null;
+ // 페이지 커서는 유지하고, 최신 상태에서 해제된 행만 표시 목록에서 제외한다.
+ const visibleItems=useMemo(()=>currentPage?.items.filter(item=>{
+  const latest=cache[prefix+item.state.jobPostingId];
+  return !latest||latest.version<item.state.version||latest.favorite;
+ })??[],[currentPage,cache,prefix]);
  const summaryCurrent=ready&&summary?.owner===owner&&summary.revision===revision?summary:null;
  return {ready,states,entries:visibleEntries,busy:Object.entries(entries).some(([k,e])=>k.startsWith(prefix)&&e.phase==="submitting"),
   sessionError:view?.owner===owner?view.error:null,count:summaryCurrent?.count??null,countError:summaryCurrent?.error??null,
   statusLoading:ready&&(statusQuery?.owner!==owner||statusQuery.ids!==ids||statusQuery.revision!==revision),
   statusError:ready&&statusQuery?.owner===owner&&statusQuery.ids===ids&&statusQuery.revision===revision?statusQuery.error:null,
-  items:currentPage?.items??[],pageError:currentPage?.error??null,pageLoading:ready&&listEnabled&&(!currentPage||currentPage.revision!==revision),
+  items:visibleItems,pageError:currentPage?.error??null,pageLoading:ready&&listEnabled&&(!currentPage||currentPage.revision!==revision),
   hasMore:currentPage?.revision===revision&&(currentPage.more??false),loadingMore:currentPage?.loadingMore??false,loadMore,refresh,cancel,
   recheckSession:useCallback(()=>checkRef.current?.(),[]),
   toggle:(postingId:number,desired:boolean)=>send(postingId,desired,false),

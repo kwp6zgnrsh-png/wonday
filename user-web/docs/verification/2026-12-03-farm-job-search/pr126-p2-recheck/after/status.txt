@@ -1,0 +1,14 @@
+ M farm-api/src/main/java/com/wonday/farm/job/api/WorkerJobPostingApi.java
+ M farm-api/src/main/java/com/wonday/farm/job/service/JobPostingSearch.java
+ M farm-api/src/test/java/com/wonday/farm/job/api/WorkerJobPostingSearchApiTest.java
+ M user-web/docs/farm-job-server-search-api.md
+ M user-web/src/domains/farm/api/farmJobApi.ts
+ M user-web/src/domains/farm/components/FarmServerSearchControls.tsx
+ M user-web/src/domains/farm/model/farmServerSearch.ts
+ M user-web/tests/farm-job-server-search-api.test.mjs
+ M user-web/tests/farm-job-server-search-app.test.mjs
+ M user-web/tests/farm-job-server-search-model.test.mjs
+ M user-web/tests/farm-job-server-search-screen.test.mjs
+?? farm-api/src/test/java/com/wonday/farm/job/api/JobSearchRequestSizeHttpTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchSizeTest.java
+?? user-web/docs/verification/2026-12-03-farm-job-search/pr126-p2-implementation/FIX_NOTES.md

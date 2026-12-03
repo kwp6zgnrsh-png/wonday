@@ -38,8 +38,17 @@ public record CreateJobPostingRequest(
 	@NotNull @Positive @JsonDeserialize(using = StrictLongDeserializer.class) Long dailyWage,
 	@NotEmpty List<@NotNull @Valid Schedule> schedules,
 	@NotBlank @jakarta.validation.constraints.Pattern(regexp = com.wonday.farm.job.validation.WorkGroupValidator.PATTERN)
-	@JsonDeserialize(using = com.wonday.farm.job.serialization.StrictWorkGroupDeserializer.class) String workGroupId
+	@JsonDeserialize(using = com.wonday.farm.job.serialization.StrictWorkGroupDeserializer.class) String workGroupId,
+	@NotBlank @Size(max = 2) String provinceCode,
+	@NotBlank @Size(max = 5) String districtCode
 ) {
+	// 기존 이력·Java 호출 호환용이다. 신규 등록 서비스·HTTP는 지역 필수를 검사한다.
+	public CreateJobPostingRequest(String title, String description, String cropCode, String workTypeCode,
+		String workLocation, BigDecimal latitude, BigDecimal longitude, String timeZone, Integer headcount,
+		Long dailyWage, List<Schedule> schedules, String workGroupId) {
+		this(title, description, cropCode, workTypeCode, workLocation, latitude, longitude, timeZone,
+			headcount, dailyWage, schedules, workGroupId, null, null);
+	}
 	public record Schedule(
 		@NotNull @JsonDeserialize(using = StrictLocalDateDeserializer.class) LocalDate workDate,
 		@NotNull @JsonDeserialize(using = StrictLocalDateTimeDeserializer.class) LocalDateTime plannedStartAt,

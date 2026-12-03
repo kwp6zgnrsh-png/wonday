@@ -10,10 +10,7 @@ export default function WooriBankingApp({ global, initialHoney = false, onClose,
   onInsurance?: (english: boolean) => void;
 }) {
   return <div className="won-imported-onboarding">
-    <div className="won-imported-toolbar">
-      <button type="button" onClick={onClose}>‹ 앱 선택 화면</button>
-      <span>{global ? "우리WON글로벌 · 이용 등록 체험" : "우리WON뱅킹 · 이용 등록 체험"}</span>
-    </div>
+    <button type="button" className="won-app-picker" onClick={onClose} aria-label="앱 선택 화면으로 돌아가기">‹ 앱 선택</button>
     <BankingScreen global={global} initialHoney={initialHoney} onInsurance={onInsurance} onRegisterSalaryAccount={onRegisterSalaryAccount} onPayPremium={onPayPremium} />
   </div>;
 }

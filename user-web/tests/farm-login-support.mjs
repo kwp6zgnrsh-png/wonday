@@ -135,7 +135,7 @@ export async function viteServer(env = {}) {
     logLevel: "error",
     envDir: false,
     ...(cacheDir ? { cacheDir } : {}),
-    // runner avoids writing bundled config into a shared node_modules/.vite-temp.
+    // 공유 node_modules/.vite-temp에 쓰지 않아야 할 때만 설정 파일 읽기 방식을 지정한다(검증용, 기본 동작 불변).
     ...(process.env.FARM_TEST_VITE_CONFIG_LOADER ? { configLoader: process.env.FARM_TEST_VITE_CONFIG_LOADER } : {}),
   });
 }

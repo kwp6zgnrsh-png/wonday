@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { initialInstallment, paymentMethods } from "../model/insurancePolicies";
 import type { PaymentMethod, Policy } from "../model/insurancePolicies";
 import PremiumPaymentDetails from "./PremiumPaymentDetails";
@@ -8,8 +8,11 @@ export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConf
   policy: Policy;
   availableHoneyMoney: number;
   onRegisterSalaryAccount: () => void;
-  onConfirm: (method: PaymentMethod, honeyMoney: number) => void;
+  onConfirm: (method: PaymentMethod, honeyMoney: number) => void | Promise<void>;
 }) {
+  const submitted = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [method, setMethod] = useState<PaymentMethod | undefined>(undefined);
   const { monthlyPremium, paidInstallments } = policy.installments ?? initialInstallment;
   const [honeyAmount, setHoneyAmount] = useState("");
@@ -19,26 +22,34 @@ export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConf
   const ready = method === "꿀머니" ? validHoney : paymentDetailsReady(method, details);
 
   return (
-    <form onSubmit={(event) => {
+    <form aria-busy={busy} onSubmit={async (event) => {
       event.preventDefault();
-      if (method && ready) onConfirm(method, method === "꿀머니" ? amount : 0);
+      if (!method || !ready || submitted.current) return;
+      submitted.current = true;
+      setBusy(true); setError("");
+      try {
+        await onConfirm(method, method === "꿀머니" ? amount : 0);
+      } catch {
+        submitted.current = false; setBusy(false);
+        setError("납입을 완료하지 못했어요. 다시 시도해 주세요.");
+      }
     }}>
       <div className="premium-total">
         <div><strong>{policy.name}</strong><p>{paidInstallments + 1}회차 보험료</p></div>
         <strong>{monthlyPremium.toLocaleString("ko-KR")}원</strong>
       </div>
-      <fieldset className="payment-options">
+      <fieldset className="payment-options" disabled={busy}>
         <legend>납입 방법</legend>
         {["꿀머니" as const, ...paymentMethods].map((option) => (
           <div key={option}>
-          <div className={["꿀머니", "카드 결제", "계좌이체"].includes(option) ? "premium-honey-option" : undefined}>
+          <div className={option === "꿀머니" ? "premium-honey-option" : ["자동이체", "계좌이체"].includes(option) ? "premium-honey-option premium-bank-option" : undefined}>
           <label className="check-row">
             <input type="radio" name="premium-method" value={option} checked={method === option}
               onChange={() => { setMethod(option); setDetails(emptyPaymentDetails); }} required />
             {option}
           </label>
           {option === "꿀머니" && <p className="fine premium-honey-note"><a href="#salary-account-registration" onClick={(event) => { event.preventDefault(); onRegisterSalaryAccount(); }}>도농인력중개플랫폼</a>에서 우리은행 계좌를 급여 수령계좌로<br />한 달에 100만 원, 6개월 이상 수령 시, 꿀머니 리워드 지급</p>}
-          {option === "카드 결제" && <p className="fine premium-honey-note">우리카드로 3개월 이상 보험료 결제 시, 꿀머니 리워드 지급</p>}
+          {option === "자동이체" && <p className="fine premium-honey-note">우리은행으로 3개월 이상 보험료 자동이체 시, 꿀머니 리워드 지급</p>}
           {option === "계좌이체" && <p className="fine premium-honey-note">우리은행으로 3개월 이상 보험료 결제 시, 꿀머니 리워드 지급</p>}
           </div>
       {option === "꿀머니" && method === "꿀머니" && (
@@ -61,7 +72,8 @@ export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConf
         ))}
       </fieldset>
       <p className="fine">선택한 방법으로 모의 납입을 기록해요. 실제 결제나 출금은 이루어지지 않아요.</p>
-      <button className="primary" disabled={!ready}>선택한 방법으로 모의 납입</button>
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={!ready || busy}>선택한 방법으로 모의 납입</button>
     </form>
   );
 }

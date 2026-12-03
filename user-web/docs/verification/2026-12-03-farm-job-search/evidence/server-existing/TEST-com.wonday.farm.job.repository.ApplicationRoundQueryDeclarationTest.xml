@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="APP-02 지원 회차 관련 조회·집계 SQL 선언 (문자열 검사)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:22.772Z" hostname="DESKTOP-AREU9S4" time="0.004">
+  <properties/>
+  <testcase name="APP-01 본인 지원 조회는 현재 회차(app.is_current = 1)만 읽고 본인 worker_id로 제한" classname="com.wonday.farm.job.repository.ApplicationRoundQueryDeclarationTest" time="0.001"/>
+  <testcase name="JOB-05 지원자 수는 count(distinct application.worker_id), 확정 인원은 CANCELLED 제외(미취소·EARLY_ENDED 포함)" classname="com.wonday.farm.job.repository.ApplicationRoundQueryDeclarationTest" time="0.001"/>
+  <testcase name="지원 정원 판단은 확정 근무만 센다: PENDING 지원 행 자체는 세지 않고 CANCELLED 근무 제외" classname="com.wonday.farm.job.repository.ApplicationRoundQueryDeclarationTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Bean Validation: 필수·원본 범위" tests="28" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:22.563Z" hostname="DESKTOP-AREU9S4" time="0.061">
+  <properties/>
+  <testcase name="아주 작은 지수(1E-999999999)는 읽기·범위 검사는 즉시 통과한다 (정규화 단계 비용은 별도 검토)" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.01"/>
+  <testcase name="longitude=&quot;180.0000004&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.002"/>
+  <testcase name="longitude=&quot;-180.0000004&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="longitude=&quot;180.0000000000000001&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="longitude=&quot;-180.0000000000000001&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="longitude=&quot;181&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.002"/>
+  <testcase name="longitude=&quot;-181&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="longitude=&quot;1.80000004E2&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="Bean Validation은 원본 값을 바꾸지 않는다 (검증 후에도 8자리 원본 유지)" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="위도에 경도 범위(120)를 넣으면 latitude만 위반, 경도에 120은 정상 — 범위가 뒤바뀌지 않음" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="lat=&quot;-90&quot;, lon=&quot;-180&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="lat=&quot;90&quot;, lon=&quot;180&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="lat=&quot;0&quot;, lon=&quot;0&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="lat=&quot;-0&quot;, lon=&quot;-0&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.0"/>
+  <testcase name="lat=&quot;89.9999999&quot;, lon=&quot;179.9999999&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="lat=&quot;9E1&quot;, lon=&quot;1.8E2&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="lat=&quot;1E-7&quot;, lon=&quot;-1E-7&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="latitude=&quot;90.0000004&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.002"/>
+  <testcase name="latitude=&quot;-90.0000004&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="latitude=&quot;90.0000000000000001&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.0"/>
+  <testcase name="latitude=&quot;-90.0000000000000001&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="latitude=&quot;91&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="latitude=&quot;-91&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="latitude=&quot;9.00000004E1&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.002"/>
+  <testcase name="latitude=&quot;1e2&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="latitude=&quot;1e1000&quot;" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.001"/>
+  <testcase name="정상 좌표와 나머지 필수값을 갖춘 요청은 위반이 없다" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.0"/>
+  <testcase name="null·한쪽만 입력·둘 다 누락은 해당 필드의 @NotNull 위반" classname="com.wonday.farm.job.dto.JobLocationRequestTest$Validating" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
