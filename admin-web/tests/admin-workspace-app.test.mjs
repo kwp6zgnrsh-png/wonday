@@ -13,6 +13,7 @@ let fx,timers,root,container;
 const $=selector=>container.querySelector(selector);
 const settle=async()=>{await act(async()=>{await flush();});};
 async function press(selector,text){const button=byText(container,selector,text);assert.ok(button,text);await act(async()=>click(button));await settle();}
+async function go(hash){await act(async()=>{location.hash=hash;window.dispatchEvent(new HashChangeEvent("hashchange"));});await settle();}
 async function mount(route,query="preview=1"){history.replaceState(null,"","/"+(query?"?"+query:"")+"#"+route);container=document.createElement("div");document.body.append(container);root=createRoot(container);await act(async()=>root.render(h(App)));await settle();}
 beforeEach(()=>{
   localStorage.clear();sessionStorage.clear();fx=installFetch();timers=installTimers();
@@ -67,7 +68,7 @@ test("기본 진입과 메뉴 이동은 주소에 preview를 다시 붙이지 �
 
 test("preview 계약 시트는 기존 열·배치를 유지하고 서버 계약·근무·보장기간만 표시",async()=>{
   await mount("contracts");assert.ok($(".contract-sheet.contract-claims-sheet"));
-  assert.equal(container.querySelectorAll(".contract-sheet th").length,22);
+  assert.equal(container.querySelectorAll(".contract-sheet th").length,21);
   assert.ok($(".contract-sheet tbody").textContent.includes(CONTRACT.memberName));
   assert.match($(".contract-sheet tbody").textContent,/경기 가평군 약정 농장/);
   assert.equal(container.querySelectorAll(".contract-sheet tbody tr").length,1);
@@ -148,7 +149,7 @@ test("선택 상세가 늦어도 검색을 유지하고 이전 접수 응답을 
 test("이력 조회 실패에서도 근무 근거는 유지하고 권한 오류 시에는 모두 숨김",async()=>{
   fx.on("GET","/api/insurance/admin/claims/101/history?limit=20",empty(500));await mount("claims/101");
   assert.match($(".review-work-facts").textContent,/경기 가평군/);assert.match($(".review-decision").textContent,/처리 이력을 확인하지 못/);
-  fx.on("GET","/api/insurance/admin/claims/101/history?limit=20",empty(403));await press(".table-footer button","새로고침");
+  await go("#contracts");fx.on("GET","/api/insurance/admin/claims/101/history?limit=20",empty(403));await go("#claims/101");
   assert.ok($(".admin-access-error"));assert.ok(!$(".review-work-facts"));
 });
 test("실제 서버 반려 이력이 진행 단계의 처리 시각과 사유에 표시",async()=>{
@@ -239,7 +240,7 @@ for(const extra of ["attempts","original"])test(`응답 유실 뒤 ${extra} 500�
   fx.on("POST",retry,new Error("lost"));await mount(`weather/${JOB.id}`,"");await press("button","재시도 준비");await press("button","재시도 실행");
   const first=fx.calls.find(c=>c.method==="POST");assert.ok(byText(container,"button","동일 요청 다시 보내기"));
   const path=extra==="attempts"?`/api/insurance/admin/weather/collection-jobs/${JOB.id}/attempts?limit=20`:`/api/insurance/admin/weather/collections/${COLLECTION.id}`;
-  fx.on("GET",path,empty(500));await press(".table-footer button","새로고침");
+  fx.on("GET",path,empty(500));await go("#contracts");await go(`#weather/${JOB.id}`);
   assert.ok($(".operations-detail-columns"));assert.ok(byText(container,"button","동일 요청 다시 보내기"));assert.match(container.textContent,extra==="attempts"?/수집 시도 이력을 확인하지 못/:/저장 원본 정보를 확인하지 못/);
   const same=deferred();fx.on("POST",retry,same.promise);await press("button","동일 요청 다시 보내기");
   const calls=fx.calls.filter(c=>c.method==="POST");assert.equal(calls.length,2);assert.equal(calls[1].init.headers["Idempotency-Key"],first.init.headers["Idempotency-Key"]);

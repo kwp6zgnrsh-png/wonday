@@ -4,6 +4,7 @@ import wooriSymbol from "./assets/woori-financial-symbol.ico";
 import type { IconName } from "./components/Icon";
 import type { Page } from "./demo/types";
 import AdminWorkspace from "./pages/AdminWorkspace";
+import Guide, { GuideContents } from "./pages/Guide";
 
 import AdminDashboard from "./pages/AdminDashboard";
 import type { PendingWeatherRetry } from "./api/adminWeatherApi";
@@ -51,6 +52,7 @@ const navigation: {
     subtitle: "기상 원본 수집 상태와 각 시도 이력을 확인하세요.",
     icon: "cloud",
   },
+  { id: "guide", title: "가이드", subtitle: "날씨보험 모델의 학습·검증과 운영 유지보수 기준을 확인하세요.", icon: "file" },
 ];
 type Route = { page: Page; id: number | null; invalidId: boolean };
 // URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
@@ -72,6 +74,13 @@ export default function App() {
   const [route,setRoute] = useState<Route>(readRoute);
   const [dashboardVisit,setDashboardVisit] = useState(0);
   const [menuVisit,setMenuVisit] = useState(0);
+  const [guideSection,setGuideSection] = useState("guide-intro");
+  function jumpGuide(id:string) {
+    setGuideSection(id);
+    const element=document.getElementById(id);
+    element?.scrollIntoView({behavior:"smooth",block:"start"});
+    element?.focus({preventScroll:true});
+  }
   const [mobileMenu,setMobileMenu] = useState(false);
   const top = useRef<HTMLHeadingElement>(null);
   const [weatherRequestKeys] = useState(()=>new Map<string,PendingWeatherRetry>());
@@ -124,15 +133,6 @@ export default function App() {
             WONDAY<small>INSURANCE OPERATIONS</small>
           </span>
         </button>
-        <div className="workspace">
-          <span className="workspace-symbol">
-            <Icon name="folder" size={17} />
-          </span>
-          <div>
-            <strong>우리 WON데이 보험</strong>
-            <small>보험 운영 워크스페이스</small>
-          </div>
-        </div>
         <span className="nav-label">WORKSPACE</span>
         <nav aria-label="관리자 메뉴">
           {navigation.map((item) => (
@@ -157,6 +157,7 @@ export default function App() {
             </button>
           ))}
         </nav>
+        {route.page === "guide" && <GuideContents active={guideSection} onSelect={jumpGuide}/>}
         <div className="sidebar-bottom">
           <div className="admin-profile">
             <span className="avatar profile-avatar">관</span>
@@ -189,15 +190,12 @@ export default function App() {
               {route.page !== "dashboard" && <p>{page.subtitle}</p>}
             </div>
           </div>
-          {route.page === "dashboard" ? (
+          {route.page === "guide" ? <Guide onTop={()=>jumpGuide("guide-intro")}/> : route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id)} />
           ) : (
             <AdminWorkspace key={route.page} page={route.page} selected={route.id} invalidId={route.invalidId} navigate={navigate} requestKeys={weatherRequestKeys}/>
           )}
-          <footer className="content-footer">
-            <span>© 2026 WONDAY · 보험 운영</span>
-            <span>보험 운영 자료 조회</span>
-          </footer>
+
         </main>
       </div>
     </div>
