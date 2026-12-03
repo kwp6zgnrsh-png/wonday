@@ -1,0 +1,73 @@
+PROBE {
+ "fav": [
+  "/api/farm/me/favorites/summary",
+  "/api/farm/me/favorites/status?postingIds=1",
+  "/api/farm/me/favorites/summary",
+  "/api/farm/me/favorites/status?postingIds=1",
+  "/api/farm/me/favorites/status?postingIds=1"
+ ],
+ "un": [
+  "GET https://api.open-meteo.com/v1/forecast?latitude=37.272&longitude=127.435&current=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min&timezone=Asia%2FSeoul&forecast_days=1",
+  "GET /api/insurance/auth/me"
+ ],
+ "btns": [
+  [
+   "로그인 상태 다시 확인",
+   "로그인 계정이 변경됐어요. 로그인 상태를 다시 확인해 주세요.로그인 상태 다시 확인",
+   "<div class=\"farm-auth-error\" role=\"alert\"><p>로그인 계정이 변경됐어요. 로그인 상태를 다시 확인해 주세요.</p><button type=\"button\" class=\"secondary\">로그인 상태 다시 확인</button></div>"
+  ]
+ ],
+ "alerts": [
+  "<div class=\"studio-screen-guide\" role=\"status\" aria-atomic=\"true\"><div class=\"studio-title-group\"><span class=\"overline\">도농인력중개플랫폼</span><h1>일자리 상세검색</h1></div><p>지역, 작업품목, 근무일을 골라 원하는 공고를 찾아보세요.</p></div>",
+  "<div class=\"farm-auth-error\" role=\"alert\"><p>로그인 계정이 변경됐어요. 로그인 상태를 다시 확인해 주세요.</p><button type=\"button\" class=\"secondary\">로그인 상태 다시 확인</button></div>",
+  "<p role=\"status\">조회한 공고 <strong>—건</strong></p>"
+ ],
+ "tail": [
+  "GET/api/farm/auth/me",
+  "GET/api/farm/job-search/options",
+  "GET/api/farm/me/favorites/summary",
+  "GET/api/farm/me/favorites/status?postingIds=1",
+  "GET/api/farm/auth/me",
+  "GET/api/farm/auth/me",
+  "GET/api/farm/auth/me",
+  "GET/api/farm/auth/me",
+  "GET/api/farm/job-postings?page=0&size=20&q=%EB%B9%84%EB%B0%80%EA%B2%80%EC%83%89%EC%96%B4",
+  "GET/api/farm/auth/me",
+  "GET/api/farm/auth/me",
+  "GET/api/farm/me/favorites/status?postingIds=1",
+  "GET/api/farm/auth/me",
+  "GET/api/farm/auth/me"
+ ],
+ "form": true,
+ "login": false
+▶ 근로자 검색
+  ✖ 다른 회원으로 바뀌면 이전 조건·결과가 남지 않음 (266.1355ms)
+✖ 근로자 검색 (268.3378ms)
+}@@
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4969.3748
+
+✖ failing tests:
+
+test at tests\farm-job-server-search-app.test.mjs:82:3
+✖ 다른 회원으로 바뀌면 이전 조건·결과가 남지 않음 (266.1355ms)
+  AssertionError [ERR_ASSERTION]: 누를 요소
+      at press (file:///C:/Users/HCB/.codex/worktrees/farm-job-favorites/wonday/user-web/tests/farm-job-server-search-app.test.mjs:18:36)
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-job-favorites/wonday/user-web/tests/farm-job-server-search-app.test.mjs:82:1050)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 12)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -125,7 +125,7 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
               <span className="farm-home-job-wage">일급 <strong>{won.format(job.wage)}원</strong></span>
               </button>
               <div className="farm-job-list-actions">
-                {onToggleFavorite && <FarmFavoriteButton title={job.title} selected={favoriteIds.includes(job.id)} onClick={() => onToggleFavorite(job)} />}
+                {onToggleFavorite && <FarmFavoriteButton postingId={job.serverPosting ? job.id : undefined} title={job.title} selected={favoriteIds.includes(job.id)} onClick={() => onToggleFavorite(job)} />}
               </div>
             </article>;
           }} />

@@ -1,0 +1,134 @@
+diff --git a/user-web/tests/farm-app-history-app.test.mjs b/user-web/tests/farm-app-history-app.test.mjs
+index 7b20807..12bd979 100644
+--- a/user-web/tests/farm-app-history-app.test.mjs
++++ b/user-web/tests/farm-app-history-app.test.mjs
+@@ -44,6 +44,9 @@ beforeEach(() => {
+     .always("GET", DETAIL_URL(1), () => json(200, postingDetail(1)))
+     .always("GET", CSRF_URL, () => json(200, CSRF))
+     .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
++    // 2026-12-03 서버 찜 연결: 근로자 화면이 찜 건수·상태를 조회한다(farm-favorites-api.md). 모의 응답만 추가하고 기존 기대는 유지한다.
++    .always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }))
++    .always("GET", "/api/farm/me/favorites/status?postingIds=1", () => json(200, { items: [1].map(id => ({ jobPostingId: id, available: true, favorite: false, version: 0, favoritedAt: null, updatedAt: null })) }))
+     .always("GET", SUMMARY_URL, () => json(200, { totalCount: total }))
+     .always("GET", LIST(), () => json(200, page([item(1), item(2)])));
+ });
+diff --git a/user-web/tests/farm-condition-confirmation-app.test.mjs b/user-web/tests/farm-condition-confirmation-app.test.mjs
+index 17ca5c7..dbc85de 100644
+--- a/user-web/tests/farm-condition-confirmation-app.test.mjs
++++ b/user-web/tests/farm-condition-confirmation-app.test.mjs
+@@ -57,6 +57,9 @@ beforeEach(() => {
+     .always("GET", LIST_URL(), () => json(200, postingPage([posting(1)])))
+     .always("GET", CSRF_URL, () => json(200, CSRF))
+     .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
++    // 2026-12-03 서버 찜 연결: 근로자 화면이 찜 건수·상태를 조회한다(farm-favorites-api.md). 모의 응답만 추가하고 기존 기대는 유지한다.
++    .always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }))
++    .always("GET", "/api/farm/me/favorites/status?postingIds=1", () => json(200, { items: [1].map(id => ({ jobPostingId: id, available: true, favorite: false, version: 0, favoritedAt: null, updatedAt: null })) }))
+     .always("GET", SUMMARY_URL, () => json(200, { totalCount: 2 }))
+     .always("GET", LIST(), () => json(200, page([item(1, { latestTermsVersion: 2, conditionComparisonStatus: "CHANGED", conditionConfirmation: confirmation({ latestTermsConfirmed: false }) }), item(2)])))
+     .always("GET", POSTING_URL(), () => json(200, postingFor(1)));
+diff --git a/user-web/tests/farm-job-list-app.test.mjs b/user-web/tests/farm-job-list-app.test.mjs
+index 83cfbd0..a392c03 100644
+--- a/user-web/tests/farm-job-list-app.test.mjs
++++ b/user-web/tests/farm-job-list-app.test.mjs
+@@ -154,25 +154,44 @@ describe("상세 연결", () => {
+   });
+ });
+ 
++// 2026-12-03 서버 찜 연결: 찜은 브라우저 저장소가 아니라 서버 회원 상태를 쓴다(farm-favorites-api.md).
++// 이전 기대: 회원별 브라우저 키에 저장. 바꾼 기대: 서버 상태만 표시·서버에만 쓰기, 기존 두 저장소는 읽거나 바꾸지 않음.
++// "기존 시연 찜·다른 회원 찜과 섞지 않음" 검증 목적은 그대로 유지한다.
+ describe("실제 공고 찜", () => {
+-  test("회원별 키에 저장, 기존 시연 공고 찜(onday-farm-favorites)·다른 회원 찜과 섞지 않음", async () => {
+-    localStorage.setItem("onday-farm-favorites", JSON.stringify([1, 2]));
+-    localStorage.setItem(FAVORITES_KEY, JSON.stringify({ 1002: [2] }));
++  const FAV = "/api/farm/me/favorites", AT = "2026-12-03T01:00:00Z";
++  let server;
++  const favState = id => { const v = server[member.id]?.[id] ?? 0; return { jobPostingId: id, available: true, favorite: v % 2 === 1, version: v, favoritedAt: v ? AT : null, updatedAt: v ? AT : null }; };
++  function favoriteServer(ids) {
++    server = {};
++    fx.always("GET", FAV + "/summary", () => json(200, { totalCount: ids.filter(id => favState(id).favorite).length }))
++      .always("GET", FAV + "/status?postingIds=" + ids.join(","), () => json(200, { items: ids.map(favState) }))
++      .always("GET", CSRF_URL, () => json(200, CSRF))
++      .always("PUT", FAV + "/1", () => { (server[member.id] ??= {})[1] = 1; return json(200, favState(1)); });
++  }
++  const favs = () => [...container.querySelectorAll(".farm-home-job-item .farm-list-favorite")];
++  test("서버 회원 상태에만 저장, 기존 시연 공고 찜(onday-farm-favorites)·다른 회원 찜과 섞지 않음", async () => {
++    const legacy = JSON.stringify([1, 2]), old = JSON.stringify({ 1001: [2], 1002: [2] });
++    localStorage.setItem("onday-farm-favorites", legacy);
++    localStorage.setItem(FAVORITES_KEY, old);
++    favoriteServer([1, 2]); server[1002] = { 2: 1 };
+     fx.on("GET", LIST_URL(), json(200, page([posting(1), posting(2)])));
+-    await mount(); await openFarm();
+-    const favs = () => [...container.querySelectorAll(".farm-home-job-item .farm-list-favorite")];
++    await mount(); await openFarm(); await settle();
+     assert.deepEqual(favs().map(b => b.getAttribute("aria-pressed")), ["false", "false"], "기존 키·다른 회원 찜 미적용");
+-    await press(favs()[0]);
+-    assert.deepEqual(JSON.parse(localStorage.getItem(FAVORITES_KEY)), { 1001: [1], 1002: [2] });
+-    assert.equal(localStorage.getItem("onday-farm-favorites"), JSON.stringify([1, 2]), "기존 시연 찜 저장소 변경 없음");
++    assert.deepEqual(nonAuthWrites(), [], "브라우저 찜 자동 이관 없음");
++    await press(favs()[0]); await settle(40);
++    assert.deepEqual(nonAuthWrites(), ["PUT " + FAV + "/1"]);
++    assert.deepEqual(server, { 1001: { 1: 1 }, 1002: { 2: 1 } });
++    assert.equal(localStorage.getItem(FAVORITES_KEY), old, "이전 브라우저 찜 변경 없음");
++    assert.equal(localStorage.getItem("onday-farm-favorites"), legacy, "기존 시연 찜 저장소 변경 없음");
+     assert.deepEqual(favs().map(b => b.getAttribute("aria-pressed")), ["true", "false"]);
+   });
+ 
+   test("다른 근로자로 재접속하면 앞 회원의 찜을 표시하지 않음", async () => {
+-    localStorage.setItem(FAVORITES_KEY, JSON.stringify({ 1001: [1] }));
++    localStorage.setItem(FAVORITES_KEY, JSON.stringify({ 1001: [1], 1002: [1] }));
+     member = { ...WORKER, id: 1002, name: "가상 근로자 B" };
++    favoriteServer([1]); server[1001] = { 1: 1 };
+     fx.on("GET", LIST_URL(), json(200, page([posting(1)])));
+-    await mount(); await openFarm();
++    await mount(); await openFarm(); await settle();
+     assert.equal(container.querySelector(".farm-home-job-item .farm-list-favorite").getAttribute("aria-pressed"), "false");
+   });
+ });
+diff --git a/user-web/tests/farm-login-app.test.mjs b/user-web/tests/farm-login-app.test.mjs
+index 97f5492..353f531 100644
+--- a/user-web/tests/farm-login-app.test.mjs
++++ b/user-web/tests/farm-login-app.test.mjs
+@@ -101,11 +101,14 @@ describe("서버 회원 연결", () => {
+     fx.always("GET", "/api/farm/auth/me", () => json(200, current))
+       .always("GET", MINE, () => json(200, { jobPostings: [], summary: { postingCount: 0, recruitingPostingCount: 0, applicantCount: 0, pendingCount: 0 }, asOf: "2026-12-01T00:00:00Z" }))
+       .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
++      .always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }))
+       .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
+       .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }))
+       .on("GET", "/api/farm/job-postings?page=0&size=20", json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
+     const historyCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/applications")).length;
+     const salaryCalls = () => fx.calls.filter(c => c.url === "/api/farm/me/salary-account").length;
++    // 2026-12-03 서버 찜: 근로자 찜 건수 조회도 전후 /me 2회를 확인한다. 공고가 0건이라 상태 조회는 없다.
++    const favoriteCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/favorites")).length;
+     await mount(); await openFarm();
+     assert.equal(loginInput(), null);
+     await openMy();
+@@ -113,13 +116,17 @@ describe("서버 회원 연결", () => {
+     assert.match(profileText(), /가상 근로자님/);
+     const workerHistoryCalls = historyCalls();
+     assert.ok(workerHistoryCalls >= 1, "근로자 홈·MY 전체 건수·지원 내역 조회");
++    const workerFavoriteCalls = favoriteCalls();
++    assert.ok(workerFavoriteCalls >= 1, "근로자 찜 건수 조회");
++    assert.deepEqual([...new Set(fx.calls.filter(c => c.url.startsWith("/api/farm/me/favorites")).map(c => c.method + " " + c.url))], ["GET /api/farm/me/favorites/summary"]);
+     const workerAuthCalls = fx.auth().length;
+-    assert.equal(workerAuthCalls, 3 + (workerHistoryCalls + salaryCalls()) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
++    assert.equal(workerAuthCalls, 3 + (workerHistoryCalls + salaryCalls() + workerFavoriteCalls) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
+     await unmount();
+     current = EMPLOYER;
+     await mount(); await openFarm(); await openMy();
+     assert.match(profileText(), /가상 고용주님/);
+     assert.equal(historyCalls(), workerHistoryCalls, "고용주는 summary·지원 내역 요청 없음");
++    assert.equal(favoriteCalls(), workerFavoriteCalls, "고용주는 찜 요청 없음");
+     const mineCalls = fx.calls.filter(c => c.url === MINE).length;
+     assert.ok(mineCalls >= 1, "고용주 재마운트 후 본인 공고 조회");
+     assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
+@@ -129,7 +136,7 @@ describe("서버 회원 연결", () => {
+       fx.auth(),
+       Array(
+         4 +
+-        (workerHistoryCalls + salaryCalls() + mineCalls) * 2 +
++        (workerHistoryCalls + salaryCalls() + workerFavoriteCalls + mineCalls) * 2 +
+         EMPLOYER_CANCELLATION_MOUNT_CHECKS +
+         EMPLOYER_EARLY_END_MOUNT_CHECKS
+       ).fill("GET /me")
