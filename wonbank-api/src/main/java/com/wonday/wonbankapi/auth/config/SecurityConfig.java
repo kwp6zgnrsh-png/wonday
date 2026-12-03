@@ -53,6 +53,8 @@ public class SecurityConfig {
 				.hasRole("CUSTOMER")
 				.requestMatchers(HttpMethod.GET, "/api/accounts/{accountRef}/transactions")
 				.hasRole("CUSTOMER")
+				.requestMatchers(HttpMethod.POST, "/api/transfers")
+				.hasRole("CUSTOMER")
 				.requestMatchers(HttpMethod.POST, "/api/admin/insurers/verification-accounts")
 				.hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/simulation-fundings")

@@ -198,6 +198,58 @@ public class BankTransaction {
 		return transaction;
 	}
 
+	public static BankTransaction requestTransfer(String transferRef, Long sourceAccountId, Long destinationAccountId,
+		long amount, String depositorName, LocalDateTime nowUtc) {
+		if (transferRef == null || transferRef.isBlank()) {
+			throw new IllegalArgumentException("이체 참조값이 필요합니다.");
+		}
+
+		String canonicalRef = UUID.fromString(transferRef).toString();
+
+		if (!canonicalRef.equalsIgnoreCase(transferRef)) {
+			throw new IllegalArgumentException("이체 참조값은 UUID 형식이어야 합니다.");
+		}
+
+		if (sourceAccountId == null || sourceAccountId <= 0 || destinationAccountId == null
+			|| destinationAccountId <= 0) {
+			throw new IllegalArgumentException("유효한 출금·입금 계좌 ID가 필요합니다.");
+		}
+
+		if (sourceAccountId.equals(destinationAccountId)) {
+			throw new IllegalArgumentException("출금 계좌와 입금 계좌는 달라야 합니다.");
+		}
+
+		if (amount <= 0) {
+			throw new IllegalArgumentException("이체 금액은 0보다 커야 합니다.");
+		}
+
+		if (depositorName == null || depositorName.isBlank()) {
+			throw new IllegalArgumentException("입금자명이 필요합니다.");
+		}
+
+		String normalizedName = depositorName.strip();
+
+		if (normalizedName.length() > 100) {
+			throw new IllegalArgumentException("입금자명은 100자 이하여야 합니다.");
+		}
+
+		BankTransaction transaction = new BankTransaction();
+
+		transaction.transactionRef = UUID.randomUUID().toString();
+		transaction.clientService = ClientService.WONBANK;
+		transaction.transactionType = TransactionType.TRANSFER;
+		transaction.businessReference = canonicalRef;
+		transaction.sourceAccountId = sourceAccountId;
+		transaction.destinationAccountId = destinationAccountId;
+		transaction.currency = "KRW";
+		transaction.amount = amount;
+		transaction.status = Status.REQUESTED;
+		transaction.depositorName = normalizedName;
+		transaction.requestedAt = normalizeTime(nowUtc);
+
+		return transaction;
+	}
+
 	private void requireUnfinished() {
 		if (status != Status.REQUESTED && status != Status.PROCESSING) {
 			throw new IllegalStateException("이미 종료된 거래입니다.");
