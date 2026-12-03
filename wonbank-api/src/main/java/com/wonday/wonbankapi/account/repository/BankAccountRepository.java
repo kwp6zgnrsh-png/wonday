@@ -51,6 +51,15 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, Long> 
 
 	Optional<TransferTarget> findTargetByAccountRefAndCustomerId(String accountRef, Long customerId);
 
+	Optional<FundingTarget> findFundingTargetByAccountRef(String accountRef);
+
+	interface FundingTarget {
+
+		Long getId();
+
+		Long getCustomerId();
+	}
+
 	interface TransferTarget {
 		Long getId();
 	}

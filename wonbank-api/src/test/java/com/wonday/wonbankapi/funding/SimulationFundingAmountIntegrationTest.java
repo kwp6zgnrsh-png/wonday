@@ -22,6 +22,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
@@ -38,6 +39,8 @@ import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
+
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
@@ -65,12 +68,14 @@ class SimulationFundingAmountIntegrationTest {
 		properties.add("wonbank.account.encryption-key", () -> TestFixtures.key(11));
 		properties.add("wonbank.account.hmac-key", () -> TestFixtures.key(12));
 		properties.add("wonbank.account.initialize-existing-key", () -> false);
+		properties.add("wonbank.account.bank-code", () -> "020");
 
 		properties.add("wonbank.customer-identity.encryption-key", () -> TestFixtures.key(21));
 		properties.add("wonbank.customer-identity.hmac-key", () -> TestFixtures.key(22));
 
 		properties.add("wonbank.one-won.code-hmac-key", () -> TestFixtures.key(31));
-		properties.add("wonbank.one-won.source-account-ref", () -> ACCOUNT_REF);
+		properties.add("wonbank.one-won.source-account-ref", () -> "");
+		properties.add("wonbank.insurer.operating-account-ref", () -> "");
 
 		properties.add("wonbank.member-link.farm-service-token", () -> "");
 		properties.add("wonbank.member-link.insurance-service-token", () -> "");
@@ -100,6 +105,9 @@ class SimulationFundingAmountIntegrationTest {
 	@Autowired
 	private AccountNumberCrypto crypto;
 
+	@Autowired
+	private ObjectMapper objectMapper;
+
 	private Long accountId;
 
 	@BeforeEach
@@ -115,11 +123,12 @@ class SimulationFundingAmountIntegrationTest {
 			"01012345678", NationalityType.DOMESTIC, TestFixtures.nowUtc());
 
 		ReflectionTestUtils.setField(administrator, "customerRole", CustomerRole.ADMIN);
+
 		customers.saveAndFlush(administrator);
 
-		BankCustomer insurer = BankCustomer.createCorporateCustomer("insurer01", passwordEncoder.encode(PASSWORD),
-			"금액 검증 보험사", "0212345678", TestFixtures.nowUtc());
-		insurer = customers.saveAndFlush(insurer);
+		BankCustomer insurer = customers.saveAndFlush(
+			BankCustomer.createCorporateCustomer("insurer01", passwordEncoder.encode(PASSWORD), "금액 검증 보험사",
+				"0212345678", TestFixtures.nowUtc()));
 
 		String accountNumber = "1005123456789";
 
@@ -135,7 +144,7 @@ class SimulationFundingAmountIntegrationTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"10000.75", "10000.0", "1e4", "\"10000\"", "null", "true", "[]", "{}", "0", "-1",
 		"9223372036854775808", "-9223372036854775809"})
-	@DisplayName("잘못된 금액은 400으로 거절하고 어떤 충전 기록도 남기지 않는다")
+	@DisplayName("유효한 계좌여도 잘못된 금액은 400으로 거절하고 기록을 남기지 않는다")
 	void rejectsInvalidAmountWithoutWriting(String amountToken) throws Exception {
 
 		AuthState auth = login();
@@ -147,7 +156,7 @@ class SimulationFundingAmountIntegrationTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"10000.75", "10000.0", "1e4", "\"10000\"", "null", "9223372036854775808"})
-	@DisplayName("정상 충전 후 같은 참조값의 잘못된 금액도 재조회 없이 400으로 거절한다")
+	@DisplayName("정상 충전 후 같은 참조값의 잘못된 금액도 400으로 거절한다")
 	void rejectsInvalidAmountAfterSuccessfulFunding(String amountToken) throws Exception {
 
 		AuthState auth = login();
@@ -166,41 +175,49 @@ class SimulationFundingAmountIntegrationTest {
 
 		assertThat(transactions.findAll().getFirst().getTransactionRef()).isEqualTo(transactionRef);
 
-		// 잘못된 요청 이후에도 기존 정상 요청은 같은 응답으로 재조회된다.
+		// 잘못된 요청 이후에도 기존 정상 요청은 재조회할 수 있다.
 		MvcResult replay = send(auth, requestBody("10000"));
 
 		assertThat(replay.getResponse().getStatus()).isEqualTo(200);
+
 		assertThat(readString(replay, "$.transactionRef")).isEqualTo(transactionRef);
 
+		assertThat(objectMapper.readTree(replay.getResponse().getContentAsString())).isEqualTo(
+			objectMapper.readTree(first.getResponse().getContentAsString()));
 		assertState(10_000L, 1L);
 	}
 
 	@Test
-	@DisplayName("금액 필드가 누락되면 400으로 거절한다")
+	@DisplayName("유효한 참조값과 계좌가 있어도 금액이 누락되면 400으로 거절한다")
 	void rejectsMissingAmount() throws Exception {
 		AuthState auth = login();
 
 		reject(auth, """
 			{
-			  "fundingRef": "%s"
+			  "fundingRef": "%s",
+			  "accountRef": "%s"
 			}
-			""".formatted(FUNDING_REF));
+			""".formatted(FUNDING_REF, ACCOUNT_REF));
 
 		assertState(0L, 0L);
 	}
 
 	private void reject(AuthState auth, String body) throws Exception {
-		mockMvc.perform(post(URL).session(auth.session())
-			.header(auth.headerName(), auth.token())
-			.contentType(MediaType.APPLICATION_JSON)
-			.content(body)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+		mockMvc.perform(authorizedPost(auth, body))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
 	}
 
 	private MvcResult send(AuthState auth, String body) throws Exception {
-		return mockMvc.perform(post(URL).session(auth.session())
+
+		return mockMvc.perform(authorizedPost(auth, body)).andReturn();
+	}
+
+	private MockHttpServletRequestBuilder authorizedPost(AuthState auth, String body) {
+		return post(URL).session(auth.session())
 			.header(auth.headerName(), auth.token())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(body)).andReturn();
+			.content(body);
 	}
 
 	private String requestBody(String amountToken) {
@@ -208,15 +225,15 @@ class SimulationFundingAmountIntegrationTest {
 		return """
 			{
 			  "fundingRef": "%s",
+			  "accountRef": "%s",
 			  "amount": %s
 			}
-			""".formatted(FUNDING_REF, amountToken);
+			""".formatted(FUNDING_REF, ACCOUNT_REF, amountToken);
 	}
 
 	private void assertState(long expectedBalance, long expectedCount) {
-		BankAccount account = accounts.findById(accountId).orElseThrow();
+		assertThat(accounts.findById(accountId).orElseThrow().getBalance()).isEqualTo(expectedBalance);
 
-		assertThat(account.getBalance()).isEqualTo(expectedBalance);
 		assertThat(transactions.count()).isEqualTo(expectedCount);
 		assertThat(entries.count()).isEqualTo(expectedCount);
 		assertThat(requests.count()).isEqualTo(expectedCount);
@@ -237,18 +254,17 @@ class SimulationFundingAmountIntegrationTest {
 
 		MockHttpSession session = Objects.requireNonNull((MockHttpSession)result.getRequest().getSession(false));
 
-		// 로그인 이후 교체된 CSRF 토큰을 사용한다.
 		return csrf(session);
 	}
 
 	private AuthState csrf(MockHttpSession session) throws Exception {
-		MvcResult result;
+		MockHttpServletRequestBuilder request = get("/api/auth/csrf");
 
-		if (session == null) {
-			result = mockMvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
-		} else {
-			result = mockMvc.perform(get("/api/auth/csrf").session(session)).andExpect(status().isOk()).andReturn();
+		if (session != null) {
+			request.session(session);
 		}
+
+		MvcResult result = mockMvc.perform(request).andExpect(status().isOk()).andReturn();
 
 		return new AuthState(Objects.requireNonNull((MockHttpSession)result.getRequest().getSession(false)),
 			readString(result, "$.headerName"), readString(result, "$.token"));
