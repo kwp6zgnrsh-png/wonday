@@ -1,0 +1,351 @@
+diff --git a/farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java b/farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+index f84c90d..acc6ca2 100644
+--- a/farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
++++ b/farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+@@ -95,7 +95,10 @@ public class SecurityConfig {
+ 					// 보험 가입 상태는 근로자 본인 세션으로만 확인하며 서비스 토큰을 공개하지 않는다.
+ 					.requestMatchers(HttpMethod.GET, "/api/me/insurance-status").hasRole("WORKER")
+ 					// 급여 계좌는 근로자 본인만 관리한다. 쓰기 요청의 기존 CSRF 검사는 유지한다.
+-					.requestMatchers(HttpMethod.GET, "/api/me/salary-account").hasRole("WORKER")
++					.requestMatchers(HttpMethod.GET, "/api/me/favorites", "/api/me/favorites/*").hasRole("WORKER")
++                    .requestMatchers(HttpMethod.PUT, "/api/me/favorites/*").hasRole("WORKER")
++                    .requestMatchers(HttpMethod.DELETE, "/api/me/favorites/*").hasRole("WORKER")
++                    .requestMatchers(HttpMethod.GET, "/api/me/salary-account").hasRole("WORKER")
+ 					.requestMatchers(HttpMethod.PUT, "/api/me/salary-account").hasRole("WORKER")
+ 					.requestMatchers(HttpMethod.DELETE, "/api/me/salary-account").hasRole("WORKER")
+ 					// 근무 완료는 고용주 세션과 기존 CSRF 검사를 함께 사용한다.
+diff --git a/farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java b/farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+index 0fe0334..427a56a 100644
+--- a/farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
++++ b/farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+@@ -18,18 +18,18 @@ import org.flywaydb.core.api.output.MigrateResult;
+ import org.junit.jupiter.api.Tag;
+ import org.junit.jupiter.api.Test;
+ 
+-// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V17을 적용해 결과를 확인한다.
++// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V17 및 V19 (V18 검색 기능은 별도 브랜치)을 적용해 결과를 확인한다.
+ @Tag("integration")
+ class FlywayMigrationTests {
+ 
+ 	@Test
+-	void emptyDatabaseAppliesV1ThroughV17() throws Exception {
++	void emptyDatabaseAppliesFavoritesMigration() throws Exception {
+ 		String schema = newSchema("mig_empty");
+ 		MigrateResult result = flyway(schema, null).migrate();
+ 
+ 		assertThat(result.success).isTrue();
+-		assertThat(result.migrationsExecuted).isEqualTo(17);
+-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17");
++		assertThat(result.migrationsExecuted).isEqualTo(18);
++		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "19");
+ 		try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
+ 			assertColumn(connection, schema, "job_posting", "time_zone", "varchar(64)", "YES", null);
+ 			assertColumn(connection, schema, "work_schedule", "terms_version", "int", "NO", "1");
+@@ -44,6 +44,7 @@ class FlywayMigrationTests {
+ 			assertColumn(connection, schema, "work_schedule_revision", "work_type_code", "varchar(40)", "YES", null);
+ 			assertColumn(connection, schema, "work_assignment", "agreed_work_type_code", "varchar(40)", "YES", null);
+ 			assertEmptySalaryAccountTable(connection, schema);
++            assertEmptyFavorites(connection);
+ 			assertColumn(connection, schema, "work_assignment", "completed_at_utc", "datetime(6)", "YES", null);
+ 			assertColumn(connection, schema, "work_assignment", "completed_by", "bigint", "YES", null);
+ 			assertColumn(connection, schema, "application", "application_round", "int", "NO", "1");
+@@ -58,7 +59,7 @@ class FlywayMigrationTests {
+ 	}
+ 
+ 	@Test
+-	void existingV3DataIsPreservedAndUpgradedByV17() throws Exception {
++	void existingV3DataIsPreservedAndUpgradedWithFavorites() throws Exception {
+ 		String schema = newSchema("mig_upgrade");
+ 		assertThat(flyway(schema, "3").migrate().success).isTrue();
+ 		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3");
+@@ -80,8 +81,8 @@ class FlywayMigrationTests {
+ 		MigrateResult result = flyway(schema, null).migrate();
+ 
+ 		assertThat(result.success).isTrue();
+-		assertThat(result.migrationsExecuted).isEqualTo(14);
+-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17");
++		assertThat(result.migrationsExecuted).isEqualTo(15);
++		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "19");
+ 		try (Connection connection = MySqlTestDatabase.rootConnection(schema); Statement sql = connection.createStatement()) {
+ 			assertIdentityColumns(connection, schema);
+             assertColumn(connection, schema, "job_posting", "work_group_id", "varchar(40)", "YES", null);
+@@ -91,6 +92,7 @@ class FlywayMigrationTests {
+ 			assertColumn(connection, schema, "work_schedule_revision", "work_type_code", "varchar(40)", "YES", null);
+ 			assertColumn(connection, schema, "work_assignment", "agreed_work_type_code", "varchar(40)", "YES", null);
+ 			assertEmptySalaryAccountTable(connection, schema);
++            assertEmptyFavorites(connection);
+ 			assertColumn(connection, schema, "work_assignment", "completed_at_utc", "datetime(6)", "YES", null);
+ 			assertColumn(connection, schema, "work_assignment", "completed_by", "bigint", "YES", null);
+ 			assertColumn(connection, schema, "application", "application_round", "int", "NO", "1");
+@@ -136,6 +138,14 @@ class FlywayMigrationTests {
+ 		}
+ 	}
+ 
++    private static void assertEmptyFavorites(Connection connection) throws SQLException {
++        for (String table : List.of("worker_job_favorite", "worker_job_favorite_receipt")) {
++            try (Statement sql = connection.createStatement(); ResultSet rows = sql.executeQuery("SELECT COUNT(*) FROM " + table)) {
++                assertThat(rows.next()).isTrue(); assertThat(rows.getLong(1)).isZero();
++            }
++        }
++    }
++
+ 	@Test
+ 	void identityStorageAllowsLegacyNullsAndCompleteDomesticAndForeignValues() throws Exception {
+ 		String schema = migratedSchema("mig_identity_valid");
+diff --git a/user-web/README.md b/user-web/README.md
+index d0aa3db..766ec0f 100644
+--- a/user-web/README.md
++++ b/user-web/README.md
+@@ -293,3 +293,7 @@ MY의 급여 수령 계좌는 기존 농업 계좌 API로 조회·등록·교체
+ ## 기존 공고 작업군 수정 연결
+ 
+ 고용주 공고 상세에서 작업군 6개 중 하나로 공고 전체 작업군을 수정합니다. 전체 일정 버전·CSRF·충돌 비교·초안·미확정 복구·계정 변경 시 정보 숨김을 처리하고 기존 약정과 모집 상태를 보존합니다. [처리 흐름·복구·검증 범위](docs/farm-work-group-update-api.md)를 참고하세요.
++
++## 근로자 찜한 일자리 서버 연결
++
++홈·목록·상세 찜과 MY 목록·전체 건수를 서버에 연결합니다. 최근 찜 순서·마감 공고 보존·CSRF·동일 요청·미확정 복구·계정 변경 시 숨김을 처리합니다. [처리 흐름·V19 배포 순서·검증 범위](docs/farm-favorites-api.md)를 참고하세요.
+diff --git a/user-web/src/app/App.tsx b/user-web/src/app/App.tsx
+index f041bf3..7e2877c 100644
+--- a/user-web/src/app/App.tsx
++++ b/user-web/src/app/App.tsx
+@@ -31,6 +31,10 @@ import { useFarmWorkCancellation } from "../domains/farm/hooks/useFarmWorkCancel
+ import { useFarmWorkCancelAll } from "../domains/farm/hooks/useFarmWorkCancelAll";
+ import { useFarmAuth } from "../domains/farm/hooks/useFarmAuth";
+ import { useFarmInsuranceGuide } from "../domains/farm/hooks/useFarmInsuranceGuide";
++import {useFarmFavorites} from "../domains/farm/hooks/useFarmFavorites";
++import {FarmFavoriteContext} from "../domains/farm/model/farmFavoriteContext";
++import FarmFavoriteNotice from "../domains/farm/components/FarmFavoriteNotice";
++import FarmServerFavorites from "../domains/farm/components/FarmServerFavorites";
+ import FarmApplicationHistory, { ApplicationQueryError } from "../domains/farm/components/FarmApplicationHistory";
+ import { useFarmApplicationCount } from "../domains/farm/hooks/useFarmApplicationHistory";
+ import { isApplicationSessionError } from "../domains/farm/api/farmApplicationHistoryApi";
+@@ -388,12 +392,6 @@ function App() {
+   const applicationCountQuery = useFarmApplicationCount(
+     app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation && !detail && !work && ["홈", "마이페이지"].includes(tab) ? farmMember.id : null,
+     JSON.stringify([app, tab, farmProfilePage, applicationListVisit]));
+-  const [farmFavoritesByMember, setFarmFavoritesByMember] = useSaved<Record<string, number[]>>("wonday-server-farm-favorites-v1", {}, saved => {
+-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+-    return Object.fromEntries(Object.entries(saved).filter(([key, value]) => /^[1-9][0-9]*$/.test(key) && Array.isArray(value))
+-      .map(([key, value]) => [key, [...new Set(value.filter(id => Number.isSafeInteger(id) && id > 0))]]));
+-  });
+-  const farmFavorites = farmFavoritesByMember[farmMemberId] ?? [];
+   const [farmPreferences, setFarmPreferences] = useSaved<FarmFilters>("onday-farm-preferences", emptyFarmFilters, normalizeFarmFilters);
+   const [farmResume, setFarmResume] = useSaved<FarmResume>("onday-farm-resume", { summary: "", experience: "" });
+   const [step, setStep] = useState(-1);
+@@ -596,6 +594,11 @@ function App() {
+   const employerId = farmMemberId;
+   const ownedJobs = employerPostingQuery.data?.jobPostings.map(posting => employerPostingCard(posting, employerId)) ?? [];
+   const listedJobs = isEmployer ? ownedJobs : farmPostingQuery.items.map(postingCard);
++  const farmFavoriteActions = useFarmFavorites(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null,
++    [...listedJobs.map(job => job.id), ...(detail?.serverPosting ? [detail.id] : [])],
++    tab === "마이페이지" && !detail && !work && farmProfilePage === "찜한 일자리", JSON.stringify([app, tab, detail?.id, work?.id, farmProfilePage]));
++  const farmFavorites = Object.values(farmFavoriteActions.states).filter(state => state.favorite).map(state => state.jobPostingId);
++  const favoriteCount = farmFavoriteActions.count ?? "—";
+   const farmJobListTab = isEmployer ? "내 공고" : "일자리";
+   const canApply = app === "farm" && farmLogin && !isEmployer && !!detail && !detail.serverPosting && !work;
+ 
+@@ -674,12 +677,12 @@ function App() {
+   const openFarmJobs = listedJobs.filter((job) => countOpenDays(job) > 0);
+ 
+   const appliedJobCount = applicationCountQuery.count ?? "—";
+-  const favoriteFarmJobs = listedJobs.filter((job) => farmFavorites.includes(job.id));
+   const matchedFarmJobs = isEmployer && hasFarmFilters(farmPreferences) ? searchFarmJobs(openFarmJobs, farmPreferences) : [];
+ 
+   function toggleFarmFavorite(job: Job) {
+-    if (!farmMemberId) return;
+-    setFarmFavoritesByMember({ ...farmFavoritesByMember, [farmMemberId]: farmFavorites.includes(job.id) ? farmFavorites.filter((id) => id !== job.id) : [...farmFavorites, job.id] });
++    if (!farmMemberId || isEmployer || !job.serverPosting) return;
++    const state = farmFavoriteActions.states[job.id];
++    if (state) void farmFavoriteActions.toggle(job.id, !state.favorite);
+   }
+ 
+   function farmJobCard(job: Job) {
+@@ -818,7 +821,7 @@ function App() {
+       onClick={() => setLargeText(!largeText)}>{largeText ? "작은 글씨" : "큰 글씨"}</button>
+   );
+   return (
+-    <div className={app === "insurance" ? "studio insurance" : app === "farm" ? "studio farm-ui" : app === "banking" || app === "global" ? "studio banking-background" : "studio"}>
++    <FarmFavoriteContext.Provider value={farmFavoriteActions}><div className={app === "insurance" ? "studio insurance" : app === "farm" ? "studio farm-ui" : app === "banking" || app === "global" ? "studio banking-background" : "studio"}>
+       <aside className="studio-side">
+         <a
+           className="wordmark"
+@@ -978,13 +981,16 @@ function App() {
+                     }} /> : loginForm()
+                 ) : (
+                   <>
++                    {!isEmployer && <FarmFavoriteNotice actions={farmFavoriteActions} titles={Object.fromEntries([...listedJobs.map(job => [job.id, job.title]), ...farmFavoriteActions.items.map(item => [item.posting.jobPostingId, item.posting.title]), ...(detail ? [[detail.id, detail.title]] : [])])} />}
+                     {farmAuth.error && <p className="farm-auth-error" role="alert">{farmAuth.error}</p>}
+                     {farmInsuranceGuide.notice && <p className="fine" role="status">{farmInsuranceGuide.notice}</p>}
+                     {!isEmployer && ["홈", "마이페이지"].includes(tab) && <>
+                       {applicationCountQuery.loading && <p className="fine" role="status">전체 지원 건수를 확인하고 있어요.</p>}
+                       {applicationCountQuery.error && !isApplicationSessionError(applicationCountQuery.error) && <ApplicationQueryError error={applicationCountQuery.error} onRetry={applicationCountQuery.refresh} onCheckSession={() => { void farmAuth.refresh(); }} />}
+                     </>}
+-                    {!isEmployer && isApplicationSessionError(applicationCountQuery.error) ? (
++                    {!isEmployer && farmFavoriteActions.sessionError?.sessionChanged ? (
++                      <ApplicationQueryError error={farmFavoriteActions.sessionError} onRetry={farmFavoriteActions.recheckSession} onCheckSession={() => { void farmAuth.refresh(); }} />
++                    ) : !isEmployer && isApplicationSessionError(applicationCountQuery.error) ? (
+                       <ApplicationQueryError error={applicationCountQuery.error!} onRetry={applicationCountQuery.refresh} onCheckSession={() => { void farmAuth.refresh(); }} />
+                     ) : isEmployer && work && ["근무 확정", "근무 완료"].includes(work.status) ? (
+                       <article className="farm-confirmed-detail">
+@@ -1239,12 +1245,12 @@ function App() {
+                       <>
+                         {tab === "홈" && (<>
+                           {isEmployer ? <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
+-                          <FarmHome onRefresh={isEmployer ? undefined : farmPostingQuery.refresh} refreshDisabled={farmPostingQuery.loadingMore} employerSummary={employerPostingQuery.data?.summary} key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} displayName={farmMember?.name} employer={isEmployer} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
++                          <FarmHome onRefresh={isEmployer ? undefined : () => { farmPostingQuery.refresh(); farmFavoriteActions.refresh(); }} refreshDisabled={farmPostingQuery.loadingMore} employerSummary={employerPostingQuery.data?.summary} key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} displayName={farmMember?.name} employer={isEmployer} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
+                             jobs={isEmployer ? listedJobs : openFarmJobs}
+                             preferences={farmPreferences} availableDates={availableFarmDates}
+                             onSettings={() => openFarmProfile("맞춤 설정")} onOpen={openFarmJob}
+ 
+-                            applicationCount={isEmployer ? listedJobs.length : appliedJobCount} favoriteCount={isEmployer ? listedJobs.filter((job) => countOpenDays(job) > 0).length : favoriteFarmJobs.length}
++                            applicationCount={isEmployer ? listedJobs.length : appliedJobCount} favoriteCount={isEmployer ? listedJobs.filter((job) => countOpenDays(job) > 0).length : favoriteCount}
+                             onManage={() => isEmployer ? nav("내 공고") : openFarmProfile()}
+                             onCreate={() => nav("공고 등록")}
+                             onBookmarks={() => openFarmProfile("찜한 일자리")} />
+@@ -1286,7 +1292,7 @@ function App() {
+                               ["지원 대기", employerPostingQuery.data?.summary.pendingCount ?? "—", "명"],
+                             ] : [
+                               ["지원한 일자리", appliedJobCount],
+-                              ["찜한 일자리", favoriteFarmJobs.length],
++                              ["찜한 일자리", favoriteCount],
+                               ["맞춤 일자리", matchedFarmJobs.length],
+                             ]}
+                             activeMetric={farmProfilePage}
+@@ -1304,7 +1310,7 @@ function App() {
+                             logoutPending={farmAuth.operation === "logout"}
+                             onLogout={() => { void handleFarmLogout(); }}>
+                             {!isEmployer && <FarmProfileJobs page={farmProfilePage} onPageChange={setFarmProfilePage}
+-                              saved={favoriteFarmJobs.length ? favoriteFarmJobs.map(farmJobCard) : null}
++                              saved={<FarmServerFavorites actions={farmFavoriteActions} onOpen={openFarmJob} onBrowse={() => openFarmList()} />}
+                               matched={isEmployer ? (matchedFarmJobs.length ? matchedFarmJobs.map(farmJobCard) : null) : <p className="farm-empty" role="status">맞춤 검색은 준비 중이에요.</p>}
+                               jobs={listedJobs} preferences={farmPreferences}
+                               onSavePreferences={(value) => {
+@@ -1791,7 +1797,7 @@ function App() {
+           </div>
+         )}
+       </main>
+-    </div>
++    </div></FarmFavoriteContext.Provider>
+   );
+ }
+ export default App;
+diff --git a/user-web/src/domains/farm/components/FarmDiscovery.tsx b/user-web/src/domains/farm/components/FarmDiscovery.tsx
+index 09d2233..68dd1e7 100644
+--- a/user-web/src/domains/farm/components/FarmDiscovery.tsx
++++ b/user-web/src/domains/farm/components/FarmDiscovery.tsx
+@@ -21,6 +21,7 @@ export type FarmJob = {
+   applicantCount?: number;
+   pendingCount?: number;
+   scheduleSummary?: string;
++  recruitmentLabel?: string;
+   workGroupId?: string | null;
+   employerId?: string;
+   id: number;
+@@ -66,7 +67,7 @@ export function FarmJobCard({ job, openDays, onOpen, favorite = false, onFavorit
+         <span className="farm-job-experience">경력 · {fields.experience || "조건 미기재"}</span>
+         {job.serverEmployerPosting && <span className="farm-job-experience">지원자 {job.applicantCount}명 · 지원 대기 {job.pendingCount}명</span>}
+         <span className="farm-job-meta">
+-          <span>{openDays > 0 ? `${openDays}일 모집` : job.serverEmployerPosting ? "모집 중인 날짜 없음" : "모집 마감"}</span>
++          <span>{job.recruitmentLabel ?? (openDays > 0 ? `${openDays}일 모집` : job.serverEmployerPosting ? "모집 중인 날짜 없음" : "모집 마감")}</span>
+           <b>{won.format(job.wage)}원 <small>/ 일</small></b>
+         </span>
+       </span>
+@@ -74,7 +75,7 @@ export function FarmJobCard({ job, openDays, onOpen, favorite = false, onFavorit
+     </button>
+     <div className="farm-job-list-actions">
+       <FarmLocationDisclosure job={job} />
+-      {onFavoriteChange && <FarmFavoriteButton title={job.title} selected={favorite} onClick={onFavoriteChange} />}
++      {onFavoriteChange && <FarmFavoriteButton postingId={job.serverPosting ? job.id : undefined} title={job.title} selected={favorite ?? false} onClick={onFavoriteChange} />}
+     </div>
+     </article>
+   );
+@@ -121,7 +122,7 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
+   onSettings: () => void;
+   onOpen: (job: FarmJob) => void;
+   applicationCount: number | string;
+-  favoriteCount: number;
++  favoriteCount: number | string;
+   onManage: () => void;
+   onCreate: () => void;
+   onBookmarks: () => void;
+@@ -353,9 +354,7 @@ export function FarmJobOverview({ job, openDays, favorite, onFavoriteChange, col
+     <>
+       {!conditionsOnly && <div className="farm-detail-hero">
+         {onFavoriteChange && <div className="farm-detail-topline">
+-          <button className="farm-favorite-button" aria-pressed={favorite} onClick={onFavoriteChange}>
+-            <FarmIcon name="bookmark" />찜하기
+-          </button>
++          <FarmFavoriteButton variant="detail" postingId={job.serverPosting ? job.id : undefined} title={job.title} selected={favorite ?? false} onClick={onFavoriteChange} />
+         </div>}
+         <div className="farm-detail-title">
+           <div className="farm-detail-intro">
+@@ -381,4 +380,3 @@ export function FarmJobOverview({ job, openDays, favorite, onFavoriteChange, col
+     </>
+   );
+ }
+-
+diff --git a/user-web/src/domains/farm/components/FarmFavoriteButton.tsx b/user-web/src/domains/farm/components/FarmFavoriteButton.tsx
+index ceb0f47..e2056a2 100644
+--- a/user-web/src/domains/farm/components/FarmFavoriteButton.tsx
++++ b/user-web/src/domains/farm/components/FarmFavoriteButton.tsx
+@@ -1,14 +1,19 @@
+-export default function FarmFavoriteButton({ title, selected, onClick }: {
+-  title: string;
+-  selected: boolean;
+-  onClick: () => void;
+-}) {
+-  return <button type="button" className="farm-list-favorite" aria-label={`${title} 찜${selected ? " 해제" : "하기"}`}
+-    aria-pressed={selected} onClick={onClick}>
+-    <svg viewBox="0 0 24 24" fill={selected ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7"
+-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+-      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+-    </svg>
+-    <span>{selected ? "찜 해제" : "찜하기"}</span>
+-  </button>;
+-}
+\ No newline at end of file
++import {useContext} from "react";
++import {FarmFavoriteContext} from "../model/farmFavoriteContext";
++import FarmIcon from "./FarmIcon";
++export default function FarmFavoriteButton({title,selected,onClick,postingId,variant="list"}:{
++ title:string;selected:boolean;onClick:()=>void;postingId?:number;variant?:"list"|"detail";
++}){
++ const manager=useContext(FarmFavoriteContext),server=manager!==null&&postingId!==undefined;
++ const state=server?manager.states[postingId]:undefined,entry=server?manager.entries[postingId]:undefined;
++ const known=!server||manager.ready&&!!state,chosen=server?state?.favorite??false:selected;
++ const disabled=server&&(!known||!state?.available||manager.busy||manager.statusLoading||!!manager.statusError||entry?.unresolved===true);
++ const label=!known?"찜 상태 확인 중":entry?.unresolved?"찜 결과 확인 필요":!state?.available&&server?"공고 확인 필요":chosen?"찜 해제":"찜하기";
++ return <button type="button" className={variant==="detail"?"farm-favorite-button":"farm-list-favorite"}
++  aria-label={title+" "+label} aria-pressed={known?chosen:undefined} disabled={disabled}
++  onClick={event=>{if(server){const button=event.currentTarget,heading=button.closest('[aria-label="서버 찜한 일자리"]')?.querySelector<HTMLElement>("h3");void manager.toggle(postingId,!chosen).then(result=>{if(result&&chosen&&heading?.isConnected&&(document.activeElement===button||document.activeElement===document.body))heading.focus();});}else onClick();}}>
++  {variant==="detail"?<FarmIcon name="bookmark"/>:<svg viewBox="0 0 24 24" fill={chosen?"currentColor":"none"} stroke="currentColor" strokeWidth="1.7"
++   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>}
++  <span>{label}</span>
++ </button>;
++}
+diff --git a/user-web/src/domains/farm/components/FarmHomeJobs.tsx b/user-web/src/domains/farm/components/FarmHomeJobs.tsx
+index b973c4f..40a7f8f 100644
+--- a/user-web/src/domains/farm/components/FarmHomeJobs.tsx
++++ b/user-web/src/domains/farm/components/FarmHomeJobs.tsx
+@@ -125,7 +125,7 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
+               <span className="farm-home-job-wage">일급 <strong>{won.format(job.wage)}원</strong></span>
+               </button>
+               <div className="farm-job-list-actions">
+-                {onToggleFavorite && <FarmFavoriteButton title={job.title} selected={favoriteIds.includes(job.id)} onClick={() => onToggleFavorite(job)} />}
++                {onToggleFavorite && <FarmFavoriteButton postingId={job.serverPosting ? job.id : undefined} title={job.title} selected={favoriteIds.includes(job.id)} onClick={() => onToggleFavorite(job)} />}
+               </div>
+             </article>;
+           }} />
+diff --git a/user-web/tests/farm-login-support.mjs b/user-web/tests/farm-login-support.mjs
+index 898e2ac..9c0c718 100644
+--- a/user-web/tests/farm-login-support.mjs
++++ b/user-web/tests/farm-login-support.mjs
+@@ -135,6 +135,8 @@ export async function viteServer(env = {}) {
+     logLevel: "error",
+     envDir: false,
+     ...(cacheDir ? { cacheDir } : {}),
++    // runner avoids writing bundled config into a shared node_modules/.vite-temp.
++    ...(process.env.FARM_TEST_VITE_CONFIG_LOADER ? { configLoader: process.env.FARM_TEST_VITE_CONFIG_LOADER } : {}),
+   });
+ }
+ 

@@ -1,0 +1,6 @@
+same-prefix user-web/tests/farm-favorites-api.test.mjs
+same-prefix user-web/tests/farm-favorites-hook.test.mjs
+same-prefix user-web/tests/farm-favorites-screen.test.mjs
+same-prefix user-web/tests/farm-favorites-app.test.mjs
+same-prefix(끝의 닫는 괄호 제외, CRLF 기준) farm-api/src/test/java/com/wonday/farm/favorite/FavoriteApiTest.java
+same-prefix(끝의 닫는 괄호 제외, CRLF 기준) farm-api/src/test/java/com/wonday/farm/favorite/FavoriteServiceTest.java

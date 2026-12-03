@@ -1,0 +1,50 @@
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+ M user-web/README.md
+ M user-web/src/app/App.tsx
+ M user-web/src/domains/farm/components/FarmDiscovery.tsx
+ M user-web/src/domains/farm/components/FarmFavoriteButton.tsx
+ M user-web/src/domains/farm/components/FarmHomeJobs.tsx
+ M user-web/tests/farm-app-history-app.test.mjs
+ M user-web/tests/farm-condition-confirmation-app.test.mjs
+ M user-web/tests/farm-job-list-app.test.mjs
+ M user-web/tests/farm-login-app.test.mjs
+ M user-web/tests/farm-login-support.mjs
+?? farm-api/src/main/java/com/wonday/farm/favorite/Favorite.java
+?? farm-api/src/main/java/com/wonday/farm/favorite/FavoriteApi.java
+?? farm-api/src/main/java/com/wonday/farm/favorite/FavoriteErrorHandler.java
+?? farm-api/src/main/java/com/wonday/farm/favorite/FavoriteException.java
+?? farm-api/src/main/java/com/wonday/farm/favorite/FavoriteReceipt.java
+?? farm-api/src/main/java/com/wonday/farm/favorite/FavoriteReceiptRepository.java
+?? farm-api/src/main/java/com/wonday/farm/favorite/FavoriteRepository.java
+?? farm-api/src/main/java/com/wonday/farm/favorite/FavoriteResponses.java
+?? farm-api/src/main/java/com/wonday/farm/favorite/FavoriteService.java
+?? farm-api/src/main/resources/db/migration/V19__add_worker_job_favorites.sql
+?? farm-api/src/test/java/com/wonday/farm/favorite/FavoriteApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/favorite/FavoriteServiceTest.java
+?? user-web/docs/farm-favorites-api.md
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/f1-f2-implementation-fixes.md
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/implementation-checks.md
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/UNIT_TEST_REPORT.md
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/after/changed-files.txt
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/after/git.txt
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/after/status.txt
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/before/diff.patch
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/before/git.txt
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/before/hashes.txt
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/before/status.txt
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/evidence/TEST-com.wonday.farm.favorite.FavoriteApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/evidence/TEST-com.wonday.farm.favorite.FavoriteServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/evidence/existing-tests.diff
+?? user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/evidence/prefix-check.txt
+?? user-web/src/domains/farm/api/farmFavoriteApi.ts
+?? user-web/src/domains/farm/components/FarmFavoriteNotice.tsx
+?? user-web/src/domains/farm/components/FarmServerFavorites.tsx
+?? user-web/src/domains/farm/hooks/useFarmFavorites.ts
+?? user-web/src/domains/farm/model/farmFavoriteContext.ts
+?? user-web/tests/farm-favorites-api.test.mjs
+?? user-web/tests/farm-favorites-app.test.mjs
+?? user-web/tests/farm-favorites-hook.test.mjs
+?? user-web/tests/farm-favorites-screen.test.mjs

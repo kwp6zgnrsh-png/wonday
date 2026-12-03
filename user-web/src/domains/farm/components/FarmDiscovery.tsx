@@ -21,6 +21,7 @@ export type FarmJob = {
   applicantCount?: number;
   pendingCount?: number;
   scheduleSummary?: string;
+  recruitmentLabel?: string;
   workGroupId?: string | null;
   employerId?: string;
   id: number;
@@ -66,7 +67,7 @@ export function FarmJobCard({ job, openDays, onOpen, favorite = false, onFavorit
         <span className="farm-job-experience">경력 · {fields.experience || "조건 미기재"}</span>
         {job.serverEmployerPosting && <span className="farm-job-experience">지원자 {job.applicantCount}명 · 지원 대기 {job.pendingCount}명</span>}
         <span className="farm-job-meta">
-          <span>{openDays > 0 ? `${openDays}일 모집` : job.serverEmployerPosting ? "모집 중인 날짜 없음" : "모집 마감"}</span>
+          <span>{job.recruitmentLabel ?? (openDays > 0 ? `${openDays}일 모집` : job.serverEmployerPosting ? "모집 중인 날짜 없음" : "모집 마감")}</span>
           <b>{won.format(job.wage)}원 <small>/ 일</small></b>
         </span>
       </span>
@@ -74,7 +75,7 @@ export function FarmJobCard({ job, openDays, onOpen, favorite = false, onFavorit
     </button>
     <div className="farm-job-list-actions">
       <FarmLocationDisclosure job={job} />
-      {onFavoriteChange && <FarmFavoriteButton title={job.title} selected={favorite} onClick={onFavoriteChange} />}
+      {onFavoriteChange && <FarmFavoriteButton postingId={job.serverPosting ? job.id : undefined} title={job.title} selected={favorite ?? false} onClick={onFavoriteChange} />}
     </div>
     </article>
   );
@@ -121,7 +122,7 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
   onSettings: () => void;
   onOpen: (job: FarmJob) => void;
   applicationCount: number | string;
-  favoriteCount: number;
+  favoriteCount: number | string;
   onManage: () => void;
   onCreate: () => void;
   onBookmarks: () => void;
@@ -131,7 +132,7 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
       <section className="farm-home-spotlight farm-worker-spotlight" aria-labelledby="farm-home-heading">
         <FarmCropBackground />
         <div className="farm-home-heading">
-          <h2 id="farm-home-heading">{displayName || (employer ? "이온농장" : "김하루")}님, 반가워요.</h2>
+          <h2 id="farm-home-heading" tabIndex={-1}>{displayName || (employer ? "이온농장" : "김하루")}님, 반가워요.</h2>
           <span className="farm-location"><FarmIcon name="pin" />{serverMode ? "전체 지역" : "경기도"}</span>
         </div>
         <div className="farm-worker-intro">
@@ -353,9 +354,7 @@ export function FarmJobOverview({ job, openDays, favorite, onFavoriteChange, col
     <>
       {!conditionsOnly && <div className="farm-detail-hero">
         {onFavoriteChange && <div className="farm-detail-topline">
-          <button className="farm-favorite-button" aria-pressed={favorite} onClick={onFavoriteChange}>
-            <FarmIcon name="bookmark" />찜하기
-          </button>
+          <FarmFavoriteButton variant="detail" postingId={job.serverPosting ? job.id : undefined} title={job.title} selected={favorite ?? false} onClick={onFavoriteChange} />
         </div>}
         <div className="farm-detail-title">
           <div className="farm-detail-intro">
@@ -381,4 +380,3 @@ export function FarmJobOverview({ job, openDays, favorite, onFavoriteChange, col
     </>
   );
 }
-

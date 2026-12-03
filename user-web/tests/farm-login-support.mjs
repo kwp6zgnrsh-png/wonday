@@ -135,6 +135,8 @@ export async function viteServer(env = {}) {
     logLevel: "error",
     envDir: false,
     ...(cacheDir ? { cacheDir } : {}),
+    // runner avoids writing bundled config into a shared node_modules/.vite-temp.
+    ...(process.env.FARM_TEST_VITE_CONFIG_LOADER ? { configLoader: process.env.FARM_TEST_VITE_CONFIG_LOADER } : {}),
   });
 }
 
