@@ -3,14 +3,14 @@ import { flushSync } from "react-dom";
 import { FarmAuthError } from "./farmAuthApi";
 import type { FarmSessionMember } from "./farmAuthApi";
 import { FarmScheduleUpdateError, getScheduleForUpdate, requireScheduleEmployer, updateFarmSchedule } from "./farmScheduleUpdateApi";
-import { prepareScheduleUpdate, sameSchedule, scheduleEditBlocked } from "./farmScheduleUpdateModel";
+import { prepareScheduleUpdate, sameSchedule, scheduleDraft, scheduleEditBlocked } from "./farmScheduleUpdateModel";
 import type { ScheduleSnapshot, ScheduleUpdateBody, ScheduleUpdateResult } from "./farmScheduleUpdateModel";
 
 type Entry = { current: ScheduleSnapshot | null; lastSuccess: ScheduleUpdateResult | null; request: ScheduleUpdateBody | null;
   requestBase: ScheduleSnapshot | null; draft: ScheduleUpdateBody | null; loading: boolean; saving: boolean;
-  unresolved: boolean; needsComparison: boolean; error: FarmScheduleUpdateError | null; notice: string | null };
+  unresolved: boolean; duplicateRejected: boolean; needsComparison: boolean; error: FarmScheduleUpdateError | null; notice: string | null };
 const empty = (): Entry => ({ current: null, lastSuccess: null, request: null, requestBase: null, draft: null,
-  loading: false, saving: false, unresolved: false, needsComparison: false, error: null, notice: null });
+  loading: false, saving: false, unresolved: false, duplicateRejected: false, needsComparison: false, error: null, notice: null });
 type Task = { key: string; controller: AbortController; sent: boolean };
 export const scheduleUpdateKey = (memberId: number, postingId: number, scheduleId: number) => `${memberId}:${postingId}:${scheduleId}`;
 export function useFarmScheduleUpdate(memberId: number | null) {
@@ -81,10 +81,18 @@ export function useFarmScheduleUpdate(memberId: number | null) {
       if (tasks.current.get(key) !== task || task.controller.signal.aborted) return null;
       const reflected = !!(before.unresolved && before.request && current.schedule.termsVersion >= before.request.expectedTermsVersion && sameSchedule(current.schedule, before.request));
       const moved = !!(before.unresolved && before.request && current.schedule.termsVersion > before.request.expectedTermsVersion);
+      // 중복 거절만으로 선행 미확정을 해제하지 않는다. 최신 조회가 최초 버전·기존 값을 확인해야 한다.
+      // 조회 오류나 재인증으로 error가 바뀌어도 거절 근거는 별도 상태로 유지한다.
+      const duplicateNotSaved = !!(before.unresolved && before.duplicateRejected && before.request && before.requestBase &&
+        current.schedule.termsVersion === before.request.expectedTermsVersion &&
+        before.requestBase.schedule.termsVersion === before.request.expectedTermsVersion &&
+        current.timeZone === before.requestBase.timeZone && sameSchedule(current.schedule, scheduleDraft(before.requestBase.schedule)));
+      const resolved = reflected || moved || duplicateNotSaved;
       publish(key, { ...before, current, loading: false, error: null, needsComparison: false,
-        unresolved: before.unresolved && !reflected && !moved, draft: reflected ? null : before.draft,
+        unresolved: before.unresolved && !resolved, duplicateRejected: before.duplicateRejected && !resolved, draft: reflected ? null : before.draft,
         notice: reflected ? "현재 일정에 입력 내용이 반영되어 있어요. 최초 요청의 성공 여부와 별도로 현재 저장값을 확인했어요."
-          : moved ? "최신 조건 버전이 변경됐어요. 보관한 초안과 비교한 뒤 다시 저장해 주세요." : null });
+          : moved ? "최신 조건 버전이 변경됐어요. 보관한 초안과 비교한 뒤 다시 저장해 주세요."
+            : duplicateNotSaved ? "중복 날짜로 저장이 거절됐고 기존 일정이 유지된 것을 확인했어요. 보관한 초안의 날짜를 고친 뒤 다시 확인해 주세요." : null });
       return current;
     } catch (error) {
       if (tasks.current.get(key) === task && !task.controller.signal.aborted) {
@@ -111,7 +119,8 @@ export function useFarmScheduleUpdate(memberId: number | null) {
       if (!retry && (request.expectedTermsVersion !== base.schedule.termsVersion || scheduleEditBlocked(base))) return null;
     } catch (error) { publish(key, { ...before, error: new FarmScheduleUpdateError(error instanceof Error ? error.message : "입력값을 확인해 주세요.", 400) }); return null; }
     const task: Task = { key, controller: new AbortController(), sent: false }; tasks.current.set(key, task);
-    const saving: Entry = { ...before, request, requestBase: base, draft: request, saving: true, error: null, notice: null }; publish(key, saving);
+    // 새 전송 시도에는 과거 중복 거절의 근거를 재사용하지 않는다.
+    const saving: Entry = { ...before, request, requestBase: base, draft: request, saving: true, duplicateRejected: false, error: null, notice: null }; publish(key, saving);
     try {
       const result = await updateFarmSchedule(memberId, postingId, scheduleId, base.timeZone!, request, task.controller.signal, () => { task.sent = true; });
       if (tasks.current.get(key) !== task || task.controller.signal.aborted) return null;
@@ -123,10 +132,13 @@ export function useFarmScheduleUpdate(memberId: number | null) {
     } catch (error) {
       if (tasks.current.get(key) === task && !task.controller.signal.aborted) {
         const failure = error instanceof FarmScheduleUpdateError ? error : new FarmScheduleUpdateError("저장 결과를 확인하지 못했어요.", null, null, null, task.sent);
+        const duplicateRejected = failure.requestSent && !failure.outcomeUnknown && !failure.sessionChanged &&
+          failure.status === 400 && failure.code === "DUPLICATE_WORK_DATE";
         const resolved = failure.requestSent && !failure.outcomeUnknown && !failure.sessionChanged && (failure.status === 404 || failure.status === 409 &&
           ["SCHEDULE_VERSION_CONFLICT", "SCHEDULE_ALREADY_CONFIRMED", "SCHEDULE_NOT_EDITABLE", "WORK_ALREADY_STARTED", "SCHEDULE_START_NOT_FUTURE", "SCHEDULE_START_TIME_UNAVAILABLE"].includes(failure.code ?? ""));
         publish(key, { ...saving, saving: false, unresolved: failure.outcomeUnknown || before.unresolved && !resolved,
-          needsComparison: before.needsComparison || failure.status === 409 || failure.status === 403, error: failure });
+          duplicateRejected,
+          needsComparison: before.needsComparison || failure.status === 409 || failure.status === 403 || before.unresolved && duplicateRejected, error: failure });
         if (failure.sessionChanged) { tasks.current.delete(key); blockSession(failure); }
       }
       return null;

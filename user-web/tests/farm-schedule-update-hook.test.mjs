@@ -195,3 +195,106 @@ describe("D-2 재검증 보강(검증자): 이력과 정보 보호", () => {
     await unknown(); const { stalledBody } = await import("./farm-login-support.mjs"); onPut(c => stalledBody(c.signal, 409)); const [p] = await start(x => x.save(POSTING, SCHEDULE, body(), true)); await waitPut(2); await settle(); await act(async () => clock.fire(UPDATE_TIMEOUT)); await settle(); await p; assert.deepEqual([entry().error.status, entry().error.code, entry().unresolved, entry().needsComparison], [409, null, true, true]); assert.doesNotMatch(entry().error.message, /미확정/); assert.equal(putCalls(fx).length, 2);
   });
 });
+
+describe("PR 회귀: 중복 날짜 거절 후 최신 조회로 편집 복구", () => {
+  const duplicate = (version = 3) => body({ expectedTermsVersion: version, workDate: "2026-12-21",
+    plannedStartAt: "2026-12-21T08:00:00", plannedEndAt: "2026-12-21T17:00:00",
+    breakStartAt: "2026-12-21T12:00:00", breakEndAt: "2026-12-21T13:00:00" });
+  const corrected = (request, date = "2026-12-22") => ({ ...request, workDate: date,
+    ...Object.fromEntries(["plannedStartAt", "plannedEndAt", "breakStartAt", "breakEndAt"].map(field => [field, request[field] === null ? null : date + "T" + request[field].split("T")[1]])) });
+  const rejectDuplicate = () => onPut(json(400, { code: "DUPLICATE_WORK_DATE", field: "workDate" }));
+  async function rejected(base = row()) {
+    await render(); await load(mine(base)); const request = duplicate(base.termsVersion);
+    onPut(new TypeError("lost response")); await save(request); assert.ok(entry().unresolved);
+    rejectDuplicate(); await retry();
+    assert.ok(entry().unresolved && entry().needsComparison && entry().duplicateRejected);
+    assert.deepEqual(entry().request, request); assert.deepEqual(entry().draft, request);
+    assert.equal(await save(corrected(request)), null); assert.equal(putCalls(fx).length, 2);
+    return request;
+  }
+  test("최초 응답 유실 → 같은 요청 400 → 동일 버전·기존 값 GET → 초안 수정 → 명시적인 새 저장", async () => {
+    const request = await rejected(); await load();
+    assert.equal(entry().unresolved, false); assert.equal(entry().needsComparison, false);
+    assert.deepEqual(entry().draft, request); assert.deepEqual(entry().request, request); assert.equal(entry().lastSuccess, null);
+    assert.match(entry().notice, /기존 일정이 유지/); assert.equal(putCalls(fx).length, 2);
+    const next = corrected(request); await run(async x => x.rememberDraft(POSTING, SCHEDULE, next));
+    assert.deepEqual(entry().draft, next); assert.deepEqual(entry().request, request);
+    assert.equal(putCalls(fx).length, 2, "편집만으로 PUT 없음");
+    onPut(json(200, receipt({ ...next, termsVersion: 4 }))); await save(next);
+    assert.deepEqual(bodyOf(putCalls(fx)[0]), bodyOf(putCalls(fx)[1]));
+    assert.deepEqual(bodyOf(putCalls(fx)[2]), next); assert.equal(entry().lastSuccess.termsVersion, 4);
+  });
+  for (const [label, response] of [["500", () => json(500, {})], ["통신 실패", () => new TypeError("offline")]]) {
+    test("중복 거절 뒤 GET " + label + " → 잠금·초안·거절 근거 유지, 다음 정상 GET으로 복구", async () => {
+      const request = await rejected(); await load(response());
+      assert.ok(entry().unresolved && entry().duplicateRejected); assert.deepEqual(entry().draft, request);
+      assert.equal(await save(corrected(request)), null);
+      await load(); assert.equal(entry().unresolved, false); assert.deepEqual(entry().draft, request);
+      assert.equal(putCalls(fx).length, 2);
+    });
+  }
+  for (const [label, schedule, zone] of [["다른 기존 값", () => row({ plannedEndAt: "2026-12-20T18:00:00" }), "Asia/Seoul"], ["다른 시간대", () => row(), "Asia/Tokyo"]]) {
+    test("중복 거절 뒤 동일 버전이어도 " + label + "이면 잠금 유지", async () => {
+      const request = await rejected(); await load(mine(schedule(), { timeZone: zone }));
+      assert.ok(entry().unresolved && entry().duplicateRejected); assert.deepEqual(entry().draft, request);
+      await load(); assert.equal(entry().unresolved, false); assert.equal(putCalls(fx).length, 2);
+    });
+  }
+  for (const [label, response] of [["일반 400", () => json(400, {})], ["다른 400 코드", () => json(400, { code: "INVALID_BREAK_TIME" })], ["기본 403", () => json(403, {})], ["서버 오류", () => json(503, {})]]) {
+    test(label + "만으로 동일 버전 GET의 잠금을 해제하지 않음", async () => {
+      await render(); await load(); const request = duplicate(); onPut(new TypeError("lost response")); await save(request);
+      onPut(response()); await retry(); await load();
+      assert.equal(entry().unresolved, true); assert.equal(entry().duplicateRejected, false);
+      assert.deepEqual(entry().draft, request); assert.equal(await save(corrected(request)), null); assert.equal(putCalls(fx).length, 2);
+    });
+  }
+  test("중복 거절 뒤 새 재확인 전송의 결과를 잃으면 과거 거절 근거로 잠금을 풀지 않음", async () => {
+    const request = await rejected(); onPut(json(503, {})); await retry(); await load();
+    assert.equal(entry().unresolved, true); assert.equal(entry().duplicateRejected, false);
+    assert.deepEqual(entry().draft, request); assert.equal(putCalls(fx).length, 3);
+  });
+  test("이전 성공 뒤 새 중복 요청 미확정·거절·조회 복구에서도 이전 성공 보존", async () => {
+    await ready(); onPut(json(200, receipt())); await save();
+    const request = duplicate(4); onPut(new TypeError("lost response")); await save(request); rejectDuplicate(); await retry();
+    await load(mine(savedRow()));
+    assert.equal(entry().unresolved, false); assert.equal(entry().lastSuccess.termsVersion, 4);
+    assert.deepEqual(entry().draft, request); assert.equal(putCalls(fx).length, 3);
+  });
+  for (const [label, who] of [["다른 고용주", OTHER], ["같은 ID 근로자", AS_WORKER], ["로그아웃", null]]) {
+    test("복구 GET 중 " + label + " 확인 → 정보 숨김, 같은 회원 검증만으로 잠금 해제 없음", async () => {
+      const request = await rejected(); as(who); await load();
+      assert.equal(hook.ready, false); assert.deepEqual(hook.states, {}); assert.equal(hook.draftFor(KEY()), null);
+      await run(async x => x.restoreVerifiedSession(EMPLOYER));
+      assert.ok(entry().unresolved); assert.deepEqual(entry().draft, request);
+      as(EMPLOYER); await load(); assert.equal(entry().unresolved, false);
+      assert.deepEqual(entry().draft, request); assert.equal(putCalls(fx).length, 2);
+    });
+  }
+});
+
+describe("중복 날짜 재검증 보강(검증자): 거절 근거의 수명", () => {
+  const dup = (version = 3) => body({ expectedTermsVersion: version, workDate: "2026-12-21", plannedStartAt: "2026-12-21T08:00:00", plannedEndAt: "2026-12-21T17:00:00", breakStartAt: "2026-12-21T12:00:00", breakEndAt: "2026-12-21T13:00:00" });
+  const fixed = (version = 3) => body({ expectedTermsVersion: version, plannedEndAt: "2026-12-21T07:00:00" });
+  const reject = () => onPut(json(400, { code: "DUPLICATE_WORK_DATE", field: "workDate" }));
+  const lose = () => onPut(new TypeError("lost response"));
+  async function rejected() { await ready(); lose(); await save(dup()); reject(); await retry(); assert.ok(entry().unresolved && entry().duplicateRejected); }
+  const locked = async n => { assert.ok(entry().unresolved, "잠금 유지"); assert.deepEqual(entry().draft, dup()); assert.equal(await save(fixed()), null); await run(async x => x.rememberDraft(POSTING, SCHEDULE, fixed())); assert.deepEqual(entry().draft, dup(), "초안 변경 차단"); assert.equal(putCalls(fx).length, n); };
+
+  test("거절 응답만으로는 편집·저장 차단, 재인증과 focus를 거쳐도 조회 전에는 풀리지 않음", async () => { await rejected(); await locked(2); await run(async x => x.restoreVerifiedSession(EMPLOYER)); await windowEvent("focus"); await locked(2); await load(); assert.equal(entry().unresolved, false); assert.equal(putCalls(fx).length, 2); });
+  test("조회 전에 최초 요청이 미확정이 아니면(중복 거절이 먼저) 초안을 바로 고쳐 저장할 수 있음", async () => { await ready(); reject(); await save(dup()); assert.equal(entry().unresolved, false); onPut(json(200, receipt({ ...fixed(), expectedTermsVersion: undefined }))); await save(fixed()); assert.equal(entry().lastSuccess.termsVersion, 4); });
+  test("중복 거절 뒤 다른 날짜의 새 저장을 잃으면 과거 거절로 풀지 않음", async () => { await ready(); reject(); await save(dup()); lose(); await save(fixed()); await load(); assert.ok(entry().unresolved); assert.equal(entry().duplicateRejected, false); assert.deepEqual(entry().draft, fixed()); });
+  test("중복 거절로 복구한 뒤 새 저장을 잃으면 다시 잠기고 이전 거절로 풀지 않음", async () => { await rejected(); await load(); lose(); await save(fixed()); assert.ok(entry().unresolved); await load(); assert.ok(entry().unresolved); assert.deepEqual(entry().request, fixed()); onPut(json(200, receipt({ ...fixed(), expectedTermsVersion: undefined }))); await retry(); assert.deepEqual(bodyOf(putCalls(fx)[3]), fixed()); assert.equal(entry().lastSuccess.termsVersion, 4); });
+  for (const [l, reply] of [["500", () => json(500, {})], ["통신 실패", () => new TypeError("x")]]) test("중복 거절을 읽은 뒤 /me " + l + " → 거절 근거 보존, 조회 뒤 복구", async () => { await ready(); lose(); await save(dup()); fx.on("GET", ME_URL, json(200, EMPLOYER)).on("GET", ME_URL, json(200, EMPLOYER)).on("GET", ME_URL, reply()); reject(); await retry(); assert.ok(entry().duplicateRejected); assert.ok(hook.ready); await locked(2); await load(); assert.equal(entry().unresolved, false); });
+  for (const [l, who] of [["다른 고용주", OTHER], ["같은 ID 근로자", AS_WORKER], ["로그아웃", null]]) test("중복 거절 직후 " + l + " → 정보 숨김, 세션이 바뀐 거절은 근거로 쓰지 않아 복구 뒤 조회만으로 풀리지 않음", async () => { await ready(); lose(); await save(dup()); fx.on("GET", ME_URL, json(200, EMPLOYER)).on("GET", ME_URL, json(200, EMPLOYER)).on("GET", ME_URL, who ? json(200, who) : json(401, {})); reject(); await retry(); assert.equal(hook.ready, false); assert.deepEqual(hook.states, {}); assert.match(hook.sessionError.message, /로그인/); await run(async x => x.restoreVerifiedSession(EMPLOYER)); assert.equal(entry().duplicateRejected, false); await load(); await locked(2); reject(); await retry(); await load(); assert.equal(entry().unresolved, false); });
+  test("복구 조회 중 blur → 늦은 조회로 풀리지 않고 근거·초안 유지, 다시 조회하면 복구", async () => { await rejected(); const d = lateIgnoringAbort(); serve(d.promise); const [p] = await start(x => x.load(POSTING, SCHEDULE)); await settle(); await windowEvent("blur"); d.resolve(json(200, mine())); await settle(); await p; await windowEvent("focus"); assert.ok(entry().duplicateRejected); await locked(2); await load(); assert.equal(entry().unresolved, false); });
+  test("거절 뒤 재확인 전송 중 blur → 과거 근거를 버리고 조회로도 풀리지 않음", async () => { await rejected(); onPut(deferred().promise); await start(x => x.save(POSTING, SCHEDULE, dup(), true)); await waitPut(3); await windowEvent("blur"); await windowEvent("focus"); await load(); assert.equal(entry().duplicateRejected, false); await locked(3); });
+  test("거절 뒤 재확인이 전송 전에 실패하면 잠금 유지, 다시 재확인해 거절을 받으면 복구 가능", async () => { await rejected(); fx.on("GET", CSRF_URL, json(500, {})); await retry(); assert.equal(putCalls(fx).length, 2); await load(); await locked(2); reject(); await retry(); await load(); assert.equal(entry().unresolved, false); assert.deepEqual(entry().draft, dup()); });
+  test("거절 뒤 조회에서 버전이 오르면 기존 비교 경로, 값이 같으면 '현재 반영' 안내(성공 기록 없음)", async () => { await rejected(); await load(mine(row({ termsVersion: 5 }))); assert.equal(entry().unresolved, false); assert.match(entry().notice, /버전이 변경/); assert.deepEqual(entry().draft, dup()); });
+  test("거절 뒤 조회 값이 제출과 같으면 '현재 반영' 안내, 성공으로 기록하지 않음", async () => { await rejected(); await load(mine(row({ ...dup(), expectedTermsVersion: undefined, termsVersion: 4 }))); assert.match(entry().notice, /현재 일정에 입력 내용이 반영/); assert.equal(entry().lastSuccess, null); assert.equal(entry().unresolved, false); });
+  test("조회 버전이 낮으면 풀지 않음", async () => { await rejected(); await load(mine(row({ termsVersion: 2 }))); await locked(2); });
+  for (const [f, v] of [["workDate", null], ["plannedStartAt", "2026-12-20T08:00:00.000001"], ["plannedEndAt", "2026-12-20T17:00:01"], ["breakStartAt", "2026-12-20T12:00:01"], ["breakEndAt", "2026-12-20T13:00:01"], ["휴게 없음", null]]) test("같은 버전이지만 " + f + " 값이 다르면 잠금 유지", async () => { await rejected(); const patch = f === "휴게 없음" ? { breakStartAt: null, breakEndAt: null } : f === "workDate" ? { workDate: "2026-12-22", plannedStartAt: "2026-12-22T08:00:00", plannedEndAt: "2026-12-22T17:00:00", breakStartAt: "2026-12-22T12:00:00", breakEndAt: "2026-12-22T13:00:00" } : { [f]: v }; await load(mine(row(patch))); await locked(2); });
+  test("시각 표기만 다르고 같은 값이면 복구", async () => { await rejected(); await load(mine(row({ plannedStartAt: "2026-12-20T08:00", breakEndAt: "2026-12-20T13:00:00.000000" }))); assert.equal(entry().unresolved, false); });
+  for (const [l, patch] of [["모집 취소", { status: "REMOVED", recruiting: false }], ["확정 근무", { confirmedCount: 1 }]]) test("복구 조회에서 " + l + "이 확인되면 새 저장은 여전히 차단", async () => { await rejected(); await load(mine(row(patch))); assert.equal(await save(fixed()), null); assert.equal(putCalls(fx).length, 2); });
+  for (const [l, st, code] of [["400 DUPLICATE가 아닌 코드", 400, "INVALID_WORK_TIME"], ["409에 실린 같은 코드", 409, "DUPLICATE_WORK_DATE"], ["403에 실린 같은 코드", 403, "DUPLICATE_WORK_DATE"], ["500에 실린 같은 코드", 500, "DUPLICATE_WORK_DATE"]]) test(l + " → 근거로 쓰지 않음", async () => { await ready(); lose(); await save(dup()); onPut(json(st, { code })); await retry(); await load(); assert.equal(entry().duplicateRejected, false); await locked(2); });
+  test("다른 일정의 중복 거절은 이 일정의 잠금에 영향 없음", async () => { await ready(); lose(); await save(dup()); await load(mine(), SCHEDULE2); const two = { expectedTermsVersion: 1, workDate: "2026-12-20", plannedStartAt: "2026-12-20T08:00:00", plannedEndAt: "2026-12-20T17:00:00", breakStartAt: null, breakEndAt: null }; onPut(json(400, { code: "DUPLICATE_WORK_DATE" }), SCHEDULE2); await save(two, SCHEDULE2); await load(); assert.ok(entry().unresolved); assert.ok(entry(ID, SCHEDULE2).duplicateRejected); });
+});

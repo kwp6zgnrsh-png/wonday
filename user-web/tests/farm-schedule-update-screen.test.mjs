@@ -223,3 +223,61 @@ describe("D-3·D-4 재검증 보강(검증자): 화면 문구와 입력 칸 종�
   test("날짜별 편집기 칸 종류가 서로 섞이지 않음", async () => { const r = row({ plannedStartAt: P }); rows = [r, row2()]; await render(); await open(mine(r)); assert.equal(input("시작 시각").type, "text"); await key("Escape"); await open(mine(r), SCHEDULE2); assert.equal(input("시작 시각").type, "time"); });
   test("잘못된 중간값을 남기고 닫았다 다시 열어도 저장은 차단되고 사용자가 고쳐 넣을 수 있음", async () => { const r = row({ plannedStartAt: P }); rows = [r, row2()]; await render(); await open(mine(r)); await press(input("무급 휴게 있음")); await fill("시작 시각", "08:00:01."); await key("Escape"); await open(mine(row({ termsVersion: 5 }))); assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); await fill("시작 시각", "08:30:00"); await press(submitBtn()); assert.ok(confirming()); assert.equal(putCalls(fx).length, 0); });
 });
+
+describe("PR 회귀: 중복 날짜 미확정에서 초안 수정 복구", () => {
+  async function duplicateDraft() {
+    await render(); await open(); await fill("근무일", DATE2); await fill("시작 시각", "08:00:00");
+    await fill("종료 일시", DATE2 + "T17:00:00"); await fill("휴게 시작 일시", DATE2 + "T12:00:00"); await fill("휴게 종료 일시", DATE2 + "T13:00:00");
+    await press(submitBtn()); assert.ok(confirming()); onPut(new TypeError("lost response")); await confirm();
+    const request = bodyOf(putCalls(fx)[0]);
+    assert.match(text(), /미확정/); assert.ok(submitBtn().disabled);
+    await press(byText(dialog(), "button", "돌아가기"));
+    onPut(json(400, { code: "DUPLICATE_WORK_DATE", field: "workDate" }));
+    await press(button("같은 내용으로 수정 결과 확인"));
+    assert.deepEqual(bodyOf(putCalls(fx)[1]), request); assert.ok(button(TRIGGER).disabled);
+    assert.match(text(), /미확정/); assert.equal(putCalls(fx).length, 2); return request;
+  }
+  for (const failure of [null, "500", "통신 실패"]) {
+    test("유실 → 중복 거절 → " + (failure ? "GET " + failure + " 뒤 " : "") + "동일 버전 조회 → 초안 수정·최종 확인 뒤에만 새 PUT", async () => {
+      const first = await duplicateDraft();
+      if (failure) {
+        serve(failure === "500" ? json(500, {}) : new TypeError("offline")); await press(button("최신 일정 확인"));
+        assert.ok(button(TRIGGER).disabled); assert.match(text(), /미확정/); assert.equal(putCalls(fx).length, 2);
+      }
+      serve(mine()); await press(button("최신 일정 확인"));
+      assert.ok(!button(TRIGGER).disabled); assert.match(text(), /기존 일정이 유지/); assert.equal(putCalls(fx).length, 2);
+      await open();
+      assert.equal(input("근무일").value, first.workDate); assert.equal(input("시작 시각").value, first.plannedStartAt.split("T")[1]);
+      assert.equal(input("종료 일시").value, first.plannedEndAt);
+      assert.equal(input("휴게 시작 일시").value, first.breakStartAt); assert.equal(input("휴게 종료 일시").value, first.breakEndAt);
+      const newDate = "2026-12-22"; await fill("근무일", newDate);
+      await fill("종료 일시", newDate + "T" + first.plannedEndAt.split("T")[1]);
+      await fill("휴게 시작 일시", newDate + "T" + first.breakStartAt.split("T")[1]);
+      await fill("휴게 종료 일시", newDate + "T" + first.breakEndAt.split("T")[1]);
+      const next = { expectedTermsVersion: 3, workDate: newDate, plannedStartAt: newDate + "T" + input("시작 시각").value,
+        plannedEndAt: input("종료 일시").value, breakStartAt: input("휴게 시작 일시").value, breakEndAt: input("휴게 종료 일시").value };
+      assert.equal(putCalls(fx).length, 2); await press(submitBtn()); assert.ok(confirming());
+      assert.equal(putCalls(fx).length, 2, "확인창만으로 전송하지 않음");
+      onPut(json(200, receipt({ ...next, termsVersion: 4 }))); await confirm();
+      assert.equal(putCalls(fx).length, 3); assert.deepEqual(bodyOf(putCalls(fx)[2]), next);
+      assert.match(text(), /마지막으로 저장한 결과 · 버전 4/); assert.equal(dialog(), null);
+    });
+  }
+  for (const [label, who] of [["다른 고용주", { ...EMPLOYER, id: 2003 }], ["같은 ID 근로자", { ...EMPLOYER, role: "WORKER" }], ["로그아웃", null]]) {
+    test("중복 거절 뒤 최신 조회에서 " + label + "면 초안·결과를 숨기고 편집 차단", async () => {
+      await duplicateDraft(); session = () => who ? json(200, who) : json(401, {});
+      serve(mine()); await press(button("최신 일정 확인"));
+      assert.equal(dialog(), null); assert.match(text(), /로그인/);
+      assert.ok(!text().includes("미확정") && !text().includes("마지막으로 저장한 결과") && !text().includes("초안을 보관"));
+      assert.ok(!button(TRIGGER)); assert.equal(putCalls(fx).length, 2);
+    });
+  }
+});
+
+describe("중복 날짜 재검증 보강(검증자): 화면 잠금과 복구", () => {
+  async function rejected() { await render(); await open(); await fill("근무일", DATE2); await fill("종료 일시", DATE2 + "T17:00"); await press(input("무급 휴게 있음")); await press(submitBtn()); onPut(new TypeError("lost")); await confirm(); await press(byText(dialog(), "button", "돌아가기")); onPut(json(400, { code: "DUPLICATE_WORK_DATE", field: "workDate" })); await press(button("같은 내용으로 수정 결과 확인")); }
+  test("거절 직후: 수정 버튼 잠금, 이유와 최신 조회 경로 표시, focus만으로 풀리지 않음", async () => { await rejected(); assert.match(text(), /근무일이 겹쳐요/); assert.ok(button(TRIGGER).disabled); assert.ok(button("최신 일정 확인")); await windowEvent("focus"); assert.ok(button(TRIGGER).disabled); assert.ok(button("최신 일정 확인")); assert.equal(putCalls(fx).length, 2); });
+  for (const [l, v] of [["다른 기존 값", () => mine(row({ plannedEndAt: DATE + "T18:00:00" }))], ["다른 시간대", () => mine(row(), { timeZone: "Asia/Tokyo" })]]) test("조회가 " + l + "이면 수정 버튼 잠금 유지, 다음 정상 조회로 복구", async () => { await rejected(); serve(v()); await press(button("최신 일정 확인")); assert.ok(button(TRIGGER).disabled); assert.match(text(), /미확정/); serve(mine()); await press(button("최신 일정 확인")); assert.ok(!button(TRIGGER).disabled); assert.ok(!text().includes("미확정")); assert.equal(putCalls(fx).length, 2); });
+  test("복구 뒤 같은 날짜 초안을 그대로 확정하면 다시 거절되어도 초안이 남고 편집 가능", async () => { await rejected(); serve(mine()); await press(button("최신 일정 확인")); await open(); assert.equal(input("근무일").value, DATE2); await press(submitBtn()); onPut(json(400, { code: "DUPLICATE_WORK_DATE", field: "workDate" })); await confirm(); assert.ok(editor()); assert.equal(input("근무일").value, DATE2); assert.ok(!input("근무일").closest("fieldset").disabled); assert.ok(!text().includes("미확정")); assert.equal(putCalls(fx).length, 3); });
+  test("이전 성공 → 새 요청 유실 → 중복 거절 → 조회 복구 동안 이전 성공 계속 표시", async () => { await render(); await toConfirm(); onPut(json(200, receipt())); await confirm(); rows = [savedRow(), row2()]; await render(); await open(mine(savedRow())); await fill("근무일", DATE2); await fill("종료 일시", "2026-12-22T06:00"); await press(input("무급 휴게 있음")); await press(submitBtn()); onPut(new TypeError("lost")); await confirm(); const seen = () => assert.match(text(), /마지막으로 저장한 결과 · 버전 4/); seen(); await press(byText(dialog(), "button", "돌아가기")); onPut(json(400, { code: "DUPLICATE_WORK_DATE" })); await press(button("같은 내용으로 수정 결과 확인")); seen(); serve(mine(savedRow())); await press(button("최신 일정 확인")); seen(); assert.ok(!button(TRIGGER).disabled); await open(mine(savedRow())); assert.equal(input("근무일").value, DATE2); });
+});
