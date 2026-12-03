@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import InsuranceTermsViewer from "./InsuranceTermsViewer";
+import { productBenefit, productIntroduction } from "../model/insuranceProductCopy";
 import { getInsuranceProduct } from "../api/insuranceProductApi";
 import type { InsuranceProductDetail as ProductDetail } from "../api/insuranceProductApi";
 import { productAnnualLimit, productInstallments, productPremiumLabel, productSaleTime, productWorkGroups } from "../model/insuranceProductPresentation";
@@ -19,7 +20,8 @@ export default function InsuranceProductDetail({ productId, onContinue }: {
   const product = detail.product;
   return <div className="insurance-product-detail">
     <h3>{product.name}</h3>
-    {product.description && <p>{product.description}</p>}
+    {productIntroduction(product) && <p>{productIntroduction(product)}</p>}
+    {productBenefit(product) && <p className="product-benefit">{productBenefit(product)}</p>}
     <dl>
       <dt>보험료</dt><dd>{productPremiumLabel(product.premiumTerms)}</dd>
       {productInstallments(product.premiumTerms) && <><dt>납입 일정</dt><dd>{productInstallments(product.premiumTerms)}</dd></>}

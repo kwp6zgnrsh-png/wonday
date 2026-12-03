@@ -9,6 +9,7 @@ import { useInsuranceContractQuery } from "../hooks/useInsuranceContractQuery";
 import { useInsuranceContractEnrollment } from "../hooks/useInsuranceContractEnrollment";
 import InsuranceContractList from "./InsuranceContractList";
 import WeatherTermsConsent from "./WeatherTermsConsent";
+import { productIntroduction } from "../model/insuranceProductCopy";
 
 export default function InsuranceEnrollment({ productId, member, onCreated, onBrowseProducts, onLink, onSessionCheck, onSessionExpired }: {
   productId: number; member: InsuranceSessionMember; onCreated: (contract: InsuranceContract) => void;
@@ -64,7 +65,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     <button className="secondary" onClick={onBrowseProducts}>상품 목록으로</button></section>;
   return <section className="insurance-enrollment" aria-label="실제 보험 가입">
     <h3>{product.name}</h3>
-    {product.description && <p>{product.description}</p>}
+    {productIntroduction(product) && <p>{productIntroduction(product)}</p>}
     <dl><dt>보험료</dt><dd>{productPremiumLabel(product.premiumTerms)}</dd>
       {productInstallments(product.premiumTerms) && <><dt>납입 일정</dt><dd>{productInstallments(product.premiumTerms)}</dd></>}
       {productAnnualLimit(detail.payoutRules) && <><dt>보험금 한도</dt><dd>{productAnnualLimit(detail.payoutRules)}</dd></>}
