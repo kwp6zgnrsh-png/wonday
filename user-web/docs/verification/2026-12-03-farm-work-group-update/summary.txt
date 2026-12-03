@@ -1,0 +1,12 @@
+파일 | 통과 | 실패 | 취소 | 건너뜀 | 종료코드
+farm-work-group-update-model | 60 | 0 | 0 | 0 | 0
+farm-work-group-update-api | 171 | 0 | 0 | 0 | 0
+farm-work-group-update-hook | 89 | 1 | 0 | 0 | 1
+farm-work-group-update-screen | 62 | 6 | 0 | 0 | 1
+farm-work-group-update-app | 30 | 1 | 0 | 0 | 1
+farm-employer-app | 18 | 0 | 0 | 0 | 0
+farm-schedule-update-app | 26 | 0 | 0 | 0 | 0
+farm-recruitment-close-app | 20 | 0 | 0 | 0 | 0
+farm-work-cancel-all-app | 26 | 0 | 0 | 0 | 0
+farm-work-group-only | 12 | 0 | 0 | 0 | 0
+farm-work-cancel-all-screen | 44 | 0 | 0 | 0 | 0

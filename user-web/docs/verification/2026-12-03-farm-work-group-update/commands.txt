@@ -1,0 +1,6 @@
+작업 위치: user-web
+환경변수: FARM_TEST_VITE_CACHE_DIR=%TEMP%/farm-work-group-update-unit-vite
+파일별 순차 실행: node --test --test-concurrency=1 --test-reporter=spec tests/<파일>.test.mjs
+결과: summary.txt (파일별, 합산하지 않음), 원본 출력: logs/
+tsc: node node_modules/typescript/bin/tsc --noEmit -p tsconfig.app.json (종료 0)
+ESLint: node node_modules/eslint/bin/eslint.js <작업군 소스 4개, FarmEmployerPostingDetail.tsx, App.tsx> (종료 0)

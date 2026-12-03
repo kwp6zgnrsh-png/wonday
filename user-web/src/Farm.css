@@ -1842,3 +1842,9 @@
 .farm-schedule-update-fields label { display: grid; gap: 6px; }
 .farm-schedule-update-summary { border: 1px solid #dce7dc; border-radius: 12px; padding: 12px; margin: 10px 0; }
 .farm-schedule-update p { overflow-wrap: anywhere; }
+
+/* 공고 전체 작업군 수정: 기존 모집 현황·확인창 배치를 유지한다. */
+.farm-work-group-update { margin: 12px 0; min-width: 0; }
+.farm-work-group-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.farm-work-group-update p { overflow-wrap: anywhere; }
+.farm-work-group-update .sheet form, .farm-work-group-update .sheet label { display: grid; gap: 10px; }
