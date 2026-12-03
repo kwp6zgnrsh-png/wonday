@@ -19,7 +19,7 @@ test("회원가입 체크는 MY와 동일한 전체 문서에서 동의하고 �
     const checkbox=form.querySelector('.check-row input');await press(checkbox);
     assert.equal(checkbox.checked,false);assert.ok(host.querySelector('.consent-document-viewer'));
     assert.equal(form.querySelector('.privacy-consent-pager'),null);
-    assert.throws(()=>readPlatformDraft(form,false));
+    assert.equal(readPlatformDraft(form,false),undefined);
     for(const input of host.querySelectorAll('.consent-choice-box input')){
       const label=input.getAttribute('aria-label');
       if((/^[ABC]\./.test(label)&&label.endsWith(' 동의함'))||(label.includes('[선택]')&&label.endsWith('동의하지 않음')))await press(input);

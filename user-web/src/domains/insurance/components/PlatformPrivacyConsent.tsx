@@ -55,9 +55,9 @@ export default function PlatformPrivacyConsent({ foreign = false }: { foreign?: 
  return <section ref={anchor} className="platform-privacy-consent">
   <label className="check-row"><input type="checkbox" aria-haspopup="dialog" aria-expanded={open} checked={confirmed} onChange={()=>{
    if(confirmed){setConfirmed(false);setEnabled(false);return;}
-   setEnabled(true);setHost(anchor.current?.closest<HTMLElement>(".phone")??null);setOpen(true);
+   setHost(anchor.current?.closest<HTMLElement>(".phone")??null);setOpen(true);
   }}/>도농인력중개플랫폼 연계 동의 약관</label>
-  {open&&host&&<ConsentDocument host={host} foreign={foreign} initialChoices={checks} onChoicesChange={next=>{setChecks(next);setConfirmed(false);}} onAgree={next=>{setChecks(next);setConfirmed(true);setOpen(false);}} onClose={()=>setOpen(false)}/>}
+  {open&&host&&<ConsentDocument host={host} foreign={foreign} initialChoices={checks} onChoicesChange={next=>{setChecks(next);setConfirmed(false);setEnabled(false);}} onAgree={next=>{setChecks(next);setEnabled(true);setConfirmed(true);setOpen(false);}} onClose={()=>setOpen(false)}/>}
   <input type="hidden" name="platformConsentDraft" value={JSON.stringify({version:platformDraftVersion,enabled,items:enabled&&confirmed?checks:{}})}/>
  </section>;
 }

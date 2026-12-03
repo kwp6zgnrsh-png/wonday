@@ -21,6 +21,24 @@ test('약관의 미동의 항목으로 포커스가 이동하고 동의 후 완�
  }finally{await React.act(async()=>root.unmount());host.remove();}
 });
 
+test('MY에서 가입 당시 저장한 이전 버전과 선택값을 조회한다', async () => {
+ localStorage.clear();sessionStorage.clear();const fx=installFetch();
+ fx.always('GET','/api/farm/auth/me',empty(401)).always('GET','/api/insurance/auth/me',json(200,WORKER));
+ for(const url of ['/api/insurance/products','/api/insurance/contracts','/api/insurance/claims'])fx.always('GET',url,json(200,[]));
+ fx.on('GET','/api/insurance/member/consent-draft',json(200,{version:'farm-platform-v3-draft',enabled:true,items:{'1-0':true,'5-0':false,'5-1':true}}));
+ const container=document.createElement('div');document.body.append(container);const root=createRoot(container);
+ const press=async(selector,text)=>{await React.act(async()=>{click(byText(container,selector,text));await flush(15);});};
+ try{
+  await React.act(async()=>{root.render(React.createElement(App));await flush(15);});
+  await press('.studio-links button','WON데이 보험');await press('.bottom-nav button','MY');
+  await press('button','가입 때 확인한 동의서 초안 선택');
+  assert.match(container.textContent,/farm-platform-v3-draft/);
+  assert.match(container.textContent,/E-1\. 급여계좌 혜택 확인 \(선택\): 체크하지 않음/);
+  assert.match(container.textContent,/E-2\. 급여계좌 정보 제공 \(선택\): 체크함/);
+  assert.ok(!container.textContent.includes('farm-platform-v4-draft'));
+ }finally{await React.act(async()=>root.unmount());container.remove();}
+});
+
 test('MY에서 납입 후 하단 상품으로 이동하면 뒤로가기는 납입, MY 순서로 복귀한다', async () => {
   localStorage.clear(); sessionStorage.clear();
   const fx = installFetch();

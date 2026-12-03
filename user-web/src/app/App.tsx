@@ -1,4 +1,5 @@
 import InsuranceAccountCard from "../domains/insurance/components/InsuranceAccountCard";
+import InsuranceConsentDraftSummary from "../domains/insurance/components/InsuranceConsentDraftSummary";
 import WeatherCoverageGuide from "../domains/insurance/components/WeatherCoverageGuide";
 import FarmJobCreate from "../domains/farm/components/FarmJobCreate";
 import { useFarmJobCreation } from "../domains/farm/hooks/useFarmJobCreation";
@@ -1494,6 +1495,7 @@ function App() {
                           link={platformLink?.memberId === insuranceAuth.member.id ? platformLink.status : null}
                           onSessionCheck={handlePlatformSessionCheck} onRefreshLink={handleRewardLinkRefresh} onSessionExpired={handleInsuranceSessionExpired} />}</div>
                       </div>
+                      {insuranceAuth.member && <InsuranceConsentDraftSummary key={`consent-draft:${insuranceAuth.member.id}`} />}
                       <button
                         className="secondary"
                         disabled={insuranceAuth.operation !== null}
