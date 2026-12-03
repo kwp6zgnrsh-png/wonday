@@ -35,6 +35,7 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   await act(async()=>{click(target);await flush();});
   assert.equal(location.hash,"#guide");assert.equal(scrolled,true);assert.equal(target.getAttribute("aria-current"),"location");
   const buttons=[...container.querySelectorAll('.model-guide-contents nav button')];
+  await act(async()=>{window.dispatchEvent(new Event("wheel"));await flush();});
   let section=0;
   headings.forEach((heading,index)=>{heading.getBoundingClientRect=()=>({top:(index-section)*200+30,bottom:(index-section)*200+60});});
   document.getBoundingClientRect=()=>({top:-100,bottom:2000});
@@ -45,6 +46,15 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   await act(async()=>{click(down);await flush();});
   assert.equal(viewport.scrollTop+viewport.clientHeight,viewport.scrollHeight,"manual arrow stays at bottom while first chapter remains active");
   assert.equal(buttons[0].getAttribute("aria-current"),"location");
+  headings[5].scrollIntoView=()=>{};
+  await act(async()=>{click(buttons[5]);await flush();});
+  assert.equal(buttons[5].getAttribute("aria-current"),"location");
+  for(const frame of [0,1,3]) {
+    section=frame;
+    await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+    assert.equal(buttons[5].getAttribute("aria-current"),"location","clicked destination survives intermediate scroll frames");
+    assert.ok(viewport.scrollTop>0,"destination remains visible");
+  }
   section=4;
   document.getBoundingClientRect=()=>({top:-2000,bottom:window.innerHeight});
   await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
@@ -52,6 +62,13 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   headings[5].scrollIntoView=()=>window.dispatchEvent(new Event("scroll"));
   await act(async()=>{click(buttons[5]);await flush();});
   assert.equal(buttons[5].getAttribute("aria-current"),"location");
+  section=0;document.getBoundingClientRect=()=>({top:-100,bottom:2000});
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();click(buttons[5]);await flush();});
+  section=2;
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+  assert.equal(buttons[5].getAttribute("aria-current"),"location");
+  await act(async()=>{window.dispatchEvent(new Event("wheel"));await flush();});
+  assert.equal(buttons[2].getAttribute("aria-current"),"location","user interruption resumes tracking immediately");
   section=2;document.getBoundingClientRect=()=>({top:-100,bottom:2000});
   await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
   assert.equal(buttons[2].getAttribute("aria-current"),"location","scrolling up resumes chapter tracking");
