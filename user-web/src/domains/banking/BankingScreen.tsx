@@ -60,7 +60,8 @@ export default function BankingScreen(props: Props) {
           if (message.type === 'wonday:register-salary-account') callbacks.current.onRegisterSalaryAccount?.();
           if (message.type === 'wonday:pay-premium') callbacks.current.onPayPremium?.();
         } };
-        if (key === 'addEventListener') return (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => subscribe(window, type, listener, options);
+        if (key === 'addEventListener') return (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => subscribe(type === 'keydown' ? shadow : window, type, listener, options);
+        if (key === 'removeEventListener') return (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => (type === 'keydown' ? shadow : window).removeEventListener(type, listener, options);
         if (key === 'setTimeout') return (fn: TimerHandler, delay?: number, ...args: unknown[]) => { const id = window.setTimeout(fn, delay, ...args); timers.add(id); return id; };
         if (key === 'setInterval') return (fn: TimerHandler, delay?: number, ...args: unknown[]) => { const id = window.setInterval(fn, delay, ...args); intervals.add(id); return id; };
         const value = Reflect.get(target, key, target);

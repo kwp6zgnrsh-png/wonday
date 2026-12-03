@@ -38,6 +38,9 @@ src/
 - 개발 서버: `npm run dev`
 - 타입 검사 및 배포 빌드: `npm run build`
 - 테스트: `npm test`
+- 브라우저 회귀 테스트: `npx playwright install chromium` 후 `npm run test:browser`
+
+브라우저 테스트는 360px·390px 모바일 화면의 꿀머니 마지막 항목·하단 시트와 PIN 입력 중 내부 키보드 조작·외부 툴바 Enter 동작을 확인합니다. Windows에 설치된 Chrome을 사용하려면 `PLAYWRIGHT_CHROME_PATH` 환경변수에 실행 파일의 절대 경로를 지정할 수 있습니다.
 
 ## Vite 참고
 

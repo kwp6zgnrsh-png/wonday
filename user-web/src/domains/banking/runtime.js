@@ -1537,7 +1537,7 @@ export function mountBanking(document, window) {
     function Ie() {
       ge.length === 6 && (ve ? ve === ge ? (ye(``), _e(``), Pe(`pattern`)) : (ke(`비밀번호가 일치하지 않아요. 다시 입력해 주세요.`), _e(``)) : (ye(ge), _e(``), ke(``)));
     }
-    (0, y.useEffect)(() => {
+    (0, y.useLayoutEffect)(() => {
       if (e !== `pin` || M) return;
       let t = e => {
         if (!(e.ctrlKey || e.metaKey || e.altKey || e.isComposing) && !(e.target instanceof HTMLElement && e.target.closest(`input, textarea, select, [contenteditable="true"]`))) {
