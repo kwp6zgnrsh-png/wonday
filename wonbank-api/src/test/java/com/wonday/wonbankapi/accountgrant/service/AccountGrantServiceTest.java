@@ -144,8 +144,9 @@ class AccountGrantServiceTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = Scope.class, names = "ACCOUNT_VERIFY", mode = EnumSource.Mode.EXCLUDE)
-	@DisplayName("아직 지원하지 않는 동의 목적은 DB 조회 전에 거부한다")
+	@EnumSource(value = Scope.class, names = {"ACCOUNT_VERIFY", "PREMIUM_PAYMENT", "PAYOUT_RECEIVE", "SALARY_PAYMENT",
+		"SALARY_RECEIVE"}, mode = EnumSource.Mode.EXCLUDE)
+	@DisplayName("지원하지 않는 동의 목적은 DB 조회 전에 거부한다")
 	void rejectsUnsupportedScope(Scope scope) {
 		AccountGrantRequest request = new AccountGrantRequest(LINK_ID, ACCOUNT_REF, scope, "v1", null);
 

@@ -24,7 +24,9 @@ public class MemberLinkSecurityConfig {
 
 		return http.securityMatcher("/api/internal/member-links", "/api/internal/member-links/**",
 				"/api/internal/account-verifications", "/api/internal/account-verifications/**",
-				"/api/internal/one-won-verifications", "/api/internal/one-won-verifications/**")
+				"/api/internal/one-won-verifications", "/api/internal/one-won-verifications/**",
+				"/api/internal/premium-payments", "/api/internal/premium-payments/**", "/api/internal/claim-payouts",
+				"/api/internal/claim-payouts/**", "/api/internal/salary-payments", "/api/internal/salary-payments/**")
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
@@ -32,8 +34,12 @@ public class MemberLinkSecurityConfig {
 			.formLogin(AbstractHttpConfigurer::disable)
 			.httpBasic(AbstractHttpConfigurer::disable)
 			.logout(AbstractHttpConfigurer::disable)
-			.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, "/api/internal/member-links",
-					"/api/internal/account-verifications", "/api/internal/one-won-verifications",
+			.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, "/api/internal/salary-payments")
+				.hasAuthority("FARM_SERVICE")
+				.requestMatchers(HttpMethod.POST, "/api/internal/premium-payments", "/api/internal/claim-payouts")
+				.hasAuthority("INSURANCE_SERVICE")
+				.requestMatchers(HttpMethod.POST, "/api/internal/member-links", "/api/internal/account-verifications",
+					"/api/internal/one-won-verifications",
 					"/api/internal/one-won-verifications/{verificationRef}/confirm")
 				.hasAuthority("MEMBER_LINK_SERVICE")
 				.anyRequest()

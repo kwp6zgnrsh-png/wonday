@@ -5,7 +5,9 @@ MySQL 8.4와 Flyway를 사용한다. 초기 스키마는
 V2는 HMAC 키 검증값 테이블, V3는 고객 식별번호 컬럼, V4는 1원 인증 테이블과 거래 입금자명을 추가한다.
 V5는 고객 역할 `CUSTOMER`·`ADMIN`을 추가한다. V6는 모의 자금 공급 거래 `MOCK_FUNDING`을
 추가하고 해당 거래에만 출금 계좌 생략을 허용한다.
-현재 V6까지 총 11개 테이블을 관리한다(`flyway_schema_history` 제외).
+V7은 보험사 공용 계좌 유형 `INSURER_OPERATING`, V8은 거래의 수령 동의 `credit_grant_id`와
+입금 계좌·서비스 일치 FK, V9는 `SALARY_PAYMENT`·`SALARY_RECEIVE` 동의 목적을 추가한다.
+현재 V9까지 총 11개 테이블을 관리한다(`flyway_schema_history` 제외).
 기존 농업·보험 DB나 실제 계좌·거래 데이터는 변경하지 않고 초기 잔액·고객도 삽입하지 않는다.
 
 | 테이블 | 역할 |
@@ -50,6 +52,7 @@ GRANT ALL PRIVILEGES ON wonbank_db.* TO 'wonday'@'%';
 | `WONBANK_ONE_WON_CODE_HMAC_KEY` | 없음, 필수 | 1원 인증번호 검증용 별도 32바이트 키의 Base64 값 |
 | `WONBANK_ACCOUNT_INITIALIZE_EXISTING_KEY` | `false` | 기존 계좌를 검증한 뒤 HMAC 키 검증값 최초 등록 허용 |
 | `WONBANK_ONE_WON_SOURCE_ACCOUNT_REF` | 빈 값 | 보험사 인증 전용 출금 계좌의 `accountRef` UUID |
+| `WONBANK_INSURER_OPERATING_ACCOUNT_REF` | 빈 값 | 보험료 수납·보험금 지급에 함께 사용하는 보험사 공용 계좌의 `accountRef` UUID |
 | `WONBANK_FARM_SERVICE_TOKEN` | 빈 값 | 농업 서버가 원뱅킹 내부 API를 호출할 때 사용하는 서버 전용 토큰 |
 | `WONBANK_INSURANCE_SERVICE_TOKEN` | 빈 값 | 보험 서버가 원뱅킹 내부 API를 호출할 때 사용하는 별도 서버 전용 토큰 |
 
@@ -99,6 +102,17 @@ openssl rand -base64 32
 UUID 형식이 아닌 값을 설정하면 기동이 실패한다. 지정한 출금 계좌가 없거나 사용 불가하거나
 잔액이 부족한 경우에도 인증 입금 요청은 `503`으로 거부한다.
 
+### 보험사 공용 계좌
+
+보험료 수납과 보험금 지급에는 같은 보험사 소유 `INSURER_OPERATING` 계좌를 사용한다.
+관리자 계좌 생성 API의 응답에서 받은 `accountRef`를 `WONBANK_INSURER_OPERATING_ACCOUNT_REF`에
+설정하고 서버를 재시작한다. 인증 재원 계좌인 `WONBANK_ONE_WON_SOURCE_ACCOUNT_REF`와 구분한다.
+
+빈 값은 기동을 허용하지만 보험료·보험금 API는 필요한 계좌 설정이 없으면 `503`을 반환한다.
+값을 지정할 때는 실제 공용 계좌의 UUID만 넣는다. 설명 문구·따옴표·줄 끝 주석을 값에 붙이지 않는다.
+UUID 형식이 잘못되면 기동이 실패하고, 계좌가 없거나 활성 법인 소유의 공용 원화 계좌가 아니면
+금융거래 시 `503`으로 거절한다. 같은 DB를 쓰는 인스턴스는 동일한 공용 계좌를 설정한다.
+
 ### 서버 실행
 
 DB와 필수 키 설정이 끝나면 `wonbank-api` 폴더에서 실행한다.
@@ -107,7 +121,7 @@ DB와 필수 키 설정이 끝나면 `wonbank-api` 폴더에서 실행한다.
 ./gradlew bootRun
 ```
 
-서버를 시작하면 Flyway가 V1~V6 중 미적용 마이그레이션을 적용한다.
+서버를 시작하면 Flyway가 V1~V9 중 미적용 마이그레이션을 적용한다.
 Hibernate는 `ddl-auto: validate`이며 스키마를 생성·갱신하지 않는다.
 이미 적용한 마이그레이션은 수정하지 않고 후속 변경은 새 버전으로 추가한다.
 
@@ -147,7 +161,7 @@ curl -i http://127.0.0.1:8082/api/auth/csrf
 원뱅킹의 HMAC 키 최초 등록 옵션은 평소 `false`로 유지한다.
 내부 연동에는 서비스별 서버 토큰을, 1원 입금에는 인증 전용 출금 계좌 설정과 재원도 준비한다.
 
-## 관리자와 1원 인증 재원 준비
+## 관리자 계좌·재원 준비
 
 ### 최초 관리자 설정
 
@@ -203,6 +217,35 @@ X-CSRF-TOKEN: 발급받은 토큰
 
 ```ini
 WONBANK_ONE_WON_SOURCE_ACCOUNT_REF=생성한_계좌의_accountRef
+```
+
+### 보험사 공용 계좌 생성
+
+관리자 로그인 세션과 CSRF 토큰으로 기존 보험사 법인 고객 아래에 공용 계좌를 생성한다.
+`customerRef`는 앞선 보험사 인증 계좌 생성 응답의 고객 UUID이며 계좌 UUID와 다르다.
+
+```http
+POST /api/admin/insurers/operating-accounts
+Content-Type: application/json
+X-CSRF-TOKEN: 로그인 후 발급받은 토큰
+```
+
+```json
+{
+  "customerRef": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+}
+```
+
+예시 UUID는 실제 보험사 고객의 값으로 변경한다.
+활성 법인 고객만 생성할 수 있으며 최초 생성은 `201`, 기존 공용 계좌 반환은 `200`이다.
+초기 잔액은 0원이고 재요청하면 기존 계좌와 잔액을 유지한다.
+고객 행을 잠가 동일 고객에 대한 동시 생성 요청을 조정한다.
+기존 인증 전용 계좌를 공용 계좌로 바꾸거나 잔액을 옮기지 않는다.
+
+공용 계좌 생성 응답의 `accountRef`를 다음에 설정하고 재시작한다.
+
+```ini
+WONBANK_INSURER_OPERATING_ACCOUNT_REF=생성한_공용계좌의_accountRef
 ```
 
 ### 모의 자금 공급
@@ -338,7 +381,172 @@ X-CSRF-TOKEN: 로그인 후 발급받은 토큰
 응답 시간 차이를 제거한다는 의미는 아니다.
 
 일반 이체는 기존 `TRANSFER` 거래 구조를 사용하며 추가 마이그레이션이나 환경변수는 필요 없다.
-농업·보험 서버가 요청하는 보험료 수납·보험금 지급용 API와 outbox 이벤트 생성·발행은 후속 구현 대상이다.
+서버용 보험료 수납·보험금 지급·급여 지급 API는 다음 절을 참고한다.
+outbox 이벤트 생성·발행은 후속 구현 대상이다.
+
+## 농업·보험 서버용 금융거래 API
+
+내부 API는 서비스별 Bearer 토큰을 사용하며 로그인 세션·CSRF 토큰을 사용하지 않는다.
+호출 서버의 토큰을 브라우저에 전달하지 않는다.
+
+| API | 호출 서버 | 자금 이동 | 동의 목적 | 중복 방지 단위 |
+| --- | --- | --- | --- | --- |
+| `POST /api/internal/premium-payments` | 보험 | 사용자 → 보험사 공용 계좌 | `PREMIUM_PAYMENT` | 계약 ID + 납부 회차 |
+| `POST /api/internal/claim-payouts` | 보험 | 보험사 공용 계좌 → 사용자 | `PAYOUT_RECEIVE` | `insurance_payout.id` |
+| `POST /api/internal/salary-payments` | 농업 | 고용주 → 근로자 | 출금 `SALARY_PAYMENT`·입금 `SALARY_RECEIVE` | `work_assignment.id` 1건당 1회 |
+
+농업 토큰으로 보험 금융거래를, 보험 토큰으로 급여 지급을 호출하면 `403`이다.
+서버 토큰 누락·불일치는 `401`이며, 두 서비스 토큰이 모두 미설정이면 기존 내부 인증 필터가 `503`을 반환한다.
+
+### 사용자 계좌 동의
+
+사용자는 원뱅킹 로그인 세션과 CSRF 토큰으로 `POST /api/account-grants`를 호출한다.
+`linkId`는 원뱅킹 회원 연결 ID, `accountRef`는 본인 계좌 UUID다.
+동의 생성 응답의 `grantRef`를 호출 서버가 금융거래 요청에 사용한다.
+
+```json
+{
+  "linkId": 1,
+  "accountRef": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  "scope": "PREMIUM_PAYMENT",
+  "consentVersion": "v1",
+  "expiresAt": null
+}
+```
+
+| 회원 연결 서비스 | 생성 가능한 동의 목적 |
+| --- | --- |
+| `FARM` | `ACCOUNT_VERIFY`, `SALARY_PAYMENT`, `SALARY_RECEIVE` |
+| `INSURANCE` | `ACCOUNT_VERIFY`, `PREMIUM_PAYMENT`, `PAYOUT_RECEIVE` |
+
+금융 목적 동의는 활성 개인 고객의 활성 개인용 원화 계좌에 생성한다.
+목적별로 별도 동의가 필요하며 `ACCOUNT_VERIFY`를 출금·수령 동의로 대신 사용할 수 없다.
+같은 연결·계좌·목적의 미철회 동의가 있으면 먼저 철회해야 재생성할 수 있다.
+조회는 `GET /api/account-grants`, 철회는 CSRF 토큰을 포함한 `DELETE /api/account-grants/{grantRef}`다.
+
+### 보험료 수납
+
+```http
+POST /api/internal/premium-payments
+Authorization: Bearer 보험서버_전용토큰
+Content-Type: application/json
+```
+
+```json
+{
+  "contractId": 123,
+  "installmentNumber": 1,
+  "externalMemberId": "42",
+  "grantRef": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  "amount": 10000
+}
+```
+
+`externalMemberId`는 보험 서버 회원 ID를 문자열로 전달한다. `grantRef`는 해당 회원의
+`INSURANCE` 연결·출금 계좌에 발급된 `PREMIUM_PAYMENT` 동의다.
+보험 서버는 청구 대상·회차·최종 금액을 확정하며 원뱅킹이 보험 DB를 직접 조회하지 않는다.
+요청 키와 거래 업무 참조값은 `premium:{contractId}:{installmentNumber}`다.
+
+응답 필드는 `contractId`, `installmentNumber`, `transactionRef`, `sourceAccountRef`,
+`insurerAccountRef`, `amount`, `currency`, `completedAt`이다.
+
+### 보험금 지급
+
+```http
+POST /api/internal/claim-payouts
+Authorization: Bearer 보험서버_전용토큰
+Content-Type: application/json
+```
+
+```json
+{
+  "payoutId": 456,
+  "externalMemberId": "42",
+  "grantRef": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  "amount": 100000
+}
+```
+
+`payoutId`는 보험 DB의 `insurance_payout.id`다. 보험 서버가 승인 여부·수령 회원·지급 금액을
+확정한 뒤 호출한다. `grantRef`는 해당 회원의 `PAYOUT_RECEIVE` 동의여야 한다.
+요청 키와 거래 업무 참조값은 `claim-payout:{payoutId}`다.
+
+응답 필드는 `payoutId`, `transactionRef`, `insurerAccountRef`, `destinationAccountRef`,
+`amount`, `currency`, `completedAt`이다.
+
+### 급여 지급
+
+```http
+POST /api/internal/salary-payments
+Authorization: Bearer 농업서버_전용토큰
+Content-Type: application/json
+```
+
+```json
+{
+  "workAssignmentId": 789,
+  "employerExternalMemberId": "101",
+  "workerExternalMemberId": "42",
+  "employerGrantRef": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  "workerGrantRef": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+  "amount": 120000
+}
+```
+
+`workAssignmentId`는 농업 DB의 `work_assignment.id`이며 배정 1건당 1회 지급한다.
+분할·추가 지급은 현재 지원하지 않는다. 농업 서버가 근로배정의 고용주·근로자 관계,
+지급 대상 여부와 최종 금액을 검증한 뒤 요청한다. 원뱅킹은 농업 DB를 직접 조회하지 않는다.
+
+두 회원 ID는 농업 서버의 ID를 문자열로 전달한다. 두 회원은 서로 다른 원뱅킹 고객이어야 한다.
+`employerGrantRef`는 고용주의 `SALARY_PAYMENT`, `workerGrantRef`는 근로자의
+`SALARY_RECEIVE` 동의다. 두 동의 모두 해당 회원의 활성 `FARM` 연결에 속해야 한다.
+출금·입금 계좌는 동의로 결정하며 요청에서 임의의 계좌번호를 지정하지 않는다.
+요청 키와 거래 업무 참조값은 `salary:{workAssignmentId}`다.
+
+응답 필드는 `workAssignmentId`, `transactionRef`, `employerAccountRef`, `workerAccountRef`,
+`amount`, `currency`, `completedAt`이다.
+
+### 서버 금융거래 공통 규칙
+
+예시의 UUID·회원 ID·업무 ID는 실제 값으로 변경한다.
+업무 ID·납부 회차·금액은 양수인 JSON 정수이며 소수·지수 표기·문자열·null과 `long` 범위 초과는 거절한다.
+외부 회원 ID는 공백 없는 ASCII 문자열 1~100자다. UUID는 표준 소문자 형식으로 정규화한다.
+
+- 별도의 `Idempotency-Key` 헤더는 필요 없다. 위 업무 참조값이 멱등성 요청 키다.
+- 최초 성공과 같은 내용의 성공 응답 재조회는 모두 `200`이며 추가 출금하지 않는다.
+- 같은 업무에 회원·동의·금액 등이 달라지면 `409`다. 보험 거래는 설정된 공용 계좌도 지문에 포함한다.
+- 통신 타임아웃 시 새 업무 ID를 만들지 않고 같은 ID와 동일한 본문으로 재요청한다.
+- 성공 후 동의가 철회되더라도 동일 요청은 과거 결과만 반환한다. 새 업무는 현재 연결·동의를 검증한다.
+- 처리 예외로 롤백된 건은 잔액·거래·원장·멱등성 기록을 함께 취소한다.
+- 보험 거래는 사용자 고객 → 연결 → 계좌 ID 오름차순 → 동의 순으로 잠근다.
+- 급여는 고객 → 연결 → 계좌 → 동의 순으로 각 종류의 두 행을 ID 오름차순으로 잠근다.
+- 동의의 고객·연결·계좌·서비스·목적·버전·철회·만료를 검사하며 출금 직전 만료도 재확인한다.
+- 금액은 원화이고 입출금 원장 두 건의 합계는 0이다. 완료 시각은 `+09:00`이며 응답은 `no-store`다.
+
+거래의 `debit_grant_id`는 출금 동의, `credit_grant_id`는 수령 동의다.
+보험료는 출금 동의만, 보험금은 수령 동의만, 급여는 둘 다 기록한다.
+각 FK는 동의의 계좌·서비스가 실제 출금 또는 입금 계좌·호출 서비스와 일치하도록 제한한다.
+
+| HTTP 상태 | 의미 |
+| --- | --- |
+| `200` | 정상 처리·기존 성공 결과 반환 |
+| `400` | 요청 형식·필수 값·정수 입력 오류 |
+| `401` | 서버 토큰 누락·오류 |
+| `403` | 호출 서버 제한·회원 연결 또는 동의 검증 실패 |
+| `409` | 동일 업무 내용 충돌·잔액 부족·입금 한도·이체 불가 계좌 |
+| `415` | 미지원 Content-Type |
+| `503` | 서버 인증 설정·보험사 공용 계좌 등 필수 자원 사용 불가 |
+| `500` | 처리 중 서버 오류 |
+
+업무 예외의 JSON은 `code`, `message`를 반환한다. 보안 필터와 MVC 매핑 단계의 오류는
+응답 형식이 다를 수 있으므로 HTTP 상태를 함께 확인한다.
+오류 코드는 보험료 `PREMIUM_PAYMENT_*`, 보험금 `CLAIM_PAYOUT_*`, 급여 `SALARY_PAYMENT_*`를 사용한다.
+다른 서비스 토큰의 접근은 보안 필터에서 `SERVICE_ACCESS_DENIED`로 차단한다.
+
+금융거래 결과의 별도 조회 API와 outbox 이벤트 생성·전달은 아직 제공하지 않는다.
+현재 응답 불명 상태에서는 동일 POST를 재시도하여 저장된 결과를 확인한다.
+초기 잔액은 0원이며 보험금·급여에는 충분한 출금 잔액이 필요하다.
+현재 관리자 모의 자금 공급은 인증 전용 계좌만 대상으로 하며 공용 계좌·고용주 계좌의 범용 충전 API는 없다.
 
 ## 구현 범위
 
@@ -350,10 +558,12 @@ X-CSRF-TOKEN: 로그인 후 발급받은 토큰
 1원 인증 입금·번호 확인·성공 후 회원 연결과 요청 중복 처리를 제공한다.
 농업의 기존 직접 연결 API는 `403 ONE_WON_VERIFICATION_REQUIRED`로 차단하며,
 사용자는 원뱅킹 로그인 후 본인 거래 내역의 입금자명에서 인증번호를 확인한다.
-관리자 전용 보험사 인증 계좌 생성과 모의 자금 공급 API를 제공한다.
+관리자 전용 보험사 인증·공용 계좌 생성과 인증 재원 모의 자금 공급 API를 제공한다.
 관리자 역할은 고객 유형과 별도로 관리하며, 관리자 서비스는 현재 DB의 역할과 상태를 확인한다.
 로그인한 개인 고객의 원뱅킹 내부 계좌 간 이체와 멱등성 처리를 제공한다.
-농업·보험 서버용 금융거래 API와 이벤트 발행 스케줄러는 후속 구현 대상이다.
+농업 서버의 급여 지급과 보험 서버의 보험료 수납·보험금 지급 API를 제공한다.
+외부 서버의 업무 관계·승인·금액 확정은 해당 서버가 담당하고, 원뱅킹은 연결·동의·계좌·잔액과 중복 실행을 검증한다.
+별도 거래 결과 조회 API, 이벤트 생성·발행 스케줄러와 반환 API는 후속 구현 대상이다.
 
 ## 제약과 서비스 구현 경계
 
@@ -371,15 +581,15 @@ X-CSRF-TOKEN: 로그인 후 발급받은 토큰
 - 닫힌 계좌는 잔액 0·폐쇄 시각이 필요하다. 모든 계좌의 음수 잔액을 금지하며 시작 잔액은 0이다.
 
 DB의 행 단위 제약만으로 다음 규칙이 자동 보장되지는 않는다.
-현재 회원 연결·동의·계좌 확인·1원 이체·모의 자금 공급·일반 이체 서비스의 검증과 함께,
-후속 금융거래 구현에서도 유지해야 한다. 현재 일반 이체는 outbox 이벤트를 생성하지 않으며,
+현재 회원 연결·동의·계좌 확인·1원 이체·모의 자금 공급·일반 이체·보험료·보험금·급여 서비스의 검증과 함께,
+후속 금융거래 구현에서도 유지해야 한다. 현재 금융거래는 outbox 이벤트를 생성하지 않으며,
 이벤트 생성·발행과 반환 처리는 후속 구현 대상이다.
 
 1. 은행 로그인·연결 소유권, 계좌 상태, 동의의 목적·만료·철회와 호출 서비스의 출금 권한을 검사한다.
 2. 일반 이체에서는 계좌 ID 순서로 잠근 뒤 잔액과 송금 조건을 검사하고,
    출금·입금·버전 증가·원장 두 건·거래 성공·멱등성 응답을 같은 트랜잭션으로 커밋한다.
    향후 거래 결과 이벤트를 도입할 때는 outbox 이벤트도 같은 트랜잭션에 포함해야 한다.
-3. 일반 이체와 1원 인증의 출금·입금 원장은 거래의 계좌와 금액에 대응하고 합계가 0이어야 한다.
+3. 일반 이체·1원 인증·보험료·보험금·급여의 출금·입금 원장은 거래의 계좌와 금액에 대응하고 합계가 0이어야 한다.
    모의 자금 공급 `MOCK_FUNDING`은 출금 계좌 없이 입금 원장 한 건을 기록하므로,
    전체 계좌 잔액 합계가 공급 금액만큼 증가한다. 모든 유형에서 성공한 거래만 원장에 기록한다.
 4. 원장은 수정·삭제하지 않는다. 반환은 `REFUND` 거래의 `reversal_of_transaction_id`로 연결하고 누적 반환 한도를 검사한다.
@@ -435,3 +645,30 @@ API 통합 테스트는 실제 세션·CSRF와 전용 MySQL에서 중복 충전 
 통합 테스트의 초기 잔액은 전용 테스트 DB에만 넣는 데이터이며,
 실제 모의 자금 공급 API의 충전 대상은 보험사 인증 전용 계좌로 유지한다.
 위 테스트 명령은 기존 1원 인증 이체 테스트도 이름 패턴에 해당하면 함께 실행한다.
+
+농업·보험 금융거래 테스트만 실행하려면 다음 명령을 사용한다.
+
+```bash
+./gradlew test \
+  --tests '*PremiumPayment*Test' \
+  --tests '*ClaimPayout*Test' \
+  --tests '*SalaryPayment*Test'
+```
+
+- 서비스 단위 테스트: 업무별 요청 키·독립 계산한 v1 지문·내용 변경·재조회·호출 서비스 제한·실패 전달
+- 처리 단위 테스트: 고객·연결·계좌·동의의 잠금 순서, 목적·소유권·만료와 잔액 검사, 거래·원장 생성
+- MySQL 통합 테스트: 서버 토큰 구분, 실제 동의 검증·FK, 중복·동시 지급과 잔액 보존, 원장 실패 시 전체 롤백
+- 급여 통합 테스트: 두 당사자·두 동의, 고용주 잔액을 초과하는 동시 지급과 반대 방향 지급
+
+공용 계좌와 동의 목적 제한 테스트는 다음으로 실행한다.
+
+```bash
+./gradlew test \
+  --tests '*InsurerOperatingAccountServiceTest' \
+  --tests '*AdminInsurerOperatingAccountIntegrationTest' \
+  --tests '*AccountGrantFinancialScopeServiceTest' \
+  --tests '*AccountGrantSalaryScopeServiceTest'
+```
+
+통합 테스트의 회원 연결·동의·초기 잔액은 전용 DB의 테스트 데이터다.
+실제 농업·보험 서버의 연동 완료, 배포 설정 또는 테스트 실행 결과를 이 문서만으로 보증하지 않는다.
