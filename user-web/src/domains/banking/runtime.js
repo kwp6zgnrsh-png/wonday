@@ -991,7 +991,7 @@ export function mountBanking(document, window) {
                   children: [(0, x.jsx)(`h2`, {
                     children: `WON 통장`
                   }), (0, x.jsxs)(`p`, {
-                    children: [`우리 `, t ? `••••-${t.slice(-4)}` : `1002-•••-••1899`, ` `, (0, x.jsx)(`button`, {
+                    children: [`우리 `, `1002-•••-••1899`, ` `, (0, x.jsx)(`button`, {
                       className: `bank-account-copy`,
                       "aria-label": `계좌번호 확인`,
                       onClick: () => v(`계좌 정보`),
@@ -1025,7 +1025,7 @@ export function mountBanking(document, window) {
                   className: `bank-balance-history`,
                   "aria-label": `WON 통장 이체 내역 확인`,
                   onClick: () => S(!0),
-                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : currentBalance.toLocaleString()+`원` })
+                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : currentBalance.toLocaleString()+`원 (예시)` })
                 }), (0, x.jsx)(`button`, {
                   onClick: () => v(`이체`),
                   children: `이체`
@@ -1460,6 +1460,7 @@ export function mountBanking(document, window) {
         window.clearTimeout(c), i.forEach(window.clearTimeout);
       };
     }, [o, e, M]);
+    const submitLatestPin = y.useEffectEvent(() => Ie());
     function Ie() {
       ge.length === 6 && (ve ? ve === ge ? (ye(``), _e(``), Pe(`pattern`)) : (ke(`비밀번호가 일치하지 않아요. 다시 입력해 주세요.`), _e(``)) : (ye(ge), _e(``), ke(``)));
     }
@@ -1469,12 +1470,12 @@ export function mountBanking(document, window) {
         if (!(e.ctrlKey || e.metaKey || e.altKey || e.isComposing) && !(e.target instanceof HTMLElement && e.target.closest(`input, textarea, select, [contenteditable="true"]`))) {
           if (/^[0-9]$/.test(e.key)) e.preventDefault(), ke(``), _e(t => (t + e.key).slice(0, 6));else if (e.key === `Backspace` || e.key === `Delete`) e.preventDefault(), ke(``), _e(e => e.slice(0, -1));else if (e.key === `Enter`) {
             if (e.preventDefault(), e.repeat) return;
-            Ie();
+            submitLatestPin();
           }
         }
       };
       return window.addEventListener(`keydown`, t), () => window.removeEventListener(`keydown`, t);
-    }), (0, y.useEffect)(() => {
+    }, [e, M]), (0, y.useEffect)(() => {
       let e = () => {
         t(getOnboardingStep()), ke(``);
       };

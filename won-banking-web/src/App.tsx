@@ -1,6 +1,6 @@
 import { installUnavailableBankingActions } from './unavailableBankingActions'
 import WonLoginSplash from './WonLoginSplash'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Illustration from './Illustration'
 import BankingHome from './BankingHome'
@@ -123,6 +123,7 @@ export default function App() {
     }, 1000)
     return () => { window.clearTimeout(timer); inputTimers.forEach(window.clearTimeout) }
   }, [autoPreview, step, modal])
+  const submitLatestPin = useEffectEvent(() => submitPin())
   function submitPin() {
     if (pin.length !== 6) return
     if (!firstPin) { setFirstPin(pin); setPin(''); setError('') }
@@ -136,11 +137,11 @@ export default function App() {
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
       if (/^[0-9]$/.test(event.key)) { event.preventDefault(); setError(''); setPin(value => (value + event.key).slice(0, 6)) }
       else if (event.key === 'Backspace' || event.key === 'Delete') { event.preventDefault(); setError(''); setPin(value => value.slice(0, -1)) }
-      else if (event.key === 'Enter') { event.preventDefault(); if (event.repeat) return; submitPin() }
+      else if (event.key === 'Enter') { event.preventDefault(); if (event.repeat) return; submitLatestPin() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [step, modal])
   useEffect(() => { const handler = () => { setStep(getStep()); setError('') }; window.addEventListener('hashchange', handler); return () => window.removeEventListener('hashchange', handler) }, [])
   useEffect(() => { contentRef.current?.scrollTo(0, 0); headingRef.current?.focus() }, [step])
   useEffect(() => { if (step !== 'sms') return; const timer = window.setInterval(() => setSeconds(s => Math.max(0, s - 1)), 1000); return () => window.clearInterval(timer) }, [step])
