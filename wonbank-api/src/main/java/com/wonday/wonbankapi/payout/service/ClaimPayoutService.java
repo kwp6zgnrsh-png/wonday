@@ -14,7 +14,6 @@ import org.springframework.web.server.ResponseStatusException;
 import com.wonday.wonbankapi.idempotency.dto.IdempotencyResponse;
 import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
 import com.wonday.wonbankapi.idempotency.service.IdempotencyService;
-import com.wonday.wonbankapi.insurer.config.InsurerAccountSettings;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.payout.dto.ClaimPayoutRequest;
 import com.wonday.wonbankapi.payout.dto.ClaimPayoutResponse;
@@ -28,11 +27,12 @@ public class ClaimPayoutService {
 
 	public static final String OPERATION = "CLAIM_PAYOUT";
 
-	private static final String FINGERPRINT_VERSION = "wonbank:idempotency:claim-payout:v1";
+	private static final String FINGERPRINT_VERSION = "wonbank:idempotency:claim-payout:v2";
+
+	private static final String LEGACY_FINGERPRINT_VERSION = "wonbank:idempotency:claim-payout:v1";
 
 	private final IdempotencyService idempotencyService;
 	private final ClaimPayoutProcessor processor;
-	private final InsurerAccountSettings insurerSettings;
 	private final ObjectMapper objectMapper;
 
 	public IdempotencyResponse pay(ServiceCode serviceCode, ClaimPayoutRequest request) {
@@ -42,12 +42,13 @@ public class ClaimPayoutService {
 
 		Objects.requireNonNull(request, "보험금 지급 요청이 필요합니다.");
 
-		String insurerAccountRef = insurerSettings.requireOperatingAccountRef();
-
-		String fingerprint = calculateFingerprint(request, insurerAccountRef);
+		String fingerprint = calculateFingerprint(request);
 
 		return idempotencyService.execute(ClientService.INSURANCE, OPERATION, request.businessReference(), fingerprint,
+			(storedFingerprint, storedPayload) -> matchesLegacyFingerprint(request, storedFingerprint, storedPayload),
 			requestId -> {
+				// 새 거래일 때만 실행된다.
+				// 공용 계좌 설정 확인은 Processor에서 수행한다.
 				ClaimPayoutResponse response = processor.process(serviceCode, request);
 
 				String payload = objectMapper.writeValueAsString(response);
@@ -56,25 +57,49 @@ public class ClaimPayoutService {
 			});
 	}
 
-	private String calculateFingerprint(ClaimPayoutRequest request, String insurerAccountRef) {
-		MessageDigest digest = sha256();
+	private String calculateFingerprint(ClaimPayoutRequest request) {
+		MessageDigest digest = createRequestDigest(request, FINGERPRINT_VERSION);
 
-		updateField(digest, FINGERPRINT_VERSION);
-		updateField(digest, ClientService.INSURANCE.name());
-		updateField(digest, OPERATION);
-		updateField(digest, request.businessReference());
-		updateField(digest, request.externalMemberId());
-		updateField(digest, request.grantRef());
-		updateField(digest, insurerAccountRef);
 		updateField(digest, Long.toString(request.amount()));
 		updateField(digest, "KRW");
 
 		return HexFormat.of().formatHex(digest.digest());
 	}
 
+	private boolean matchesLegacyFingerprint(ClaimPayoutRequest request, String storedFingerprint,
+		String storedPayload) {
+		ClaimPayoutResponse storedResponse = objectMapper.readValue(storedPayload, ClaimPayoutResponse.class);
+
+		String originalInsurerAccountRef = Objects.requireNonNull(storedResponse.insurerAccountRef(),
+			"기존 보험금 지급 응답에 공용 계좌 참조값이 없습니다.");
+
+		MessageDigest digest = createRequestDigest(request, LEGACY_FINGERPRINT_VERSION);
+
+		// 기존 v1과 동일한 필드 순서를 유지한다.
+		updateField(digest, originalInsurerAccountRef);
+		updateField(digest, Long.toString(request.amount()));
+		updateField(digest, "KRW");
+
+		String legacyFingerprint = HexFormat.of().formatHex(digest.digest());
+
+		return storedFingerprint.equals(legacyFingerprint);
+	}
+
+	private MessageDigest createRequestDigest(ClaimPayoutRequest request, String version) {
+		MessageDigest digest = sha256();
+
+		updateField(digest, version);
+		updateField(digest, ClientService.INSURANCE.name());
+		updateField(digest, OPERATION);
+		updateField(digest, request.businessReference());
+		updateField(digest, request.externalMemberId());
+		updateField(digest, request.grantRef());
+
+		return digest;
+	}
+
 	private void updateField(MessageDigest digest, String value) {
 		byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
-
 		byte[] length = ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array();
 
 		digest.update(length);
