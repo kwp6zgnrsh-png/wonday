@@ -2097,6 +2097,9 @@ html { scrollbar-gutter: stable; }
 .insurance .weather-terms-consent .weather-terms-item { flex-direction: row-reverse; justify-content: space-between; margin-top: 14px; }
 .insurance .weather-terms-consent input[type="checkbox"] { appearance: auto; accent-color: #087bc6; width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; padding: 0; margin: 0; }
 .weather-terms-consent .privacy-consent-scroll :is(p, li, td, th) { font-size: 12px; line-height: 1.8; }
+.weather-terms-consent .weather-terms-table-wrap { max-width: 100%; margin: 12px 0; overflow-x: auto; overscroll-behavior-x: contain; }
+.weather-terms-consent .weather-terms-table-wrap table { width: 100%; min-width: 520px; table-layout: auto; }
+.weather-terms-consent .weather-terms-table-wrap :is(th, td) { white-space: nowrap; overflow-wrap: normal; }
 .weather-terms-consent .privacy-consent-scroll h1 { font-size: 18px; line-height: 1.5; }
 .weather-terms-consent .privacy-consent-scroll .notice { padding: 10px; border: 1px solid #e3d09a; background: #fff9ed; border-radius: 8px; }
 .weather-terms-consent .privacy-consent-scroll code { white-space: normal; overflow-wrap: anywhere; }
