@@ -4,6 +4,7 @@
 -- 2) 확인한 더미 상품 ID 한 개를 @wonday_dummy_product_id에 넣습니다. NULL이면 삭제하지 않습니다.
 -- 3) 새 139000원 PROJECT_CONFIRMED 상품은 삭제할 수 없습니다.
 -- 승인/지급 기록 또는 진행 중 AI 작업이 있으면 중단합니다. 삭제는 복구용 트랜잭션이 아닙니다.
+-- 금액/승인 행이 없어도 접수 상태가 APPROVED·PAID이면 삭제하지 않습니다.
 -- 먼저 더미 정리를 완료한 뒤 register-annual-project-product.sql을 실행합니다.
 SET NAMES utf8mb4;
 USE insurance_db;
@@ -37,7 +38,9 @@ BEGIN
      (JSON_UNQUOTE(JSON_EXTRACT(premium_terms,'$.priceBasis'))='PROJECT_DEMO' OR JSON_UNQUOTE(JSON_EXTRACT(premium_terms,'$.status')) IN ('DEMO_FIXED','PENDING_PRICING')))) THEN
    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Product is not explicitly marked as a dummy';
  END IF;
- IF EXISTS(SELECT 1 FROM insurance_payout p JOIN claim_case cc ON cc.id=p.claim_case_id JOIN insurance_contract c ON c.id=cc.contract_id
+ IF EXISTS(SELECT 1 FROM claim_case cc JOIN insurance_contract c ON c.id=cc.contract_id
+    JOIN product_version v ON v.id=c.product_version_id WHERE v.product_id=selected_product AND cc.status IN ('APPROVED','PAID'))
+ OR EXISTS(SELECT 1 FROM insurance_payout p JOIN claim_case cc ON cc.id=p.claim_case_id JOIN insurance_contract c ON c.id=cc.contract_id
     JOIN product_version v ON v.id=c.product_version_id WHERE v.product_id=selected_product)
  OR EXISTS(SELECT 1 FROM claim_approval a JOIN claim_case cc ON cc.id=a.claim_case_id JOIN insurance_contract c ON c.id=cc.contract_id
     JOIN product_version v ON v.id=c.product_version_id WHERE v.product_id=selected_product) THEN

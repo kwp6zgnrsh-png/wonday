@@ -25,6 +25,8 @@
 - 기존 V20의 `claim_payout_band`와 `claim_approval`을 사용한다. 이 변경에 새 Flyway 마이그레이션이나 상품 자동 seed는 없다. 운영 SQL은 실행하지 않았다.
 - 상품의 `premium_terms`에는 연 보험료와 `installments`를 구분하고, `payout_rules_json.annualAmountLimit=23906400`, `coveredWorkdayLimit=null`을 둔다. 주말 허용은 `window_rule.weekendCovered=true`다. 지급표의 원 단위 금액은 동결된 기준액×20/40/70%다.
 - 검토용 설정은 `annual-project-product.json`, 고객 본문은 `annual-project-product-terms.html`이다. 원본 팀원 초안의 139000원 제안 표기를 프로젝트 확정값으로 맞추고, 주말 보장·계약별 누적 한도와 240일의 의미를 반영했다. 검토자용 별표3은 동의 페이지에서 제외한다.
+- 금액 기록이 없어도 APPROVED/PAID 접수가 있으면 더미 정리를 중단한다. 정리 SQL은 이력과 계약을 포함해 그대로 보존한다.
+- 개정 동의 본문·하루 한 건 정책은 등록 키 `annual-project-139000-20261203-v2`의 새 상품 버전으로 저장한다. 이전 등록 키의 버전이 이미 있으면 본문을 덮어쓰지 않고 새 버전을 추가하며, 이전 버전의 신규 판매만 종료한다. 기존 계약의 약관은 유지한다.
 
 ## 관리자 승인과 연간 한도
 
@@ -35,6 +37,14 @@
 `이번 승인 금액 = min(지급표 산정액, 계약별 연간 잔여 한도)`다. 잔여 한도가0이면 `ANNUAL_LIMIT_EXHAUSTED`, 과거 승인액을 모르면 `CONTRACT_APPROVAL_AMOUNT_UNKNOWN`, 한도 데이터가 잘못됐으면 `ANNUAL_LIMIT_UNAVAILABLE`로 차단한다. 승인 행·상태·이력은 같은 트랜잭션에 저장한다. 송금 담당자는 워커 원산정액 대신 확정 `claim_approval.amount_krw`를 사용해야 한다.
 
 상세 `review`에 선택적으로 `scheduledAmount`, `annualLimit`, `annualRemaining`을 반환한다. `amount`는 잔여 한도를 반영한 승인 예정액이다. 저장된 승인 스냅샷의 annualRemaining은 승인 직전의 값이며 이후 접수들의 실시간 잔액이 아니다. 기존 스냅샷에 새 필드가 없으면 null을 반환한다. 기존 `expectedAmount` 재검증으로 다른 승인에 의해 금액이 바뀐 화면은409를 받는다.
+
+`payout_rules_json.dailyClaimLimit=1`은 같은 계약·같은 한국시간 작업일의 승인 예약을 한 건으로 제한한다. 확정 배정 ID와 약정 작업일·시작 시각·시간대·확정 시각을 검증하고 처음 승인된 배정을 대표 배정으로 저장한다. 같은 계약 잠금 안에서 기존 승인/지급 및 과거 APPROVED/PAID를 확인하므로 서로 다른 관리자의 동시 요청도 중복 승인되지 않는다. 다른 작업일은 각각 승인할 수 있다. 날짜를 확인할 수 없으면 DAILY_WORK_UNCONFIRMED, 같은 작업일의 승인이 있으면 DAILY_ALREADY_APPROVED다. 스냅샷의 workDate/representativeAssignmentId는 당시 확정 근거이며 새 요청 DTO는 없다.
+
+## 보장 개시와 현재 청구 안내
+
+프로젝트 상품의 보장 시작은 최초 보험료 수령과 관계없이 가입 완료 시각이며 서버의 acceptedAt/coverageFrom과 같다. 실제 결제 없이 가입하는 현재 흐름을 약관 제15조와 가입 화면에 동일하게 안내한다.
+
+현재 자동 기능은 도농 기상취소 기록 수집·보상 접수 생성이며 보험 앱의 ‘보험금 청구’에서 내역을 확인한다. 관리자 승인은 승인 상태와 금액 저장까지다. 약관에서 자동 심사·송금 완료나 확정 지급기한을 약속하지 않는다. 수동청구·문의 접수 창구는 현재 없으며 이번 PR에서 새 기능을 만들지 않는다. 문의 담당/연락 경로는 별도 팀 협의 사항이다.
 
 ## 범위와 검증
 

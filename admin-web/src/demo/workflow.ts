@@ -64,5 +64,8 @@ export const reviewBlockedMessage = (code?: string | null) => ({
   CLAIM_DATA_UNAVAILABLE: "접수의 취소 사유와 작업군을 확인해야 해요.",
   ANNUAL_LIMIT_EXHAUSTED: "이 계약의 연간 누적 보험금 한도를 모두 사용했어요.",
   ANNUAL_LIMIT_UNAVAILABLE: "계약의 연간 보험금 한도를 확인해야 해요.",
+  DAILY_ALREADY_APPROVED: "같은 계약의 해당 작업일에는 이미 승인된 대표 배정이 있어요.",
+  DAILY_WORK_UNCONFIRMED: "확정 배정의 한국시간 작업일을 확인해야 해요.",
+  DAILY_LIMIT_UNAVAILABLE: "계약의 하루 승인 기준을 확인해야 해요.",
   CONTRACT_APPROVAL_AMOUNT_UNKNOWN: "과거 승인 금액이 미확인이라 연간 잔여 한도를 확인해야 해요.",
 }[code ?? ""] ?? "승인에 필요한 점수와 지급표를 확인하고 있어요.");

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, afterEach, beforeEach, test } from "node:test";
 import { CSRF, WORKER, byText, click, deferred, empty, flush, html, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
 import { LINKED, UNLINKED } from "./insurance-platform-fixtures.mjs";
@@ -347,3 +348,19 @@ async function agreeProductTerms() {
     await act(async () => click(next));
   }
 }
+
+test("확정 상품은 등록 SQL과 같은 약관으로 결제 없이 가입 시각부터 보장하며 미제공 청구 경로를 안내한다", async () => {
+  const config = JSON.parse(readFileSync(new URL("../../insurance-api/docs/annual-project-product.json", import.meta.url), "utf8"));
+  const terms = config.termsText;
+  const detail = { ...DETAIL, termsText: terms, product: { ...PRODUCT, premiumTerms: config.premium }, payoutRules: config.payouts };
+  fx.always("GET", `/api/insurance/products/${PRODUCT.id}`, () => json(200, detail));
+  await mount(); await finalStep();
+  assert.match($(".insurance-enrollment").textContent, /최초 보험료 수령을 기다리지 않고 가입 완료 시각부터/);
+  assert.match($(".insurance-enrollment").textContent, /자동 접수·승인은 실제 보험금 입금 완료와 구분/);
+  const form = await fill();
+  assert.equal($(".weather-terms-consent .privacy-consent-pager span").textContent.includes("9 / 9"), true);
+  csrf().on("POST", "/api/insurance/contracts", json(201, { ...CONTRACT, termsText: terms, coverageFrom: CONTRACT.acceptedAt }));
+  await submit(form);
+  assert.equal(posts().length, 1); assert.equal(JSON.parse(posts()[0].init.body).termsAccepted, true);
+  assert.equal(fx.calls.some(call => /payment|transfer/.test(call.url)), false);
+});

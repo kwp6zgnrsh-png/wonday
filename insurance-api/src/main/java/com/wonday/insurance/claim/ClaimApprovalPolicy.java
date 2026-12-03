@@ -1,6 +1,10 @@
 package com.wonday.insurance.claim;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -18,9 +22,10 @@ class ClaimApprovalPolicy {
 
     record Decision(boolean ready, String blockedReason, Long assessmentId, String targetIndex,
         BigDecimal score, Long payoutBandId, Long amount, String ruleVersion, boolean approved,
-        Long scheduledAmount, Long annualLimit, Long annualRemaining) {}
+        Long scheduledAmount, Long annualLimit, Long annualRemaining,
+        String workDate, Long representativeAssignmentId) {}
     private Decision blocked(String reason) {
-        return new Decision(false, reason, null, null, null, null, null, null, false, null, null, null);
+        return new Decision(false, reason, null, null, null, null, null, null, false, null, null, null, null, null);
     }
 
     Decision preview(long id, String status) {
@@ -31,7 +36,7 @@ class ClaimApprovalPolicy {
                 saved.get("targetIndex").asString(), saved.get("score").decimalValue(),
                 saved.get("payoutBandId").longValue(), saved.get("amount").longValue(),
                 saved.get("ruleVersion").asString(), true, optionalLong(saved,"scheduledAmount"),
-                optionalLong(saved,"annualLimit"),optionalLong(saved,"annualRemaining"));
+                optionalLong(saved,"annualLimit"),optionalLong(saved,"annualRemaining"),text(saved,"workDate"),optionalLong(saved,"representativeAssignmentId"));
         }
         if (List.of("APPROVED", "PAID").contains(status)) return blocked("APPROVAL_RECORD_MISSING");
         if (!List.of("REVIEWING", "ON_HOLD").contains(status)) return blocked("CLAIM_NOT_REVIEWING");
@@ -46,7 +51,7 @@ class ClaimApprovalPolicy {
 
     Decision evaluate(long id, boolean locking) {
         var context = jdbc.queryForList("""
-            select c.trigger_event_id,c.work_snapshot,c.contract_id,i.product_version_id,e.source_payload,v.payout_rules_json
+            select c.trigger_event_id,c.work_snapshot,c.contract_id,c.platform_assignment_id,i.product_version_id,e.source_payload,v.payout_rules_json
             from claim_case c join insurance_contract i on i.id=c.contract_id
             join product_version v on v.id=i.product_version_id
             join platform_work_event e on e.id=c.trigger_event_id where c.id=?
@@ -97,6 +102,26 @@ class ClaimApprovalPolicy {
         long scheduled=number(band,"amount_krw"),amount=scheduled;
         Long annualLimit=null,remaining=null;
         var rules=json.readTree(c.get("payout_rules_json").toString());
+        String workDate=null;
+        Long representativeAssignment=null;
+        if (rules.has("dailyClaimLimit")) {
+            if (!rules.get("dailyClaimLimit").isIntegralNumber() || rules.get("dailyClaimLimit").decimalValue().compareTo(BigDecimal.ONE)!=0)
+                return blocked("DAILY_LIMIT_UNAVAILABLE");
+            workDate=confirmedKoreanWorkDate(work,number(c,"platform_assignment_id"));
+            if (workDate==null) return blocked("DAILY_WORK_UNCONFIRMED");
+            var reservations=jdbc.queryForList("""
+                select c.work_snapshot,c.platform_assignment_id from claim_case c
+                left join claim_approval a on a.claim_case_id=c.id
+                left join insurance_payout p on p.claim_case_id=c.id
+                where c.contract_id=? and c.id<>? and (a.claim_case_id is not null or p.id is not null or c.status in ('APPROVED','PAID'))
+                """,number(c,"contract_id"),id);
+            for (var reservation:reservations) {
+                String reservedDate=confirmedKoreanWorkDate(json.readTree(reservation.get("work_snapshot").toString()),number(reservation,"platform_assignment_id"));
+                if (reservedDate==null) return blocked("DAILY_WORK_UNCONFIRMED");
+                if (workDate.equals(reservedDate)) return blocked("DAILY_ALREADY_APPROVED");
+            }
+            representativeAssignment=number(c,"platform_assignment_id");
+        }
         var limit=rules.get("annualAmountLimit");
         if (limit!=null && !limit.isNull()) {
             if (!limit.isIntegralNumber() || limit.decimalValue().signum()<=0
@@ -117,7 +142,21 @@ class ClaimApprovalPolicy {
             amount=Math.min(scheduled,remaining);
         }
         return new Decision(true,null,number(result,"id"),target,score,number(band,"id"),
-            amount,band.get("rule_version").toString(),false,scheduled,annualLimit,remaining);
+            amount,band.get("rule_version").toString(),false,scheduled,annualLimit,remaining,workDate,representativeAssignment);
+    }
+
+    private static String confirmedKoreanWorkDate(JsonNode work,long assignmentId) {
+        try {
+            if (!work.has("assignmentId") || !work.get("assignmentId").isIntegralNumber()
+                || work.get("assignmentId").longValue()!=assignmentId) return null;
+            LocalDate date=LocalDate.parse(text(work,"agreedWorkDate"));
+            OffsetDateTime start=OffsetDateTime.parse(text(work,"agreedStartAt"));
+            OffsetDateTime confirmed=OffsetDateTime.parse(text(work,"confirmedAt"));
+            if (!ZoneId.of(text(work,"agreedTimeZone")).getRules().getOffset(start.toInstant()).equals(ZoneOffset.ofHours(9))
+                || !start.atZoneSameInstant(ZoneId.of("Asia/Seoul")).toLocalDate().equals(date)
+                || confirmed.isAfter(start)) return null;
+            return date.toString();
+        } catch (java.time.DateTimeException | NullPointerException invalid) { return null; }
     }
 
     void save(long claimId,long adminId,Decision decision,String reason,java.time.LocalDateTime at) {
