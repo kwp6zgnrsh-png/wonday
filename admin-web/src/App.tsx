@@ -5,6 +5,7 @@ import type { IconName } from "./components/Icon";
 import type { Page } from "./demo/types";
 import AdminWorkspace from "./pages/AdminWorkspace";
 import Guide, { GuideContents } from "./pages/Guide";
+import ActivityLogs from "./pages/ActivityLogs";
 
 import AdminDashboard from "./pages/AdminDashboard";
 import type { PendingWeatherRetry } from "./api/adminWeatherApi";
@@ -52,6 +53,7 @@ const navigation: {
     subtitle: "기상 원본 수집 상태와 각 시도 이력을 확인하세요.",
     icon: "cloud",
   },
+  { id: "activity", title: "활동 로그", subtitle: "접수 처리와 기상 수집 이력을 확인하세요.", icon: "clock" },
   { id: "guide", title: "가이드", subtitle: "날씨보험 모델의 학습·검증과 운영 유지보수 기준을 확인하세요.", icon: "file" },
 ];
 type Route = { page: Page; id: number | null; invalidId: boolean };
@@ -190,7 +192,7 @@ export default function App() {
               {route.page !== "dashboard" && <p>{page.subtitle}</p>}
             </div>
           </div>
-          {route.page === "guide" ? <Guide onTop={()=>jumpGuide("guide-intro")}/> : route.page === "dashboard" ? (
+          {route.page === "activity" ? <ActivityLogs navigate={navigate}/> : route.page === "guide" ? <Guide onTop={()=>jumpGuide("guide-intro")}/> : route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id)} />
           ) : (
             <AdminWorkspace key={route.page} page={route.page} selected={route.id} invalidId={route.invalidId} navigate={navigate} requestKeys={weatherRequestKeys}/>

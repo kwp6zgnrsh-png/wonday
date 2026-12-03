@@ -1,0 +1,103 @@
+package com.wonday.insurance.activity;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.jayway.jsonpath.JsonPath;
+import java.sql.Statement;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class AdminActivityTests {
+    static final String PATH="/api/admin/activity-logs";
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired PasswordEncoder passwords;
+    Account admin,worker;
+    record Account(long id,MockHttpSession session) {}
+    @BeforeEach void setup() throws Exception { admin=account("ADMIN"); worker=account("WORKER"); }
+
+    @Test void persistedRejectionIsVisibleToAnotherAdminAndReloadWithoutBrowserState() throws Exception {
+        long claim=claim();
+        mvc.perform(post("/api/admin/claims/"+claim+"/reject").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"reason\":\"취소 확인서 보완 필요\"}")).andExpect(status().isNoContent());
+        var other=account("ADMIN"); long before=jdbc.queryForObject("select count(*) from claim_history",Long.class);
+        for(var account:List.of(admin,other)) mvc.perform(get(PATH).session(account.session()).param("scope","CLAIM").param("targetId",String.valueOf(claim)))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+            .andExpect(jsonPath("$.items[0].action").value("REJECT")).andExpect(jsonPath("$.items[0].actorId").value(admin.id()))
+            .andExpect(jsonPath("$.items[0].fromStatus").value("REVIEWING")).andExpect(jsonPath("$.items[0].toStatus").value("REJECTED"))
+            .andExpect(jsonPath("$.items[0].reason").value("취소 확인서 보완 필요"));
+        assertThat(jdbc.queryForObject("select count(*) from claim_history",Long.class)).isEqualTo(before);
+    }
+    @Test void keysetPaginationDoesNotSkipSameTimestampOrCollidingSourceIds() throws Exception {
+        long claim=claim();
+        for(int i=0;i<3;i++)insert("insert into claim_history(claim_case_id,actor_id,action,to_status,reason,created_at) values (?,?,'REJECT','REJECTED',?,'2026-12-02 15:00:00.123456')",claim,admin.id(),"반려 "+i);
+        weather("2026-12-02 15:00:00.123456");
+        String cursor=null;var ids=new java.util.HashSet<String>();
+        do {
+            var request=get(PATH).session(admin.session()).param("limit","1"); if(cursor!=null)request.param("cursor",cursor);
+            String body=mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            List<String> rows=JsonPath.read(body,"$.items[*].id");rows.forEach(id->assertThat(ids.add(id)).isTrue());
+            cursor=JsonPath.read(body,"$.nextCursor");
+        }while(cursor!=null);
+        assertThat(ids).hasSize(4);
+    }
+    @Test void gmt9DateFiltersIncludeMidnightAndWeatherFailuresWithActor() throws Exception {
+        weather("2026-12-02 15:00:00.000000");
+        mvc.perform(get(PATH).session(admin.session()).param("scope","WEATHER").param("fromDate","2026-12-03").param("toDate","2026-12-03").param("actorId",String.valueOf(admin.id())))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+            .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-03T00:00:00+09:00"))
+            .andExpect(jsonPath("$.items[0].outcome").value("FAILED")).andExpect(jsonPath("$.items[0].reason").value("WEATHER_API_UNAVAILABLE"));
+        mvc.perform(get(PATH).session(admin.session()).param("toDate","2026-12-02")).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+    }
+    @Test void unauthorizedWorkerAndRevokedAdminCannotReadTheFeed() throws Exception {
+        mvc.perform(get(PATH)).andExpect(status().isUnauthorized());
+        mvc.perform(get(PATH).session(worker.session())).andExpect(status().isForbidden());
+        jdbc.update("update member set role='WORKER' where id=?",admin.id());
+        mvc.perform(get(PATH).session(admin.session())).andExpect(status().isForbidden());
+    }
+    @Test void rejectsMalformedFiltersAndDoesNotExposeOtherAdminOperations() throws Exception {
+        for(String cursor:List.of("!","bad","a".repeat(161)))mvc.perform(get(PATH).session(admin.session()).param("cursor",cursor)).andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).session(admin.session()).param("scope","SQL")).andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).session(admin.session()).param("targetId","0")).andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).session(admin.session()).param("fromDate","2026-02-30")).andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).session(admin.session()).param("fromDate","2026-12-04").param("toDate","2026-12-03")).andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).session(admin.session()).param("limit","101")).andExpect(status().isBadRequest());
+        mvc.perform(post(PATH).session(admin.session()).with(csrf())).andExpect(status().isForbidden());
+    }
+    private Account account(String role) throws Exception {
+        String login="activity-"+UUID.randomUUID();long id=insert("insert into member(login_id,password_hash,name,role) values (?,?,?,?)",login,passwords.encode("test-password"),"로그 담당자",role);
+        var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED).formField("loginId",login).formField("password","test-password"))
+            .andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
+        return new Account(id,session);
+    }
+    private long claim(){
+        long product=insert("insert into insurance_product(product_code,name,description,status) values (?,'로그 검증 보험','검증','ACTIVE')","activity-"+UUID.randomUUID());
+        long version=insert("insert into product_version(product_id,version_no,sales_start_at,terms_text,premium_terms,eligible_work_groups_json,station_selection_rule,window_rule,index_rules_json,payout_rules_json) values (?,1,'2026-01-01','약관','{}','[]','{}','{}','{}','{}')",product);
+        long contract=insert("insert into insurance_contract(member_id,product_version_id,accepted_at,coverage_from,coverage_to,status) values (?,?,'2026-01-01','2026-01-01','2027-01-01','ACTIVE')",worker.id(),version);
+        long link=insert("insert into platform_link(member_id,platform_worker_id,consent_version,consented_at) values (?,?,'test','2026-01-01')",worker.id(),worker.id());
+        long event=insert("insert into platform_work_event(platform_link_id,source_change_id,source_version,platform_assignment_id,event_type,reason_code,occurred_at,source_updated_at,work_snapshot) values (?,?,'1',?,'CANCELLED','WEATHER','2026-12-01','2026-12-01','{}')",link,contract,contract);
+        return insert("insert into claim_case(contract_id,platform_assignment_id,trigger_event_id,opened_via,work_snapshot,status,opened_at) values (?,?,?,'AUTO','{}','REVIEWING','2026-12-01')",contract,contract,event);
+    }
+    private void weather(String started){
+        long job=insert("insert into weather_collection_job(station_code,observation_date,state,attempt_count,created_at,updated_at) values ('017421F029','2026-12-02','FAILED',1,?,?)",started,started);
+        insert("insert into weather_collection_attempt(job_id,attempt_number,requested_by_member_id,request_key,trigger_type,state,started_at,finished_at,error_code) values (?,1,?,?,'RETRY','FAILED',?,?,'WEATHER_API_UNAVAILABLE')",job,admin.id(),UUID.randomUUID().toString(),started,started);
+    }
+    private long insert(String sql,Object...args){var keys=new GeneratedKeyHolder();jdbc.update(connection->{var statement=connection.prepareStatement(sql,Statement.RETURN_GENERATED_KEYS);for(int i=0;i<args.length;i++)statement.setObject(i+1,args[i]);return statement;},keys);return keys.getKey().longValue();}
+}

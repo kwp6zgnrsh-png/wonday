@@ -22,6 +22,7 @@ export default function ManagementSummary({ page, cases, jobs, navigate }: {
     stations: ["등록 관측소", `${stations.length}개`],
     dashboard: ["", ""],
     guide: ["", ""],
+    activity: ["", ""],
   };
   const counts = page === "weather" || page === "stations"
     ? [
