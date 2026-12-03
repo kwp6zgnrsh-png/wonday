@@ -34,6 +34,17 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   const element=container.querySelector('#'+id);element.scrollIntoView=()=>{scrolled=true;};
   await act(async()=>{click(target);await flush();});
   assert.equal(location.hash,"#guide");assert.equal(scrolled,true);assert.equal(target.getAttribute("aria-current"),"location");
+  let section=3;
+  headings.forEach((heading,index)=>{heading.getBoundingClientRect=()=>({top:(index-section)*100+30,bottom:(index-section)*100+60});});
+  const buttons=[...container.querySelectorAll('.model-guide-contents nav button')];
+  viewport.getBoundingClientRect=()=>({top:0,bottom:80});
+  buttons[3].getBoundingClientRect=()=>({top:160,bottom:210});
+  viewport.scrollTop=0;
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+  assert.equal(buttons[3].getAttribute("aria-current"),"location");assert.ok(viewport.scrollTop>0,"active section is revealed in the contents viewport");
+  section=0;buttons[0].getBoundingClientRect=()=>({top:-90,bottom:-40});
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+  assert.equal(buttons[0].getAttribute("aria-current"),"location");assert.equal(buttons[3].getAttribute("aria-current"),null);
   await act(async()=>{location.hash="#stations";window.dispatchEvent(new HashChangeEvent("hashchange"));await flush();});
   assert.equal(container.querySelector(".model-guide-contents"),null);
  }finally{await act(async()=>root.unmount());container.remove();}

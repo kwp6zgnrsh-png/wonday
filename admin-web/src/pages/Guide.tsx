@@ -76,6 +76,14 @@ export function GuideContents({ active, onSelect }: { active: string; onSelect: 
     node.scrollTo({top:destination.current < 0 ? 0 : node.scrollHeight,behavior:"instant"});
     destination.current = null;
   }, [edges.up,edges.down]);
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    const selected = node?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!node || !selected || !node.clientHeight) return;
+    const bounds = node.getBoundingClientRect(), item = selected.getBoundingClientRect();
+    const delta = item.top < bounds.top ? item.top - bounds.top : item.bottom > bounds.bottom ? item.bottom - bounds.bottom : 0;
+    if (delta) { node.scrollTo({top:node.scrollTop + delta,behavior:"instant"}); refreshEdges(); }
+  }, [active, edges.up]);
   function arrow(direction: number, visible: boolean) {
     return <button type="button" className="guide-scroll-arrow" style={{visibility:visible ? "visible" : "hidden"}} aria-label={direction < 0 ? "목차 위로 이동" : "목차 아래로 이동"} aria-controls="guide-contents-list"
       onClick={()=>{const node = viewport.current; if (node) { destination.current=direction; node.scrollTo({top:direction < 0 ? 0 : node.scrollHeight,behavior:"instant"}); refreshEdges(); }}}>
@@ -95,7 +103,22 @@ export function GuideContents({ active, onSelect }: { active: string; onSelect: 
   })}</nav></div>{arrow(1,edges.down)}</section>;
 }
 
-export default function Guide({ onTop }: { onTop: () => void }) {
+export default function Guide({ onTop, onSectionChange }: { onTop: () => void; onSectionChange: (id: string) => void }) {
+  useEffect(() => {
+    function updateSection() {
+      let current = "guide-intro";
+      for (const item of contents) {
+        const heading = document.getElementById(item.id);
+        if (heading && heading.getBoundingClientRect().top <= 96) current = item.id;
+      }
+      onSectionChange(current);
+    }
+    // Capture also covers a scrollable content container without scrolling the sidebar itself.
+    window.addEventListener("scroll", updateSection, {capture:true, passive:true});
+    window.addEventListener("resize", updateSection);
+    updateSection();
+    return () => { window.removeEventListener("scroll", updateSection, true); window.removeEventListener("resize", updateSection); };
+  }, [onSectionChange]);
   return <div className="model-guide-layout">
     <article className="model-guide-document" aria-label={title}>
       <header id="guide-intro" tabIndex={-1}><span className="model-guide-eyebrow">MODEL OPERATIONS</span><h2>{title}</h2><p className="model-guide-subtitle">{subtitle}</p><span className="model-guide-version">{version}</span></header>

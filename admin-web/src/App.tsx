@@ -54,7 +54,7 @@ const navigation: {
     icon: "cloud",
   },
   { id: "activity", title: "활동 로그", subtitle: "접수 처리와 기상 수집 이력을 확인하세요.", icon: "clock" },
-  { id: "guide", title: "가이드", subtitle: "날씨보험 모델의 학습·검증과 운영 유지보수 기준을 확인하세요.", icon: "file" },
+  { id: "guide", title: "유지보수 가이드", subtitle: "날씨보험 모델의 학습·검증과 운영 유지보수 기준을 확인하세요.", icon: "file" },
 ];
 type Route = { page: Page; id: number | null; invalidId: boolean };
 // URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
@@ -192,7 +192,7 @@ export default function App() {
               {route.page !== "dashboard" && <p>{page.subtitle}</p>}
             </div>
           </div>
-          {route.page === "activity" ? <ActivityLogs navigate={navigate}/> : route.page === "guide" ? <Guide onTop={()=>jumpGuide("guide-intro")}/> : route.page === "dashboard" ? (
+          {route.page === "activity" ? <ActivityLogs navigate={navigate}/> : route.page === "guide" ? <Guide onTop={()=>jumpGuide("guide-intro")} onSectionChange={setGuideSection}/> : route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id)} />
           ) : (
             <AdminWorkspace key={route.page} page={route.page} selected={route.id} invalidId={route.invalidId} navigate={navigate} requestKeys={weatherRequestKeys}/>
