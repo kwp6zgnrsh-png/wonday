@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 from common import load_ecod_snapshot,load_snapshot,read
 from ecod_inference import REFERENCE,anomaly,load_models,score
-from score_ecod_weather import predict_records,resources
+from score_ecod_weather import predict_legacy_records as predict_records,resources
 
 
 class FrozenECODTests(unittest.TestCase):

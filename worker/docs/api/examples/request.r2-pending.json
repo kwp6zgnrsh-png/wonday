@@ -1,0 +1,698 @@
+{
+  "schema_version": "weather-assessment.amqp.v1",
+  "request_id": "example-r2-pending-001",
+  "claim_case_id": 123,
+  "contract_id": 456,
+  "station_code": "486803A001",
+  "cancellation_confirmed": null,
+  "source_event": {
+    "event_id": 789,
+    "source_version": "synthetic-source-v1",
+    "change_type": "CANCELLED",
+    "source_weather_reason_code": "HEAT"
+  },
+  "work": {
+    "work_date": "2026-07-15",
+    "work_start": "2026-07-15T08:00:00+09:00",
+    "work_end": "2026-07-15T17:00:00+09:00",
+    "timezone": "Asia/Seoul",
+    "agreed_crop_code": "FC04040100040105",
+    "agreed_work_type_code": "0058",
+    "work_group_id": "FACILITY_HARVEST",
+    "work_group_source": "AGREED_SNAPSHOT",
+    "work_group_mapping_version": null,
+    "is_mountain": false
+  },
+  "benefit_basis": {
+    "basis_type": "FIXED",
+    "amount_krw": 142300,
+    "currency": "KRW"
+  },
+  "model_reference": {
+    "algorithm": "FrozenECOD_training_frozen_v1",
+    "model_manifest_sha256": "0801d90d4e3b86552f270fee65ae33c9da78fd3e4fba608688ba06e36f903dc0",
+    "weights_sha256": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+    "threshold_reference_version": "plan2_shared_reference_heat88_20_40_70_v1",
+    "decision_policy_version": "reason_selected_index_20_40_70_v1"
+  },
+  "target_index": "R2",
+  "cancellation_reason": "HEAT",
+  "observations": [
+    {
+      "observed_at": "2026-07-14T23:10:00Z",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 08:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T08:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 08:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T08:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 08:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T08:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 08:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T08:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 08:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T09:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 09:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T09:10:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 09:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T09:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 09:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T09:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 09:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T09:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 09:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T09:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 09:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T10:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 10:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T10:10:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 10:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T10:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 10:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T10:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 10:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T10:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 10:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T10:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 10:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T11:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 11:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T11:10:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 11:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T11:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 11:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T11:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 11:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T11:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 11:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T11:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 11:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T12:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 12:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T12:10:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 12:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T12:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 12:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T12:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 12:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T12:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 12:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T12:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 12:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T13:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 13:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T13:10:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 13:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T13:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 13:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T13:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 13:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T13:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 13:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T13:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 13:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T14:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 14:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T14:10:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 14:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T14:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 14:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T14:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 14:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T14:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 14:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T14:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 14:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T15:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 15:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T15:10:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 15:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T15:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 15:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T15:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 15:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T15:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 15:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T15:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 15:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T16:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 16:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T16:10:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 16:10",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T16:20:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 16:20",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T16:30:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 16:30",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T16:40:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 16:40",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T16:50:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 16:50",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    },
+    {
+      "observed_at": "2026-07-15T17:00:00+09:00",
+      "source_collection_id": 502,
+      "source_observation_date": "2026-07-15",
+      "source_observed_at": "2026-07-15 17:00",
+      "temperature_c": 40.0,
+      "humidity_pct": 70.0,
+      "value_quality": {
+        "temperature_c": "OBSERVED",
+        "humidity_pct": "OBSERVED"
+      }
+    }
+  ],
+  "weather_sources": [
+    {
+      "collection_id": 502,
+      "observation_date": "2026-07-15",
+      "normalization_version": "rda-tenmin-v1",
+      "payload_sha256": "a4a655c740e344c267fbc022b9add16d5802b8a6594a353f4839a1a0f1145b2f"
+    }
+  ]
+}

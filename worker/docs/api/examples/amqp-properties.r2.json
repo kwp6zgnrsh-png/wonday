@@ -1,0 +1,35 @@
+{
+  "note": "AMQP publish properties, not an HTTP request.",
+  "request": {
+    "exchange": "wonday.weather.assessment",
+    "routing_key": "assessment.request.v1",
+    "content_type": "application/json",
+    "content_encoding": "utf-8",
+    "delivery_mode": 2,
+    "message_id": "example-r2-calculated-001",
+    "correlation_id": "example-r2-calculated-001",
+    "type": "weather.assessment.request.v1",
+    "headers": {
+      "schema_version": "weather-assessment.amqp.v1",
+      "target_index": "R2",
+      "x-attempt": 1
+    },
+    "body_file": "request.r2-calculated.json"
+  },
+  "result": {
+    "exchange": "wonday.weather.assessment",
+    "routing_key": "assessment.result.v1",
+    "content_type": "application/json",
+    "content_encoding": "utf-8",
+    "delivery_mode": 2,
+    "message_id": "example-r2-calculated-001:result:v1",
+    "correlation_id": "example-r2-calculated-001",
+    "type": "weather.assessment.result.v1",
+    "headers": {
+      "schema_version": "weather-assessment.amqp.v1",
+      "target_index": "R2",
+      "x-attempt": 1
+    },
+    "body_file": "response.r2-calculated.json"
+  }
+}

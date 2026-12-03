@@ -22,7 +22,7 @@ def write(path, rows):
         writer.writerows(rows)
 
 
-def fixture(folder, *, rain=0.0, reset=False, omit=None):
+def fixture(folder, *, rain=0.0, reset=False, omit=None, reason='HEAT'):
     """Independent counter fixture: each complete day has 144 equal increments."""
     raw, clean = [], []
     start = datetime(2026, 7, 14, 8)
@@ -42,7 +42,7 @@ def fixture(folder, *, rain=0.0, reset=False, omit=None):
     write(folder / "clean.csv", clean)
     write(folder / "schedule.csv", [dict(contract_id="demo", station_code=STATION,
         work_date=DAY, work_group="OPEN_FIELD_HARVEST", daily_wage=142300,
-        cancellation_confirmed="true")])
+        cancellation_confirmed="true", cancellation_reason=reason)])
     return raw, clean
 
 
@@ -70,12 +70,14 @@ class WeatherPipelineTests(unittest.TestCase):
                 work_max_mean_wind_mps=1, work_rain_minutes=540, work_strong_wind_minutes=0,
                 work_max_temperature_c=40, work_mean_humidity_pct=70, work_heat_minutes_ge31=540,
                 AI1_model_eligible=True, AI2_model_eligible=True)
-            expected = predict_records([manual], "OPEN_FIELD_HARVEST", cancellation=True)[0]
+            expected = predict_records([manual], "OPEN_FIELD_HARVEST", cancellation=True, cancellation_reason='HEAT')[0]
             a = read(root / "raw/predictions.csv")[0]
             b = read(root / "clean/predictions.csv")[0]
-            for key in ("S_R", "S_W", "S_H", "S_AI1", "S_AI2", "R1", "R2", "claim_amount_krw"):
+            for key in ("S_H", "S_AI2", "R2", "claim_amount_krw"):
                 self.assertAlmostEqual(float(a[key]), float(expected[key]), places=6, msg=key)
                 self.assertAlmostEqual(float(a[key]), float(b[key]), places=6, msg=key)
+            for key in ['R1','S_AI1','S_R','S_W']:
+                self.assertEqual(a[key], '')
 
     def test_ai_aggregation_matches_existing_step04_exactly_including_float_ties(self):
         with tempfile.TemporaryDirectory() as name:
@@ -105,7 +107,7 @@ print(json.dumps(aggregate(load_points(sys.argv[2]),target)))
     def test_midnight_zero_is_missing_without_official_total_and_recovered_with_evidence(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            fixture(root, rain=0.1, reset=True)
+            fixture(root, rain=0.1, reset=True, reason='RAIN_WIND')
             run([root / "weather.csv"], root / "schedule.csv", root / "held")
             a = read(root / "held/predictions.csv")[0]
             self.assertEqual(a["claim_reason"], "missing_weather")
@@ -121,7 +123,7 @@ print(json.dumps(aggregate(load_points(sys.argv[2]),target)))
     def test_other_missing_interval_is_not_imputed_by_daily_total(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            fixture(root, rain=0.1, reset=True, omit=datetime(2026, 7, 14, 10))
+            fixture(root, rain=0.1, reset=True, omit=datetime(2026, 7, 14, 10), reason='RAIN_WIND')
             write(root / "daily.csv", [dict(station_code=STATION, observation_date="2026-07-14",
                 daily_rain_mm=14.4, data_status="valid")])
             run([root / "weather.csv"], root / "schedule.csv", root / "out", official_daily=root / "daily.csv")
@@ -134,7 +136,7 @@ print(json.dumps(aggregate(load_points(sys.argv[2]),target)))
             root = Path(name)
             fixture(root)
             contracts = [dict(contract_id=f"contract-{i}", station_code=STATION, work_date=DAY,
-                work_group=group, daily_wage=142300, cancellation_confirmed="true")
+                work_group=group, daily_wage=142300, cancellation_confirmed="true", cancellation_reason='HEAT')
                 for i, group in enumerate(self.loaded["policy"]["work_groups"])]
             contracts.extend([dict(contracts[0], contract_id="unknown", cancellation_confirmed="unknown"),
                               dict(contracts[0], contract_id="no-cancel", cancellation_confirmed="false")])
@@ -190,6 +192,33 @@ print(json.dumps(aggregate(load_points(sys.argv[2]),target)))
             with self.assertRaisesRegex(ValueError, "new output directory"):
                 run([root / "weather.csv"], root / "schedule.csv", root / "out")
             self.assertEqual((root / "out/predictions.csv").read_bytes(), original)
+
+    def test_heat_only_and_rain_only_headers_do_not_require_other_hazard(self):
+        for reason, columns, absent in [
+            ('HEAT', ['station_code','observed_at','temperature_c','humidity_pct'], 'R1'),
+            ('RAIN_WIND', ['station_code','observed_at','wind_mps','rain_10min_mm'], 'R2')]:
+            with tempfile.TemporaryDirectory() as name:
+                root=Path(name)
+                _,clean=fixture(root,reason=reason)
+                write(root/'only.csv',[{k:r[k] for k in columns} for r in clean])
+                run([root/'only.csv'],root/'schedule.csv',root/'out','clean')
+                pred=read(root/'out/predictions.csv')[0]
+                self.assertNotEqual(pred['claim_status'],'pending')
+                self.assertEqual(pred[absent],'')
+
+    def test_two_contracts_same_day_use_employer_reason_and_do_not_take_maximum(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)
+            fixture(root)
+            heat=read(root/'schedule.csv')[0]
+            rain=dict(heat,contract_id='rain',cancellation_reason='RAIN_WIND')
+            write(root/'schedule.csv',[heat,rain])
+            run([root/'clean.csv'],root/'schedule.csv',root/'out','clean')
+            rows={r['cancellation_reason']:r for r in read(root/'out/predictions.csv')}
+            self.assertEqual(rows['RAIN_WIND']['claim_amount_krw'],'0')
+            self.assertEqual(rows['HEAT']['claim_amount_krw'],'99610')
+            self.assertEqual(rows['HEAT']['R1'],'')
+            self.assertEqual(rows['RAIN_WIND']['R2'],'')
 
     def test_mixed_schedule_sums_daily_groups_and_wages_without_making_a_premium_quote(self):
         with tempfile.TemporaryDirectory() as name:

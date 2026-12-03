@@ -4,6 +4,45 @@ from decimal import Decimal, ROUND_HALF_UP
 import math
 
 RATES = (0.3, 0.6, 1.0)
+SELECTED_POLICY_VERSION = 'reason_selected_index_20_40_70_v1'
+
+
+def target_for_reason(reason):
+    try:
+        return {'RAIN_WIND': 'R1', 'HEAT': 'R2'}[reason]
+    except (KeyError, TypeError):
+        raise ValueError('cancellation_reason must be RAIN_WIND or HEAT; never infer it from weather') from None
+
+
+def selected_weather_rate(rule, target_index, value):
+    """Only the employer-selected index can trigger a payment."""
+    if target_index not in ('R1', 'R2'):
+        raise ValueError('target_index must be R1 or R2')
+    validate_thresholds(rule[target_index])
+    rates = tuple(rule['rates'])
+    if rates != (.2, .4, .7):
+        raise ValueError('Selected-index policy requires fixed 20/40/70 percent rates')
+    value = score_value(value)
+    if value is None:
+        return None
+    return next((rates[i] for i in range(2, -1, -1) if value >= rule[target_index][i]), 0.)
+
+
+def evaluate_selected_claim(rule, target_index, value, cancellation_confirmed, daily_wage):
+    if type(daily_wage) not in (int, float) or not math.isfinite(daily_wage) or daily_wage <= 0:
+        raise ValueError('Contractual daily wage must be positive and finite')
+    if cancellation_confirmed is not None and type(cancellation_confirmed) is not bool:
+        raise ValueError('Cancellation confirmation must be True, False or None')
+    rate = selected_weather_rate(rule, target_index, value)
+    if cancellation_confirmed is None:
+        return dict(status='pending', reason='cancellation_unconfirmed', rate=None, amount_krw=None)
+    if cancellation_confirmed is False:
+        return dict(status='not_payable', reason='no_cancellation', rate=0., amount_krw=0)
+    if rate is None:
+        return dict(status='pending', reason='missing_weather', rate=None, amount_krw=None)
+    amount = int((Decimal(str(daily_wage)) * Decimal(str(rate))).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+    return dict(status='payable' if rate else 'not_payable',
+        reason='conditions_met' if rate else 'weather_below_threshold', rate=rate, amount_krw=amount)
 
 
 def validate_thresholds(thresholds):

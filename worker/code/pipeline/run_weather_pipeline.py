@@ -23,9 +23,9 @@ from step03.weather_component_scores import (
     apparent_temperature, collect_features, number, partition_stations, score_features,
 )
 from step04.prior_rain_reconstruction import apply as reconstruct_prior, load_daily
-from step06.payout_rules import evaluate_claim
+from step06.payout_rules import evaluate_selected_claim, target_for_reason, SELECTED_POLICY_VERSION
 
-VERSION = "raw-weather-frozen-ecod-v1"
+VERSION = "raw-weather-frozen-ecod-reason-selected-v2"
 STEP = timedelta(minutes=10)
 RAW_COLUMNS = {
     "station_code": "station_code", "날짜": "observed_at",
@@ -34,7 +34,7 @@ RAW_COLUMNS = {
 }
 CLEAN_COLUMNS = ["station_code", "observed_at", "temperature_c", "humidity_pct",
                  "wind_mps", "rain_10min_mm", "gust_mps", "daily_cumulative_rain_mm"]
-SCHEDULE_COLUMNS = {"contract_id", "station_code", "work_date", "work_group", "daily_wage"}
+SCHEDULE_COLUMNS = {"contract_id", "station_code", "work_date", "work_group", "daily_wage", "cancellation_reason"}
 
 
 def timestamp(text):
@@ -78,6 +78,7 @@ def load_schedule(path, loaded):
             raise ValueError("daily_wage must be positive and finite")
         row["daily_wage"] = wage
         row["cancellation_confirmed"] = flag(row.get("cancellation_confirmed", "unknown"))
+        row['target_index'] = target_for_reason(row['cancellation_reason'])
         if row.get("work_start", "08:00") != "08:00" or row.get("work_end", "17:00") != "17:00":
             raise ValueError("Current frozen model requires 08:00-17:00")
         if flag(row.get("is_mountain", "false")) is not False:
@@ -85,7 +86,7 @@ def load_schedule(path, loaded):
     return sorted(rows, key=lambda r: (r["contract_id"], r["work_date"]))
 
 
-def normalize(paths, output, input_format, stations):
+def normalize(paths, output, input_format, stations, target_indices=None):
     """Normalize headers only; preserve cumulative readings for conservative recovery."""
     counts = Counter()
     with output.open("w", encoding="utf-8", newline="") as stream:
@@ -95,6 +96,11 @@ def normalize(paths, output, input_format, stations):
             with path.open(encoding="utf-8-sig", newline="") as source:
                 reader = csv.DictReader(source)
                 required = set(RAW_COLUMNS) if input_format == "rda" else set(CLEAN_COLUMNS[:6])
+                if target_indices is not None:
+                    required_clean = {'station_code', 'observed_at'}
+                    if 'R1' in target_indices: required_clean.update(['wind_mps', 'daily_cumulative_rain_mm' if input_format == 'rda' else 'rain_10min_mm'])
+                    if 'R2' in target_indices: required_clean.update(['temperature_c','humidity_pct'])
+                    required = {k for k,v in RAW_COLUMNS.items() if v in required_clean} if input_format == 'rda' else required_clean
                 if not required.issubset(reader.fieldnames or []):
                     raise ValueError(f"{path}: missing weather columns: {sorted(required - set(reader.fieldnames or []))}")
                 for line, source_row in enumerate(reader, 2):
@@ -103,7 +109,7 @@ def normalize(paths, output, input_format, stations):
                         raise ValueError(f"{path}:{line}: wrong column count")
                     if source_row["station_code"].strip() not in stations:
                         continue
-                    row = ({dest: source_row[src] for src, dest in RAW_COLUMNS.items()}
+                    row = ({dest: source_row.get(src) for src, dest in RAW_COLUMNS.items()}
                            if input_format == "rda" else dict(source_row))
                     row["station_code"] = row["station_code"].strip()
                     try:
@@ -231,7 +237,7 @@ def run(weather_paths, schedule_path, output_dir, input_format="rda", official_d
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="weather_pipeline_", dir=output_dir.parent) as folder:
         stage = Path(folder)
-        counts = normalize(weather_paths, stage / "normalized.csv", input_format, set(targets))
+        counts = normalize(weather_paths, stage / "normalized.csv", input_format, set(targets), {r['target_index'] for r in schedule})
         if counts.get("selected_rows"):
             partitions = partition_stations(stage / "normalized.csv", stage)
         else:
@@ -251,14 +257,15 @@ def run(weather_paths, schedule_path, output_dir, input_format="rda", official_d
         # Batch by work group/wage so ECOD references load once, with no per-query fit.
         batches = defaultdict(list)
         for row in schedule:
-            batches[(row["work_group"], row["daily_wage"])].append(row)
-        for (group, wage), contracts in batches.items():
+            batches[(row["work_group"], row["daily_wage"], row['cancellation_reason'])].append(row)
+        for (group, wage, reason), contracts in batches.items():
             unique = {(r["station_code"], r["work_date"]) for r in contracts}
-            calculated = predict_records([lookup[key] for key in sorted(unique)], group, wage, loaded=loaded)
+            calculated = predict_records([lookup[key] for key in sorted(unique)], group, wage, loaded=loaded, cancellation_reason=reason)
             by_day = {(r["station_code"], r["work_date"]): r for r in calculated}
             for contract in contracts:
                 pred = dict(by_day[(contract["station_code"], contract["work_date"])])
-                claim = evaluate_claim(loaded["policy"]["work_groups"][group], pred["R1"], pred["R2"],
+                target = contract['target_index']
+                claim = evaluate_selected_claim(loaded["policy"]["work_groups"][group], target, pred[target],
                                        contract["cancellation_confirmed"], wage)
                 pred.update(contract_id=contract["contract_id"], daily_wage=wage,
                     cancellation_confirmed=contract["cancellation_confirmed"],
@@ -266,7 +273,7 @@ def run(weather_paths, schedule_path, output_dir, input_format="rda", official_d
                     claim_rate=claim["rate"], claim_amount_krw=claim["amount_krw"])
                 rate = pred["potential_weather_rate"]
                 # Reuse the payout rounding rules, independently of cancellation evidence.
-                potential = evaluate_claim(loaded["policy"]["work_groups"][group], pred["R1"], pred["R2"], True, wage)
+                potential = evaluate_selected_claim(loaded["policy"]["work_groups"][group], target, pred[target], True, wage)
                 pred["potential_weather_amount_krw"] = potential["amount_krw"] if rate is not None else None
                 predictions.append(pred)
         predictions.sort(key=lambda r: (r["contract_id"], r["work_date"]))
@@ -289,6 +296,7 @@ def run(weather_paths, schedule_path, output_dir, input_format="rda", official_d
         union_csv(stage / "contract_totals.csv", totals)
         names = ["weather_clean.csv", "weather_features.csv", "predictions.csv", "contract_totals.csv"]
         manifest = dict(pipeline_version=VERSION, algorithm=loaded["manifest"]["algorithm"],
+            decision_policy_version=SELECTED_POLICY_VERSION, decision_policy_sha256=loaded['decision_policy_sha256'],
             model_manifest_sha256=loaded["model_manifest_sha256"], rule_version=loaded["policy"]["rule_version"],
             policy_sha256=digest(CODE / "step06/shared_payout_rules.json"),
             weights_sha256=digest(CODE / "step05/weights.json"),

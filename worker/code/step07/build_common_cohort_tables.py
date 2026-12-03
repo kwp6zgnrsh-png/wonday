@@ -184,6 +184,10 @@ def run():
 
 `python worker/code/step07/build_common_cohort_tables.py`
 '''
+    if (docs/'ANNUAL_PRICING.md').exists():
+        text='> **2026-12-02 기획 변경:** 현재 가입기간은 1년·연간 고정 요율 제안으로 전환했습니다. 아래 3개월 수치는 과거 비교/재현용입니다. [연간 전환안과 새 금액표](ANNUAL_PRICING.md)를 따르세요.\n\n'+text
+    if (docs/'REASON_SELECTED_EVALUATION.md').exists():
+        text='> **메인 성능은 전체 위험 탐지, 실제 지급은 사유 선택입니다.** [메인 평가](MAIN_MODEL_EVALUATION.md)·[사유별 보조 진단](REASON_SELECTED_EVALUATION.md)·[현재 보험금](EXPECTED_BENEFITS.md)을 따르세요. 아래 3개월 금액은 과거 연구입니다.\n\n'+text
     (docs/'COMMON_COHORT_TABLES.md').write_text(text,encoding='utf-8',newline='\n')
     for field in ['mean_potential_payout_krw','max_potential_payout_krw','proposed_sales_premium_krw']:
         print(field);print(table(field))

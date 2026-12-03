@@ -1,29 +1,64 @@
 {
   "status": "passed",
-  "component_schemas_checked": 16,
-  "synthetic_examples": true,
-  "http_endpoint_implemented": false,
-  "http_endpoint_tested": false,
-  "pipeline_replay_scenarios": [
+  "transport": "RabbitMQ/AMQP 0-9-1",
+  "decision_policy_version": "reason_selected_index_20_40_70_v1",
+  "component_schemas_checked": 17,
+  "scenarios": [
     {
-      "scenario": "calculated",
+      "scenario": "r1-calculated",
       "observations": 199,
+      "target_index": "R1",
       "status": "CALCULATED",
-      "claim_status": "PAYABLE"
+      "claim_status": "PAYABLE",
+      "ecod_scorers_called": [
+        "AI1"
+      ]
     },
     {
-      "scenario": "pending",
-      "observations": 199,
+      "scenario": "r2-calculated",
+      "observations": 54,
+      "target_index": "R2",
       "status": "CALCULATED",
-      "claim_status": "PENDING"
+      "claim_status": "PAYABLE",
+      "ecod_scorers_called": [
+        "AI2"
+      ]
     },
     {
-      "scenario": "partial",
-      "observations": 199,
-      "status": "PARTIAL",
-      "claim_status": "PENDING"
+      "scenario": "r2-pending",
+      "observations": 54,
+      "target_index": "R2",
+      "status": "CALCULATED",
+      "claim_status": "PENDING",
+      "ecod_scorers_called": [
+        "AI2"
+      ]
+    },
+    {
+      "scenario": "r2-missing",
+      "observations": 54,
+      "target_index": "R2",
+      "status": "WAITING_FOR_DATA",
+      "claim_status": "PENDING",
+      "ecod_scorers_called": []
+    },
+    {
+      "scenario": "r2-below-threshold",
+      "observations": 54,
+      "target_index": "R2",
+      "status": "CALCULATED",
+      "claim_status": "NOT_PAYABLE",
+      "ecod_scorers_called": [
+        "AI2"
+      ]
     }
   ],
-  "scope": "JSON Schema validation and existing file pipeline numerical replay, not HTTP integration verification.",
-  "contract_sha256": "dea062f38480889c7089bced4e13cb7d16afc2829860a67eeaee60424c376fa1"
+  "rejected_mismatch": true,
+  "rejected_irrelevant_hazard_input": true,
+  "amqp_envelope_checked": true,
+  "broker_integration_tested": false,
+  "shared_selected_pipeline_checked": true,
+  "scope": "Message schema, selected-index reference and shared pipeline calculations; no HTTP/consumer/publisher/DB implementation.",
+  "message_schema_sha256": "e02b8c10f330bdf334fdeaf2515f0afcae62826802b752047087dd5800d8d695",
+  "rabbitmq_topology_sha256": "0adca793719b5eba31dfa182289fb9958684acdedb9978c33bcd782fc9255fdf"
 }
