@@ -251,6 +251,31 @@ describe("FarmPostingDetail 상세 화면", () => {
     assert.equal(localStorage.getItem("onday-works-v2"), null);
   });
 
+  test("창 복귀 시 정원 충족 일정을 다시 조회해 빈자리 선택 가능, POST 없음", async () => {
+    const full = detail(7, { schedules: [detailSchedule(71, "2026-12-07", {
+      canApply: false, unavailableReason: "CAPACITY_FULL", confirmedCount: 3, remainingSlots: 0,
+    })] });
+    meAlways(fx).on("GET", DETAIL_URL(7), json(200, full))
+      .on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: [detailSchedule(71, "2026-12-07")] })));
+    await mountDetail();
+    assert.equal(dateRows()[0].disabled, true);
+    await act(async () => { window.dispatchEvent(new window.Event("focus")); });
+    await settle();
+    assert.equal(jobCalls(fx).length, 2);
+    assert.equal(dateRows()[0].disabled, false);
+    await press(dateRows()[0]);
+    assert.equal(dateRows()[0].getAttribute("aria-pressed"), "true");
+    assert.deepEqual(nonGet(fx), []);
+  });
+
+  test("일정이 없으면 안내를 표시하고 지원은 비활성", async () => {
+    meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: [] })));
+    await mountDetail();
+    assert.equal(container.querySelector(".farm-posting-apply-panel .farm-empty").textContent, "등록된 근무일이 없어요.");
+    assert.equal(container.querySelector(".farm-server-apply button").disabled, true);
+    assert.deepEqual(nonGet(fx), []);
+  });
+
   test("지원공고는 근무 조건·날짜 카드를 유지하고 불필요한 안내를 제거", async () => {
     meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7)));
     await mountDetail();
@@ -396,6 +421,10 @@ describe("FarmPostingDetail 지원 접수 (APP-02)", () => {
     assert.equal(button("최신 일정 다시 조회"), undefined);
     assert.ok(!container.textContent.includes("SERVER-RAW-MESSAGE"));
     assert.equal(detailGets(), 1, "미확정에서 상세 재조회 없음");
+    await act(async () => { window.dispatchEvent(new window.Event("focus")); });
+    await settle();
+    assert.equal(detailGets(), 1, "창 복귀도 미확정 요청을 유지하고 상세를 재조회하지 않음");
+    assert.equal(postCalls(fx).length, 1, "창 복귀가 재접수하지 않음");
     await press(dateRows()[0]);
     assert.equal(postCalls(fx).length, 1, "자동 재전송 없음");
     await press(button("같은 요청으로 접수 확인"));
