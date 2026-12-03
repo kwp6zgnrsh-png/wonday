@@ -1736,6 +1736,16 @@
 /* 실제 공고 지원: 기존 날짜 행·주요 버튼의 형태를 유지한다. */
 .farm-ui .farm-server-apply { padding: 0; margin-top: 14px; border-top: 0; }
 .farm-ui .farm-server-apply .primary { width: 100%; }
+.farm-ui .farm-posting-apply-panel { margin-top: 18px; background: var(--farm-green); border-radius: 20px; }
+.farm-ui .farm-posting-apply-panel > h3,
+.farm-ui .farm-posting-apply-panel > .farm-query-caption { color: #fff; }
+.farm-ui .farm-posting-apply-panel > .farm-empty { background: #fff; color: var(--farm-ink); }
+.farm-ui .farm-posting-apply-panel button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.farm-ui .farm-posting-apply-panel .farm-server-date { background: #fff; }
+.farm-ui .farm-posting-apply-panel .farm-server-date[aria-pressed="true"] { background: #fff; border-color: #bce99e; box-shadow: inset 0 0 0 2px #bce99e; }
+.farm-ui .farm-posting-apply-panel .farm-server-date:disabled { opacity: 1; color: #6b7770; }
+.farm-ui .farm-posting-apply-panel .farm-server-apply .primary { background: #fff; color: var(--farm-green); }
+.farm-ui .farm-posting-apply-panel .farm-server-apply .primary:disabled { background: #fff; color: #6b7770; opacity: 1; }
 .farm-ui .farm-server-application { margin: 14px var(--farm-inset); }
 .farm-ui .farm-server-application .farm-auth-error { margin: 10px 0; }
 .farm-ui .farm-server-application .primary { width: 100%; justify-content: center; }
