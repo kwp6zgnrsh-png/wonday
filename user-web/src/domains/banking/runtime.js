@@ -1,3 +1,4 @@
+import { currentBalance } from "../../../vendor/won-banking-web/src/transferLedger";
 import BankHeaderIcon from "../../../vendor/won-banking-web/src/BankHeaderIcon";
 import RecommendServiceIcon from "../../../vendor/won-banking-web/src/RecommendServiceIcon";
 import { installUnavailableBankingActions } from "../../../vendor/won-banking-web/src/unavailableBankingActions";
@@ -1024,7 +1025,7 @@ export function mountBanking(document, window) {
                   className: `bank-balance-history`,
                   "aria-label": `WON 통장 이체 내역 확인`,
                   onClick: () => S(!0),
-                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : `1,899원` })
+                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : currentBalance.toLocaleString()+`원` })
                 }), (0, x.jsx)(`button`, {
                   onClick: () => v(`이체`),
                   children: `이체`

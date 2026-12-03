@@ -57,6 +57,13 @@ test('banking mounts directly, preserves honey actions, and can reopen in global
     await React.act(async()=>{click(shadow.querySelector('.honey-reference-controls [aria-label="다음 혜택"]'));await flush();});
     assert.equal(shadow.querySelector('.honey-reference-pager>span').textContent,'2 / 2');
     assert.match(shadow.querySelector('.honey-reference-campaign-image').alt,/열심히 모은 국민연금/);
+    const classification=shadow.querySelector('.honey-insurance-filters button');
+    const favorite=shadow.querySelector('.honey-insurance-favorite');
+    assert.equal(classification.hasAttribute('data-banking-unavailable'),false);
+    assert.equal(favorite.hasAttribute('data-banking-unavailable'),false);
+    await React.act(async()=>{favorite.dispatchEvent(new window.MouseEvent('pointerover',{bubbles:true}));click(favorite);await flush();});
+    assert.equal(favorite.getAttribute('aria-pressed'),'true');
+    assert.equal(shadow.querySelector('[role="tooltip"]')?.hidden??true,true);
     assert.equal(shadow.querySelectorAll('.honey-insurance-product').length,2);
     assert.equal(shadow.querySelector('.honey-insurance-more').textContent,'더보기');
     await React.act(async()=>{click(shadow.querySelector('.honey-insurance-more'));await flush();});

@@ -42,3 +42,14 @@ test('transaction balances, totals, detail and withdrawal filter work',async()=>
  assert.equal(host.querySelector('.transaction-recent').textContent,'');
  }finally{await React.act(async()=>root.unmount());host.remove();}
 });
+
+test('ledger balances agree with current summary and remain tied to transaction ids',async()=>{
+ const {entries,currentBalance}=await vite.ssrLoadModule('/vendor/won-banking-web/src/transferLedger.ts');
+ assert.equal(currentBalance,351899);assert.equal(entries[0].balance,currentBalance);
+ assert.deepEqual([...entries].reverse().map(e=>e.balance),[121899,231899,351899]);
+ const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+ try{await React.act(async()=>{root.render(React.createElement(History,{onClose(){}}));await flush();});
+ assert.match(host.querySelector('.transaction-balance').textContent,/351,899/);
+ const rows=[...host.querySelectorAll('.transaction-list>button')];assert.match(rows[0].querySelector('p').textContent,/351,899/);assert.match(rows[2].querySelector('p').textContent,/121,899/);
+ }finally{await React.act(async()=>root.unmount());host.remove();}
+});

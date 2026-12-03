@@ -613,7 +613,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
           h("h2", {}, "이런 상품 어떠세요?"),
           h("div", { className: "honey-pills honey-insurance-filters", "aria-label": "보험 상품 분류" },
             ["건강", "어린이", "연금/저축", "교통/재해"].map(category => h("button", {
-              type: "button", "aria-pressed": category === insuranceCategory, onClick: () => {setInsuranceCategory(category);setInsuranceExpanded(false)},
+              type: "button", "aria-pressed": category === insuranceCategory, "data-banking-available":true, onClick: () => {setInsuranceCategory(category);setInsuranceExpanded(false)},
             }, category, category))),
           products.length ? products.slice(0,insuranceExpanded?products.length:2).map(item => h("article", { className: "honey-insurance-product" }, [
             h("div", { className: "honey-insurance-product-head" }, [
@@ -623,7 +623,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
             h("div", { className: "honey-insurance-product-row" }, [
               action(item.title, "honey-insurance-name", [h("strong", {}, item.title), item.summary && h("small", {}, item.summary)]),
               h("button", {
-                type: "button", className: "honey-insurance-favorite", "aria-label": item.title + " 관심 상품",
+                type: "button", "data-banking-available":true, className: "honey-insurance-favorite", "aria-label": item.title + " 관심 상품",
                 "aria-pressed": Boolean(favorites[item.title]),
                 onClick: () => setFavorites(current => ({ ...current, [item.title]: !current[item.title] })),
               }, favorites[item.title] ? "♥" : "♡"),

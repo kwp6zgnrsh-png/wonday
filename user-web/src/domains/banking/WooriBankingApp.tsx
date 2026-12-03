@@ -1,7 +1,7 @@
 import BankingScreen from "./BankingScreen";
 import "./WooriBanking.css";
 
-export default function WooriBankingApp({ global, initialHoney = false, onInsurance, onRegisterSalaryAccount, onPayPremium }: {
+export default function WooriBankingApp({ global, initialHoney = false, onClose, onInsurance, onRegisterSalaryAccount, onPayPremium }: {
   onPayPremium?: () => void;
   onRegisterSalaryAccount?: () => void;
   global: boolean;
@@ -10,6 +10,7 @@ export default function WooriBankingApp({ global, initialHoney = false, onInsura
   onInsurance?: (english: boolean) => void;
 }) {
   return <div className="won-imported-onboarding">
+    <button type="button" className="won-app-picker" onClick={onClose} aria-label="앱 선택 화면으로 돌아가기">‹ 앱 선택</button>
     <BankingScreen global={global} initialHoney={initialHoney} onInsurance={onInsurance} onRegisterSalaryAccount={onRegisterSalaryAccount} onPayPremium={onPayPremium} />
   </div>;
 }
