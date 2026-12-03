@@ -45,6 +45,18 @@ test("정식 프로젝트 상품의 연 보험료·분납·연간 지급 한도�
   assert.ok(!text.includes("월 139,000원"));assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
 });
 
+test("단일 기상보험의 친근한 소개는 화면에서 관리하고 상품명과 가격은 서버 값을 표시한다", async () => {
+  const product={...PRODUCT,productCode:"WONDAY-FARM-WEATHER-ANNUAL",description:"DB의 이전 설명 Step7",premiumTerms:{amount:139000,currency:"KRW",billingPeriod:"ANNUAL"}};
+  fx.on("GET","/api/insurance/products",json(200,[product]));
+  fx.on("GET",`/api/insurance/products/${PRODUCT.id}`,json(200,{...DETAIL,product}));
+  await mount();assert.match($(".product-description").textContent,/갑작스러운 비와 강한 바람/);
+  assert.ok(!$(".insurance-products").textContent.includes("Step7"));assert.match($(".product-premium-amount").textContent,/연 139,000원/);
+  assert.equal($(".insurance-products .product-benefit").textContent,"1일 최대 고정 보장기준일급의 70% 지급");
+  await openProduct();assert.match($(".insurance-product-detail").textContent,/하루의 소득 걱정을 덜어드려요/);
+  assert.equal($(".insurance-product-detail .product-benefit").textContent,"1일 최대 고정 보장기준일급의 70% 지급");
+  assert.ok($(".insurance-product-detail").textContent.includes(PRODUCT.name));assert.ok(!$(".insurance-product-detail").textContent.includes("DB의 이전 설명"));
+});
+
 test("목록 로딩·빈 상품은 고정 시연 상품으로 대체하지 않음", async () => {
   const reply = deferred(); fx.on("GET", "/api/insurance/products", reply.promise); await mount();
   assert.match($(".insurance-products").textContent, /목록을 불러오는 중/);

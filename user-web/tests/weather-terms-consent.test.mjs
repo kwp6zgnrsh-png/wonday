@@ -54,14 +54,15 @@ test("긴 서버 약관도 내용을 누락하지 않고 페이지로 분리한�
   assert.ok(pages.every(page => page.text.length <= 1800));
 });
 
-test("고정 상품 약관은 문서 지위·초안 안내 페이지를 제외하고 핵심 안내부터 표시한다", () => {
+test("고객 약관은 내부 용어 없이 핵심 안내부터 7개 장별 페이지로 표시한다", () => {
   const sections = JSON.parse(readFileSync(new URL("../src/domains/insurance/model/weatherTermsSections.json", import.meta.url), "utf8"));
   const terms = sections.map(section => section.title + "\n" + section.html
     .replace(/<\/(?:p|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")).join("\n\n");
   const pages = weatherTermsPages(terms);
   assert.equal(pages[0].title, "먼저 읽는 핵심 안내");
-  assert.equal(pages.length, sections.length - 1);
+  assert.equal(pages.length, sections.length);
+  assert.equal(pages.length, 7);
   assert.ok(!pages.some(page => page.title.includes("문서 안내") || page.html.includes("문서의 지위")));
   assert.ok(pages.some(page => page.title === "제2장 보험금의 지급"));
   assert.ok(pages.some(page => page.html.includes("139,000원")));
@@ -69,6 +70,15 @@ test("고정 상품 약관은 문서 지위·초안 안내 페이지를 제외�
   assert.ok(pages.some(page => page.html.includes("주말")));
   assert.ok(pages.some(page => page.html.includes("1년")));
   assert.ok(!sections.some(page => /보험기간.{0,12}(?:90일|3개월)/.test(page.html)));
+  assert.ok(!sections.some(page => /별표|Step\s*\d|프로젝트|초안|ECOD|manifest|확정 필요|팀 협의/i.test(page.title + page.html)));
+  assert.ok(pages[2].html.includes("61.1 이상~66.4 미만") && pages[2].html.includes("98.7 이상~100"));
+});
+
+test("개정 전 서버 약관은 새 본문으로 대체하거나 내부 표현을 임의로 숨기지 않는다", () => {
+  const old = JSON.parse(readFileSync(new URL("../../insurance-api/docs/annual-project-product.json", import.meta.url), "utf8")).termsText;
+  const pages = weatherTermsPages(old);
+  assert.equal(pages.map(page => page.text ?? "").join(""), old);
+  assert.ok(pages.some(page => page.text?.includes("프로젝트 확정 기준")));
 });
 
 test("상품 상세에서도 하나의 약관 페이지만 보이며 좌우 버튼으로 이동한다", async () => {

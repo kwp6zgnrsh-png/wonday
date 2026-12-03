@@ -6,9 +6,9 @@ const draftText = sections.map(section => section.title + "\n" + section.html
   .replace(/<\/(?:p|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")).join("\n\n");
 
-// 서버에 등록된 동일 약관은 장별 표 형식을 사용하고 작성자용 문서 안내는 제외한다.
+// 서버 원문과 정확히 같은 본문에만 서식을 적용한다. 이전 계약의 본문은 바꾸지 않는다.
 export function weatherTermsPages(terms: string): WeatherTermsPage[] {
-  if (normalize(terms) === normalize(draftText)) return sections.slice(1);
+  if (normalize(terms) === normalize(draftText)) return sections;
   if (!terms.trim()) return [{ title: "상품 약관", text: "등록된 약관 내용이 없어요." }];
   const chapters = terms.split(/(?=^(?:제\d+장|별표\s*\d+[.]|먼저 읽는 핵심 안내))/m).filter(text => text.trim());
   return chapters.flatMap((chapter, chapterIndex) => {
