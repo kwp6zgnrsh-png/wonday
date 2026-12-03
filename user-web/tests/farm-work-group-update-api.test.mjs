@@ -86,3 +86,25 @@ describe("확정 거절", () => {
   test("403 EMPLOYER_ROLE_REQUIRED → 세션 변경", async () => { onPut(json(403, { code: "EMPLOYER_ROLE_REQUIRED" })); assert.ok((await fail(put())).sessionChanged); });
   test("같은 고용주의 기본 403 → 세션 유지, 보안 안내", async () => { onPut(json(403, {})); const e = await fail(put()); assert.ok(!e.sessionChanged); assert.match(e.message, /보안/); });
 });
+
+describe("PR 리뷰: 준비 뒤 일부 날짜 모집 취소", () => {
+  test("한 날짜는 같은 버전 미변경, 나머지는 +1인 정상 응답 수용", async () => {
+    const expected = receipt({ schedules: receipt().schedules.map(row => row.workScheduleId === 12
+      ? { ...row, termsVersion: 1, changed: false } : row) });
+    onPut(json(200, expected));
+    assert.deepEqual(await put(), expected);
+    assert.equal(putCalls(fx).length, 1);
+    assert.deepEqual(bodyOf(putCalls(fx)[0]), body());
+  });
+  test("전체 changed=true인데 변경 일정이 하나도 없으면 미확정", async () => {
+    onPut(json(200, { ...noop("FACILITY_HARVEST"), changed: true }));
+    assert.ok((await fail(put())).outcomeUnknown);
+  });
+});
+
+// 2026-12-03 PR 피드백 재검증에서 추가
+describe("PR 피드백 재검증: 취소 허용과 거절의 경계", () => {
+  const cancelled = (patch = {}) => receipt({ schedules: receipt().schedules.map(row => row.workScheduleId === 12 ? { workScheduleId: 12, termsVersion: 1, changed: false, ...patch } : row) });
+  for (const [l, v] of [["취소 날짜인데 버전 +1", cancelled({ termsVersion: 2 })], ["취소 날짜 버전 감소", cancelled({ termsVersion: 0 })], ["변경인데 버전 그대로", cancelled({ changed: true })], ["변경인데 버전 +2", cancelled({ changed: true, termsVersion: 3 })], ["기존 REMOVED 변경", receipt({ schedules: receipt().schedules.map(r => r.workScheduleId === 13 ? { ...r, termsVersion: 6, changed: true } : r) })], ["기존 REMOVED 변경만 있음", receipt({ schedules: [{ workScheduleId: 11, termsVersion: 3, changed: false }, { workScheduleId: 12, termsVersion: 1, changed: false }, { workScheduleId: 13, termsVersion: 6, changed: true }] })], ["취소 날짜 누락", receipt({ schedules: receipt().schedules.filter(r => r.workScheduleId !== 12) })], ["취소 날짜 중복", (c => ({ ...c, schedules: [c.schedules[1], c.schedules[1], c.schedules[2]] }))(cancelled())], ["전체 changed=false인데 일부 변경", { ...cancelled(), changed: false }]]) test(l + " → 미확정", async () => { onPut(json(200, v)); const e = await fail(put()); assert.ok(e.outcomeUnknown && !e.sessionChanged); });
+  test("no-op인데 한 날짜만 변경 → 미확정", async () => { onPut(json(200, { ...noop(), schedules: noop().schedules.map(r => r.workScheduleId === 11 ? { ...r, termsVersion: 4, changed: true } : r) })); assert.ok((await fail(put(body(FROM)))).outcomeUnknown); });
+});

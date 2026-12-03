@@ -146,3 +146,64 @@ describe("D-5 App 회귀: visible 확인과 저장 수명·정보 보호", () =>
 describe("D-5 재검증 보강", () => {
   for (const [l, who] of [["다른 고용주", OTHER], ["같은 ID 근로자", AS_WORKER], ["로그아웃", null]]) test("이전 성공 뒤 다른 작업군 준비 중 visible에서 " + l + " 확인 → 이전 성공·초안 숨김, 늦은 응답이 창을 열지 않음", async () => { await toDetail(); await toConfirm(); okPut(); await confirm(); assert.match(ptext(), /마지막으로 확인한/); const prep = lateIgnoringAbort(); mine = () => prep.promise; await press(trigger()); member = who; await act(async () => { document.dispatchEvent(new window.Event("visibilitychange")); }); await settle(); prep.resolve(json(200, mineOf(saved()))); await settle(); assert.ok(!dialog()); assert.ok(!/미확정|초안을|마지막으로 확인한/.test(text())); assert.equal(putCalls(fx).length, 1); });
 });
+
+describe("PR 리뷰: 모집 취소 경합과 편집기 안 반영 확인", () => {
+  test("준비 뒤 한 날짜가같은 버전으로 모집 취소 → PUT 1회 성공·부모 자동 재조회", async () => {
+    await toDetail(); await toConfirm();
+    const before = mineCalls(fx).length;
+    const latest = posting({ workGroupId: TO, schedules: [removed(),
+      s2({ status: "REMOVED", recruiting: false }), s1({ termsVersion: 4 })] });
+    onPut(() => {
+      mine = () => json(200, mineOf(latest, "2026-12-10T00:03:00Z"));
+      return json(200, receipt({ schedules: receipt().schedules.map(row => row.workScheduleId === 12
+        ? { ...row, termsVersion: 1, changed: false } : row) }));
+    });
+    await confirm(); await settle(30);
+    assert.match(ptext(), /마지막으로 확인한 저장 결과/);
+    assert.match(ptext(), /변경 일정 1개/);
+    assert.ok(!/미확정/.test(ptext()));
+    assert.ok(!dialog());
+    assert.ok(mineCalls(fx).length > before, "성공 후 부모 조회");
+    assert.match($('[aria-label="2026-12-21 모집 현황"]').textContent, /모집 취소/);
+    assert.equal(putCalls(fx).length, 1);
+  });
+  test("PUT 응답 유실 → 열린 편집기에서 반영 비교 → 날짜별 상태·인원 갱신, 추가 PUT 없음", async () => {
+    await toDetail(); await toConfirm();
+    onPut(new TypeError("response lost"));
+    await confirm();
+    assert.ok(dialog()); assert.match(ptext(), /미확정/);
+    const latest = posting({ workGroupId: TO, schedules: [removed(),
+      s2({ termsVersion: 2, status: "PAUSED", recruiting: false, applicantCount: 2, pendingCount: 2 }),
+      s1({ termsVersion: 4 })] });
+    mine = () => json(200, mineOf(latest, "2026-12-10T00:04:00Z"));
+    const before = mineCalls(fx).length;
+    await press(byText(dialog(), "button", "최신 공고와 비교")); await settle(30);
+    assert.ok(mineCalls(fx).length >= before + 2, "비교 GET과 부모 재조회 GET");
+    const date = $('[aria-label="2026-12-21 모집 현황"]');
+    assert.match(date.textContent, /일시중단/);
+    const counts = [...date.querySelectorAll("dl div")];
+    assert.equal(counts.find(row => row.querySelector("dt").textContent === "지원자").querySelector("dd").textContent, "2명");
+    assert.equal(counts.find(row => row.querySelector("dt").textContent === "지원 대기").querySelector("dd").textContent, "2명");
+    assert.match(ptext(), /현재 작업군에 선택한 내용이 반영/);
+    assert.ok(!ptext().includes("마지막으로 확인한 저장 결과"), "GET으로 성공 영수증을 만들지 않음");
+    if (dialog()) await press(byText(dialog(), "button", "돌아가기"));
+    assert.match($('[aria-label="2026-12-21 모집 현황"]').textContent, /일시중단/);
+    assert.equal(putCalls(fx).length, 1);
+  });
+});
+
+// 2026-12-03 PR 피드백 재검증에서 추가
+describe("PR 피드백 재검증 보강", () => {
+  const compare = () => press(byText(dialog(), "button", "최신 공고와 비교"));
+  const cancelledReceipt = () => receipt({ schedules: receipt().schedules.map(r => r.workScheduleId === 12 ? { ...r, termsVersion: 1, changed: false } : r) });
+  test("응답 유실 → 같은 내용 재확인에서 일부 날짜 취소 응답도 성공, 최초 본문 그대로", async () => { await toDetail(); await toConfirm(); onPut(new TypeError("lost")); await confirm(); await press(byText(dialog(), "button", "돌아가기")); onPut(json(200, cancelledReceipt())); await press(byText(panel(), "button", "같은 내용으로 작업군 결과 확인")); assert.match(ptext(), /변경 일정 1개/); assert.ok(!/미확정/.test(ptext())); assert.equal(putCalls(fx)[1].init.body, putCalls(fx)[0].init.body); });
+  test("이전 성공 → 다른 작업군 응답 유실 → 편집기 안 반영 확인: 이전 성공만 유지, 상세 갱신, 추가 PUT 없음", async () => {
+    await toDetail(); await toConfirm(); okPut(); await confirm(); await toConfirm(TO2); onPut(new TypeError("lost")); await confirm();
+    mine = () => json(200, mineOf(posting({ workGroupId: TO2, schedules: [removed(), s2({ termsVersion: 3, status: "PAUSED", recruiting: false }), s1({ termsVersion: 5 })] }), "2026-12-10T00:09:00Z")); await compare(); await settle(30);
+    assert.ok(panel().querySelector(".farm-query-notice").textContent.includes("작업군: " + NAME(TO) + " ")); assert.match($('[aria-label="2026-12-21 모집 현황"]').textContent, /일시중단/); assert.equal(putCalls(fx).length, 2); await press(byText(dialog(), "button", "돌아가기")); assert.match($('[aria-label="2026-12-21 모집 현황"]').textContent, /일시중단/);
+  });
+  test("반영 확인 뒤 부모 재조회 500 → 반영 안내·상세 유지, 자동 PUT 없음", async () => { await toDetail(); await toConfirm(); onPut(new TypeError("lost")); await confirm(); let n = 0; mine = () => n++ ? json(500, {}) : json(200, mineOf(saved(), "2026-12-10T00:09:00Z")); await compare(); await settle(30); assert.ok(n >= 2); assert.ok(panel()); assert.match(ptext(), /반영되어 있어요/); assert.ok(ptext().includes(NAME(TO))); assert.ok(!ptext().includes("마지막으로 확인한")); assert.equal(putCalls(fx).length, 1); });
+  test("미반영(같은 버전) 비교 → 미확정 유지, 추가 PUT 없음", async () => { await toDetail(); await toConfirm(); onPut(new TypeError("lost")); await confirm(); await compare(); assert.match(ptext(), /미확정/); assert.ok(!/반영되어 있어요/.test(ptext())); assert.equal(putCalls(fx).length, 1); });
+  test("일반 충돌 비교는 편집기·선택을 유지(부모 재조회로 비교가 무효화되지 않음)", async () => { await toDetail(); await toConfirm(); onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await confirm(); mine = () => json(200, mineOf(saved(TO2))); await compare(); assert.equal(select().value, TO); assert.ok(!byText(dialog(), "button", "변경 내용 확인").disabled); });
+  for (const [l, who] of [["다른 고용주", OTHER], ["같은 ID 근로자", AS_WORKER], ["로그아웃", null]]) test("반영 확인 뒤 부모 재조회 대기 중 " + l + " → 정보 숨김, 늦은 응답 미노출", async () => { await toDetail(); await toConfirm(); onPut(new TypeError("lost")); await confirm(); const late = lateIgnoringAbort(); let n = 0; mine = () => n++ ? late.promise : json(200, mineOf(saved(), "2026-12-10T00:09:00Z")); await compare(); assert.ok(n >= 2, "부모 재조회 시작"); member = who; await windowEvent("focus"); late.resolve(json(200, mineOf(saved()))); await settle(); assert.ok(!dialog()); assert.ok(!/반영되어 있어요|초안을|미확정|마지막으로 확인한/.test(text())); assert.equal(putCalls(fx).length, 1); });
+});

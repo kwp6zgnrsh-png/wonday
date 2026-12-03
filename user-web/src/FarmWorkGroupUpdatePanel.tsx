@@ -99,12 +99,17 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
   async function reload(open = false) {
     if (sourceLoading || reading.current || !actionsRef.current.ready || actionsRef.current.busy) return;
     const attempt = ++sequence.current; reading.current = true; setCompared(false);
+    const before = actionsRef.current.states[key];
     try {
       const current = await actionsRef.current.load(postingId);
       if (!live.current || sequence.current !== attempt || !actionsRef.current.ready || !current) return;
       if (open) { setDraft(actionsRef.current.draftFor(postingId) ?? current.posting.workGroupId ?? ""); setMode("editing"); }
       setBase(current); setCompared(true);
-      if (!open && !mode) onChanged();
+      // 열린 편집기에서 미확정 요청의 반영을 확인해도 부모 날짜별 현황을 갱신한다.
+      const reflected = !!(before?.unresolved && before.request && current.posting.workGroupId === before.request.workGroupId &&
+        before.request.expectedSchedules.every(row => current.posting.schedules.some(now =>
+          now.workScheduleId === row.workScheduleId && now.termsVersion >= row.termsVersion)));
+      if (!open && (!mode || reflected)) onChanged();
       return current;
     } finally { if (sequence.current === attempt) reading.current = false; }
   }

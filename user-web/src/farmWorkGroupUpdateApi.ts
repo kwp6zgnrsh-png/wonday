@@ -51,10 +51,13 @@ function validateResult(value: unknown, snapshot: WorkGroupSnapshot, body: WorkG
       typeof item.changed !== "boolean") return invalid();
     const expected = body.expectedSchedules.find(row => row.workScheduleId === item.workScheduleId);
     const base = snapshot.posting.schedules.find(row => row.workScheduleId === item.workScheduleId);
-    const updated = changed && base?.status !== "REMOVED";
-    if (!expected || !base || item.changed !== updated || item.termsVersion !== expected.termsVersion + (updated ? 1 : 0)) return invalid();
+    // 준비 뒤 모집 취소된 날짜는 같은 버전의 미변경 결과로 돌아올 수 있다.
+    // 이미 취소된 날짜와 no-op은 변경을 금지하며 변경 여부와 버전 증분을 함께 검증한다.
+    if (!expected || !base || (item.changed && (!changed || base.status === "REMOVED")) ||
+      item.termsVersion !== expected.termsVersion + (item.changed ? 1 : 0)) return invalid();
     seen.add(item.workScheduleId); rows.push(Object.freeze({ workScheduleId: item.workScheduleId, termsVersion: item.termsVersion, changed: item.changed }));
   }
+  if (changed !== rows.some(row => row.changed)) return invalid();
   return Object.freeze({ jobPostingId: value.jobPostingId as number, workGroupId: value.workGroupId, changed, schedules: Object.freeze(rows) });
 }
 export async function updateWorkGroup(memberId: number, snapshot: WorkGroupSnapshot, input: WorkGroupBody,
