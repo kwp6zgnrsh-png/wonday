@@ -1,4 +1,4 @@
-.honey-screen { height: 100dvh; min-height: 0; display: flex; flex-direction: column; position: relative; background: #fff; color: #303840; font-size: 14px; }
+.honey-screen { height: 100%; min-height: 0; display: flex; flex-direction: column; position: relative; background: #fff; color: #303840; font-size: 14px; }
 .honey-screen * { box-sizing: border-box; }
 .honey-screen button { cursor: pointer; color: inherit; font: inherit; background: none; border: 0; }
 .honey-screen h1, .honey-screen h2, .honey-screen h3, .honey-screen p { margin: 0; }
@@ -78,7 +78,7 @@
 .honey-overlay button { background: #176ec4; color: #fff; width: 100%; margin-top: 4px; padding: 9px; border-radius: 8px; }
 .honey-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.bank-home-page-stack { position: relative; height: 100dvh; overflow: hidden; }
+.bank-home-page-stack { position: relative; height: 100%; overflow: hidden; }
 .honey-page-overlay { position: absolute; inset: 0; z-index: 10; }
 
 .honey-card-overview { padding: 16px 17px 20px; background: linear-gradient(#fff 15%, #e3f2fc 54%, #f6f7f8 100%); }

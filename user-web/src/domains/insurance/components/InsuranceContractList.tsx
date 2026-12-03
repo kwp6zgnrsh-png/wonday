@@ -19,7 +19,10 @@ export default function InsuranceContractList({ onSessionCheck, onSessionExpired
   return <section className="insurance-contract-list card" aria-label="내 보험 계약">
     <header className="insurance-contract-heading">
       <h3>계약 현황</h3>
-      {query.status === "ready" && <span className="insurance-contract-count">계약 {query.data.length}건</span>}
+      <div className="insurance-contract-heading-actions">
+        {query.status === "ready" && <span className="insurance-contract-count">계약 {query.data.length}건</span>}
+        {query.status === "ready" && !query.data.length && <button type="button" className="insurance-contract-refresh" aria-label="내 계약 다시 조회" onClick={query.refresh}>↻</button>}
+      </div>
     </header>
     {query.status === "loading" ? <p role="status">내 계약을 불러오는 중이에요.</p> : query.status === "error" ? <>
       <p role="alert" className="farm-auth-error">{query.error}</p>

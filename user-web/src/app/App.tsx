@@ -1388,7 +1388,7 @@ function App() {
                       )}
                       {insuranceAuth.member && <InsuranceContractList key={insuranceAuth.member.id} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />}
                       <div className="insurance-settings">
-                        {insuranceAuth.member && <InsuranceAccountCard key={`account:${insuranceAuth.member.id}`} onSessionCheck={handlePlatformSessionCheck} />}
+                        {insuranceAuth.member && <InsuranceAccountCard key={`account:${insuranceAuth.member.id}`} />}
  {insuranceAuth.member && <InsuranceConsentDraftSummary key={`consent-draft:${insuranceAuth.member.id}`} />}
                         <button className="list-link" onClick={() => nav("보험료 납입")}>
                           <span aria-hidden="true">₩</span>
