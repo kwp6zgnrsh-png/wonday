@@ -26,7 +26,8 @@ public class WorkerJobPostingApi {
 			@RequestParam(required = false) java.util.List<String> workGroupIds,
 			@RequestParam(required = false) java.util.List<String> dates,
 			@RequestParam(required = false) String startTime, @RequestParam(required = false) String endTime,
-			@RequestParam(required = false, name = "q") String q) {
+			@RequestParam(required = false, name = "q") String q, jakarta.servlet.http.HttpServletRequest request) {
+        com.wonday.farm.job.service.JobPostingSearch.validateRequestTarget(request.getRequestURI(), request.getQueryString());
 		var search = com.wonday.farm.job.service.JobPostingSearch.parse(regions, cropCodes, workGroupIds, dates, startTime, endTime, q);
 		return search.active() ? service.list(worker.memberId(), page, size, search) : service.list(worker.memberId(), page, size);
 	}

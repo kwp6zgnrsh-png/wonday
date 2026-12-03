@@ -12,6 +12,28 @@ import com.wonday.farm.reference.SearchRegionCatalog;
 
 public record JobPostingSearch(Set<String> regions, Set<String> cropCodes, Set<String> workGroupIds,
         Set<LocalDate> dates, LocalTime startTime, LocalTime endTime, List<String> words) {
+    public static final int MAX_SEARCH_TARGET_BYTES = 4096;
+    private static final String SEARCH_TARGET_PREFIX = "/api/farm/job-postings?page=2147483647&size=100";
+    public static void validateRequestTarget(String uri, String query) {
+        var target = uri + (query == null || query.isEmpty() ? "" : "?" + query);
+        if (target.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_SEARCH_TARGET_BYTES) throw tooLarge();
+    }
+    private static WorkerJobPostingException tooLarge() {
+        return bad("search", "검색 조건이 너무 많습니다. 날짜·지역·품목 선택을 줄여 주세요. 인코딩된 검색 주소는 4096바이트까지 지원합니다.");
+    }
+    private void validateEncodedSize() {
+        var target = new StringBuilder(SEARCH_TARGET_PREFIX);
+        for (var entry : Map.of("regions", regions, "cropCodes", cropCodes, "workGroupIds", workGroupIds).entrySet())
+            for (var value : entry.getValue()) append(target, entry.getKey(), value);
+        for (var day : dates) append(target, "dates", day.toString());
+        if (startTime != null) append(target, "startTime", startTime.toString());
+        if (endTime != null) append(target, "endTime", endTime.toString());
+        if (!words.isEmpty()) append(target, "q", String.join(" ", words));
+        if (target.length() > MAX_SEARCH_TARGET_BYTES) throw tooLarge();
+    }
+    private static void append(StringBuilder target, String name, String value) {
+        target.append('&').append(name).append('=').append(java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8));
+    }
     public static JobPostingSearch empty() { return parse(null, null, null, null, null, null, null); }
     public static JobPostingSearch parse(List<String> regions, List<String> crops, List<String> groups,
             List<String> dates, String start, String end, String query) {
@@ -35,7 +57,9 @@ public record JobPostingSearch(Set<String> regions, Set<String> cropCodes, Set<S
         var text = String.join(" ", unique);
         if (unique.size() > 10 || text.codePointCount(0, text.length()) > 100)
             throw bad("q", "공백 정리·중복 제거 후 검색어는 100자·10단어 이내여야 합니다.");
-        return new JobPostingSearch(Set.copyOf(normalized), cs, gs, Set.copyOf(days), a, b, List.copyOf(unique));
+        var result = new JobPostingSearch(Set.copyOf(normalized), cs, gs, Set.copyOf(days), a, b, List.copyOf(unique));
+        result.validateEncodedSize();
+        return result;
     }
     public boolean active() { return !regions.isEmpty() || !cropCodes.isEmpty() || !workGroupIds.isEmpty() ||
         !dates.isEmpty() || startTime != null || endTime != null || !words.isEmpty(); }

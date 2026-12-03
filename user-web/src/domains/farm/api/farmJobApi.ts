@@ -132,7 +132,7 @@ async function request(path: string, memberId: number, signal?: AbortSignal): Pr
   }
 }
 export async function getFarmPostings(memberId: number, page = 0, size = 20, signal?: AbortSignal, search: FarmServerSearch = emptyServerSearch): Promise<FarmPostingPage> {
-  if (!integer(page) || !integer(size, 1) || size > 100) throw new FarmJobApiError("페이지 입력값을 확인해 주세요.", 400);
+  if (!integer(page) || page > 2147483647 || !integer(size, 1) || size > 100) throw new FarmJobApiError("페이지 입력값을 확인해 주세요.", 400);
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   for (const [key, value] of serverSearchParams(search)) params.append(key, value);
   const value = await request("?" + params, memberId, signal);

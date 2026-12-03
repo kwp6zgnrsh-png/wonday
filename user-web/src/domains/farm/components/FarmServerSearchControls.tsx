@@ -16,7 +16,9 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
     return row ? row.provinceName + " " + row.name : "지역 코드 " + code;
   };
   const crops = options.data?.crops ?? [];
+  const sessionBlocked = options.error?.sessionChanged === true;
   function apply(value: FarmServerSearch) {
+    if (sessionBlocked) { setError("로그인 상태를 확인한 뒤 검색해 주세요."); return; }
     try { const normalized = normalizeServerSearch(value); setError(""); setDraft(normalized); onApply(normalized); }
     catch (e) { setError(e instanceof Error ? e.message : "검색 조건을 확인해 주세요."); }
   }
@@ -26,6 +28,7 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
       {["근무지역", "품목", "작업군", "근무일·시간"].map((label, index) => <button type="button" key={label} aria-pressed={panel === index} onClick={() => setPanel(index)}>{label}</button>)}
     </div>
     <p className="fine">같은 항목은 하나라도 일치, 다른 항목은 모두 일치하는 공고를 검색해요.</p>
+    <p className="fine">선택지를 불러오지 못해도 검색어·날짜·시간·작업군으로 검색할 수 있어요. 검색 주소가 4,096바이트를 넘으면 선택을 줄여 주세요.</p>
     {options.loading && <p role="status">검색 선택지를 불러오고 있어요.</p>}
     {options.error && <><p role="alert">{options.error.message}</p><button type="button" className="secondary" onClick={options.error.sessionChanged ? onCheckSession : options.retry}>{options.error.sessionChanged ? "로그인 상태 확인" : "검색 선택지 다시 조회"}</button></>}
     <fieldset hidden={panel !== 0} disabled={!options.data}><legend>근무지역</legend><div className="form-grid">
@@ -37,12 +40,13 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
       <div className="farm-active-filters">{draft.regions.map(code => <button type="button" key={code}
         onClick={() => setDraft(v => ({ ...v, regions: v.regions.filter(c => c !== code) }))}>{label(code)} ×</button>)}</div>
     </fieldset>
-    <fieldset hidden={panel !== 1 && panel !== 2} disabled={!options.data}><legend>{panel === 1 ? "품목" : "작업군"}</legend><div hidden={panel !== 1}>
+    <fieldset hidden={panel !== 1} disabled={!options.data}><legend>품목</legend><div>
       <label>품목 찾기<input value={cropQuery} onChange={e => setCropQuery(e.currentTarget.value)} placeholder="예: 사과" /></label>
       <label>품목 (여러 개 선택 가능)<select multiple size={4} value={[...draft.cropCodes]}
         onChange={e => { const values = [...e.currentTarget.selectedOptions].map(o => o.value); setDraft(v => ({ ...v, cropCodes: values })); }}>
         {crops.filter(c => c.name.includes(cropQuery) || draft.cropCodes.includes(c.code)).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
-      </div><div hidden={panel !== 2}><label>작업군 (여러 개 선택 가능)<select multiple size={4} value={[...draft.workGroupIds]}
+      </div></fieldset>
+    <fieldset hidden={panel !== 2} disabled={sessionBlocked}><legend>작업군</legend><div><label>작업군 (여러 개 선택 가능)<select multiple size={4} value={[...draft.workGroupIds]}
         onChange={e => { const values = [...e.currentTarget.selectedOptions].map(o => o.value); setDraft(v => ({ ...v, workGroupIds: values })); }}>
         {postingWorkGroups.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label></div>
     </fieldset>
@@ -57,6 +61,6 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
     <p className="fine">공백 정리·중복 제거 후 100자·10단어까지, 모든 단어를 제목·작업 내용·주소에서 검색해요.</p>
     {error && <p role="alert" className="farm-auth-error">{error}</p>}
     <div className="farm-search-actions"><button type="button" className="secondary" onClick={() => apply(emptyServerSearch)}>조건 초기화</button>
-      <button type="submit" className="primary" disabled={!options.data}>검색 적용</button></div>
+      <button type="submit" className="primary" disabled={sessionBlocked}>검색 적용</button></div>
   </form>;
 }

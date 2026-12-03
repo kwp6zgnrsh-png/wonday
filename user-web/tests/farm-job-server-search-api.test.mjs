@@ -93,3 +93,25 @@ describe("지역 저장", () => {
   test("이미 중단된 신호 → 요청 없음", async () => { const c = new AbortController(); c.abort(); await fail(put(request(), c.signal)); assert.equal(fx.calls.length, 0); });
   test("전송 뒤 중단 → 같은 신호로 중단·미확정", async () => { const c = new AbortController(); onPut(deferred().promise); const p = fail(put(request(), c.signal)); await flush(10); c.abort(); assert.equal((await p).outcomeUnknown, true); assert.ok(putCalls(fx)[0].signal.aborted); });
 });
+
+ test("[PR126 P2-1] 주소 한도 초과는 인증·목록 fetch 전에 거절",async()=>{
+  const dates=Array.from({length:366},(_,i)=>new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10));
+  const before=fx.calls.length;
+  await assert.rejects(getFarmPostings(WORKER.id,0,20,undefined,{...empty,dates,cropCodes:Array.from({length:100},(_,i)=>"C"+i)}),/줄여/);
+  assert.equal(fx.calls.length,before);
+ });
+
+// PR #126 P2 재검증 보강(검증자 작성, 2026-12-03). 기존 검사는 그대로 두고 뒤에만 더했다.
+describe("P2-1 재검증 보강", () => {
+  const P = "/api/farm/job-postings?page=2147483647&size=100", days = n => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10));
+  const N = Math.floor((4096 - P.length - 4) / 17), edge = { ...empty, dates: days(N), q: "a".repeat(4096 - P.length - N * 17 - 3) };
+  beforeEach(() => { me = WORKER; });
+  for (const [p, s] of [[0, 20], [1, 20], [9, 100], [2147483647, 100]]) test("한도를 꽉 채운 조건의 " + p + "쪽/" + s + "개 요청 → 실제 주소도 4096 이하", async () => {
+    const real = globalThis.fetch, urls = []; globalThis.fetch = (u, i) => String(u).startsWith("/api/farm/job-postings?") ? (urls.push(String(u)), Promise.resolve(ok({ ...page([]), page: p, size: s }))) : real(u, i);
+    try { await getFarmPostings(WORKER.id, p, s, undefined, edge); } finally { globalThis.fetch = real; }
+    assert.equal(urls.length, 1); assert.ok(urls[0].length <= 4096); if (p === 2147483647) assert.equal(urls[0].length, 4096);
+  });
+  for (const p of [0, 1, 2147483647]) test("1바이트 초과는 " + p + "쪽에서도 인증·목록 요청 없음", async () => { await assert.rejects(getFarmPostings(WORKER.id, p, 20, undefined, { ...edge, q: edge.q + "a" }), /줄여/); assert.equal(fx.calls.length, 0); });
+  for (const p of [2147483648, Number.MAX_SAFE_INTEGER, -1, 1.5]) test("지원 범위 밖 페이지 " + p + " → 요청 없음", async () => { const e = await fail(getFarmPostings(WORKER.id, p, 20)); assert.equal(e.status, 400); assert.equal(fx.calls.length, 0); });
+  test("서버 400 INVALID_SEARCH → 성공으로 처리하지 않음, 자동 재요청 없음", async () => { const u = "/api/farm/job-postings?page=0&size=20&q=x"; fx.on("GET", u, json(400, { code: "INVALID_SEARCH", field: "search", message: "x" })); const e = await fail(getFarmPostings(WORKER.id, 0, 20, undefined, { ...empty, q: "x" })); assert.equal(e.status, 400); assert.equal(fx.calls.filter(c => c.url === u).length, 1); });
+});

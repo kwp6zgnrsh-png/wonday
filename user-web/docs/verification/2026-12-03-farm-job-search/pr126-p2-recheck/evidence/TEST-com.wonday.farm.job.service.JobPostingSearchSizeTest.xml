@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.JobPostingSearchSizeTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-03T10:21:13.954Z" hostname="DESKTOP-AREU9S4" time="0.099">
+  <properties/>
+  <testcase name="maximumCombinationIsRejectedBeforeQuery()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.01"/>
+  <testcase name="rawTargetAllowsMissingQueryAndCountsUtf8Bytes()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.02"/>
+  <testcase name="rawTargetBoundaryIncludesPathAndQuery()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.002"/>
+  <testcase name="encodedBoundaryAndOneByteOverflow()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.011"/>
+  <testcase name="koreanBoundaryCountsNineBytesPerCharacterAndSpaceOne()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.008"/>
+  <testcase name="sizeIsMeasuredAfterDeduplicationAndCoversEveryCondition()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.02"/>
+  <testcase name="specialCharactersUseTheSameEncodedLengthAsTheBrowser()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.012"/>
+  <testcase name="individualLimitsStillApplyFirst()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.004"/>
+  <testcase name="countsPercentEncodedUtf8RatherThanCharacters()" classname="com.wonday.farm.job.service.JobPostingSearchSizeTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -64,3 +64,13 @@ node farm-api/scripts/build-reviewed-search-region-sql.mjs 검토완료.json 전
 기반 main은 342d90f이다. 서버 compileJava·테스트 소스 compileTestJava, 프런트 TypeScript noEmit·incremental=false와 변경 소스 ESLint(no-cache), 새 테스트·생성 도구의 node --check 문법 검사 및 공백 검사를 수행한다. 테스트 소스 컴파일은 테스트 실행이 아니며 DB·보안 필터·실제 브라우저의 동작 통과를 뜻하지 않는다.
 
 일괄 보완 입력 JSON의 각 항목은 reviewed:true, jobPostingId, expectedVersion, expectedWorkLocation, provinceCode, districtCode를 포함해야 한다. 예: [{"reviewed":true,"jobPostingId":123,"expectedVersion":0,"expectedWorkLocation":"담당자가 조회·확인한 기존 주소 원문","provinceCode":"41","districtCode":"41500"}]. 이 예시의 번호·주소는 실제 적용 값이 아니므로 검토한 값으로 바꿔야 한다.
+
+## PR #126 검색 전송 크기·선택지 장애 계약
+
+- GET 검색을 유지한다. 개별 항목 상한과 별도로 정리·중복 제거 후 인코딩된 검색 주소는 4096바이트 이하로 제한한다.
+- 경로 /api/farm/job-postings와 가장 긴 지원 페이지(page=2147483647, size=100)를 미리 포함해 계산한다. 따라서 페이지를 넘기거나 페이지 크기를 바꿔도 같은 조건은 한도를 넘지 않는다.
+- URLSearchParams/UTF-8 폼 인코딩 결과의 길이이며 한글·특수문자는 퍼센트 인코딩 후 바이트로 센다. 날짜 366개·품목 100개를 동시에 지원한다는 의미가 아니다.
+- 초과하면 화면에서 초안을 유지하고 날짜·지역·품목을 줄이도록 안내하며 요청을 보내지 않는다. 서버도 정리된 조건 및 실제 수신한 경로·쿼리를 검사해 400 INVALID_SEARCH(field=search)를 반환한다.
+- 기본 8KB 전송 한도에서 요청 헤더를 위한 여유를 남기려는 제한이다. 임의로 큰 Cookie·다른 헤더나 더 낮은 운영 프록시 한도까지 보장하지 않는다. 운영 HTTP 경로 확인은 별도 범위다.
+- 선택지 조회 실패·대기 중 지역·품목 입력만 잠근다. 검색어·날짜·시간·작업군과 검색 적용은 사용할 수 있고 기존 선택값을 임의 제거하지 않는다.
+- 인증 변경이 확인된 경우에는 검색 적용을 차단하고 로그인 확인을 안내한다.

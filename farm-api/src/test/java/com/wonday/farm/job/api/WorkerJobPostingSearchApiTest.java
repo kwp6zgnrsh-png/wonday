@@ -150,4 +150,53 @@ class WorkerJobPostingSearchApiTest {
 		given(members.findById(5L)).willReturn(Optional.of(unknown));
 		assertThatThrownBy(() -> api.options(principal)).isInstanceOf(AccessDeniedException.class);
 	}
+
+    @Test void oversizedSearchIs400AndDoesNotCallService() throws Exception {
+        var dates = java.util.stream.IntStream.range(0,366).mapToObj(i -> LocalDate.of(2026,1,1).plusDays(i).toString()).toArray(String[]::new);
+        var crops = java.util.stream.IntStream.range(0,100).mapToObj(i -> "C"+i).toArray(String[]::new);
+        var response = perform(list().param("dates",dates).param("cropCodes",crops));
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString(StandardCharsets.UTF_8)).contains("INVALID_SEARCH", "search");
+        verifyNoInteractions(service);
+    }
+    @Test void oversizedRawQueryIs400BeforeService() throws Exception {
+        var response = perform(get(java.net.URI.create("/api/job-postings?q=" + "a".repeat(4100))));
+        assertThat(response.getStatus()).isEqualTo(400);
+        verifyNoInteractions(service);
+    }
+
+    // PR #126 P2 재검증 보강(검증자 작성, 2026-12-03).
+    private static void assertTooLarge(MockHttpServletResponse response) throws Exception {
+        var body = JsonMapper.builder().build().readTree(response.getContentAsString(StandardCharsets.UTF_8));
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(body.get("code").asString()).isEqualTo("INVALID_SEARCH"); assertThat(body.get("field").asString()).isEqualTo("search");
+    }
+    @Test void rawBoundaryIsAcceptedAndOneByteMoreIsRejectedWithSearchField() throws Exception {
+        String path = "/api/job-postings", padding = "a".repeat(4096 - path.length() - "?ignored=".length());
+        assertThat(perform(get(java.net.URI.create(path + "?ignored=" + padding))).getStatus()).isEqualTo(200);
+        verify(service).list(5L, 0, 20);
+        org.mockito.Mockito.clearInvocations(service);
+        assertTooLarge(perform(get(java.net.URI.create(path + "?ignored=" + padding + "a"))));
+        verifyNoInteractions(service);
+    }
+    @Test void normalizedSizeReservesLongestPathEvenWhenRawRequestIsShorter() throws Exception {
+        var days = java.util.stream.IntStream.range(0, 239).mapToObj(i -> LocalDate.of(2026, 1, 1).plusDays(i)).map(d -> "dates=" + d).collect(java.util.stream.Collectors.joining("&"));
+        var uri = "/api/job-postings?" + days;
+        assertThat(uri.length()).isLessThan(4096);
+        assertTooLarge(perform(get(java.net.URI.create(uri))));
+        verifyNoInteractions(service);
+    }
+    @Test void searchAtLimitStillReachesServiceOnLastPage() throws Exception {
+        var days = java.util.stream.IntStream.range(0, 230).mapToObj(i -> LocalDate.of(2026, 1, 1).plusDays(i)).map(d -> "dates=" + d).collect(java.util.stream.Collectors.joining("&"));
+        assertThat(perform(get(java.net.URI.create("/api/job-postings?page=2147483647&size=100&" + days))).getStatus()).isEqualTo(200);
+        verify(service).list(eq(5L), eq(Integer.MAX_VALUE), eq(100), any());
+    }
+    @Test void encodedKoreanRawQueryCountsPercentBytes() throws Exception {
+        assertTooLarge(perform(get(java.net.URI.create("/api/job-postings?q=" + "%EA%B0%80".repeat(460)))));
+        verifyNoInteractions(service);
+    }
+    // 정적 확인만 한다. 실제 HTTP 검사는 실행하지 않는다.
+    @Test void httpBoundaryTestIsTaggedIntegration() {
+        assertThat(JobSearchRequestSizeHttpTest.class.getAnnotation(org.junit.jupiter.api.Tag.class).value()).isEqualTo("integration");
+    }
 }
