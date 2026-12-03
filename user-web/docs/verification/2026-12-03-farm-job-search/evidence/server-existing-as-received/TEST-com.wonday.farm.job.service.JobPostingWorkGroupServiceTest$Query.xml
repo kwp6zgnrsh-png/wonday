@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="조회" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.544Z" hostname="DESKTOP-AREU9S4" time="0.022">
+  <properties/>
+  <testcase name="근로자 목록·상세: 같은 저장값 반환, 기존 null은 null, 고용주 개인정보 미노출, 저장·변경 없음" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Query" time="0.011"/>
+  <testcase name="고용주 본인 목록: 저장된 작업군 반환, 기존 null은 null, 조회 중 저장·변경 없음" classname="com.wonday.farm.job.service.JobPostingWorkGroupServiceTest$Query" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

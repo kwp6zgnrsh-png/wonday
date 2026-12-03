@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="확정 근무·시작·상태·버전 상한" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.690Z" hostname="DESKTOP-AREU9S4" time="0.02">
+  <properties/>
+  <testcase name="timeZone=[null]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.002"/>
+  <testcase name="timeZone=[&quot;&quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.001"/>
+  <testcase name="timeZone=[&quot;Invalid/Zone&quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.002"/>
+  <testcase name="timeZone=[&quot;GMT+99&quot;]" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.001"/>
+  <testcase name="이미 시작한 날짜(과거) → 409 WORK_ALREADY_STARTED" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.001"/>
+  <testcase name="실제 변경인데 확정 근무(점유 집계 &gt; 0)가 한 날짜라도 있으면 409 JOB_POSTING_ALREADY_CONFIRMED, 저장 없음" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.001"/>
+  <testcase name="모든 날짜가 REMOVED → 409 WORK_GROUP_NOT_EDITABLE, 저장 없음" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.002"/>
+  <testcase name="두 번째 날짜 버전이 상한(Integer.MAX_VALUE) → 409 SCHEDULE_VERSION_EXHAUSTED, 첫 날짜도 변경 없음" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.001"/>
+  <testcase name="확정 근무 검사는 모집 취소 날짜의 점유 집계도 포함" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.002"/>
+  <testcase name="두 번째 날짜의 시작 시각과 정확히 같은 시각 → 전체 409 WORK_ALREADY_STARTED, 첫 날짜도 변경 없음" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Guards" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

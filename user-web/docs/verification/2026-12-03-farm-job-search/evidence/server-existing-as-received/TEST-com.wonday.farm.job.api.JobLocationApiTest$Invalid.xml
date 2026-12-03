@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="누락·null·원본 범위 위반 → 400 INVALID_JOB_POSTING + field, 서비스 호출 없음" tests="14" skipped="0" failures="11" errors="0" timestamp="2026-12-03T07:31:35.053Z" hostname="DESKTOP-AREU9S4" time="0.432">
+  <properties/>
+  <testcase name="latitude=&quot;null&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.032">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;latitude&quot;&#13;&#10; but was: &quot;provinceCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;latitude&quot;
+ but was: &quot;provinceCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.latitude(JobLocationApiTest.java:141)
+</failure>
+  </testcase>
+  <testcase name="latitude=&quot;90.0000004&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.08"/>
+  <testcase name="latitude=&quot;-90.0000004&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.025">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;latitude&quot;&#13;&#10; but was: &quot;districtCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;latitude&quot;
+ but was: &quot;districtCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.latitude(JobLocationApiTest.java:141)
+</failure>
+  </testcase>
+  <testcase name="latitude=&quot;90.0000000000000001&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.024">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;latitude&quot;&#13;&#10; but was: &quot;districtCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;latitude&quot;
+ but was: &quot;districtCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.latitude(JobLocationApiTest.java:141)
+</failure>
+  </testcase>
+  <testcase name="latitude=&quot;91&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.027">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;latitude&quot;&#13;&#10; but was: &quot;provinceCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;latitude&quot;
+ but was: &quot;provinceCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.latitude(JobLocationApiTest.java:141)
+</failure>
+  </testcase>
+  <testcase name="latitude=&quot;9.00000004E1&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.037">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;latitude&quot;&#13;&#10; but was: &quot;provinceCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;latitude&quot;
+ but was: &quot;provinceCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.latitude(JobLocationApiTest.java:141)
+</failure>
+  </testcase>
+  <testcase name="latitude=&quot;1e1000&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.027">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;latitude&quot;&#13;&#10; but was: &quot;districtCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;latitude&quot;
+ but was: &quot;districtCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.latitude(JobLocationApiTest.java:141)
+</failure>
+  </testcase>
+  <testcase name="한쪽 필드 자체가 없으면 그 필드로 거절" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.024">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;longitude&quot;&#13;&#10; but was: &quot;provinceCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;longitude&quot;
+ but was: &quot;provinceCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.missingField(JobLocationApiTest.java:154)
+</failure>
+  </testcase>
+  <testcase name="둘 다 없으면 latitude 또는 longitude 중 하나로 400 (어느 쪽이 먼저인지는 보장되지 않음)" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.024"/>
+  <testcase name="longitude=&quot;null&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.026">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;longitude&quot;&#13;&#10; but was: &quot;districtCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;longitude&quot;
+ but was: &quot;districtCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.longitude(JobLocationApiTest.java:148)
+</failure>
+  </testcase>
+  <testcase name="longitude=&quot;180.0000004&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.021"/>
+  <testcase name="longitude=&quot;-180.0000004&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.022">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;longitude&quot;&#13;&#10; but was: &quot;provinceCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;longitude&quot;
+ but was: &quot;provinceCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.longitude(JobLocationApiTest.java:148)
+</failure>
+  </testcase>
+  <testcase name="longitude=&quot;180.0000000000000001&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.024">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;longitude&quot;&#13;&#10; but was: &quot;districtCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;longitude&quot;
+ but was: &quot;districtCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.longitude(JobLocationApiTest.java:148)
+</failure>
+  </testcase>
+  <testcase name="longitude=&quot;181&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.023">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: &quot;longitude&quot;&#13;&#10; but was: &quot;provinceCode&quot;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: &quot;longitude&quot;
+ but was: &quot;provinceCode&quot;
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.assertInvalid(JobLocationApiTest.java:174)
+	at com.wonday.farm.job.api.JobLocationApiTest$Invalid.longitude(JobLocationApiTest.java:148)
+</failure>
+  </testcase>
+  <system-out><![CDATA[16:31:35.059 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.064 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.064 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.096 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.097 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.097 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.177 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.177 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.177 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.202 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.202 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.202 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.226 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.226 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.226 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.252 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.252 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.252 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.295 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.295 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.295 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.319 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.319 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.319 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.342 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.342 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.342 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.371 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.371 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.371 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.396 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.396 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.396 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.419 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.419 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.419 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.442 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.442 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.442 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.468 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.468 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.468 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

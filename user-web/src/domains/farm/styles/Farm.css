@@ -1502,7 +1502,10 @@
 .farm-profile-editor-section .farm-filter-fields > label:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .farm-profile-editor-section .farm-filter-actions { margin-top: 24px; gap: 10px; }
 .farm-profile-editor-section .farm-filter-actions button { min-height: 44px; padding: 10px 12px; }
-.farm-ui .farm-salary-card .farm-my-account-fields { padding: 14px; border: 1px solid #c2dfb9; border-radius: 12px; background: #fff; }
+.farm-ui .farm-salary-card .farm-my-account-fields { padding: 6px 14px 14px; border: 1px solid #c2dfb9; border-radius: 12px; background: #fff; }
+.farm-ui .farm-my-account-fields > legend { margin-bottom: 0; }
+.farm-ui .farm-my-account-fields > .farm-bank-field { margin: 4px 0 12px; }
+.farm-ui .farm-my-account-fields > .farm-bank-field > span { font-weight: 600; }
 .farm-ui .farm-my-account-fields :is(input:not([type="hidden"]), .farm-bank-picker > summary) { background-color: #edf6e9; }
 .farm-ui .farm-my-account-fields .farm-account-verification { background: #fff; border-color: #c2dfb9; }
 .farm-ui .farm-my-account-fields .farm-account-verification button.secondary { background: var(--farm-green); border: 1px solid var(--farm-green); color: #fff; }
@@ -1864,3 +1867,9 @@
 .farm-ui .farm-schedule-cancellation-trigger { color: #913b32; border: 1px solid #b94c40; background: #fff8f5; }
 .farm-ui .farm-schedule-cancellation-confirm { background: #9a3f34; }
 .farm-schedule-cancellation p { overflow-wrap: anywhere; }
+
+.farm-server-search fieldset { min-width: 0; border: 1px solid #dce7dc; border-radius: 12px; padding: 12px; margin: 10px 0; }
+.farm-server-search select[multiple] { min-height: 110px; }
+.farm-posting-region, .farm-search-region-fields { min-width: 0; margin: 16px 0; padding: 14px; border: 1px solid #dce7dc; border-radius: 12px; }
+.farm-posting-region p, .farm-job-dates { overflow-wrap: anywhere; }
+.farm-job-dates { display: block; font-size: .88em; line-height: 1.6; }

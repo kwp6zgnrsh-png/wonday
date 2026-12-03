@@ -25,12 +25,12 @@ class MemberConsentDraftIntegrationTests {
   assertThat(jdbc.queryForObject("select count(*) from member where login_id=?",Long.class,login)).isZero();
  }
  @Test void optionalChoicesAreStoredSeparatelyAndDoNotCreateAPlatformLink() throws Exception {
-  for(boolean optional:List.of(false,true)) {
+  for(String version:List.of("farm-platform-v3-draft", "farm-platform-v4-draft")) for(boolean optional:List.of(false,true)) {
    String login="draft-"+UUID.randomUUID();
    var items=Map.of("1-0",true,"2-0",true,"3-0",true,"5-0",optional,"5-1",!optional);
-   mvc.perform(post("/api/auth/signup").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("loginId",login,"name","초안 확인","password","password123","platformConsentDraft",Map.of("version",MemberConsentDraftService.VERSION,"enabled",true,"items",items))))).andExpect(status().isCreated());
+   mvc.perform(post("/api/auth/signup").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("loginId",login,"name","초안 확인","password","password123","platformConsentDraft",Map.of("version",version,"enabled",true,"items",items))))).andExpect(status().isCreated());
    var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED).param("loginId",login).param("password","password123")).andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
-   mvc.perform(get("/api/member/consent-draft").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.version").value("farm-platform-v3-draft")).andExpect(jsonPath("$.items['5-0']").value(optional)).andExpect(jsonPath("$.items['5-1']").value(!optional));
+   mvc.perform(get("/api/member/consent-draft").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(version)).andExpect(jsonPath("$.items['5-0']").value(optional)).andExpect(jsonPath("$.items['5-1']").value(!optional));
    long id=jdbc.queryForObject("select id from member where login_id=?",Long.class,login);
    assertThat(jdbc.queryForObject("select count(*) from platform_link where member_id=?",Long.class,id)).isZero();
   }

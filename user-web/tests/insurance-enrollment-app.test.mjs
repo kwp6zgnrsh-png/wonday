@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, afterEach, beforeEach, test } from "node:test";
 import { CSRF, WORKER, byText, click, deferred, empty, flush, html, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
 import { LINKED, UNLINKED } from "./insurance-platform-fixtures.mjs";
@@ -31,13 +32,14 @@ async function finalStep() {
   await beforeFinalStep();
   await press(".enrollment-footer button", "확인하고 다음으로");
 }
-async function fill(terms = true, platform = true) {
+async function fill(terms = true, platform = true, viewedTerms = []) {
   const form = $(".insurance-enrollment-form"); assert.ok(form);
   setInput(form.querySelector('[name=identityName]'), ENROLLMENT.identity.name);
   setInput(form.querySelector('[name=identityPhone]'), ENROLLMENT.identity.phone);
   setInput(form.querySelector('[name=identityNumber]'), ENROLLMENT.identity.identityNumber);
   if (terms) {
     while (true) {
+      viewedTerms.push(form.querySelector(".weather-terms-consent .privacy-consent-scroll").textContent);
       const item = form.querySelector(".weather-terms-item input");
       if (!item.checked) await act(async () => click(item));
       const next = byText(form, ".weather-terms-consent .privacy-consent-pager button", "다음 →");
@@ -68,6 +70,7 @@ test("MY는 브라우저 모의 계약 대신 서버 목록을 표시하고 빈 
   assert.ok($(".insurance-contract-list.card .insurance-contract-heading .insurance-contract-count"));
   assert.match($(".insurance-contract-empty [role=status]").textContent, /서버에 등록된 보험 계약이 없어요/);
   assert.ok($(".insurance-contract-heading button[aria-label='내 계약 다시 조회']"));
+  await press(".insurance-my-menu button", "MY 계좌");
   assert.match($(".insurance-account-card").textContent, /계좌 등록 기능을 준비 중/);
   assert.equal($(".insurance-account-card button"), null);
   assert.equal(fx.calls.some(call => call.url === "/api/insurance/member/account"), false);
@@ -204,7 +207,7 @@ for (const status of [404, 503]) {
     setInput($('.insurance-server-login [name=loginId]'), "worker");
     setInput($('.insurance-server-login [name=password]'), "sample-password");
     await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
-    assert.ok($(".insurance-contract-list"), "재로그인 후 MY 화면으로 복귀");
+    assert.ok($(".insurance-home"), "재로그인 후 홈 화면으로 이동");
   });
 
   test(`최종 단계 상품 ${status} 뒤 연동 200이면 상품 오류·재조회 안내를 유지`, async () => {
@@ -280,6 +283,7 @@ test("다른 보험 회원 로그인 때 이전 회원의 계약 목록과 로�
   csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
   setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
   await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
+  assert.ok($(".insurance-home")); await press(".bottom-nav button", "MY");
   assert.match($(".insurance-contract-list").textContent, /서버에 등록된 보험 계약이 없어요/);
   assert.ok(!$(".insurance-contract-list").textContent.includes(CONTRACT.productName));
   await press(".bottom-nav button", "홈"); assert.equal($(".home-insurance-counts button strong").textContent, "0건");
@@ -347,3 +351,25 @@ async function agreeProductTerms() {
     await act(async () => click(next));
   }
 }
+
+test("확정 상품은 등록 SQL과 같은 약관으로 결제 없이 가입 시각부터 보장하며 미제공 청구 경로를 안내한다", async () => {
+  const config = JSON.parse(readFileSync(new URL("../../insurance-api/docs/annual-customer-terms.json", import.meta.url), "utf8"));
+  const pricing = JSON.parse(readFileSync(new URL("../../insurance-api/docs/annual-project-product.json", import.meta.url), "utf8"));
+  const terms = config.termsText;
+  const detail = { ...DETAIL, termsText: terms, product: { ...PRODUCT, premiumTerms: pricing.premium }, payoutRules: pricing.payouts };
+  fx.always("GET", `/api/insurance/products/${PRODUCT.id}`, () => json(200, detail));
+  await mount(); await finalStep();
+  assert.match($(".insurance-enrollment").textContent, /최초 보험료 수령을 기다리지 않고 가입 완료 시각부터/);
+  assert.match($(".insurance-enrollment").textContent, /자동 접수·승인은 실제 보험금 입금 완료와 구분/);
+  const viewedTerms = [];
+  const form = await fill(true, true, viewedTerms);
+  const consentText = viewedTerms.join("\n");
+  for (const text of ["플랫폼 취소 기록이 없거나", "고용주가 확인을 거절", "문자·전자우편·배정 내역", "동등한 대체 자료를 심사", "앱의 자동 접수·서류 보완 범위"]) {
+    assert.ok(consentText.includes(text), `가입 동의 본문: ${text}`);
+  }
+  assert.equal($(".weather-terms-consent .privacy-consent-pager span").textContent.includes("7 / 7"), true);
+  csrf().on("POST", "/api/insurance/contracts", json(201, { ...CONTRACT, termsText: terms, coverageFrom: CONTRACT.acceptedAt }));
+  await submit(form);
+  assert.equal(posts().length, 1); assert.equal(JSON.parse(posts()[0].init.body).termsAccepted, true);
+  assert.equal(fx.calls.some(call => /payment|transfer/.test(call.url)), false);
+});

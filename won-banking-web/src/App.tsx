@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { installUnavailableBankingActions } from './unavailableBankingActions'
+import WonLoginSplash from './WonLoginSplash'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Illustration from './Illustration'
 import BankingHome from './BankingHome'
@@ -37,13 +39,24 @@ function Modal({ title, children, onClose }: { title: string; children: ReactNod
 function getStep(): Step { const key = window.location.hash.slice(1); return steps.includes(key as Step) ? key as Step : 'welcome' }
 
 export default function App() {
+  useEffect(() => {
+    const root=document.getElementById('root')
+    if(root)return installUnavailableBankingActions(root)
+  }, [])
   const [step, setStep] = useState<Step>(getStep)
   const [slide, setSlide] = useState(0)
   const [signedIn, setSignedIn] = useState(false)
   const [faceLogin, setFaceLogin] = useState(false)
   useEffect(() => {
+    if (step !== 'welcome' || signedIn || faceLogin) return
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setSlide(current => (current + 1) % slides.length)
+    }, 2000)
+    return () => window.clearInterval(timer)
+  }, [step, signedIn, faceLogin, slide])
+  useEffect(() => {
     if (!faceLogin) return
-    const timer = window.setTimeout(() => { setFaceLogin(false); setSignedIn(true) }, 1800)
+    const timer = window.setTimeout(() => { setFaceLogin(false); setSignedIn(true) }, 2400)
     return () => window.clearTimeout(timer)
   }, [faceLogin])
   useEffect(() => {
@@ -110,6 +123,7 @@ export default function App() {
     }, 1000)
     return () => { window.clearTimeout(timer); inputTimers.forEach(window.clearTimeout) }
   }, [autoPreview, step, modal])
+  const submitLatestPin = useEffectEvent(() => submitPin())
   function submitPin() {
     if (pin.length !== 6) return
     if (!firstPin) { setFirstPin(pin); setPin(''); setError('') }
@@ -123,11 +137,11 @@ export default function App() {
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
       if (/^[0-9]$/.test(event.key)) { event.preventDefault(); setError(''); setPin(value => (value + event.key).slice(0, 6)) }
       else if (event.key === 'Backspace' || event.key === 'Delete') { event.preventDefault(); setError(''); setPin(value => value.slice(0, -1)) }
-      else if (event.key === 'Enter') { event.preventDefault(); if (event.repeat) return; submitPin() }
+      else if (event.key === 'Enter') { event.preventDefault(); if (event.repeat) return; submitLatestPin() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [step, modal])
   useEffect(() => { const handler = () => { setStep(getStep()); setError('') }; window.addEventListener('hashchange', handler); return () => window.removeEventListener('hashchange', handler) }, [])
   useEffect(() => { contentRef.current?.scrollTo(0, 0); headingRef.current?.focus() }, [step])
   useEffect(() => { if (step !== 'sms') return; const timer = window.setInterval(() => setSeconds(s => Math.max(0, s - 1)), 1000); return () => window.clearInterval(timer) }, [step])
@@ -147,7 +161,7 @@ export default function App() {
 
   switch (step) {
     case 'welcome':
-      body = <div className="welcome-content"><div className="welcome-art" key={slide}><Illustration kind={slides[slide].kind}/></div><div className="welcome-copy" aria-live="polite"><p>{slides[slide].sub}</p><h1 ref={headingRef} tabIndex={-1}>{slides[slide].title}</h1></div><div className="carousel-dots">{slides.map((_, i) => <button key={i} className={i === slide ? 'active' : ''} aria-label={`소개 ${i + 1}`} aria-pressed={slide === i} onClick={() => setSlide(i)}/>)}</div><button className="start-button" onClick={next}>시작하기</button><button className="text-button login-link" onClick={() => setFaceLogin(true)}>자동 로그인</button><span className="welcome-down" aria-hidden="true">⌄</span></div>
+      body = <div className="welcome-content"><div className="welcome-art" key={slide}><Illustration kind={slides[slide].kind}/></div><div className="welcome-copy" aria-live="polite"><p>{slides[slide].sub}</p><h1 ref={headingRef} tabIndex={-1}>{slides[slide].title}</h1></div><div className="carousel-dots">{slides.map((_, i) => <button key={i} className={i === slide ? 'active' : ''} aria-label={`소개 ${i + 1}`} aria-pressed={slide === i} onClick={() => setSlide(i)}/>)}</div><button className="start-button" onClick={next}>시작하기</button><button className="text-button login-link" onClick={() => setFaceLogin(true)}>자동 로그인</button></div>
       footer = <nav className="bottom-nav" aria-label="서비스 메뉴">{[['wallet','상품'],['chart','자산·소비'],['home','홈'],['chart','주식'],['gift','혜택']].map(([icon,label])=><button key={label} className={label === '홈' ? 'active' : ''} onClick={()=>label === '홈' ? setSlide(0) : setModal(`${label} 안내`)}><Icon name={icon}/><span>{label}</span></button>)}</nav>
       break
     case 'consent':
@@ -214,7 +228,7 @@ export default function App() {
       footer = <>{primary('WON뱅킹 시작하기',()=>{setSignedIn(true);})}<button className="footer-link" onClick={reset}>처음부터 다시 보기</button></>
   }
 
-  if (faceLogin) return <div className="global-face-login" role="status" aria-live="polite"><div className="global-face-scan" aria-hidden="true"><span className="face-id-eyes" /><span className="face-id-nose" /><span className="face-id-smile" /><span className="face-id-success" /></div><h2>Face ID로 로그인</h2><p>자동 로그인 체험 중이에요</p></div>
+  if (faceLogin) return <WonLoginSplash/>
   if (signedIn) return <BankingHome name={name} account={account} onLogout={()=>{setSignedIn(false);reset()}} />
   return <div className="studio"><header className="studio-header"><a href="#welcome" className="brand"><span className="brand-symbol"/><span>우리<span className="brand-won">WON</span>뱅킹</span></a><span className="prototype-badge"><span/> UI PROTOTYPE</span></header><div className="studio-layout"><aside className="presentation"><div className="eyebrow">WOORI WON BANKING</div><h2>우리의 첫 만남,<br/><span>금융이 더 쉬워지는 시작.</span></h2><p className="presentation-description">시작하기부터 이용 준비까지.<br/>우리WON뱅킹의 첫 이용 과정을 만나보세요.</p><nav className="flow-nav" aria-label="미리 볼 과정">{groupNames.map((label,i)=><button className={`${group===i?'current':''} ${group>i?'visited':''}`} key={label} onClick={()=>navigate(steps[groups[i]])}><span>{group>i?<Icon name="check" size={13}/>:String(i+1).padStart(2,'0')}</span>{label}{group===i&&<span className="viewing">미리 보는 중</span>}</button>)}</nav><div className="presentation-note"><span className="note-line"/><p>화면과 흐름을 확인하기 위한 비공식 UI 시안입니다.<br/>입력 정보는 서버에 전송하거나 저장하지 않습니다.</p></div></aside><div className="device-area"><div className={`device ${step==='welcome'?'is-welcome':''}`}><div className="device-status" aria-hidden="true"><span>9:41</span><div><span className="signal">▂▄▆█</span><svg width="17" height="13" viewBox="0 0 20 15"><path d="M1 4q9-7 18 0M4 7q6-5 12 0M7 10q3-3 6 0" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="10" cy="13" r="1.3"/></svg><span className="battery"/></div></div><header className="app-header">{step==='welcome'?<><span className="mini-brand">우리<span>WON</span>뱅킹</span><button className="icon-button" aria-label="화면 목록" onClick={()=>setModal('화면 목록')}><Icon name="menu"/></button></>:<><button className="icon-button" aria-label="이전 화면" onClick={()=>navigate(steps[Math.max(0,index-1)])}><Icon name="back"/></button><span>{titles[index]}</span><button className="icon-button" aria-label="시작 화면으로 나가기" onClick={()=>setModal('시작 화면으로 이동')}><Icon name="close" size={20}/></button></>}</header>{step!=='welcome'&&<div className="progress-track" role="progressbar" aria-label="이용 등록 진행률" aria-valuenow={index} aria-valuemin={0} aria-valuemax={16}><span style={{width:`${index/16*100}%`}}/></div>}{step !== 'welcome' && <div className="auto-preview-bar"><span>{autoPreview ? '과정 미리보기 · 화면마다 1초' : '입력 없이 등록 과정을 둘러보세요'}</span><button type="button" onClick={() => { setAutoPreview(value => !value); setError('') }}>{autoPreview ? '일시정지' : '자동으로 넘어가기'}</button></div>}<main ref={contentRef} className={`screen-content screen-${step}`}>{body}{error&&<p role="alert" className="error-message">{error}</p>}</main>{footer&&<footer className={`screen-footer ${step==='welcome'?'welcome-footer':''}`}>{footer}</footer>}<div className="home-indicator" aria-hidden="true"><span/></div></div><div className="device-caption"><span>WON BANKING</span><span>{String(index+1).padStart(2,'0')} / {steps.length} SCREENS</span></div></div></div><footer className="studio-footer"><span>우리 WON뱅킹 · 최초 이용 등록</span><span>DESIGN PREVIEW / 2026</span></footer>
     {modal&&<Modal title={modal} onClose={()=>setModal(null)}>{modal==='화면 목록'?<div className="screen-menu">{steps.map((s,i)=><button key={s} onClick={()=>{navigate(s);setModal(null)}}><span>{String(i+1).padStart(2,'0')}</span>{titles[i]}<Icon name="chevron" size={16}/></button>)}</div>:modal==='시작 화면으로 이동'?<><p className="modal-copy">진행 중인 체험을 종료할까요? 입력한 가상 정보가 초기화됩니다.</p><div className="button-pair"><button className="secondary" onClick={()=>setModal(null)}>계속 진행</button>{primary('종료하기',reset)}</div></>:modal==='생체인증 체험'?<><Illustration kind="face"/><p className="modal-copy">생체인증 등록 화면을 확인했어요. 실제 얼굴 정보는 수집하거나 등록하지 않습니다.</p>{primary('다음으로',()=>{setModal(null);next()})}</>:modal.endsWith('안내')?<><p className="modal-copy">{modal==='홈 화면 안내'?'최초 이용 등록 화면의 체험을 모두 마쳤어요. 등록 후 홈 화면은 다음 퍼블리싱 범위입니다.':modal==='로그인 안내'?'이번 시안은 처음 이용하는 고객의 시작하기 과정입니다. 기존 고객 로그인은 다음 퍼블리싱 범위입니다.':'이번 시안에서는 시작하기 이후의 이용 등록 과정을 확인할 수 있어요.'}</p>{primary('확인',()=>setModal(null))}</>:<><span className="terms-badge">퍼블리싱 확인용 예시</span><div className="terms-copy"><h3>{modal.replace('[필수] ','').replace('[선택] ','')}</h3><p>이 내용은 화면 구성과 동의 동작을 확인하기 위한 예시이며, 우리은행의 실제 약관이 아닙니다.</p><h4>1. 이용 목적</h4><p>본인확인, 인증수단 등록 및 금융서비스 이용 준비에 필요한 안내와 동의 화면을 확인합니다.</p><h4>2. 체험 정보 처리</h4><p>입력한 값은 현재 화면을 표시하는 동안만 사용합니다. 서버 전송, 브라우저 저장소 저장, 실제 인증은 수행하지 않습니다.</p><h4>3. 동의 여부</h4><p>필수 동의는 다음 화면 진행을 위한 UI 조건입니다. 선택 항목은 동의하지 않아도 계속할 수 있습니다.</p><h4>4. 실제 서비스 적용 전</h4><p>실제 제공 주체의 약관과 개인정보 처리방침으로 교체하고, 별도의 인증·계좌 연동 절차를 구현해야 합니다.</p></div>{primary('확인했어요',()=>setModal(null))}</>}</Modal>}

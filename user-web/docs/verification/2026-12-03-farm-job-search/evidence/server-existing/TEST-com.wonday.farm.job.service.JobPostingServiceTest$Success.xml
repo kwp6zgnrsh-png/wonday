@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.JobPostingServiceTest$Success" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.052Z" hostname="DESKTOP-AREU9S4" time="0.013">
+  <properties/>
+  <testcase name="storesTimeZoneExactlyAsGmtPlus9()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Success" time="0.001"/>
+  <testcase name="acceptsDescriptionOfExactly65535Utf8Bytes()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Success" time="0.003"/>
+  <testcase name="acceptsDatetimeRangeLimitsAndMicroseconds()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Success" time="0.001"/>
+  <testcase name="savesPostingThenSchedulesAndMapsResponse()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Success" time="0.003"/>
+  <testcase name="gmtPlus9HasNoDaylightSavingSoAnyLocalTimeIsAccepted()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Success" time="0.001"/>
+  <testcase name="acceptsOvernightShiftAndBreakTouchingWorkBoundaries()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Success" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

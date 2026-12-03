@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="작업군 수정 서비스 (저장소 mock·고정 Clock)" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.170Z" hostname="DESKTOP-AREU9S4" time="0.053">
+  <properties/>
+  <testcase name="선언: update는 READ_COMMITTED 쓰기 트랜잭션 (실제 롤백은 확인하지 않음)" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

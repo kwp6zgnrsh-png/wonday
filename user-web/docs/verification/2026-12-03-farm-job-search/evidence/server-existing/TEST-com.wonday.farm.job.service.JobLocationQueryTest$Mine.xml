@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="고용주 내 공고 (/mine)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:22.777Z" hostname="DESKTOP-AREU9S4" time="0.042">
+  <properties/>
+  <testcase name="공고마다 저장된 좌표를 그대로 연결하고 섞지 않으며, 좌표 없는 공고는 두 필드 모두 null로 함께 반환한다" classname="com.wonday.farm.job.service.JobLocationQueryTest$Mine" time="0.003"/>
+  <testcase name="조회는 엔티티 좌표를 바꾸거나 저장하지 않는다" classname="com.wonday.farm.job.service.JobLocationQueryTest$Mine" time="0.003"/>
+  <testcase name="JSON에서 좌표는 숫자(문자열 아님), 기존 공고는 명시적 null이며 기존 필드·일정 조건 버전을 보존한다" classname="com.wonday.farm.job.service.JobLocationQueryTest$Mine" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

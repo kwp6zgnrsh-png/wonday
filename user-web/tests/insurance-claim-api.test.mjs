@@ -33,6 +33,14 @@ test("반려 사유는 청구 상세에서 보존한다", async () => {
   assert.equal((await api.getInsuranceClaim(501)).rejectionReason, "추가 근무 확인서가 필요합니다.");
 });
 
+test("보류는 진행 중 청구로 집계하고 심사 보류로 표시", async () => {
+  fx.on("GET", "/api/insurance/claims", json(200, [{ ...CLAIM, status: "ON_HOLD" }]));
+  const claims = await api.getInsuranceClaims();
+  assert.equal(view.inProgressClaimCount(claims), 1);
+  assert.equal(view.claimStatus(claims[0].status), "심사 보류");
+  assert.equal(view.unknownClaimCount(claims), 0);
+});
+
 test("알 수 없는 상태는 진행 중·종료로 추측하지 않고 별도 확인 대상으로 분리", async () => {
   fx.on("GET", "/api/insurance/claims", json(200, CLAIMS)); const claims = await api.getInsuranceClaims();
   assert.equal(view.inProgressClaimCount(claims), 2); assert.equal(view.unknownClaimCount(claims), 1);

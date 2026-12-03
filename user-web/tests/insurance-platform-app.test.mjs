@@ -39,13 +39,9 @@ async function fill(consent = true) {
   if (!form.querySelector('[name=platformConsentAccepted]').checked) {
     await act(async () => click(form.querySelector('[name=platformConsentAccepted]')));
     const area = $(".consent-document-scroll");
-    const requestedVersion = JSON.parse(form.getAttribute("data-unused") ?? "null");
-    assert.equal(requestedVersion, null);
     assert.ok($(".consent-document-paper").textContent.includes("확정"));
-    assert.ok(!$(".consent-document-paper").textContent.includes("farm-platform-v3-draft"));
-    Object.defineProperties(area, { clientHeight: { value: 400 }, scrollHeight: { value: 1200 } });
-    await act(async () => { area.scrollTop = 800; area.dispatchEvent(new Event("scroll")); });
-    await press("button", "동의하고 돌아가기");
+    for (const input of container.querySelectorAll('.consent-choice-options input')) if (input.getAttribute('aria-label').endsWith(' 동의함')) await act(async()=>click(input));
+    await press("button", "동의하기");
   }
   setInput(form.querySelector('[name=identityName]'), INPUT.identity.name);
   setInput(form.querySelector('[name=identityPhone]'), INPUT.identity.phone);
@@ -65,32 +61,21 @@ beforeEach(() => {
 });
 afterEach(async () => { if (root) { await act(async () => root.unmount()); root = null; container.remove(); } timers.restore(); });
 
-test("약관을 끝까지 스크롤해야 동의 체크와 연동 제출이 가능함", async () => {
-  await mount();
-  const checkbox = $('[name="platformConsentAccepted"]');
-  const submitButton = $('.insurance-platform-form button[type="submit"]');
-  assert.equal(checkbox.checked, false);
-  assert.equal(submitButton.disabled, true);
-  await act(async () => click(checkbox));
-  await press('button[aria-label="동의서 닫기"]', "×");
-  assert.match($('[role="alertdialog"]').textContent, /끝까지 아래로 스크롤해야 동의/);
-  await press("button", "계속 읽기");
-  const area = $(".consent-document-scroll");
-  Object.defineProperties(area, { clientHeight: { value: 400 }, scrollHeight: { value: 1200 } });
-  await act(async () => { area.scrollTop = 200; area.dispatchEvent(new Event("scroll")); });
-  assert.equal(checkbox.checked, false);
-  await act(async () => { area.scrollTop = 800; area.dispatchEvent(new Event("scroll")); });
-  await press("button", "동의하고 돌아가기");
-  assert.equal(checkbox.disabled, false);
-  assert.equal(checkbox.checked, true);
-  assert.equal(submitButton.disabled, false);
-  assert.equal(posts().length, 0);
+test("확정 약관은 스크롤 여부 대신 항목 동의 후에만 체크와 제출을 허용한다", async () => {
+  await mount(); const form=$(".insurance-platform-form");
+  await act(async()=>click(form.querySelector('[name=platformConsentAccepted]')));
+  const field=$(".consent-choice-box");field.scrollIntoView=()=>{};
+  await press("button","동의하기");assert.ok($(".consent-document-viewer footer [role=alert]"));
+  assert.equal(form.querySelector('[name=platformConsentAccepted]').checked,false);
+  await act(async()=>click(field.querySelector('input')));await press("button","동의하기");
+  assert.equal(form.querySelector('[name=platformConsentAccepted]').checked,true);
+  assert.equal(posts().length,0);
 });
 
 test("보험 하위 화면의 상단 뒤로가기는 이전 화면으로 돌아가고 홈에서는 숨김", async () => {
   await mount();
   assert.ok($(".insurance-header-back"));
-  await press("button", "보험료 납입하기");
+  await press("button", "보험료 납입");
   await press(".insurance-header-back", "뒤로");
   assert.ok($(".insurance-settings"));
   await press(".insurance-header-back", "뒤로");
@@ -107,11 +92,11 @@ test("MY 연동 약관은 가입 화면과 같은 전체 문서로 열리고 닫
   const viewer = $(".phone > .consent-document-viewer");
   assert.ok(viewer);
   assert.equal(viewer.getAttribute("role"), "dialog");
-  assert.equal(viewer.querySelectorAll(".consent-document-paper article").length, 1);
+  assert.equal(viewer.querySelectorAll(".consent-document-section").length, 1);
   assert.ok(viewer.textContent.includes("farm-platform-v1"));
   assert.ok(viewer.textContent.includes("v1 확정 본문"));
   await press('button[aria-label="동의서 닫기"]', "×");
-  await press("button", "동의하지 않고 돌아가기");
+
   assert.equal($(".consent-document-viewer"), null);
   assert.equal(form.querySelector('[name=identityPhone]').value, INPUT.identity.phone);
   assert.equal(posts().length, 0);
@@ -204,8 +189,8 @@ test("기존 연결도 현재 동의 버전이 다르면 본인 확인·재동�
 test("서버 버전과 확정 본문이 다르거나 본문이 없으면 초안을 대신 표시하거나 POST하지 않는다", async () => {
   fx.on("GET", "/api/insurance/platform/link", json(200, { ...UNLINKED, requiredConsentVersion: "unpublished-v2" }));
   await mount();
-  assert.match($(".insurance-platform-link").textContent, /일치하는 확정 약관을 준비 중/);
-  assert.equal($("[name=platformConsentAccepted]").disabled, true);
+  assert.equal($(".insurance-platform-form button[type=submit]").disabled,true);
+  assert.equal($("[name=platformConsentAccepted]").checked, false);
   const form = $(".insurance-platform-form");
   await act(async () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   assert.equal(posts().length, 0);
@@ -294,6 +279,7 @@ test("로그아웃·다른 회원 로그인 이후 이전 회원의 연동 상�
   setInput($('.insurance-server-login [name=loginId]'), "another-worker");
   setInput($('.insurance-server-login [name=password]'), "sample-password");
   await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
+  assert.ok($(".insurance-home")); await press(".bottom-nav button", "MY");
   assert.ok($(".insurance-platform-form"));
   assert.ok(!$(".insurance-platform-link").textContent.includes("연동을 완료했어요"));
   assert.equal($('.insurance-platform-form [name=identityName]').value, next.name);

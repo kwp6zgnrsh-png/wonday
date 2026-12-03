@@ -1,0 +1,5 @@
+*.pdf binary
+*.md text eol=lf
+*.html text eol=lf
+*.cjs text eol=lf
+*.py text eol=lf

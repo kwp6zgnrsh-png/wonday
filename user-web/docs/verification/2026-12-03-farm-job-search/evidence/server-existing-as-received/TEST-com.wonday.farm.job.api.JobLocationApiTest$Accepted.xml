@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="정상 요청" tests="7" skipped="0" failures="7" errors="0" timestamp="2026-12-03T07:31:34.482Z" hostname="DESKTOP-AREU9S4" time="0.57">
+  <properties/>
+  <testcase name="lat=&quot;37.1234565&quot;, lon=&quot;127.9876544&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Accepted" time="0.316">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: 201&#13;&#10; but was: 400" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: 201
+ but was: 400
+	at com.wonday.farm.job.api.JobLocationApiTest$Accepted.passesOriginalToService(JobLocationApiTest.java:91)
+</failure>
+  </testcase>
+  <testcase name="lat=&quot;37.12345678901234567890&quot;, lon=&quot;127.12345678901234567890&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Accepted" time="0.059">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: 201&#13;&#10; but was: 400" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: 201
+ but was: 400
+	at com.wonday.farm.job.api.JobLocationApiTest$Accepted.passesOriginalToService(JobLocationApiTest.java:91)
+</failure>
+  </testcase>
+  <testcase name="lat=&quot;89.9999999&quot;, lon=&quot;179.9999999&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Accepted" time="0.037">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: 201&#13;&#10; but was: 400" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: 201
+ but was: 400
+	at com.wonday.farm.job.api.JobLocationApiTest$Accepted.passesOriginalToService(JobLocationApiTest.java:91)
+</failure>
+  </testcase>
+  <testcase name="lat=&quot;-90&quot;, lon=&quot;-180&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Accepted" time="0.039">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: 201&#13;&#10; but was: 400" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: 201
+ but was: 400
+	at com.wonday.farm.job.api.JobLocationApiTest$Accepted.passesOriginalToService(JobLocationApiTest.java:91)
+</failure>
+  </testcase>
+  <testcase name="lat=&quot;90&quot;, lon=&quot;180&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Accepted" time="0.032">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: 201&#13;&#10; but was: 400" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: 201
+ but was: 400
+	at com.wonday.farm.job.api.JobLocationApiTest$Accepted.passesOriginalToService(JobLocationApiTest.java:91)
+</failure>
+  </testcase>
+  <testcase name="lat=&quot;0&quot;, lon=&quot;0&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Accepted" time="0.03">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: 201&#13;&#10; but was: 400" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: 201
+ but was: 400
+	at com.wonday.farm.job.api.JobLocationApiTest$Accepted.passesOriginalToService(JobLocationApiTest.java:91)
+</failure>
+  </testcase>
+  <testcase name="lat=&quot;9E1&quot;, lon=&quot;-1.8E2&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Accepted" time="0.028">
+    <failure message="org.opentest4j.AssertionFailedError: &#13;&#10;expected: 201&#13;&#10; but was: 400" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError:
+expected: 201
+ but was: 400
+	at com.wonday.farm.job.api.JobLocationApiTest$Accepted.passesOriginalToService(JobLocationApiTest.java:91)
+</failure>
+  </testcase>
+  <system-out><![CDATA[16:31:34.516 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:34.516 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:34.516 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:34.835 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:34.835 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:34.835 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:34.889 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:34.891 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:34.891 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:34.926 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:34.926 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:34.926 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:34.968 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:34.970 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:34.970 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.001 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.001 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.001 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:31:35.032 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:31:35.032 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:31:35.032 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

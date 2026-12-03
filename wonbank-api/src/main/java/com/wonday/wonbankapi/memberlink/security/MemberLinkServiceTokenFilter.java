@@ -78,8 +78,11 @@ final class MemberLinkServiceTokenFilter extends OncePerRequestFilter {
 
 		MemberLinkServicePrincipal principal = new MemberLinkServicePrincipal(serviceCode);
 
+		List<SimpleGrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("MEMBER_LINK_SERVICE"),
+			new SimpleGrantedAuthority(serviceCode == ServiceCode.INSURANCE ? "INSURANCE_SERVICE" : "FARM_SERVICE"));
+
 		UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken.authenticated(
-			principal, null, List.of(new SimpleGrantedAuthority("MEMBER_LINK_SERVICE")));
+			principal, null, authorities);
 
 		SecurityContext context = SecurityContextHolder.createEmptyContext();
 

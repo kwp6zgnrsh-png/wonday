@@ -91,6 +91,16 @@ test("화면 종료 시 외부 중단을 전달하며 중단을 무시한 응답
   assert.equal(timers.timers.size, 0);
 });
 
+test("연간 보험료와 12회 분납을 구분하고 합계가 맞지 않는 분납표는 표시하지 않음", () => {
+  const premium={amount:139000,currency:"KRW",billingPeriod:"ANNUAL",installments:{count:12,regularCount:11,regularAmount:11600,finalAmount:11400,interval:"P1M"}};
+  assert.equal(presentation.productPremiumLabel(premium),"연 139,000원");
+  assert.equal(presentation.productInstallments(premium),"12회 분납 · 1~11회 각 11,600원 · 12회차 11,400원");
+  assert.equal(presentation.productInstallments({...premium,amount:240000}),null);
+  assert.equal(presentation.productInstallments({...premium,installments:{...premium.installments,finalAmount:11600}}),null);
+  assert.equal(presentation.productAnnualLimit({annualAmountLimit:23906400,currency:"KRW"}),"연간 누적 보험금 최대 23,906,400원");
+  assert.equal(presentation.productAnnualLimit({annualAmountLimit:null,currency:"KRW"}),null);
+});
+
 test("보험료에 주기·보장 일수를 덧붙이지 않고 미정 JSON은 약관 확인으로 안내", () => {
   assert.equal(presentation.productPremium({ status: "PENDING_PRICING", currency: "KRW", coveragePeriod: "P1Y" }), "산정 중");
   assert.equal(presentation.productPremium({ status: "PENDING_PRICING", currency: "KRW", amount: 0 }), "산정 중");

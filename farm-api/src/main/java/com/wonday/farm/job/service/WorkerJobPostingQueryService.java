@@ -51,7 +51,13 @@ public class WorkerJobPostingQueryService {
 	}
 
 	public WorkerJobPostingsResponse list(long workerId, int page, int size) {
+		return list(workerId, page, size, JobPostingSearch.empty());
+	}
+
+	public WorkerJobPostingsResponse list(long workerId, int page, int size, JobPostingSearch search) {
 		requireWorker(workerId);
+		if (search.cropCodes().stream().anyMatch(code -> codes.cropName(code) == null))
+			throw new WorkerJobPostingException(HttpStatus.BAD_REQUEST, "INVALID_SEARCH", "품목 코드를 확인해 주세요.", "cropCodes");
 		if (page < 0 || size < 1 || size > 100) {
 			throw new WorkerJobPostingException(HttpStatus.BAD_REQUEST, "INVALID_PAGINATION",
 				"page는 0 이상, size는 1~100이어야 합니다.", page < 0 ? "page" : "size");
@@ -66,14 +72,15 @@ public class WorkerJobPostingQueryService {
 		Long beforeId = null;
 		var results = new ArrayList<WorkerJobPostingsResponse.Posting>();
 		while (results.size() <= size) {
-			var candidates = postings.findRecruitmentCandidates(beforeId, WorkSchedule.Status.OPEN,
-				earliestStart, PageRequest.of(0, CANDIDATE_BATCH_SIZE));
+			var candidates = search.active() ? postings.findAll(search.candidates(beforeId, earliestStart),
+				PageRequest.of(0, CANDIDATE_BATCH_SIZE, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))).getContent()
+				: postings.findRecruitmentCandidates(beforeId, WorkSchedule.Status.OPEN, earliestStart, PageRequest.of(0, CANDIDATE_BATCH_SIZE));
 			if (candidates.isEmpty()) break;
 			beforeId = candidates.getLast().getId();
 			var ids = candidates.stream().map(JobPosting::getId).toList();
 			var recruiting = schedules.findForWorkerPostings(ids).stream()
 				.filter(schedule -> schedule.getStatus() == WorkSchedule.Status.OPEN
-					&& startUnavailableReason(schedule, now) == null).toList();
+					&& startUnavailableReason(schedule, now) == null && search.matches(schedule)).toList();
 			var grouped = recruiting.stream().collect(Collectors.groupingBy(schedule -> schedule.getJobPosting().getId()));
 			Context context = context(recruiting, workerId);
 			for (var posting : candidates) {

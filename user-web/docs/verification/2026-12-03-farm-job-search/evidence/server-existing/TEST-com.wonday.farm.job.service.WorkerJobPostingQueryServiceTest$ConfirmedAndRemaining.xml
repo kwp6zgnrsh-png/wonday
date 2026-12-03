@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="6. 확정 인원과 남은 자리" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.584Z" hostname="DESKTOP-AREU9S4" time="0.014">
+  <properties/>
+  <testcase name="정원이 차면 canApply=false·CAPACITY_FULL이며 OPEN 상태를 바꾸지 않고 목록에도 남는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ConfirmedAndRemaining" time="0.002"/>
+  <testcase name="지원 대기(PENDING) 인원은 남은 자리를 줄이지 않는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ConfirmedAndRemaining" time="0.002"/>
+  <testcase name="remainingSlots = max(headcount - confirmedCount, 0): 미만·동일·초과·long 최대값" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ConfirmedAndRemaining" time="0.003"/>
+  <testcase name="집계를 일정 ID별로 연결하고, 여러 공고·날짜의 값이 섞이지 않으며, 누락은 0이다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$ConfirmedAndRemaining" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

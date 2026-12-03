@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="2. HALF_UP 경계 — 빠른 0 경로와 setScale 경로의 결과가 같다" tests="35" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.907Z" hostname="DESKTOP-AREU9S4" time="0.023">
+  <properties/>
+  <testcase name="&quot;0.000000499999999999&quot; → &quot;0.000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-0.000000499999999999&quot; → &quot;0.000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.001"/>
+  <testcase name="&quot;0.0000005&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-0.0000005&quot; → &quot;-0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;0.000000500000000001&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-0.000000500000000001&quot; → &quot;-0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;5E-7&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.001"/>
+  <testcase name="&quot;-5E-7&quot; → &quot;-0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;5.000E-7&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.001"/>
+  <testcase name="&quot;4.99999999E-7&quot; → &quot;0.000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;0.00000050&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;0.0000004&quot; → &quot;0.000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;0.0000015&quot; → &quot;0.000002&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-0.0000015&quot; → &quot;-0.000002&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="0.0000005 바로 아래로 500자리 이어지는 긴 소수도 0.000000, 바로 위는 0.000001" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.003"/>
+  <testcase name="&quot;0.0000004999999&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-0.0000004999999&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.001"/>
+  <testcase name="&quot;0.0000005&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-0.0000005&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;0.00000050000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-0.00000050000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;1E-1000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.001"/>
+  <testcase name="&quot;-1E-1000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;0E-1000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;4.9E-7&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.001"/>
+  <testcase name="&quot;5.1E-7&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;0&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;1E-6&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-1E-6&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;0.0000009999995&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-0.0000009999995&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;37.1234565&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-37.1234565&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;89.9999995&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <testcase name="&quot;-179.9999995&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$Boundary" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

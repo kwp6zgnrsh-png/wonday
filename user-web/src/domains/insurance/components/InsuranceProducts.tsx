@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { getInsuranceProducts } from "../api/insuranceProductApi";
 import type { InsuranceProduct } from "../api/insuranceProductApi";
 import { productPremiumLabel } from "../model/insuranceProductPresentation";
+import { productBenefit, productIntroduction } from "../model/insuranceProductCopy";
 import { useInsuranceProductQuery } from "../hooks/useInsuranceProductQuery";
 
 export default function InsuranceProducts({ onSelect }: { onSelect: (product: InsuranceProduct) => void }) {
@@ -81,12 +82,12 @@ export default function InsuranceProducts({ onSelect }: { onSelect: (product: In
           {products.map((product, index) => (
             <article className={`card product ${index ? "mint" : "lavender"}`} key={product.id} aria-label={product.name}>
               <div className="product-card-top">
-                <span className="badge">판매 중</span>
-                <span className="product-symbol" aria-hidden="true">{index ? "✦" : "✳"}</span>
+                <h3>{product.name.includes(" 기상취소") ? <>{product.name.slice(0, product.name.indexOf(" 기상취소"))}<br />{product.name.slice(product.name.indexOf(" 기상취소"))}</> : product.name}</h3>
+                <span className="badge product-sale-badge">판매 중</span>
               </div>
-              <h3>{product.name}</h3>
-              {product.description && <p className="product-description">{product.description}</p>}
+              {productIntroduction(product) && <p className="product-description">{productIntroduction(product)}</p>}
               <p className="product-premium-amount">{productPremiumLabel(product.premiumTerms)}</p>
+              {productBenefit(product) && <p className="product-benefit">{productBenefit(product)}</p>}
               <button className="primary" onClick={() => onSelect(product)}>
                 상품 자세히 보기 <span aria-hidden="true">↗</span>
               </button>

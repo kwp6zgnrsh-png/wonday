@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="farm-demo CHANGE-05 전체 취소 시연 준비·명단 변경 (서비스, mock)" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:28.658Z" hostname="DESKTOP-AREU9S4" time="2.823">
+  <properties/>
+  <testcase name="farm-demo 전용 선언(4개 클래스)과 READ_COMMITTED 선언, 사례 조회 SQL 범위" classname="com.wonday.farm.demo.cancelall.DemoWorkCancellationAllFixtureServiceTest" time="0.642"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\HCB\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.18.15\de6980bb799c25bb1fe9e6c434201299cb5e694e\byte-buddy-agent-1.18.15.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

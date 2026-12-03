@@ -252,3 +252,117 @@ describe("D-6 재검증 보강", () => {
   test("[D-6 보강] 이전 성공 뒤 최신 조회 실패 → 성공 기록 유지, POST 추가 없음", async () => { await succeed(); const b = button(LATEST); if (b) { serve(json(500, {})); await press(b); } assert.match(text(), /마지막으로 확인한/); assert.equal(posts(fx).length, 1); });
   test("[D-6 보강] 실패한 조회 뒤 포커스는 패널 밖으로 옮겨지지 않음", async () => { await blocked(); button(LATEST).focus(); serve(json(500, {})); await press(button(LATEST)); assert.ok(panel().contains(document.activeElement)); });
 });
+
+for(const kind of ["통신 실패","503","버전 충돌"])test("[PR131 P2] 미확정→최신 확정자 차단→부모 실패→재확인 "+kind+"에도 차단 유지",async()=>{
+ await unknown();serve(mine([row({confirmedCount:1}),row2()],"2026-12-10T00:02:00Z"));await press(button(LATEST));
+ await refreshStart();loading=false;await render();assert.match(text(),/확정 근무가 남아/);assert.ok(button(TRIGGER).disabled);
+ const d=deferred();onPost(d.promise);await press(button(RETRY));assert.match(text(),/확정 근무가 남아/);assert.ok(button(TRIGGER).disabled);
+ if(kind==="통신 실패")d.reject(new TypeError("network"));else d.resolve(json(kind==="503"?503:409,{code:kind==="503"?"FAILED":"SCHEDULE_VERSION_CONFLICT"}));await settle();
+ assert.match(text(),/확정 근무가 남아/);assert.ok(button(TRIGGER).disabled);assert.equal(posts(fx).length,2);assert.equal(posts(fx)[0].init.body,posts(fx)[1].init.body);
+ serve(mine([row(),row2()],"2026-12-10T00:05:00Z"));await press(button(LATEST));assert.doesNotMatch(text(),/확정 근무가 남아/);
+ assert.equal(button(TRIGGER).disabled,kind!=="버전 충돌","다른 미확정 보호는 유지");assert.equal(posts(fx).length,2);
+});
+
+// PR131 재검증 보강(검증자 작성, 2026-12-03). 기존 검사는 그대로 두고 뒤에만 더했다.
+describe("PR131 P2 재검증 보강", () => {
+  const NO = /확정 근무가 남아/, CAN = /모집 취소가 가능한 상태예요/, MAYBE = /아직 모집 취소 상태가 아니에요/;
+  const at = n => "2026-12-10T00:0" + n + ":00Z", held = (n = 2) => mine([row({ confirmedCount: 1, termsVersion: 9 }), row2()], at(n));
+  const FAILS = [["통신 실패", () => new TypeError("x"), true], ["503", () => json(503, {}), true], ["HTML 200", () => new Response("<html>", { status: 200, headers: { "Content-Type": "text/html" } }), true], ["버전 충돌", () => json(409, { code: "SCHEDULE_VERSION_CONFLICT" }), false], ["확정자 거절", () => json(409, { code: "SCHEDULE_ALREADY_CONFIRMED" }), false]];
+  const locked = () => { assert.match(text(), NO); assert.ok(button(TRIGGER).disabled); assert.ok(!dialog()); };
+  const sameBody = n => { assert.equal(posts(fx).length, n); assert.equal(new Set(posts(fx).map(c => c.init.body)).size, 1); };
+  async function heldUnknown() { await unknown(); serve(held()); await press(button(LATEST)); await refreshStart(); loading = false; await render(); locked(); }
+  for (const [l, reply, stays] of FAILS) {
+    test("[P2 보강] " + l + " → 부모 재조회 0명으로도 차단 해제, 미확정 보호만 남음", async () => { await heldUnknown(); onPost(reply()); await press(button(RETRY)); locked(); assert.equal(/결과가 미확정이에요/.test(text()), stays); await refreshStart(); await refreshEnd([row(), row2()], at(5)); assert.ok(![...panel().querySelectorAll("p.fine,p[role=status]")].some(p => NO.test(p.textContent)), "차단 안내 해제(서버 거절 이유는 별도 alert)"); assert.equal(button(TRIGGER).disabled, stays); sameBody(2); });
+    test("[P2 보강] " + l + " → 이후 조회 실패·다시 확정자면 차단 유지", async () => { await heldUnknown(); onPost(reply()); await press(button(RETRY)); serve(json(500, {})); await press(button(LATEST)); locked(); serve(held(4)); await press(button(LATEST)); locked(); sameBody(2); });
+  }
+  test("[P2 보강] 재확인을 반복 실패해도 차단·최초 본문 유지, 자동 전송 없음", async () => { await heldUnknown(); for (let i = 0; i < 3; i++) { onPost(json(503, {})); await press(button(RETRY)); locked(); } sameBody(4); });
+  test("[P2 보강] 이미 시작 차단도 재확인 실패 뒤 유지", async () => { await unknown(); serve(mine(undefined, "2026-12-19T23:00:00Z")); await press(button(LATEST)); onPost(json(503, {})); await press(button(RETRY)); assert.match(text(), /이미 시작/); assert.ok(button(TRIGGER).disabled); sameBody(2); });
+  test("[P2 보강] 차단이 아닌 이전 최신 안내는 재확인 시작 때 정리", async () => { await unknown(); serve(mine()); await press(button(LATEST)); assert.match(text(), MAYBE); const d = deferred(); onPost(d.promise); await press(button(RETRY)); assert.doesNotMatch(text(), MAYBE); assert.doesNotMatch(text(), CAN); d.resolve(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await settle(); assert.doesNotMatch(text(), CAN, "버전 충돌 뒤 옛 '취소 가능' 안내를 되살리지 않음"); sameBody(2); });
+  for (const [label, reply, unresolved] of FAILS.filter(([label]) => ["통신 실패", "503", "버전 충돌"].includes(label))) {
+    test("[P2-2 회귀] 부모 0명 조회로 대체된 안내는 재확인 " + label + "에도 복원하지 않음", async () => {
+      await unknown();
+      serve(held()); await press(button(LATEST));
+      assert.match(text(), NO);
+      await refreshStart(); await refreshEnd([row(), row2()], at(4));
+      assert.doesNotMatch(text(), NO);
+      const d = deferred(); onPost(d.promise); await press(button(RETRY));
+      assert.doesNotMatch(text(), MAYBE, "재확인 대기 중 이전 안내 정리");
+      assert.doesNotMatch(text(), CAN, "재확인 대기 중 취소 가능 안내 없음");
+      assert.ok(button(TRIGGER).disabled, "진행 중에는 신규 취소 차단");
+      d.resolve(reply()); await settle();
+      assert.doesNotMatch(text(), CAN, "실패 뒤 이전 취소 가능 안내를 되살리지 않음");
+      assert.doesNotMatch(text(), MAYBE);
+      assert.doesNotMatch(text(), NO, "새 부모 조회에서 해제한 차단을 되살리지 않음");
+      assert.equal(/결과가 미확정이에요/.test(text()), unresolved);
+      assert.equal(button(TRIGGER).disabled, unresolved);
+      assert.ok(button(LATEST), "실패 뒤 최신 조회 경로 유지");
+      assert.ok(!dialog(), "새 확인창을 자동으로 열지 않음");
+      sameBody(2);
+    });
+  }
+  test("[P2 보강] 재확인 성공 → 부모가 취소 상태를 반환하면 확정자 안내 없음", async () => { await heldUnknown(); onPost(json(200, receipt())); await press(button(RETRY)); await refreshStart(); await refreshEnd([gone(), row2()], at(6)); assert.doesNotMatch(text(), NO); assert.match(text(), /마지막으로 확인한/); sameBody(2); });
+  for (const [l, who] of [["다른 고용주", { ...EMPLOYER, id: 9 }], ["같은 ID 근로자", { ...WORKER, id: ID }], ["로그아웃", null]]) test("[P2 보강] 차단 유지 재확인 중 " + l + " → 중단·숨김, 늦은 거절이 되살리지 않음", async () => { await heldUnknown(); const d = lateIgnoringAbort(); onPost(d.promise); await press(button(RETRY)); session = () => who ? json(200, who) : json(401, {}); await windowEvent("focus"); assert.ok(posts(fx)[1].init.signal.aborted); d.resolve(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await settle(); assert.doesNotMatch(text(), NO); assert.ok(!button(TRIGGER)); session = () => json(200, EMPLOYER); await press(button("로그인 상태 확인")); assert.match(text(), /결과가 미확정이에요/); sameBody(2); });
+  test("[P2 보강] 다른 날짜 안내·버튼에 영향 없음", async () => { await heldUnknown(); const s2 = text(S2); onPost(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await press(button(RETRY)); assert.equal(text(S2), s2); assert.ok(!button(TRIGGER, S2).disabled); });
+});
+
+// PR131 P2-2 재검증 보강(검증자 작성, 2026-12-03). 기존 검사는 그대로 두고 뒤에만 더했다.
+describe("PR131 P2-2 재검증 보강", () => {
+  const NO = /확정 근무가 남아/, CAN = /모집 취소가 가능한 상태예요/, MAYBE = /아직 모집 취소 상태가 아니에요/, OPEN = /결과가 미확정이에요/;
+  const at = n => "2026-12-10T00:0" + n + ":00Z", held = (n = 2) => mine([row({ confirmedCount: 1, termsVersion: 9 }), row2()], at(n));
+  const FAILS = [["통신 실패", () => new TypeError("x"), true], ["503", () => json(503, {}), true], ["버전 충돌", () => json(409, { code: "SCHEDULE_VERSION_CONFLICT" }), false]];
+  const sameBody = n => { assert.equal(posts(fx).length, n); assert.equal(new Set(posts(fx).map(c => c.init.body)).size, 1); };
+  async function direct() { await unknown(); serve(held()); await press(button(LATEST)); assert.match(text(), NO); }
+  async function parent(rows, n) { await refreshStart(); await refreshEnd(rows, at(n)); }
+  async function replaced() { await direct(); await parent([row(), row2()], 4); assert.doesNotMatch(text(), NO); }
+  for (const [l, reply, stays] of FAILS) {
+    test("[P2-2 보강] 부모가 다시 확정자 1명을 주면 재확인 " + l + " 중·뒤에도 차단 유지", async () => { await direct(); await parent([row({ confirmedCount: 1 }), row2()], 4); const d = deferred(); onPost(d.promise); await press(button(RETRY)); assert.match(text(), NO); assert.ok(button(TRIGGER).disabled); d.resolve(reply()); await settle(); assert.match(text(), NO); assert.ok(button(TRIGGER).disabled); assert.equal(OPEN.test(text()), stays); assert.ok(!dialog()); sameBody(2); });
+    test("[P2-2 보강] 부모 0명 뒤 직접 조회로 다시 1명이면 재확인 " + l + " 중·뒤에도 차단 유지", async () => { await replaced(); serve(held(5)); await press(button(LATEST)); assert.match(text(), NO); const d = deferred(); onPost(d.promise); await press(button(RETRY)); assert.match(text(), NO); d.resolve(reply()); await settle(); assert.match(text(), NO); assert.ok(button(TRIGGER).disabled); assert.equal(OPEN.test(text()), stays); sameBody(2); });
+    test("[P2-2 보강] 부모 0명 → 다음 부모 조회 실패 → 재확인 " + l + "에도 옛 안내 없음", async () => { await replaced(); await refreshStart(); loading = false; await render(); onPost(reply()); await press(button(RETRY)); for (const p of [NO, CAN, MAYBE]) assert.doesNotMatch(text(), p); assert.equal(button(TRIGGER).disabled, stays); sameBody(2); });
+    test("[P2-2 보강] 재확인 대기 중 부모 조회 실패 → " + l + " 뒤에도 현재 차단 유지", async () => { await direct(); const d = deferred(); onPost(d.promise); await press(button(RETRY)); await refreshStart(); loading = false; await render(); assert.match(text(), NO); d.resolve(reply()); await settle(); assert.match(text(), NO); assert.ok(button(TRIGGER).disabled); assert.ok(!posts(fx)[1].init.signal.aborted); sameBody(2); });
+    test("[P2-2 보강] 재확인 대기 중 부모가 0명으로 대체 → " + l + " 뒤 차단·미확정·본문 처리", async () => { await direct(); const d = deferred(); onPost(d.promise); await press(button(RETRY)); assert.match(text(), NO); await parent([row(), row2()], 4); assert.doesNotMatch(text(), NO); assert.doesNotMatch(text(), CAN); assert.ok(button(TRIGGER).disabled); d.resolve(reply()); await settle(); assert.doesNotMatch(text(), NO); assert.equal(OPEN.test(text()), stays); assert.equal(button(TRIGGER).disabled, stays); assert.ok(!dialog()); sameBody(2); });
+    test("[P2-3 회귀] 재확인 대기 중 부모가 0명으로 대체 → " + l + " 뒤 옛 안내 없음", async () => {
+      await direct();
+      const d = deferred(); onPost(d.promise); await press(button(RETRY));
+      assert.match(text(), NO);
+      await parent([row(), row2()], 4);
+      for (const stale of [NO, CAN, MAYBE]) assert.doesNotMatch(text(), stale, "새 부모 자료 반영 즉시 이전 관찰 안내 제외");
+      assert.ok(button(TRIGGER).disabled, "재확인 대기 중 새 취소 차단");
+      assert.ok(!posts(fx)[1].init.signal.aborted, "부모 재조회가 진행 중 POST를 중단하지 않음");
+      d.resolve(reply()); await settle();
+      for (const stale of [NO, CAN, MAYBE]) assert.doesNotMatch(text(), stale, "실패 뒤에도 이전 안내를 되살리지 않음");
+      assert.equal(OPEN.test(text()), stays);
+      assert.equal(button(TRIGGER).disabled, stays);
+      assert.ok(button(LATEST), "최신 상태 확인 경로 유지");
+      assert.ok(!dialog(), "자동 확인창 없음");
+      sameBody(2);
+    });
+    test("[P2-4 회귀] 재확인 " + l + " 뒤 새 차단 조회와 부모 갱신은 안내·조회 버튼 복구", async () => {
+      await direct();
+      const d = deferred(); onPost(d.promise); await press(button(RETRY));
+      await parent([row(), row2()], 4);
+      d.resolve(reply()); await settle();
+      assert.doesNotMatch(text(), CAN);
+      serve(held(5)); await press(button(LATEST));
+      await parent([row({ confirmedCount: 1 }), row2()], 6);
+      assert.match(text(), NO);
+      assert.match(text(), stays ? /아직 모집 취소 상태가 아니에요/ : /최신 일정을 확인했어요/);
+      assert.ok(button(LATEST), "후속 부모 조회가 정상 안내와 재조회 경로를 제거하지 않음");
+      assert.ok(!button(LATEST).disabled);
+      assert.ok(button(TRIGGER).disabled);
+      assert.ok(!dialog());
+      assert.equal(OPEN.test(text()), stays);
+      sameBody(2);
+      serve(json(500, {})); await press(button(LATEST));
+      assert.match(text(), NO);
+      assert.ok(button(LATEST));
+      assert.ok(button(TRIGGER).disabled);
+      sameBody(2);
+    });
+    test("[P2-2 보강] 차단 유지 재확인 " + l + " 끝난 뒤 부모가 0명 → 차단 해제, 자동 전송·확인창 없음", async () => { await direct(); onPost(reply()); await press(button(RETRY)); await parent([row(), row2()], 4); assert.ok(![...panel().querySelectorAll("p.fine")].some(p => NO.test(p.textContent))); assert.equal(button(TRIGGER).disabled, stays); assert.ok(!dialog()); sameBody(2); });
+  }
+  test("[P2-2 보강] 대체 뒤 재확인을 반복 실패해도 옛 안내 없음, 본문 유지", async () => { await replaced(); for (let i = 0; i < 3; i++) { onPost(json(503, {})); await press(button(RETRY)); for (const p of [NO, CAN, MAYBE]) assert.doesNotMatch(text(), p); assert.match(text(), OPEN); } sameBody(4); });
+  test("[P2-2 보강] 버전 충돌 뒤 새 취소는 최신 조회와 확인창을 거침, 자동 전송 없음", async () => { await replaced(); onPost(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await press(button(RETRY)); sameBody(2); await open(mine([row({ termsVersion: 9 }), row2()], at(5))); assert.ok(dialog()); sameBody(2); });
+  test("[P2-2 보강] 이미 시작: 부모 조회 실패 뒤에도 재확인 시작·버전 충돌에 유지", async () => { await unknown(); serve(mine(undefined, "2026-12-19T23:00:00Z")); await press(button(LATEST)); await refreshStart(); loading = false; await render(); const d = deferred(); onPost(d.promise); await press(button(RETRY)); assert.match(text(), /이미 시작/); d.resolve(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await settle(); assert.match(text(), /이미 시작/); assert.ok(button(TRIGGER).disabled); sameBody(2); });
+  test("[P2-2 보강] 대체 뒤 재확인 성공 → 결과만 표시, 옛 안내 없음", async () => { await replaced(); onPost(json(200, receipt())); await press(button(RETRY)); for (const p of [NO, CAN, MAYBE]) assert.doesNotMatch(text(), p); assert.match(text(), /마지막으로 확인한/); sameBody(2); });
+  for (const [l, who] of [["다른 고용주", { ...EMPLOYER, id: 9 }], ["같은 ID 근로자", { ...WORKER, id: ID }], ["로그아웃", null]]) test("[P2-2 보강] 대체 뒤 재확인 중 " + l + " → 숨김, 늦은 응답이 옛 안내를 되살리지 않고 복구 시 미확정 유지", async () => { await replaced(); const d = lateIgnoringAbort(); onPost(d.promise); await press(button(RETRY)); session = () => who ? json(200, who) : json(401, {}); await windowEvent("focus"); assert.ok(posts(fx)[1].init.signal.aborted); d.resolve(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await settle(); for (const p of [NO, CAN, MAYBE, OPEN]) assert.doesNotMatch(text(), p); assert.ok(!button(TRIGGER)); session = () => json(200, EMPLOYER); await press(button("로그인 상태 확인")); assert.match(text(), OPEN); assert.ok(button(TRIGGER).disabled); for (const p of [NO, CAN, MAYBE]) assert.doesNotMatch(text(), p); sameBody(2); });
+});

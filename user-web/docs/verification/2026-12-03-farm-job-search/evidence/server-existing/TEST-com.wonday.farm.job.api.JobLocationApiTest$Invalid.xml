@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="누락·null·원본 범위 위반 → 400 INVALID_JOB_POSTING + field, 서비스 호출 없음" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:20.804Z" hostname="DESKTOP-AREU9S4" time="0.487">
+  <properties/>
+  <testcase name="latitude=&quot;null&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.088"/>
+  <testcase name="latitude=&quot;90.0000004&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.072"/>
+  <testcase name="latitude=&quot;-90.0000004&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.03"/>
+  <testcase name="latitude=&quot;90.0000000000000001&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.028"/>
+  <testcase name="latitude=&quot;91&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.024"/>
+  <testcase name="latitude=&quot;9.00000004E1&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.026"/>
+  <testcase name="latitude=&quot;1e1000&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.025"/>
+  <testcase name="한쪽 필드 자체가 없으면 그 필드로 거절" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.029"/>
+  <testcase name="둘 다 없으면 latitude 또는 longitude 중 하나로 400 (어느 쪽이 먼저인지는 보장되지 않음)" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.026"/>
+  <testcase name="longitude=&quot;null&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.028"/>
+  <testcase name="longitude=&quot;180.0000004&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.023"/>
+  <testcase name="longitude=&quot;-180.0000004&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.025"/>
+  <testcase name="longitude=&quot;180.0000000000000001&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.022"/>
+  <testcase name="longitude=&quot;181&quot;" classname="com.wonday.farm.job.api.JobLocationApiTest$Invalid" time="0.025"/>
+  <system-out><![CDATA[16:33:20.808 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:20.808 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:20.808 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:20.901 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:20.901 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:20.901 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:20.977 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:20.977 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:20.977 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.008 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.008 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.008 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.029 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.029 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.029 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.061 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.061 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.061 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.089 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.089 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.089 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.108 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.108 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.108 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.147 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.147 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.147 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.175 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.175 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.177 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.197 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.197 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.197 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.224 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.224 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.224 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.248 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.248 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.248 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.274 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.274 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.276 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -17,13 +17,42 @@ class AdminClaimApi {
 	private final AdminClaimQueryService claims;
 	private final ClaimWeatherStationService stations;
 	private final AdminClaimRejectionService rejection;
+	private final AdminClaimReviewService review;
+	@PostMapping("/{claimId}/approve")
+	ResponseEntity<Void> approve(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
+		@Valid @RequestBody ApproveRequest request) {
+		review.approve(admin.memberId(), claimId, request.reason(), request.expectedUpdatedAt(),
+			request.assessmentId(), request.payoutBandId(), request.expectedAmount(), request.expectedRuleVersion());
+		return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+	}
+	record ApproveRequest(@NotBlank @Size(max=1000) String reason,
+		@jakarta.validation.constraints.NotNull java.time.OffsetDateTime expectedUpdatedAt,
+		@jakarta.validation.constraints.Positive long assessmentId,
+		@jakarta.validation.constraints.Positive long payoutBandId,
+		@jakarta.validation.constraints.Positive long expectedAmount,
+		@NotBlank @Size(max=64) String expectedRuleVersion) {}
+	@PostMapping("/{claimId}/hold")
+	ResponseEntity<Void> hold(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
+		@Valid @RequestBody ReviewRequest request) {
+		review.hold(admin.memberId(), claimId, request.reason(), request.expectedUpdatedAt());
+		return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+	}
+	@PostMapping("/{claimId}/resume")
+	ResponseEntity<Void> resume(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
+		@Valid @RequestBody ReviewRequest request) {
+		review.resume(admin.memberId(), claimId, request.reason(), request.expectedUpdatedAt());
+		return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+	}
+	record ReviewRequest(@NotBlank @Size(max = 1000) String reason,
+		@jakarta.validation.constraints.NotNull java.time.OffsetDateTime expectedUpdatedAt) {}
 	@PostMapping("/{claimId}/reject")
 	ResponseEntity<Void> reject(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
 		@Valid @RequestBody RejectRequest request) {
-		rejection.reject(admin.memberId(), claimId, request.reason());
+		rejection.reject(admin.memberId(), claimId, request.reason(), request.expectedUpdatedAt());
 		return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
 	}
-	record RejectRequest(@NotBlank @Size(max = 1000) String reason) {}
+	record RejectRequest(@NotBlank @Size(max = 1000) String reason,
+		@jakarta.validation.constraints.NotNull java.time.OffsetDateTime expectedUpdatedAt) {}
 	@GetMapping("/{claimId}/weather-station")
 	ResponseEntity<ClaimWeatherStationService.State> station(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId) {
 		return response(stations.get(admin.memberId(), claimId));

@@ -13,6 +13,7 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 class ClaimHistory {
 	static final String REJECT = "REJECT";
+	void useAssessment(long id) { this.assessmentId = id; }
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -57,6 +58,17 @@ class ClaimHistory {
 		this.action = REJECT;
 		this.fromStatus = ClaimCase.REVIEWING;
 		this.toStatus = ClaimCase.REJECTED;
+		this.reason = reason;
+		this.createdAt = now;
+	}
+
+	ClaimHistory(long claimCaseId, long adminId, String action, String fromStatus, String toStatus,
+			String reason, LocalDateTime now) {
+		this.claimCaseId = claimCaseId;
+		this.actorId = adminId;
+		this.action = action;
+		this.fromStatus = fromStatus;
+		this.toStatus = toStatus;
 		this.reason = reason;
 		this.createdAt = now;
 	}

@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.Formula;
 import org.hibernate.type.SqlTypes;
 
 @Entity
@@ -32,6 +33,10 @@ class ProductVersion {
 
 	@Column(name = "version_no", nullable = false)
 	private int versionNo;
+
+	// A document-only revision inherits its source's sales priority, leaving scheduled releases ahead of it.
+	@Formula("coalesce(cast(json_unquote(json_extract(premium_terms, '$.salesPriorityVersion')) as signed), version_no)")
+	private int salesPriorityVersion;
 
 	@JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
 	@Column(name = "sales_start_at", nullable = false)

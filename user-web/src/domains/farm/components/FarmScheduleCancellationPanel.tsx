@@ -17,6 +17,8 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
   const key = scheduleCancellationKey(memberId, postingId, scheduleId), entry = actions.states[key];
   const [confirmation, setConfirmation] = useState<ScheduleCancellationPreview | null>(null);
   const [loading, setLoading] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const snapshotRef = useRef(snapshot);
   const [observation, setObservation] = useState<{ latest: ScheduleCancellationPreview; source: ScheduleCancellationPreview } | null>(null);
   const [error, setError] = useState<FarmScheduleCancellationError | null>(null);
   const live = useRef(false), sequence = useRef(0), epoch = useRef(0), owner = useRef({});
@@ -24,6 +26,7 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
   const root = useRef<HTMLElement>(null), dialog = useRef<HTMLElement>(null), trigger = useRef<HTMLButtonElement | null>(null);
   const writing = useRef(false);
   useLayoutEffect(() => { actionsRef.current = actions; }, [actions]);
+  useLayoutEffect(() => { snapshotRef.current = snapshot; }, [snapshot]);
   const releaseOwner = useCallback(() => { if (farmEmployerModalOwners.get(document) === owner.current) farmEmployerModalOwners.delete(document); }, []);
   const close = useCallback(() => {
     epoch.current++; sequence.current++; lookup.current?.abort(); lookup.current = null;
@@ -133,16 +136,29 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
   }
   async function retry() {
     if (!actionsRef.current.ready || actionsRef.current.busy || lookup.current || writing.current) return;
-    writing.current = true; setError(null); setObservation(null);
+    writing.current = true; setRetrying(true); setError(null);
+    // 현재 부모 자료에 연결된 최신 차단만 보존하고, 새 부모 조회로 대체된 안내는 정리한다.
+    setObservation(current => current && current.source.posting === snapshot.posting && current.source.asOf === snapshot.asOf
+      && scheduleCancellationBlocked(current.latest) ? current : null);
     try { const result = await actionsRef.current.retry(postingId, scheduleId); if (live.current && result) onChanged(); }
-    finally { writing.current = false; }
+    finally {
+      writing.current = false;
+      if (live.current) {
+        // 시작 시점이 아닌 완료 시점의 부모 자료로 오래된 관찰을 정리한다.
+        setObservation(current => current && current.source.posting === snapshotRef.current.posting && current.source.asOf === snapshotRef.current.asOf
+          ? current : null);
+        setRetrying(false);
+      }
+    }
   }
-  // 직접 조회한 최신 상태를 안내하되 부모가 새 공고를 반환하면 같은 기준으로 다시 판정한다.
-  const observedSnapshot = observation && observation.source.posting === snapshot.posting && observation.source.asOf === snapshot.asOf
-    ? observation.latest : snapshot;
+  // 대기 중 부모가 바뀌어도 판정과 안내 모두 현재 자료에 연결된 관찰만 사용한다.
+  const currentObservation = observation && observation.source.posting === snapshot.posting && observation.source.asOf === snapshot.asOf
+    ? observation : null;
+  const observedSnapshot = currentObservation?.latest ?? snapshot;
   const blocked = scheduleCancellationBlocked(observedSnapshot);
   const guidance = scheduleCancellationGuidance(observedSnapshot, entry);
-  const notice = observation ? guidance.notice : null;
+  // 평소에는 부모 재조회 결과로 안내를 갱신한다. 재확인 대기 중의 오래된 안내만 감춘다.
+  const notice = observation && (!retrying || currentObservation) ? guidance.notice : null;
   return <section ref={root} tabIndex={-1} className="farm-schedule-cancellation" aria-label="날짜별 모집 취소">
     {!actions.ready ? <>
       <p role="status">로그인 상태를 확인한 뒤 모집 취소를 진행하거나 결과를 확인해 주세요.</p>

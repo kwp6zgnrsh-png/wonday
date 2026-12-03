@@ -656,13 +656,14 @@ describe("목록 화면 서버 모드", () => {
     onOpen: () => {}, openDays: job => job.dates.length, availableDates: job => job.dates, ...extra,
   });
 
-  test("FarmJobList serverMode: 검색 메뉴·상세검색 비활성+준비 안내, '조회한 공고 N건', 필터가 있어도 받은 공고 전부 표시(정원 찬 공고 포함)", async () => {
+  test("FarmJobList serverMode: 맞춤 일자리·검색 내용 없는 상세검색 비활성, '조회한 공고 N건', 필터가 있어도 받은 공고 전부 표시(정원 찬 공고 포함)", async () => {
     await render(h(FarmJobList, listProps({ serverMode: true, filters: { ...emptyFarmFilters, query: "없는검색어" },
       searchFilters: { ...emptyFarmSearchFilters, query: "없는검색어" } })));
     const modes = [...container.querySelectorAll(".farm-browse-modes button")];
     assert.equal(modes.length, 3);
-    assert.ok(modes.every(b => b.disabled));
-    assert.match(container.textContent, /상세검색과 맞춤·지역별 검색은 준비 중이에요/);
+    // 갱신(2026-12-03 서버 검색): 맞춤 일자리만 비활성이다. 서버 검색 내용이 없으면 예전처럼 화면 안 검색은 쓸 수 없다.
+    assert.deepEqual(modes.filter(b => b.disabled).map(b => b.textContent), ["맞춤 일자리"]);
+    assert.match(container.textContent, /서버에서 검색해요\. 맞춤 일자리는 후속/);
     assert.equal(container.querySelector("fieldset.farm-server-search-fields").disabled, true);
     assert.match(container.querySelector(".farm-list-toolbar").textContent, /조회한 공고 2건/);
     assert.deepEqual([...container.querySelectorAll(".farm-job-card strong")].map(s => s.textContent), ["[가상] 공고 1", "정원 찬 공고"]);

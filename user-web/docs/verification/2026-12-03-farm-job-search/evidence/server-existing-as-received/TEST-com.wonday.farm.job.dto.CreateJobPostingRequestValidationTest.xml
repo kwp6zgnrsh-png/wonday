@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" tests="31" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:36.805Z" hostname="DESKTOP-AREU9S4" time="0.106">
+  <properties/>
+  <testcase name="everyViolationOfMultipleFieldsIsCollected()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.013"/>
+  <testcase name="valuesExactlyAtLengthLimitsAreValid()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="breakTimesAreOptionalForBeanValidation()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="validRequestHasNoViolations()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;title null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.029"/>
+  <testcase name="&quot;title 빈 값&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.002"/>
+  <testcase name="&quot;title 공백&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.002"/>
+  <testcase name="&quot;title 201자&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.002"/>
+  <testcase name="&quot;description null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;description 공백&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;cropCode null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;cropCode 공백&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;cropCode 41자&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;workTypeCode 41자&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;workLocation null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.002"/>
+  <testcase name="&quot;workLocation 501자&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.0"/>
+  <testcase name="&quot;timeZone null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;timeZone 공백&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;timeZone 65자&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;headcount null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.002"/>
+  <testcase name="&quot;headcount 0&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;headcount 음수&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;dailyWage null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;dailyWage 0&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;dailyWage 음수&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;schedules null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;schedules 빈 배열&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.0"/>
+  <testcase name="&quot;schedules null 원소&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.0"/>
+  <testcase name="&quot;workDate null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;plannedStartAt null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <testcase name="&quot;plannedEndAt null&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestValidationTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
