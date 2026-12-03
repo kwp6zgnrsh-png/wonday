@@ -55,7 +55,8 @@ for (const path of ["/api/insurance/contracts", "/api/insurance/platform/link"])
     fx.on("POST", "/api/insurance/auth/login", empty(204));
     await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
     assert.equal($(".insurance-server-login"), null);
-    assert.ok($(".insurance-contract-list"));
+    assert.ok($(".insurance-home"));
+    await press(".bottom-nav button", "MY"); assert.ok($(".insurance-contract-list"));
   });
   test(`${path}의 401 오류 본문이 멈춰도 즉시 로그인 화면으로 이동`, async () => {
     await mount(); fx.on("GET", path, call => stalledBody(call.signal, 401));

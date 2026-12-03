@@ -4,7 +4,7 @@ type Installments = {
   totalInstallments: number;
 };
 
-export const paymentMethods = ["카드 결제", "계좌이체", "간편결제"] as const;
+export const paymentMethods = ["자동이체", "계좌이체", "간편결제"] as const;
 export type PaymentMethod = (typeof paymentMethods)[number] | "꿀머니";
 
 export type Policy = {

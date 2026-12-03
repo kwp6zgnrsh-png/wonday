@@ -3,7 +3,9 @@
 .premium-payment-details-heading h3 { margin: 0; font-size: 15px; }
 .premium-payment-details-heading > span { padding: 4px 7px; border-radius: 6px; color: #0067aa; background: #e8f3fb; font-size: 11px; white-space: nowrap; }
 .phone .premium-payment-details > label { display: grid; gap: 8px; margin: 16px 0; font-size: 14px; font-weight: 600; }
-.phone .premium-payment-details :is(input,select) { width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 12px 10px; border-radius: 12px; }
+.phone .premium-payment-details :is(input:not([type="checkbox"]):not([type="radio"]),select) { width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 12px 10px; border-radius: 12px; }
+.phone .premium-payment-details > label.check-row { display: flex; align-items: flex-start; gap: 8px; padding: 0; border: 0; background: transparent; box-shadow: none; font-weight: 400; line-height: 1.6; }
+.studio.insurance .phone .premium-payment-details input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 18px; margin: 2px 0 0; padding: 0; border-radius: 3px; accent-color: #0067aa; }
 .premium-demo-card { display: grid; gap: 16px; margin: 16px 0; padding: 20px; border-radius: 16px; color: #fff; background: linear-gradient(125deg, #0067aa, #123f69); }
 .premium-demo-card > strong { font-size: 22px; letter-spacing: 1px; }
 .premium-demo-card > span { font-size: 14px; }

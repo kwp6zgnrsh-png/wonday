@@ -119,7 +119,8 @@ test("실패한 로그인은 MY를 열지 않고 비밀번호를 비움", async 
 test("서버 이름으로 로그인하고 재마운트 시 /me로 복원, 인증정보를 저장소에 쓰지 않음", async () => {
   await mount(); loginReplies(WORKER); await submitLogin();
   assert.equal($(".insurance-server-login"), null);
-  assert.ok(container.textContent.includes(WORKER.name));
+  assert.ok($(".insurance-home"));
+  await navigate("MY"); assert.ok(container.textContent.includes(WORKER.name));
   assert.equal(localStorage.getItem("onday-ins-login"), null);
   assert.equal(localStorage.getItem("wonday-demo-account"), null);
   assert.equal(localStorage.getItem("wonday-display-names"), null);
@@ -241,18 +242,17 @@ for (const mode of ["재확인", "최초 복원"]) {
   });
 }
 
-test("명시적 로그인 성공도 청구를 한 번 재개하고 닫으면 안내를 유지", async () => {
+test("명시적 로그인 성공은 대기 중 청구 대신 홈으로 이동하고 MY 패널도 닫는다", async () => {
   await mount(); await requestClaim(); loginReplies(WORKER); await submitLogin();
-  assert.ok($('[role=dialog][aria-label="수동 접수"]'));
-  await act(async () => click($(".sheet-close"))); await settle();
+  assert.ok($(".insurance-home"));
   assert.equal($("[role=dialog]"), null);
-  assert.ok(byText(container, "button.primary", "보험금 청구"));
+  assert.equal($(".bottom-nav button.active")?.textContent.trim(), "홈");
 });
 
-test("명시적 로그인 성공도 대기 중 상품 가입을 개인정보 동의부터 재개", async () => {
+test("명시적 로그인 성공은 대기 중 상품 가입 대신 홈을 표시한다", async () => {
   await mount(); await requestEnrollment(); loginReplies(WORKER); await submitLogin();
   assert.equal($(".insurance-server-login"), null);
-  assert.ok(container.textContent.includes("개인정보 동의"));
+  assert.ok($(".insurance-home"));
   assert.equal(byText(container, "button", "보험 앱 로그아웃"), undefined);
 });
 
