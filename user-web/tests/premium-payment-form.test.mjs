@@ -9,10 +9,10 @@ const vite = await viteServer(); after(() => vite.close());
 const { default: Form } = await vite.ssrLoadModule("/src/domains/insurance/components/PremiumPaymentForm.tsx");
 let root, container, payments;
 const policy = { name: "든든한 하루", from: "", to: "", installments: { monthlyPremium: 9900, paidInstallments: 7, totalInstallments: 12 } };
-async function mount() {
+async function mount(paymentMethod) {
   payments = [];
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
-  await React.act(async () => { root.render(React.createElement(Form, { policy, availableHoneyMoney: 12000, onRegisterSalaryAccount() {}, onConfirm: (...args) => payments.push(args) })); await flush(); });
+  await React.act(async () => { root.render(React.createElement(Form, { policy: { ...policy, paymentMethod }, availableHoneyMoney: 12000, onRegisterSalaryAccount() {}, onConfirm: (...args) => payments.push(args) })); await flush(); });
 }
 const press = async button => { assert.ok(button); await React.act(async () => { click(button); await flush(); }); };
 async function select(name, value) {
@@ -22,6 +22,14 @@ async function select(name, value) {
 const method = name => press(container.querySelector(`input[name="premium-method"][value="${name}"]`));
 const confirm = () => byText(container, "button", "선택한 방법으로 모의 납입");
 afterEach(async () => { if (root) await React.act(async () => root.unmount()); container?.remove(); root = null; });
+
+test("기존 납입 방법이 계좌이체여도 처음 열면 선택하지 않은 상태로 시작한다", async () => {
+  await mount("계좌이체");
+  assert.equal(container.querySelector('input[name="premium-method"]:checked'), null);
+  assert.equal(container.querySelector(".premium-payment-details"), null);
+  assert.equal(confirm().disabled, true);
+  assert.deepEqual(payments, []);
+});
 
 test("카드사와 결제 방식을 선택한 뒤 카드 모의 납입을 기록한다", async () => {
   await mount(); await method("카드 결제");

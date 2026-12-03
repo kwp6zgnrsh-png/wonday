@@ -1,5 +1,5 @@
-import { paymentBanks, paymentCardCompanies, paymentWallets } from "../model/premiumPaymentDetails";
-import type { PremiumPaymentDetailsValue } from "../model/premiumPaymentDetails";
+import { paymentBanks, paymentCardCompanies, paymentWallets } from "../model/paymentDetailsModel";
+import type { PremiumPaymentDetailsValue } from "../model/paymentDetailsModel";
 import type { PaymentMethod } from "../model/insurancePolicies";
 import "../styles/PremiumPaymentDetails.css";
 

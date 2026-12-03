@@ -1,6 +1,7 @@
 import { getInsuranceCsrfHeaders, InsuranceAuthError } from "./insuranceAuthApi";
 
 export type PlatformLinkStatus = Readonly<{
+  consentDocument?: { version: string; status: "FINAL"; title: string; text: string };
   linked: boolean;
   consentRequired: boolean;
   requiredConsentVersion: string;
@@ -30,7 +31,11 @@ function parseStatus(value: unknown): PlatformLinkStatus {
       !/(Z|[+-]\d{2}:\d{2})$/.test(value.consentedAt) || !Number.isFinite(Date.parse(value.consentedAt)) ||
       value.consentRequired !== (value.consentVersion !== value.requiredConsentVersion)) throw invalid();
   } else if (!value.consentRequired || value.consentVersion !== null || value.consentedAt !== null) throw invalid();
-  return { linked: value.linked, consentRequired: value.consentRequired, requiredConsentVersion: value.requiredConsentVersion,
+  const document = value.consentDocument;
+  const consentDocument = object(document) && document.status === "FINAL" && document.version === value.requiredConsentVersion &&
+    typeof document.title === "string" && !!document.title.trim() && typeof document.text === "string" && !!document.text.trim()
+    ? { version: document.version as string, status: "FINAL" as const, title: document.title, text: document.text } : undefined;
+  return { ...(consentDocument ? { consentDocument } : {}), linked: value.linked, consentRequired: value.consentRequired, requiredConsentVersion: value.requiredConsentVersion,
     consentVersion: value.consentVersion as string | null, consentedAt: value.consentedAt as string | null };
 }
 const errors: Record<string, string> = {

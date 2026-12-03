@@ -26,3 +26,9 @@ export function productWorkGroups(value: ProductJson): string {
   if (!Array.isArray(value) || !value.length || value.some(code => typeof code !== "string" || !Object.hasOwn(workGroups, code))) return "상품 약관에서 확인";
   return value.map(code => workGroups[code as string]).join(" · ");
 }
+
+export function productPremiumLabel(terms: ProductJson): string {
+  const amount = productPremium(terms);
+  const monthly = terms && typeof terms === "object" && !Array.isArray(terms) && (terms.paymentPeriod === "P1M" || terms.billingPeriod === "MONTHLY");
+  return monthly && /^\d/.test(amount) ? "월 " + amount : amount;
+}

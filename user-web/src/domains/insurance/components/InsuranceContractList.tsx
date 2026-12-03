@@ -29,7 +29,7 @@ export default function InsuranceContractList({ onSessionCheck, onSessionExpired
       <button className="secondary" onClick={query.refresh}>내 계약 다시 조회</button>
       <button className="text-button" onClick={onSessionCheck}>보험 로그인 다시 확인</button>
     </> : <>
-      {!query.data.length && <div className="insurance-contract-empty"><p role="status">서버에 등록된 보험 계약이 없어요.</p></div>}
+      {!query.data.length && <div className="insurance-contract-empty insurance-notice"><p role="status">서버에 등록된 보험 계약이 없어요.</p></div>}
       {query.data.map(contract => <InsuranceContractCard key={contract.id} contract={contract} />)}
       {query.data.length > 0 && <button className="text-button" onClick={query.refresh}>내 계약 다시 조회</button>}
     </>}

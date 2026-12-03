@@ -13,7 +13,9 @@ const csrf = () => fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF));
 test("연동 GET은 보험 세션·no-store를 사용하고 서버 동의 상태만 반환", async () => {
   for (const value of [UNLINKED, LINKED, { ...LINKED, requiredConsentVersion: "v2", consentRequired: true }]) {
     fx.on("GET", "/api/insurance/platform/link", json(200, { ...value, workerId: 12, identityNumber: INPUT.identity.identityNumber }));
-    assert.deepEqual(await api.getPlatformLink(), value);
+    const expected = { ...value };
+    if (expected.consentDocument?.version !== expected.requiredConsentVersion) delete expected.consentDocument;
+    assert.deepEqual(await api.getPlatformLink(), expected);
   }
   for (const { init } of fx.calls) {
     assert.equal(init.method, "GET"); assert.equal(init.credentials, "same-origin");

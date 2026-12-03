@@ -2,7 +2,7 @@ import { useState } from "react";
 import { initialInstallment, paymentMethods } from "../model/insurancePolicies";
 import type { PaymentMethod, Policy } from "../model/insurancePolicies";
 import PremiumPaymentDetails from "./PremiumPaymentDetails";
-import { emptyPaymentDetails, paymentDetailsReady } from "../model/premiumPaymentDetails";
+import { emptyPaymentDetails, paymentDetailsReady } from "../model/paymentDetailsModel";
 
 export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConfirm, onRegisterSalaryAccount }: {
   policy: Policy;
@@ -10,7 +10,7 @@ export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConf
   onRegisterSalaryAccount: () => void;
   onConfirm: (method: PaymentMethod, honeyMoney: number) => void;
 }) {
-  const [method, setMethod] = useState<PaymentMethod | undefined>(policy.paymentMethod);
+  const [method, setMethod] = useState<PaymentMethod | undefined>(undefined);
   const { monthlyPremium, paidInstallments } = policy.installments ?? initialInstallment;
   const [honeyAmount, setHoneyAmount] = useState("");
   const [details, setDetails] = useState(emptyPaymentDetails);
@@ -31,13 +31,15 @@ export default function PremiumPaymentForm({ policy, availableHoneyMoney, onConf
         <legend>납입 방법</legend>
         {["꿀머니" as const, ...paymentMethods].map((option) => (
           <div key={option}>
-          <div className={option === "꿀머니" ? "premium-honey-option" : undefined}>
+          <div className={["꿀머니", "카드 결제", "계좌이체"].includes(option) ? "premium-honey-option" : undefined}>
           <label className="check-row">
             <input type="radio" name="premium-method" value={option} checked={method === option}
               onChange={() => { setMethod(option); setDetails(emptyPaymentDetails); }} required />
             {option}
           </label>
-          {option === "꿀머니" && <p className="fine premium-honey-note"><a href="#salary-account-registration" onClick={(event) => { event.preventDefault(); onRegisterSalaryAccount(); }}>도농인력중개플랫폼</a>에서 우리은행 계좌를 급여 수령계좌로 등록하면 리워드 지급</p>}
+          {option === "꿀머니" && <p className="fine premium-honey-note"><a href="#salary-account-registration" onClick={(event) => { event.preventDefault(); onRegisterSalaryAccount(); }}>도농인력중개플랫폼</a>에서 우리은행 계좌를 급여 수령계좌로<br />한 달에 100만 원, 6개월 이상 수령 시, 꿀머니 리워드 지급</p>}
+          {option === "카드 결제" && <p className="fine premium-honey-note">우리카드로 3개월 이상 보험료 결제 시, 꿀머니 리워드 지급</p>}
+          {option === "계좌이체" && <p className="fine premium-honey-note">우리은행으로 3개월 이상 보험료 결제 시, 꿀머니 리워드 지급</p>}
           </div>
       {option === "꿀머니" && method === "꿀머니" && (
         <div className="premium-honey">
