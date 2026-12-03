@@ -61,9 +61,7 @@ test("긴 서버 약관도 내용을 누락하지 않고 페이지로 분리한�
 
 test("고객 약관은 내부 용어 없이 핵심 안내부터 7개 장별 페이지로 표시한다", () => {
   const sections = JSON.parse(readFileSync(new URL("../src/domains/insurance/model/weatherTermsSections.json", import.meta.url), "utf8"));
-  const terms = sections.map(section => section.title + "\n" + section.html
-    .replace(/<\/(?:p|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")).join("\n\n");
+  const terms = JSON.parse(readFileSync(new URL("../../insurance-api/docs/annual-customer-terms.json", import.meta.url), "utf8")).termsText;
   const pages = weatherTermsPages(terms);
   assert.equal(pages[0].title, "먼저 읽는 핵심 안내");
   assert.equal(pages.length, sections.length);
@@ -100,6 +98,15 @@ test("지급 경계가 달라진 서버 약관은 기존 표로 바꾸지 않는
   const pages = weatherTermsPages(changed);
   assert.equal(pages.map(page => page.text).join(""), changed);
   assert.ok(pages.every(page => !page.html));
+});
+
+test("최초 판매 약관의 지급 행 사이 줄바꿈 하나만 달라도 원문을 보존한다", () => {
+  const changed = initialTerms.replace(/(0원[ \t]*)\n(?=[ \t]*1단계)/, "$1 ");
+  assert.equal(changed.length, initialTerms.length);
+  assert.equal([...changed].filter((character, index) => character !== initialTerms[index]).length, 1);
+  const pages = weatherTermsPages(changed);
+  assert.ok(pages.every(page => !page.html));
+  assert.equal(pages.map(page => page.text).join(""), changed);
 });
 
 for (const [name, Component, props] of [
