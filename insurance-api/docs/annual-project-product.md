@@ -20,7 +20,7 @@
 
 적용 순서는 **연간 한도 검증 서버·화면 코드 배포 → 확인한 더미 정리 → 정식 상품 등록**이다. 기존 서버는 새 JSON의 연간 한도를 검증하지 않으므로 등록 SQL만 먼저 실행하지 않는다.
 
-- `scripts/product/cleanup-dummy-insurance-product.sql`: 먼저 조회 결과를 보고 더미 상품 ID 한 개를 지정한다. 기본 NULL은 삭제하지 않는다. [더미] 표기 또는 기존 PROJECT_DEMO/DEMO_FIXED/PENDING_PRICING 연간 상품만 정리 가능하다. 확정 상품·승인/지급 이력·진행 중 AI 작업이 있으면 중단한다. 접수 하위 이력→계약→지급표/버전→상품 순으로 처리하고 회원·도농 연결·기상·취소 원본은 유지한다.
+- `scripts/product/cleanup-dummy-insurance-product.sql`: 기존 등록 SQL에서 사용한 고유 상품 코드 `WONDAY-FARM-WEATHER-ANNUAL`로 자동 선택하므로 운영자의 조회·ID 입력 없이 실행한다. 코드가 없으면 삭제 없이 중단하며 다른 상품을 대신 선택하지 않는다. [더미] 표기 또는 기존 PROJECT_DEMO/DEMO_FIXED/PENDING_PRICING 연간 상품만 정리 가능하다. 확정 상품·승인/지급 이력·진행 중 AI 작업이 있으면 중단한다. 접수 하위 이력→계약→지급표/버전→상품 순으로 처리하고 회원·도농 연결·기상·취소 원본은 유지한다.
 - `scripts/product/register-annual-project-product.sql`: 139000원/P1Y 상품 버전과 48개 지급 구간(6작업군×2지수×4구간)을 함께 등록한다. 같은 seedKey 재실행은 중복되지 않는다. 더미 정리 후 실행하면 새 상품으로 시작하고, 정리하지 않은 경우에는 기존 버전을 덮어쓰지 않고 새 버전을 생성한다.
 - 기존 V20의 `claim_payout_band`와 `claim_approval`을 사용한다. 이 변경에 새 Flyway 마이그레이션이나 상품 자동 seed는 없다. 운영 SQL은 실행하지 않았다.
 - 상품의 `premium_terms`에는 연 보험료와 `installments`를 구분하고, `payout_rules_json.annualAmountLimit=23906400`, `coveredWorkdayLimit=null`을 둔다. 주말 허용은 `window_rule.weekendCovered=true`다. 지급표의 원 단위 금액은 동결된 기준액×20/40/70%다.
