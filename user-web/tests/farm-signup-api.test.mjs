@@ -7,7 +7,7 @@ import { REQUEST, captureConsole, created } from "./farm-signup-support.mjs";
 
 const vite = await viteServer();
 after(() => vite.close());
-const { signupFarm, loginFarm, FarmAuthError } = await vite.ssrLoadModule("/src/farmAuthApi.ts");
+const { signupFarm, loginFarm, FarmAuthError } = await vite.ssrLoadModule("/src/domains/farm/api/farmAuthApi.ts");
 
 let fx, clock;
 beforeEach(() => { fx = installFetch(); clock = installTimers(); });

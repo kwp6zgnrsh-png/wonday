@@ -7,7 +7,7 @@ import { APPLY_TIMEOUT, APPLY_URL, CSRF_URL, SERVER_SECRET_MESSAGE, UUID_V4, bod
 
 const vite = await viteServer();
 after(() => vite.close());
-const { FarmApplyError, applyFarmJob, createFarmApplyKey } = await vite.ssrLoadModule("/src/farmApplyApi.ts");
+const { FarmApplyError, applyFarmJob, createFarmApplyKey } = await vite.ssrLoadModule("/src/domains/farm/api/farmApplyApi.ts");
 
 const KEY = "3f1c2b6a-8d4e-4f7a-9b2c-1a2b3c4d5e6f";
 const SCHEDULES = [{ workScheduleId: 101, termsVersion: 1 }, { workScheduleId: 102, termsVersion: 3 }];

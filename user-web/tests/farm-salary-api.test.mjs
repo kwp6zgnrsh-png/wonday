@@ -10,7 +10,7 @@ installDom();
 const vite = await viteServer();
 after(() => vite.close());
 const { FarmSalaryAccountError, getSalaryAccount, normalizeSalaryAccount, removeSalaryAccount, replaceSalaryAccount } =
-  await vite.ssrLoadModule("/src/farmSalaryAccountApi.ts");
+  await vite.ssrLoadModule("/src/domains/farm/api/farmSalaryAccountApi.ts");
 
 const SECRET = "<b>서버 원문 SERVER-RAW 1002123456789</b>";
 let fx, clock;

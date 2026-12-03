@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false } });
 after(() => vite.close());
-const { readSalaryAccount } = await vite.ssrLoadModule("/src/farmSalaryAccount.ts");
+const { readSalaryAccount } = await vite.ssrLoadModule("/src/domains/farm/model/farmSalaryAccount.ts");
 const fields = (bank = "", number = "", holder = "") => {
   const data = new FormData();
   data.set("salaryBank", bank);

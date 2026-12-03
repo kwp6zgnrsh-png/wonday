@@ -7,7 +7,7 @@ const React = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer(); after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
 let root, container, timers;
 afterEach(async () => { if (root) await act(async () => root.unmount()); container?.remove(); timers?.restore(); });
 

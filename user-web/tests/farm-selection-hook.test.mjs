@@ -14,7 +14,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmSelection, selectionKey } = await vite.ssrLoadModule("/src/useFarmSelection.ts");
+const { useFarmSelection, selectionKey } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmSelection.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, root, container, hook, session, visibility;

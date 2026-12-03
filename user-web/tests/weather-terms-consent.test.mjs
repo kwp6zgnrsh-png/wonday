@@ -8,9 +8,9 @@ const React = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer(); after(() => vite.close());
-const { default: Terms } = await vite.ssrLoadModule("/src/WeatherTermsConsent.tsx");
-const { weatherTermsPages } = await vite.ssrLoadModule("/src/weatherTermsPages.ts");
-const { default: Viewer } = await vite.ssrLoadModule("/src/InsuranceTermsViewer.tsx");
+const { default: Terms } = await vite.ssrLoadModule("/src/domains/insurance/components/WeatherTermsConsent.tsx");
+const { weatherTermsPages } = await vite.ssrLoadModule("/src/domains/insurance/model/weatherTermsPages.ts");
+const { default: Viewer } = await vite.ssrLoadModule("/src/domains/insurance/components/InsuranceTermsViewer.tsx");
 let root, container;
 afterEach(async () => { if (root) await act(async () => root.unmount()); container?.remove(); });
 
@@ -55,7 +55,7 @@ test("긴 서버 약관도 내용을 누락하지 않고 페이지로 분리한�
 });
 
 test("고정 상품 약관은 문서 지위·초안 안내 페이지를 제외하고 핵심 안내부터 표시한다", () => {
-  const sections = JSON.parse(readFileSync(new URL("../src/weatherTermsSections.json", import.meta.url), "utf8"));
+  const sections = JSON.parse(readFileSync(new URL("../src/domains/insurance/model/weatherTermsSections.json", import.meta.url), "utf8"));
   const terms = sections.map(section => section.title + "\n" + section.html
     .replace(/<\/(?:p|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")).join("\n\n");

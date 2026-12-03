@@ -1,0 +1,107 @@
+import { useState } from "react";
+import FarmRecruitmentClosePanel from "./FarmRecruitmentClosePanel";
+import FarmWorkCancelAllPanel from "./FarmWorkCancelAllPanel";
+import type { FarmWorkCancelAll } from "../hooks/useFarmWorkCancelAll";
+import type { FarmRecruitmentClose } from "../hooks/useFarmRecruitmentClose";
+import type { FarmEarlyEnd } from "../hooks/useFarmEarlyEnd";
+import type { FarmWorkCompletion } from "../hooks/useFarmWorkCompletion";
+import type { FarmWorkCancellation } from "../hooks/useFarmWorkCancellation";
+import type { FarmSelection } from "../hooks/useFarmSelection";
+import type { FarmChangeReason } from "../hooks/useFarmChangeReason";
+import type { FarmScheduleUpdate } from "../hooks/useFarmScheduleUpdate";
+import FarmScheduleUpdatePanel from "./FarmScheduleUpdatePanel";
+import FarmApplicants from "./FarmApplicants";
+import { FarmJobOverview } from "./FarmDiscovery";
+import FarmWorkplaceMap from "./FarmWorkplaceMap";
+import { WorkplaceWeather } from "../../weather/TodayWeather";
+import { employerPostingCard } from "../model/farmEmployerJobPresentation";
+import { timeRange, workGroupName } from "../model/farmJobPresentation";
+import type { FarmEmployerJobsQuery } from "../hooks/useFarmEmployerJobs";
+
+export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: FarmEmployerJobsQuery; onCheckSession: () => void }) {
+  const session = query.error?.sessionChanged || query.error?.status === 401 || query.error?.status === 403;
+  return <div className="farm-employer-query">
+    {query.loading && <p className="farm-query-notice" role="status">내 공고와 모집 현황을 불러오고 있어요.</p>}
+    {query.error && <div className="farm-auth-error" role="alert"><p>{query.error.message}</p>
+      <button type="button" className="secondary" onClick={session ? onCheckSession : query.refresh}>{session ? "로그인 상태 다시 확인" : "다시 조회"}</button></div>}
+    {query.data && <p className="fine">조회 기준: {new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date(query.data.asOf))} (한국 시간)</p>}
+    {!query.error && <button type="button" className="secondary" disabled={query.loading} onClick={query.refresh}>내 공고 새로고침</button>}
+  </div>;
+}
+const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+  scheduleUpdateActions?: FarmScheduleUpdate;
+  completionActions?: FarmWorkCompletion;
+  changeReasonActions?: FarmChangeReason;
+  selectionActions?: FarmSelection;
+  recruitmentCloseActions?: FarmRecruitmentClose;
+  earlyEndActions?: FarmEarlyEnd;
+  workCancellationActions?: FarmWorkCancellation;
+  workCancelAllActions?: FarmWorkCancelAll;
+  query: FarmEmployerJobsQuery; postingId: number; memberId: number; onBack: () => void; onCheckSession: () => void;
+}) {
+  const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string } | null>(null);
+  const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
+  const actionSessionError = [
+    scheduleUpdateActions?.sessionError,
+    completionActions?.sessionError,
+    earlyEndActions?.sessionError,
+    workCancellationActions?.sessionError,
+    workCancelAllActions?.sessionError,
+    recruitmentCloseActions?.sessionError,
+  ].find(error => error?.sessionChanged) ?? recruitmentCloseActions?.sessionError;
+
+  const actionBusy = !!(
+    recruitmentCloseActions?.busy ||
+    scheduleUpdateActions?.busy ||
+    completionActions?.busy ||
+    earlyEndActions?.busy ||
+    workCancellationActions?.busy ||
+    workCancelAllActions?.busy
+  );
+  const closeSessionNotice = <section className="farm-auth-error" aria-label="모집 현황 로그인 확인">
+    <p role={actionSessionError ? "alert" : "status"}>{actionSessionError?.message ?? "로그인 상태를 확인하고 있어요."}</p>
+    {actionSessionError && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>}
+  </section>;
+  // 실제 인증·회원 변경은 전체를 가린다. 포커스 복귀 확인만으로 선정 화면을 언마운트하지 않는다.
+  if (actionSessionError?.sessionChanged) return closeSessionNotice;
+  if (query.error?.sessionChanged) return <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />;
+  const selectedDate = selection?.postingId===postingId && (!query.data || posting) ? selection : null;
+  if (selectedDate) return <article className="farm-job-detail farm-employer-job-detail">
+    <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
+    <h2>{posting?.title??selectedDate.title}</h2>
+    <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
+      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} completionActions={completionActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
+  </article>;
+  return <article className="farm-job-detail farm-employer-job-detail">
+    <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
+    {query.data && !posting && <div className="farm-query-notice" role="alert"><p>내 공고에서 이 공고를 찾을 수 없어요. 목록을 다시 확인해 주세요.</p>
+      <button type="button" className="secondary" onClick={onBack}>내 공고로 돌아가기</button></div>}
+    {posting && <>
+      <FarmJobOverview job={employerPostingCard(posting, String(memberId))} openDays={posting.schedules.filter(x => x.recruiting).length} collapsible />
+      <section className="farm-detail-dates" aria-label="날짜별 모집 현황">
+        <h3>날짜별 모집 현황</h3>
+        <p className="farm-query-caption">지원자 {posting.applicantCount}명 · 지원 대기 {posting.pendingCount}명. 공고 안에서 같은 사람은 한 명으로 집계해요.</p>
+        <p className="fine">모집 중은 조회 시각에 아직 시작하지 않은 모집 열림 날짜예요. 정원이 차도 표시해요.</p>
+        <p className="fine">작업군: {workGroupName(posting.workGroupId)}</p>
+        {!posting.schedules.length && <p className="farm-empty">등록된 근무일이 없어요.</p>}
+        {posting.schedules.map(row => <section className="farm-employer-schedule" key={row.workScheduleId} aria-label={row.workDate + " 모집 현황"}>
+          <h4>{row.workDate.replaceAll("-", ".")} <span className="badge">{row.recruiting ? "모집 중" : names[row.status]}</span></h4>
+          {row.status === "OPEN" && !row.recruiting && <p className="fine">시작 시각 또는 시간대 확인이 필요하거나 이미 시작한 날짜예요.</p>}
+          <p>근무 {row.plannedStartAt && row.plannedEndAt ? timeRange(row.plannedStartAt, row.plannedEndAt, row.workDate) : "시각 확인 필요"} ({posting.timeZone || "시간대 확인 필요"})</p>
+          <p>무급 휴게 {row.breakStartAt && row.breakEndAt ? timeRange(row.breakStartAt, row.breakEndAt, row.workDate) : "없음"}</p>
+          <dl className="farm-employer-counts"><div><dt>지원자</dt><dd>{row.applicantCount}명</dd></div><div><dt>지원 대기</dt><dd>{row.pendingCount}명</dd></div>
+            <div><dt>확정 인원</dt><dd>{row.confirmedCount}명</dd></div><div><dt>남은 정원</dt><dd>{row.remainingSlots}명</dd></div></dl>
+          {scheduleUpdateActions && query.data && <FarmScheduleUpdatePanel key={"schedule-edit:" + memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId}
+            snapshot={{ postingId, timeZone: posting.timeZone, asOf: query.data.asOf, schedule: row }} actions={{...scheduleUpdateActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
+          <button type="button" className="secondary" onClick={() => setSelection({ postingId, scheduleId: row.workScheduleId, workDate: row.workDate, title: posting.title })}>이 날짜 지원자 조회</button>
+          {recruitmentCloseActions && <FarmRecruitmentClosePanel key={memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={{...recruitmentCloseActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
+          {workCancelAllActions && <FarmWorkCancelAllPanel key={"cancel-all:" + memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={{...workCancelAllActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
+        </section>)}
+        <p className="fine">날짜별 지원자 조회에서 명단·상세·연락처를 확인하세요. 모집 마감은 확정 근무를 유지하고, 날짜 전체 취소는 확정 근무까지 취소해요.</p>
+      </section>
+      <FarmWorkplaceMap address={posting.workLocation} registeredPin={posting.latitude !== null && posting.longitude !== null ? { latitude: posting.latitude, longitude: posting.longitude } : undefined} />
+      <WorkplaceWeather address={posting.workLocation} />
+    </>}
+  </article>;
+}

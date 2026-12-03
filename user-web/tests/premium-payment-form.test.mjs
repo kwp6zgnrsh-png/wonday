@@ -6,7 +6,7 @@ installDom();
 const React = await import("react");
 const { createRoot } = await import("react-dom/client");
 const vite = await viteServer(); after(() => vite.close());
-const { default: Form } = await vite.ssrLoadModule("/src/PremiumPaymentForm.tsx");
+const { default: Form } = await vite.ssrLoadModule("/src/domains/insurance/components/PremiumPaymentForm.tsx");
 let root, container, payments;
 const policy = { name: "든든한 하루", from: "", to: "", installments: { monthlyPremium: 9900, paidInstallments: 7, totalInstallments: 12 } };
 async function mount(paymentMethod) {

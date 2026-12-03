@@ -10,7 +10,7 @@ import { ASSIGNMENT, COMPLETED_AT, COMPLETION_TIMEOUT, COMPLETION_URL, CSRF_URL,
 
 const vite = await viteServer();
 after(() => vite.close());
-const { FarmWorkCompletionError, completeFarmWork, prepareCompletion, requireCompletionEmployer } = await vite.ssrLoadModule("/src/farmWorkCompletionApi.ts");
+const { FarmWorkCompletionError, completeFarmWork, prepareCompletion, requireCompletionEmployer } = await vite.ssrLoadModule("/src/domains/farm/api/farmWorkCompletionApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 const SECRET = "서버 내부 문구 SQL stack trace";

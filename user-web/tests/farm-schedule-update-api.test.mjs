@@ -8,7 +8,7 @@ import { captureConsole } from "./farm-signup-support.mjs";
 import { CSRF_URL, ME_URL, MINE_URL, POSTING, PUT_URL, SCHEDULE, UPDATE_TIMEOUT, body, bodyOf, flow, mine, putCalls, receipt, row } from "./farm-schedule-update-support.mjs";
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/farmScheduleUpdateApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/farm/api/farmScheduleUpdateApi.ts");
 const ID = EMPLOYER.id, OTHER = { ...EMPLOYER, id: 2003 }, AS_WORKER = { ...WORKER, id: ID };
 let fx, clock, logs, sent;
 const put = (input = body(), signal, zone = "Asia/Seoul") => api.updateFarmSchedule(ID, POSTING, SCHEDULE, zone, input, signal, () => sent++);

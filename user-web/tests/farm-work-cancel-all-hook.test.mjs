@@ -15,8 +15,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmWorkCancelAll, workCancelAllKey } = await vite.ssrLoadModule("/src/useFarmWorkCancelAll.ts");
-const { getWorkCancelAllPreview, prepareWorkCancelAll } = await vite.ssrLoadModule("/src/farmWorkCancelAllApi.ts");
+const { useFarmWorkCancelAll, workCancelAllKey } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmWorkCancelAll.ts");
+const { getWorkCancelAllPreview, prepareWorkCancelAll } = await vite.ssrLoadModule("/src/domains/farm/api/farmWorkCancelAllApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, root, container, hook, session, visibility;

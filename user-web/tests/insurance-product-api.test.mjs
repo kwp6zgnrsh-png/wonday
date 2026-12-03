@@ -5,8 +5,8 @@ import { PRODUCT, DETAIL } from "./insurance-product-fixtures.mjs";
 
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/insuranceProductApi.ts");
-const presentation = await vite.ssrLoadModule("/src/insuranceProductPresentation.ts");
+const api = await vite.ssrLoadModule("/src/domains/insurance/api/insuranceProductApi.ts");
+const presentation = await vite.ssrLoadModule("/src/domains/insurance/model/insuranceProductPresentation.ts");
 let fx, timers;
 beforeEach(() => { fx = installFetch(); timers = installTimers(); });
 afterEach(() => timers.restore());
@@ -103,4 +103,8 @@ test("보험료에 주기·보장 일수를 덧붙이지 않고 미정 JSON은 �
   assert.equal(presentation.productWorkGroups(DETAIL.eligibleWorkGroups), "노지 수확 · 시설 정식");
   assert.equal(presentation.productWorkGroups(["HARVEST"]), "상품 약관에서 확인");
   assert.match(presentation.productSaleTime("2026-11-01T00:00:00Z"), /09:00.*GMT\+9/);
+  assert.equal(presentation.productPremiumLabel({ amount: 5000, currency: "KRW" }), "5,000원");
+  assert.equal(presentation.productPremiumLabel({ amount: 5000, currency: "KRW", paymentPeriod: "P1M" }), "월 5,000원");
+  assert.equal(presentation.productPremiumLabel({ status: "PENDING_PRICING", paymentPeriod: "P1M" }), "산정 중");
+  assert.equal(presentation.productPremiumLabel({ paymentPeriod: "P1M" }), "상품 약관에서 확인");
 });

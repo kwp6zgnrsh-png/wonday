@@ -8,8 +8,8 @@ installDom();
 const React = await import("react"); const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer(); after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 let fx, timers, root, container;
 const $ = selector => container.querySelector(selector);
 const settle = async () => { await act(async () => { await flush(10); }); };
@@ -39,6 +39,10 @@ async function fill(consent = true) {
   if (!form.querySelector('[name=platformConsentAccepted]').checked) {
     await act(async () => click(form.querySelector('[name=platformConsentAccepted]')));
     const area = $(".consent-document-scroll");
+    const requestedVersion = JSON.parse(form.getAttribute("data-unused") ?? "null");
+    assert.equal(requestedVersion, null);
+    assert.ok($(".consent-document-paper").textContent.includes("확정"));
+    assert.ok(!$(".consent-document-paper").textContent.includes("farm-platform-v3-draft"));
     Object.defineProperties(area, { clientHeight: { value: 400 }, scrollHeight: { value: 1200 } });
     await act(async () => { area.scrollTop = 800; area.dispatchEvent(new Event("scroll")); });
     await press("button", "동의하고 돌아가기");
@@ -103,7 +107,9 @@ test("MY 연동 약관은 가입 화면과 같은 전체 문서로 열리고 닫
   const viewer = $(".phone > .consent-document-viewer");
   assert.ok(viewer);
   assert.equal(viewer.getAttribute("role"), "dialog");
-  assert.ok(viewer.querySelectorAll(".consent-document-paper article").length > 1);
+  assert.equal(viewer.querySelectorAll(".consent-document-paper article").length, 1);
+  assert.ok(viewer.textContent.includes("farm-platform-v1"));
+  assert.ok(viewer.textContent.includes("v1 확정 본문"));
   await press('button[aria-label="동의서 닫기"]', "×");
   await press("button", "동의하지 않고 돌아가기");
   assert.equal($(".consent-document-viewer"), null);
@@ -180,7 +186,7 @@ test("동의 버전 충돌은 과거 버전 재제출을 차단하고 새 GET �
   const oldForm = $(".insurance-platform-form"); assert.equal(oldForm.querySelector("fieldset").disabled, true);
   await act(async () => oldForm.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }))); await settle();
   assert.equal(posts().length, 1);
-  fx.on("GET", "/api/insurance/platform/link", json(200, { ...UNLINKED, requiredConsentVersion: "farm-platform-v2" }));
+  fx.on("GET", "/api/insurance/platform/link", json(200, { ...UNLINKED, requiredConsentVersion: "farm-platform-v2", consentDocument: { version: "farm-platform-v2", status: "FINAL", title: "확정 동의 v2", text: "변경된 v2 확정 약관 본문" } }));
   await press("button", "연동 상태 다시 확인");
   assert.equal($(".insurance-platform-form [name=platformConsentAccepted]").checked, false);
   assert.equal($(".insurance-platform-form button[type=submit]").disabled, true);
@@ -193,6 +199,17 @@ test("기존 연결도 현재 동의 버전이 다르면 본인 확인·재동�
   fx.on("GET", "/api/insurance/platform/link", json(200, { ...LINKED, requiredConsentVersion: "v2", consentRequired: true }));
   await mount(); assert.match($(".insurance-platform-link").textContent, /재동의가 필요/);
   assert.ok($(".insurance-platform-form")); assert.equal(posts().length, 0);
+});
+
+test("서버 버전과 확정 본문이 다르거나 본문이 없으면 초안을 대신 표시하거나 POST하지 않는다", async () => {
+  fx.on("GET", "/api/insurance/platform/link", json(200, { ...UNLINKED, requiredConsentVersion: "unpublished-v2" }));
+  await mount();
+  assert.match($(".insurance-platform-link").textContent, /일치하는 확정 약관을 준비 중/);
+  assert.equal($("[name=platformConsentAccepted]").disabled, true);
+  const form = $(".insurance-platform-form");
+  await act(async () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  assert.equal(posts().length, 0);
+  assert.equal($(".consent-document-viewer"), null);
 });
 
 test("외국인 서비스 미준비·연결 충돌은 완료로 넘기지 않고 고정 안내", async () => {

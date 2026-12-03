@@ -9,7 +9,7 @@ import { ASSIGNMENT, CANCEL_TIMEOUT, CANCEL_URL, CSRF_URL, ME_URL, WEATHER, body
 
 const vite = await viteServer();
 after(() => vite.close());
-const { FarmWorkCancellationError, cancelFarmWork, normalizeCancellationDetail, prepareWorkCancellation } = await vite.ssrLoadModule("/src/farmWorkCancellationApi.ts");
+const { FarmWorkCancellationError, cancelFarmWork, normalizeCancellationDetail, prepareWorkCancellation } = await vite.ssrLoadModule("/src/domains/farm/api/farmWorkCancellationApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, session;

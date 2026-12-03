@@ -9,7 +9,7 @@ import { CREATE_TIMEOUT, CREATE_URL, CSRF_URL, DRAFT, ME_URL, OPTIONS, OPTIONS_T
 
 const vite = await viteServer();
 after(() => vite.close());
-const { getPostingOptions, createFarmPosting, FarmJobCreateError } = await vite.ssrLoadModule("/src/farmJobCreateApi.ts");
+const { getPostingOptions, createFarmPosting, FarmJobCreateError } = await vite.ssrLoadModule("/src/domains/farm/api/farmJobCreateApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock;

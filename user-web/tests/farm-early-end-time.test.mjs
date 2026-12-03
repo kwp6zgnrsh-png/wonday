@@ -7,7 +7,7 @@ import { viteServer } from "./farm-login-support.mjs";
 
 const vite = await viteServer();
 after(() => vite.close());
-const { earlyEndMicros, earlyEndDateInZone, localEarlyEndAt, formatEarlyEndAt } = await vite.ssrLoadModule("/src/farmEarlyEndTime.ts");
+const { earlyEndMicros, earlyEndDateInZone, localEarlyEndAt, formatEarlyEndAt } = await vite.ssrLoadModule("/src/domains/farm/model/farmEarlyEndTime.ts");
 
 const originalTZ = process.env.TZ, realNow = Date.now;
 afterEach(() => { if (originalTZ === undefined) delete process.env.TZ; else process.env.TZ = originalTZ; Date.now = realNow; });
