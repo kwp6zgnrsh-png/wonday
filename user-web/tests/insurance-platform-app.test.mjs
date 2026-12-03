@@ -34,13 +34,13 @@ async function enrollment() {
   }
   await press("button", "상품 가입하기");
 }
-async function fill(consent = true) {
+async function fill(consent = true, expectedDocument = UNLINKED.consentDocument) {
   const form = $(".insurance-platform-form"); assert.ok(form);
   if (!form.querySelector('[name=platformConsentAccepted]').checked) {
     await act(async () => click(form.querySelector('[name=platformConsentAccepted]')));
     const area = $(".consent-document-scroll");
-    const requestedVersion = JSON.parse(form.getAttribute("data-unused") ?? "null");
-    assert.equal(requestedVersion, null);
+    assert.equal($(".consent-document-viewer header small").textContent, expectedDocument.version);
+    assert.equal($(".consent-document-paper").textContent, expectedDocument.text);
     assert.ok($(".consent-document-paper").textContent.includes("확정"));
     assert.ok(!$(".consent-document-paper").textContent.includes("farm-platform-v3-draft"));
     Object.defineProperties(area, { clientHeight: { value: 400 }, scrollHeight: { value: 1200 } });
@@ -192,7 +192,8 @@ test("동의 버전 충돌은 과거 버전 재제출을 차단하고 새 GET �
   assert.equal($(".insurance-platform-form button[type=submit]").disabled, true);
   assert.equal(posts().length, 1, "GET만으로 자동 재제출하지 않음");
   csrf().on("POST", "/api/insurance/platform/link", json(200, { ...LINKED, requiredConsentVersion: "farm-platform-v2", consentVersion: "farm-platform-v2" }));
-  await submit(); assert.equal(JSON.parse(posts()[1].init.body).consentVersion, "farm-platform-v2");
+  await submit(await fill(true, { version: "farm-platform-v2", text: "변경된 v2 확정 약관 본문" }));
+  assert.equal(JSON.parse(posts()[1].init.body).consentVersion, "farm-platform-v2");
 });
 
 test("기존 연결도 현재 동의 버전이 다르면 본인 확인·재동의가 필요", async () => {
@@ -201,8 +202,8 @@ test("기존 연결도 현재 동의 버전이 다르면 본인 확인·재동�
   assert.ok($(".insurance-platform-form")); assert.equal(posts().length, 0);
 });
 
-test("서버 버전과 확정 본문이 다르거나 본문이 없으면 초안을 대신 표시하거나 POST하지 않는다", async () => {
-  fx.on("GET", "/api/insurance/platform/link", json(200, { ...UNLINKED, requiredConsentVersion: "unpublished-v2" }));
+for (const consentDocument of [undefined, { version: "farm-platform-v1", status: "FINAL", title: "이전 문서", text: "이전 본문" }, { version: "unpublished-v2", status: "DRAFT", title: "초안", text: "미확정 본문" }]) test(`확정 본문 누락·불일치·초안을 차단: ${consentDocument?.status ?? "missing"}/${consentDocument?.version ?? "missing"}`, async () => {
+  fx.on("GET", "/api/insurance/platform/link", json(200, { ...UNLINKED, requiredConsentVersion: "unpublished-v2", consentDocument }));
   await mount();
   assert.match($(".insurance-platform-link").textContent, /일치하는 확정 약관을 준비 중/);
   assert.equal($("[name=platformConsentAccepted]").disabled, true);
