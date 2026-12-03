@@ -41,7 +41,7 @@ class AdminClaimQueryTests {
 	@Autowired MockMvc mvc;
 	@Autowired JdbcTemplate jdbc;
 	@Autowired ClaimRepository claims;
-	@Autowired ClaimHistoryRepository history;
+	@org.springframework.test.context.bean.override.mockito.MockitoSpyBean ClaimHistoryRepository history;
 	@Autowired ObjectMapper json;
 	@Autowired IdentityCipher cipher;
 	@MockitoBean Clock clock;
@@ -50,7 +50,7 @@ class AdminClaimQueryTests {
 	private int sequence;
 
 	@BeforeEach void prepare() throws Exception {
-		for(String table:List.of("claim_history","claim_case","platform_work_event","platform_work_cursor","insurance_contract","platform_link","product_version","insurance_product","member")) jdbc.update("delete from "+table);
+		for(String table:List.of("claim_approval","claim_payout_band","claim_history","risk_assessment","claim_case","platform_work_event","platform_work_cursor","insurance_contract","platform_link","product_version","insurance_product","member")) jdbc.update("delete from "+table);
 		when(clock.instant()).thenReturn(NOW);
 		admin=account("관리자",true); one=account("근로자 A",false); two=account("근로자 B",false); sequence=7000;
 		long productId=insert("insert into insurance_product (product_code,name,description,status) values ('ADMIN-CLAIM','시연 보험','시연 설명','ACTIVE')");
@@ -145,7 +145,7 @@ class AdminClaimQueryTests {
 		var contractBefore=jdbc.queryForMap("select * from insurance_contract where id=?",claim.contractId());
 		var historyBefore=jdbc.queryForList("select * from claim_history where claim_case_id=? order by id",claim.id());
 		for(String path:List.of(ROOT,ROOT+"/"+claim.id(),ROOT+"/"+claim.id()+"/history")) mvc.perform(get(path).session(admin.session())).andExpect(status().isOk());
-		for(String path:List.of(ROOT,ROOT+"/"+claim.id()+"/approve")) mvc.perform(post(path).session(admin.session()).with(csrf())).andExpect(status().isForbidden());
+		mvc.perform(post(ROOT).session(admin.session()).with(csrf())).andExpect(status().isForbidden());
 		mvc.perform(patch(ROOT+"/"+claim.id()).session(admin.session()).with(csrf())).andExpect(status().isForbidden());
 		assertThat(jdbc.queryForMap("select * from claim_case where id=?",claim.id())).isEqualTo(claimBefore);
 		assertThat(jdbc.queryForMap("select * from platform_work_event where id=?",claim.eventId())).isEqualTo(eventBefore);
@@ -330,6 +330,129 @@ class AdminClaimQueryTests {
 		assertThat(jdbc.queryForMap("select * from claim_case where id=?",claim.id())).isEqualTo(before);
 	}
 
+
+    private String updated(Fixture f) throws Exception {
+        String body=mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body,"$.claim.updatedAt");
+    }
+    private String reviewBody(Fixture f) throws Exception {
+        return json.writeValueAsString(Map.of("reason","  검토 근거  ","expectedUpdatedAt",updated(f)));
+    }
+    @Test void holdAndResumeArePersistedWithHistoryAndRejectStaleReplays() throws Exception {
+        var f=claim(one,"REVIEWING"); String initial=reviewBody(f);
+        mvc.perform(post(ROOT+"/"+f.id()+"/hold").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(initial)).andExpect(status().isNoContent());
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.claim.status").value("ON_HOLD"));
+        mvc.perform(get("/api/claims/"+f.id()).session(one.session())).andExpect(jsonPath("$.claim.status").value("ON_HOLD"));
+        mvc.perform(post(ROOT+"/"+f.id()+"/hold").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(initial)).andExpect(status().isConflict());
+        mvc.perform(post(ROOT+"/"+f.id()+"/resume").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(reviewBody(f))).andExpect(status().isNoContent());
+        mvc.perform(post(ROOT+"/"+f.id()+"/hold").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(initial)).andExpect(status().isConflict());
+        mvc.perform(get(ROOT+"/"+f.id()+"/history").session(admin.session())).andExpect(jsonPath("$.items.length()").value(3))
+            .andExpect(jsonPath("$.items[0].action").value("RESUME")).andExpect(jsonPath("$.items[1].action").value("HOLD"))
+            .andExpect(jsonPath("$.items[1].fromStatus").value("REVIEWING")).andExpect(jsonPath("$.items[1].toStatus").value("ON_HOLD"))
+            .andExpect(jsonPath("$.items[1].actorId").value(admin.id())).andExpect(jsonPath("$.items[1].reason").value("검토 근거"));
+        assertThat(jdbc.queryForObject("select count(*) from insurance_payout",Long.class)).isZero();
+    }
+    @Test void reviewActionsRequireAdminCsrfReasonAndUnchangedState() throws Exception {
+        var f=claim(one,"REVIEWING"); String body=reviewBody(f);
+        for(String action:List.of("hold","resume","approve")) {
+            String url=ROOT+"/"+f.id()+"/"+action;
+            mvc.perform(post(url).session(admin.session()).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+            mvc.perform(post(url).session(one.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+            mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post(ROOT+"/"+f.id()+"/hold").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\" \"}")).andExpect(status().isBadRequest());
+        jdbc.update("update member set role='WORKER' where id=?",admin.id());
+        mvc.perform(post(ROOT+"/"+f.id()+"/hold").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+    }
+    private long assessment(Fixture f,int revision,String target,String score,String state) throws Exception {
+        var work=json.readValue(f.snapshot(),ObjectNode.class).put("agreedWorkGroupId","OPEN_FIELD_HARVEST");
+        jdbc.update("update claim_case set work_snapshot=? where id=?",json.writeValueAsString(work),f.id());
+        long station=jdbc.queryForObject("select id from weather_station order by id limit 1",Long.class);
+        return insert("""
+            insert into risk_assessment(claim_case_id,revision_no,work_event_id,station_id,window_start_at,window_end_at,
+                weather_features_json,data_quality_json,rule_version,index_results_json,calculated_amount,decision_reason,calculated_at)
+            values (?,?,?,?,'2026-11-25 00:00:00','2026-11-25 08:00:00','{}','{}','test-model',?,999999,'model result','2026-11-28 03:00:00')
+            """,f.id(),revision,f.eventId(),station,
+            "{\"target_index\":\""+target+"\",\"score\":"+score+",\"status\":\""+state+"\",\"claim_calculation\":{\"status\":\"PAYABLE\"}}");
+    }
+    private long band(String target,int from,int to,long amount) {
+        return insert("""
+            insert into claim_payout_band(product_version_id,work_group_id,target_index,score_from,score_to,amount_krw,rule_version)
+            values (?,'OPEN_FIELD_HARVEST',?,?,?,?,'payout-test-v1')
+            """,versionId,target,from,to,amount);
+    }
+    private String approvalBody(Fixture f,long assessment,long band,long amount) throws Exception {
+        return json.writeValueAsString(Map.of("reason","산정 근거 확인","expectedUpdatedAt",updated(f),
+            "assessmentId",assessment,"payoutBandId",band,"expectedAmount",amount));
+    }
+    @Test void approvalNeedsPersistedCalculatedScoreAndRegisteredUnambiguousPayoutTable() throws Exception {
+        var f=claim(one,"REVIEWING");
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.ready").value(false))
+            .andExpect(jsonPath("$.review.blockedReason").value("MODEL_RESULT_MISSING"));
+        long a=assessment(f,1,"R1","82.4","CALCULATED");
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.blockedReason").value("PAYOUT_TABLE_MISSING"));
+        long b=band("R1",80,100,99610);
+        band("R1",70,90,56920);
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.blockedReason").value("PAYOUT_TABLE_AMBIGUOUS"));
+        mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(approvalBody(f,a,b,99610))).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from claim_approval",Long.class)).isZero();
+    }
+    @Test void approvalUsesSelectedIndexPayoutBandAndPersistsAnImmutableDecisionWithoutPayment() throws Exception {
+        var f=claim(one,"REVIEWING"); long a=assessment(f,1,"R1","80","CALCULATED");
+        band("R1",0,80,28460); long b=band("R1",80,100,99610); band("R2",0,100,1);
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.ready").value(true))
+            .andExpect(jsonPath("$.review.amount").value(99610)).andExpect(jsonPath("$.review.targetIndex").value("R1"));
+        String body=approvalBody(f,a,b,99610);
+        mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNoContent());
+        jdbc.update("update claim_payout_band set amount_krw=1 where id=?",b);
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.claim.status").value("APPROVED"))
+            .andExpect(jsonPath("$.review.approved").value(true)).andExpect(jsonPath("$.review.amount").value(99610));
+        mvc.perform(get("/api/claims/"+f.id()).session(one.session())).andExpect(jsonPath("$.claim.status").value("APPROVED"));
+        mvc.perform(get(ROOT+"/"+f.id()+"/history").session(admin.session())).andExpect(jsonPath("$.items[0].action").value("APPROVE"))
+            .andExpect(jsonPath("$.items[0].assessmentId").value(a)).andExpect(jsonPath("$.items[0].actorId").value(admin.id()));
+        mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select amount_krw from claim_approval where claim_case_id=?",Long.class,f.id())).isEqualTo(99610);
+        assertThat(jdbc.queryForObject("select count(*) from insurance_payout",Long.class)).isZero();
+    }
+    @Test void changedAmountAndLatestPendingResultBlockApprovalWithoutFallingBack() throws Exception {
+        var f=claim(one,"REVIEWING");long a=assessment(f,1,"R1","90","CALCULATED"), b=band("R1",0,100,99610);
+        String body=approvalBody(f,a,b,99610);
+        jdbc.update("update claim_payout_band set amount_krw=56920 where id=?",b);
+        mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPROVAL_RESULT_CHANGED"));
+        assessment(f,2,"R1","90","PENDING");
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.blockedReason").value("MODEL_RESULT_NOT_READY"));
+        assertThat(jdbc.queryForObject("select count(*) from claim_approval",Long.class)).isZero();
+    }
+    @Test void wrongIndexMismatchedClaimAndPendingQualityCannotApprove() throws Exception {
+        var f=claim(one,"REVIEWING");long a=assessment(f,1,"R2","90","CALCULATED");
+        long b=band("R1",0,100,99610);
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.blockedReason").value("MODEL_RESULT_NOT_READY"));
+        jdbc.update("update risk_assessment set index_results_json=? where id=?",
+            "{\"status\":\"CALCULATED\",\"target_index\":\"R1\",\"score\":90,\"claim_case_id\":999999}",a);
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.blockedReason").value("MODEL_RESULT_NOT_READY"));
+        jdbc.update("update risk_assessment set index_results_json=?,data_quality_json=? where id=?",
+            "{\"status\":\"CALCULATED\",\"target_index\":\"R1\",\"score\":90}","{\"missing_features\":[\"rain\"]}",a);
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.blockedReason").value("MODEL_QUALITY_PENDING"));
+        mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(approvalBody(f,a,b,99610))).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from claim_approval",Long.class)).isZero();
+    }
+
+    @Test void heatUsesR2AndUpperBound100AndHistoryFailureRollsBackApproval() throws Exception {
+        var f=claim(one,"REVIEWING");
+        jdbc.update("update platform_work_event set source_payload='{\"weatherReasonCode\":\"HEAT\"}' where id=?",f.eventId());
+        long a=assessment(f,1,"R2","100","CALCULATED"), b=band("R2",80,100,99610);
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.targetIndex").value("R2")).andExpect(jsonPath("$.review.amount").value(99610));
+        String body=approvalBody(f,a,b,99610);
+        doThrow(new IllegalStateException("history write failed")).when(history).saveAndFlush(any(ClaimHistory.class));
+        assertThatThrownBy(()->mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))).hasRootCauseInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject("select status from claim_case where id=?",String.class,f.id())).isEqualTo("REVIEWING");
+        assertThat(jdbc.queryForObject("select count(*) from claim_approval",Long.class)).isZero();
+    }
+
+
 	private Fixture claim(Account owner,String status) throws Exception {
 		int assignment=++sequence; long worker=owner.id()+10000L;
 		var links=jdbc.queryForList("select id from platform_link where member_id=? and revoked_at is null",Long.class,owner.id());
@@ -338,7 +461,7 @@ class AdminClaimQueryTests {
 		long contractId=contracts.isEmpty()?insert("insert into insurance_contract (member_id,product_version_id,accepted_at,coverage_from,coverage_to,status) values (?,?,'2026-11-01 00:00:00','2026-11-01 00:00:00','2027-02-01 00:00:00','ACTIVE')",owner.id(),versionId):contracts.getFirst();
 		ObjectNode work=json.createObjectNode().put("assignmentId",assignment).put("workerId",worker)
 			.put("confirmedAt","2026-11-20T09:00:00+09:00").put("agreedWorkDate","2026-11-25").put("agreedTimeZone","GMT+9")
-			.put("agreedWorkLocation","약정 당시 농장").put("agreedCropCode","CABBAGE").put("agreedWorkTypeCode","HARVEST")
+			.put("agreedWorkLocation","약정 당시 농장").put("agreedCropCode","CABBAGE").put("agreedWorkTypeCode","HARVEST").put("agreedWorkGroupId","OPEN_FIELD_HARVEST")
 			.put("agreedStartAt","2026-11-25T08:00:00+09:00").put("agreedEndAt","2026-11-25T17:00:00+09:00")
 			.put("agreedDailyWage",120000).put("agreedLatitude",37.123456).put("agreedLongitude",127.654321);
 		work.putNull("agreedBreakStartAt").putNull("agreedBreakEndAt"); String snapshot=json.writeValueAsString(work);

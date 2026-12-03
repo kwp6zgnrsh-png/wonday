@@ -17,6 +17,33 @@ class AdminClaimApi {
 	private final AdminClaimQueryService claims;
 	private final ClaimWeatherStationService stations;
 	private final AdminClaimRejectionService rejection;
+	private final AdminClaimReviewService review;
+	@PostMapping("/{claimId}/approve")
+	ResponseEntity<Void> approve(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
+		@Valid @RequestBody ApproveRequest request) {
+		review.approve(admin.memberId(), claimId, request.reason(), request.expectedUpdatedAt(),
+			request.assessmentId(), request.payoutBandId(), request.expectedAmount());
+		return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+	}
+	record ApproveRequest(@NotBlank @Size(max=1000) String reason,
+		@jakarta.validation.constraints.NotNull java.time.OffsetDateTime expectedUpdatedAt,
+		@jakarta.validation.constraints.Positive long assessmentId,
+		@jakarta.validation.constraints.Positive long payoutBandId,
+		@jakarta.validation.constraints.Positive long expectedAmount) {}
+	@PostMapping("/{claimId}/hold")
+	ResponseEntity<Void> hold(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
+		@Valid @RequestBody ReviewRequest request) {
+		review.hold(admin.memberId(), claimId, request.reason(), request.expectedUpdatedAt());
+		return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+	}
+	@PostMapping("/{claimId}/resume")
+	ResponseEntity<Void> resume(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
+		@Valid @RequestBody ReviewRequest request) {
+		review.resume(admin.memberId(), claimId, request.reason(), request.expectedUpdatedAt());
+		return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+	}
+	record ReviewRequest(@NotBlank @Size(max = 1000) String reason,
+		@jakarta.validation.constraints.NotNull java.time.OffsetDateTime expectedUpdatedAt) {}
 	@PostMapping("/{claimId}/reject")
 	ResponseEntity<Void> reject(@AuthenticationPrincipal MemberPrincipal admin, @PathVariable String claimId,
 		@Valid @RequestBody RejectRequest request) {

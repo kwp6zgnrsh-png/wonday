@@ -47,3 +47,27 @@ test("반려의 지연 JSON 권한 오류도 본문보다 HTTP 상태를 우선"
   fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
   for(const status of [401,403]){fx.on("POST","/api/insurance/admin/claims/101/reject",call=>stalledJson(status,call.signal));await assert.rejects(api.rejectAdminClaim(101,"확인",ADMIN.id,new AbortController().signal),error=>error.status===status);}
 });
+
+
+test("보류·재개는 원래 접수의 서버 갱신 시각·관리자·CSRF와 사유를 전송",async()=>{
+  fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
+  const item=api.caseFromServer(CLAIM,DETAIL,[HISTORY]);
+  for(const action of ["HOLD","RESUME"]){
+    fx.on("POST","/api/insurance/admin/claims/101/"+action.toLowerCase(),empty(204));
+    await api.reviewAdminClaim(item,action,"  확인 근거  ",ADMIN.id,new AbortController().signal);
+    assert.deepEqual(JSON.parse(fx.calls.at(-1).init.body),{reason:"확인 근거",expectedUpdatedAt:CLAIM.updatedAt});
+    assert.equal(fx.calls.at(-1).init.headers["X-CSRF-TOKEN"],"test");
+  }
+});
+test("승인은 서버 지급표로 확인한 결과 ID와 예상 금액만 보내고 점수 누락은 거절",async()=>{
+  const decision={ready:true,approved:false,blockedReason:null,assessmentId:7,targetIndex:"R2",score:82.4,payoutBandId:8,amount:99610,ruleVersion:"payout-v1"};
+  const item=api.caseFromServer(CLAIM,{...DETAIL,review:decision},[HISTORY]);
+  assert.deepEqual(item.assessment,{score:82.4,model:"R2",amount:99610});
+  fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
+  fx.on("POST","/api/insurance/admin/claims/101/approve",empty(204));
+  await api.reviewAdminClaim(item,"APPROVE","근거",ADMIN.id,new AbortController().signal);
+  assert.deepEqual(JSON.parse(fx.calls.at(-1).init.body),{reason:"근거",expectedUpdatedAt:CLAIM.updatedAt,assessmentId:7,payoutBandId:8,expectedAmount:99610});
+  const count=fx.calls.length;
+  await assert.rejects(api.reviewAdminClaim(api.caseFromServer(CLAIM,DETAIL,[]),"APPROVE","근거",ADMIN.id,new AbortController().signal),e=>e.status===409);
+  assert.equal(fx.calls.length,count);
+});

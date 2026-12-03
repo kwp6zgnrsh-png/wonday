@@ -10,8 +10,8 @@ import { claimTime } from "../lib/claimPresentation";
 import type { Page } from "../demo/types";
 import "./ActivityLogs.css";
 const defaults:ActivityFilters={scope:"ALL",targetId:"",actorId:"",fromDate:"",toDate:""};
-const actions:Record<string,string>={AUTO_RECEIVED:"자동 접수",REJECT:"반려",APPROVE:"승인",APPROVED:"승인",PAY:"지급",PAID:"지급 완료",RESUBMIT:"서류 보완 재접수",WEATHER_COLLECT:"기상 수집",WEATHER_RETRY:"기상 재시도",WEATHER_STATION_SELECTED:"관측소 선택"};
-const status=(value:string|null)=>value===null?"—":({REVIEWING:"심사 중",APPROVED:"승인 · 지급 대기",REJECTED:"반려",PAID:"지급 완료",RUNNING:"수집 중",SUCCEEDED:"수집 완료",FAILED:"수집 실패"}[value]??value);
+const actions:Record<string,string>={AUTO_RECEIVED:"자동 접수",REJECT:"반려",HOLD:"보류",RESUME:"심사 재개",APPROVE:"승인",APPROVED:"승인",PAY:"지급",PAID:"지급 완료",RESUBMIT:"서류 보완 재접수",WEATHER_COLLECT:"기상 수집",WEATHER_RETRY:"기상 재시도",WEATHER_STATION_SELECTED:"관측소 선택"};
+const status=(value:string|null)=>value===null?"—":({REVIEWING:"심사 중",ON_HOLD:"심사 보류",APPROVED:"승인 · 지급 대기",REJECTED:"반려",PAID:"지급 완료",RUNNING:"수집 중",SUCCEEDED:"수집 완료",FAILED:"수집 실패"}[value]??value);
 type Props={navigate:(page:Page,id?:number)=>void};
 function Results({filters,onDenied,navigate}:{filters:ActivityFilters;onDenied:(error:AdminApiError)=>void}&Props){
   const [cursors,setCursors]=useState<(string|null)[]>([null]);

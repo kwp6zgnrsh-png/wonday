@@ -1,9 +1,9 @@
 import type { InsuranceClaim } from "../api/insuranceClaimApi";
 
-const labels: Record<string, string> = { REVIEWING: "심사 중", APPROVED: "승인 · 지급 대기", PAID: "지급 완료", REJECTED: "미지급" };
+const labels: Record<string, string> = { REVIEWING: "심사 중", ON_HOLD: "심사 보류", APPROVED: "승인 · 지급 대기", PAID: "지급 완료", REJECTED: "미지급" };
 export function claimStatus(status: string) { return Object.hasOwn(labels, status) ? labels[status] : `상태 확인 필요 (${status})`; }
 export function claimGroup(status: string) {
-  if (["REVIEWING", "APPROVED"].includes(status)) return "진행 중";
+  if (["REVIEWING", "ON_HOLD", "APPROVED"].includes(status)) return "진행 중";
   if (status === "PAID") return "지급 완료";
   if (status === "REJECTED") return "미지급";
   return "상태 확인 필요";

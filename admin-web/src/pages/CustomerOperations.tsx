@@ -11,6 +11,7 @@ import {
   SectionHead,
 } from "../components/ui";
 import Icon from "../components/Icon";
+import { reviewBlockedMessage } from "../demo/workflow";
 import ReviewProgress from "../components/ReviewProgress";
 import { preparationLabels, reasonLabels } from "../demo/fixtures";
 import { canApprove, canAnalyze, rejectionHistory, stageLabels, receiptNumber } from "../demo/workflow";
@@ -314,8 +315,7 @@ function ReviewDetail({
                   <strong>확인 대기</strong>
                 </div>
                 <Notice tone="amber">
-                  {preparationLabels[claim.preparation].label} · 자료가 준비되면
-                  승인할 수 있습니다.
+                  {item.serverRecord ? reviewBlockedMessage(item.review?.blockedReason) : preparationLabels[claim.preparation].label + " · 자료가 준비되면 승인할 수 있습니다."}
                 </Notice>
               </>
             )}
@@ -333,12 +333,13 @@ function ReviewDetail({
                 </li>)}</ol>
               </section>}
               {!item.serverRecord && canAnalyze(item) && <button className="secondary full-width" onClick={() => act(item,"ANALYZE")}>새 차수 예시 분석 결과 준비</button>}
-              {item.stage === "REVIEWING" ? (
+              {item.stage === "ON_HOLD" ? <><Notice tone="amber">보류 중입니다. 자료와 보류 사유를 확인한 뒤 심사를 재개해 주세요.</Notice><button className="primary full-width" disabled={!!item.historyError || !!item.detailError} onClick={()=>act(item,"RESUME")}>심사 재개 검토</button></> : item.stage === "REVIEWING" ? (
                 <>
                   <p className="supporting-copy">
                     근거와 금액을 확인한 뒤 처리 사유를 남겨 주세요.
                   </p>
                   <div className="review-actions">
+                    {item.serverRecord && <button className="secondary" disabled={!!item.historyError || !!item.detailError} onClick={()=>act(item,"HOLD")}>보류 검토</button>}
                     <button
                       className="secondary"
                       onClick={() => act(item, "REJECT")}
@@ -347,7 +348,7 @@ function ReviewDetail({
                     </button>
                     <button
                       className="primary"
-                      disabled={item.serverRecord || !canApprove(item)}
+                      disabled={!canApprove(item)}
                       onClick={() => act(item, "APPROVE")}
                     >
                       승인 검토
@@ -393,9 +394,9 @@ export function Reviews({ cases, selected, navigate, act, payment = false, detai
   const source=cases;
   const records=payment ? source.filter(item=>["APPROVED","PAID"].includes(item.stage)) : source;
   const pending=(item:ReviewCase)=>item.stage==="REVIEWING" && (item.claim.preparation!=="READY" || !item.claim.stationCode);
-  const shown=records.filter(item=>(item.claim.memberName+" "+receiptNumber(item)).includes(query.trim()) && (filter==="all" || filter==="paid" && item.stage==="PAID" || filter==="review" && item.stage==="REVIEWING" || filter==="pending" && pending(item) || filter==="payment" && item.stage==="APPROVED"));
+  const shown=records.filter(item=>(item.claim.memberName+" "+receiptNumber(item)).includes(query.trim()) && (filter==="all" || filter==="paid" && item.stage==="PAID" || filter==="review" && item.stage==="REVIEWING" || filter==="hold" && item.stage==="ON_HOLD" || filter==="pending" && pending(item) || filter==="payment" && item.stage==="APPROVED"));
   const current=records.find(item=>item.claim.id===activeId);
-  const tabs=payment ? [{value:"all",label:"전체 지급 건",count:records.length},{value:"payment",label:"지급 대기",count:records.filter(item=>item.stage==="APPROVED").length},{value:"paid",label:"지급 완료",count:records.filter(item=>item.stage==="PAID").length}] : [{value:"all",label:"전체 접수",count:records.length},{value:"review",label:"심사 대기",count:records.filter(item=>item.stage==="REVIEWING").length},{value:"pending",label:"자료 확인 필요",count:records.filter(pending).length},{value:"payment",label:"지급 대기",count:records.filter(item=>item.stage==="APPROVED").length}];
+  const tabs=payment ? [{value:"all",label:"전체 지급 건",count:records.length},{value:"payment",label:"지급 대기",count:records.filter(item=>item.stage==="APPROVED").length},{value:"paid",label:"지급 완료",count:records.filter(item=>item.stage==="PAID").length}] : [{value:"all",label:"전체 접수",count:records.length},{value:"review",label:"심사 대기",count:records.filter(item=>item.stage==="REVIEWING").length},{value:"hold",label:"보류",count:records.filter(item=>item.stage==="ON_HOLD").length},{value:"pending",label:"자료 확인 필요",count:records.filter(pending).length},{value:"payment",label:"지급 대기",count:records.filter(item=>item.stage==="APPROVED").length}];
   return <div className={"review-selection-workspace" + (payment ? " payment-workspace" : "")}>
     <div className="review-selection-left">
       <section className="panel review-selection-summary"><div><span className="management-total-icon"><Icon name="folder" size={22}/></span><h2>{payment ? "지급 대상" : "보상 접수"}</h2><strong>{records.length}<small>건</small></strong></div><div className="management-distribution-bar">{tabs.slice(1).filter(tab=>tab.value!=="pending").map(tab=><i key={tab.value} className={tab.value==="payment"?"distribution-amber":"distribution-blue"} style={{flex:tab.count}}/>)}</div><div className="management-distribution-labels"><span><i className="distribution-blue"/>{payment ? "지급 완료" : "심사 대기"} <strong>{records.filter(item=>item.stage===(payment ? "PAID" : "REVIEWING")).length}</strong></span><span><i className="distribution-amber"/>지급 대기 <strong>{records.filter(item=>item.stage==="APPROVED").length}</strong></span></div></section>
@@ -450,6 +451,7 @@ export function DecisionDialog({
     return () => element.close();
   }, []);
   const title =
+    action === "HOLD" ? "접수 보류" : action === "RESUME" ? "심사 재개" :
     action === "APPROVE"
       ? "접수 승인"
       : action === "REJECT"
@@ -478,11 +480,11 @@ export function DecisionDialog({
       </p>
       {(action === "APPROVE" || action === "PAY") && (
         <div className="decision-amount">
-          {(item.assessment ? money(item.assessment.amount) : "확인 대기")} <small>예시 금액</small>
+          {(item.assessment ? money(item.assessment.amount) : "확인 대기")} <small>{live ? "지급표 기준 금액" : "예시 금액"}</small>
         </div>
       )}
       <Notice>
-        {action === "APPROVE"
+        {action === "HOLD" ? "보류 사유를 저장합니다. 확인이 끝나면 심사를 재개할 수 있습니다." : action === "RESUME" ? "보류 이력을 유지하고 심사 대기로 돌아갑니다." : action === "APPROVE"
           ? "승인하면 지급 대기로 이동합니다. 이 단계에서 지급되지는 않습니다."
           : action === "REJECT"
             ? "반려 사유가 고객별 접수 이력에 남습니다. 고객에게 실제 알림은 보내지 않습니다."

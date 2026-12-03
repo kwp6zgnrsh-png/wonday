@@ -15,6 +15,8 @@ import org.hibernate.type.SqlTypes;
 class ClaimCase {
 	static final String REVIEWING = "REVIEWING";
 	static final String REJECTED = "REJECTED";
+	static final String ON_HOLD = "ON_HOLD";
+	static final String APPROVED = "APPROVED";
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -62,5 +64,13 @@ class ClaimCase {
 			"CLAIM_NOT_REVIEWING", "Only reviewing claims can be rejected");
 		status = REJECTED;
 		updatedAt = now;
+	}
+
+	void reviewTransition(String expectedStatus, String nextStatus, LocalDateTime now) {
+		if (!expectedStatus.equals(status)) throw new AdminClaimQueryException(org.springframework.http.HttpStatus.CONFLICT,
+			"CLAIM_STATE_CHANGED", "Claim status has changed; reload the claim");
+		status = nextStatus;
+		// Even same-clock transitions get a new concurrency token at database microsecond precision.
+		updatedAt = now.isAfter(updatedAt) ? now : updatedAt.plusNanos(1000);
 	}
 }
