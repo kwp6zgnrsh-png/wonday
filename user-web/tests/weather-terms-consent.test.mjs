@@ -64,9 +64,11 @@ test("고정 상품 약관은 문서 지위·초안 안내 페이지를 제외�
   assert.equal(pages.length, sections.length - 1);
   assert.ok(!pages.some(page => page.title.includes("문서 안내") || page.html.includes("문서의 지위")));
   assert.ok(pages.some(page => page.title === "제2장 보험금의 지급"));
-  assert.ok(pages.some(page => page.html.includes("산정 중")));
+  assert.ok(pages.some(page => page.html.includes("139,000원")));
+  assert.ok(pages.some(page => page.html.includes("23,906,400원")));
+  assert.ok(pages.some(page => page.html.includes("주말")));
   assert.ok(pages.some(page => page.html.includes("1년")));
-  assert.ok(!sections.some(page => /90일|3개월/.test(page.html)));
+  assert.ok(!sections.some(page => /보험기간.{0,12}(?:90일|3개월)/.test(page.html)));
 });
 
 test("상품 상세에서도 하나의 약관 페이지만 보이며 좌우 버튼으로 이동한다", async () => {

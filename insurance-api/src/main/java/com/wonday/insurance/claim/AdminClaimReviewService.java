@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 @Service
 @RequiredArgsConstructor
@@ -21,11 +22,13 @@ class AdminClaimReviewService {
 	private final Clock clock;
 	private final ClaimApprovalPolicy approval;
 
-	@Transactional
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public void approve(long adminId, String rawId, String reason, OffsetDateTime expectedUpdatedAt,
 			long assessmentId, long payoutBandId, long expectedAmount, String expectedRuleVersion) {
 		members.lockAdmin(adminId);
 		long id = AdminClaimQueryService.id(rawId);
+		// Different claims under one annual contract must share the same payout reservation lock.
+		approval.lockContract(id);
 		var claim = claims.lockById(id).orElseThrow(AdminClaimQueryException::notFound);
 		visibleClaims.visibleId(id).orElseThrow(AdminClaimQueryException::notFound);
 		if (!claim.getUpdatedAt().equals(expectedUpdatedAt.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime()))
