@@ -29,7 +29,7 @@ def main():
     template=p.read_text(encoding='utf-8')
     main_match=re.search(r'<main id="document">(.*?)</main>',template,re.S)
     assert main_match
-    overview=main_match[1].split('<section',1)[0]
+    overview=main_match[1].split('<section',1)[0].rstrip()
     template=template[:main_match.start(1)]+overview+'\n'+'\n'.join(sections)+template[main_match.end(1):]
     nav='<nav aria-label="문서 목차"><b>CONTENTS</b><a href="#document">핵심 결과</a>'
     nav+=''.join('<a href="#'+i+'">'+h+'</a>' for i,h in zip(ids,headings))+'</nav>'
