@@ -568,10 +568,96 @@ Content-Type: application/json
 오류 코드는 보험료 `PREMIUM_PAYMENT_*`, 보험금 `CLAIM_PAYOUT_*`, 급여 `SALARY_PAYMENT_*`를 사용한다.
 다른 서비스 토큰의 접근은 보안 필터에서 `SERVICE_ACCESS_DENIED`로 차단한다.
 
-금융거래 결과의 별도 조회 API와 outbox 이벤트 생성·전달은 아직 제공하지 않는다.
-현재 응답 불명 상태에서는 동일 POST를 재시도하여 저장된 결과를 확인한다.
+금융거래 결과는 아래 GET API로 조회하거나 동일 POST를 재시도하여 확인한다.
+outbox 이벤트 생성·전달은 아직 제공하지 않는다.
 초기 잔액은 0원이며 보험금·급여에는 충분한 출금 잔액이 필요하다.
 관리자는 모의 자금 공급 API로 보험사 공용 계좌와 고용주 개인 계좌를 지정해 지급 재원을 충전할 수 있다.
+
+### 금융거래 결과 조회
+
+농업·보험 서버가 지급 요청의 응답을 받지 못한 경우 원래 업무 ID로 커밋된 거래 결과를 조회한다.
+지급 API와 동일한 서버 전용 Bearer 토큰을 사용하며 세션·CSRF·`Idempotency-Key` 헤더는 필요 없다.
+
+| API | 호출 서버 | 조회 업무 참조값 |
+| --- | --- | --- |
+| `GET /api/internal/transactions/premium-payments?contractId=123&installmentNumber=1` | 보험 | `premium:123:1` |
+| `GET /api/internal/transactions/claim-payouts/{payoutId}` | 보험 | `claim-payout:{payoutId}` |
+| `GET /api/internal/transactions/salary-payments/{workAssignmentId}` | 농업 | `salary:{workAssignmentId}` |
+
+업무 ID와 납부 회차는 ASCII 숫자 `0`~`9`로만 구성된 1~19자리 문자열로 입력하며,
+변환 결과는 양수인 `long` 범위여야 한다. 원본 문자열을 검증한 뒤 10진수로 변환한다.
+앞뒤·내부 공백, `+`·`-` 부호와 `0x` 등 16진수 표기는 `400`으로 거절한다.
+예를 들어 `contractId=12%203`을 123으로, `contractId=0x7B`를 123으로 바꾸어 조회하지 않는다.
+호출 서비스·거래 유형·업무 참조값을 함께 조건으로 조회하며 다른 서버의 거래 종류는 조회할 수 없다.
+
+```http
+GET /api/internal/transactions/premium-payments?contractId=123&installmentNumber=1
+Authorization: Bearer 보험서버_전용토큰
+Accept: application/json
+```
+
+`Accept`는 `application/json`을 허용해야 한다. `*/*` 또는 JSON을 허용하는 복수 미디어 타입도 사용할 수 있다.
+유효한 서버 토큰으로 `Accept: application/xml`처럼 지원하지 않는 응답 형식만 요청하면
+본문 없는 `406`과 `Cache-Control: no-store`를 반환한다.
+조회 경로의 형식 불일치는 MVC 예외 처리기에서 직접 마무리하여 `/error`로 재디스패치하지 않는다.
+서버 인증·권한 검사는 이보다 먼저 수행하므로 같은 XML 요청도 토큰 누락·오류이면 `401`,
+다른 서버의 거래 종류에 접근하면 `403`이다.
+
+성공 응답 예시:
+
+```json
+{
+  "transactionRef": "33333333-4444-4555-8666-777777777777",
+  "transactionType": "PREMIUM",
+  "businessReference": "premium:123:1",
+  "sourceAccountRef": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  "destinationAccountRef": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+  "amount": 10000,
+  "currency": "KRW",
+  "status": "SUCCEEDED",
+  "failureCode": null,
+  "requestedAt": "2026-12-03T09:00:00+09:00",
+  "completedAt": "2026-12-03T09:00:01+09:00"
+}
+```
+
+- `transactionType`은 보험료 `PREMIUM`, 보험금 `CLAIM_PAYOUT`, 급여 `SALARY`다.
+- 계좌 참조값은 실제 거래에 저장된 계좌 ID로 조회한다. 현재 보험사 공용 계좌 설정을 사용하지 않는다.
+- 과거 거래 조회이므로 현재 회원 연결·동의의 철회 여부로 완료 결과 조회를 차단하지 않는다.
+  호출 서버의 토큰 인증과 거래 종류별 접근 권한은 계속 확인한다.
+- 조회는 잔액·거래·원장·멱등성 기록을 변경하지 않으며 응답은 `Cache-Control: no-store`다.
+- 시각은 `+09:00`으로 반환한다. 완료되지 않은 기록의 `completedAt`은 null이다.
+- 상태는 저장된 `REQUESTED`, `PROCESSING`, `SUCCEEDED`, `FAILED` 값을 반환한다.
+  현재 지급 구현은 성공 시 커밋하고 처리 예외 시 롤백하므로 모든 실패가 `FAILED` 기록으로 남는 것은 아니다.
+
+| HTTP 상태 | 의미 |
+| --- | --- |
+| `200` | 조회 가능한 거래 반환. 지급 완료 여부는 본문의 `status`로 판단 |
+| `400` | 필수 업무 ID·납부 회차 누락, 잘못된 형식, 0 이하 또는 `long` 범위 초과 |
+| `401` | 서버 토큰 누락·오류 |
+| `403` | 다른 서버의 거래 종류 또는 등록되지 않은 경로·메서드 접근 |
+| `404` | 현재 조회 가능한 거래 없음 (`TRANSACTION_NOT_FOUND`) |
+| `406` | 인증·권한을 통과했으나 JSON을 허용하지 않는 응답 형식 요청. 빈 본문·`no-store` 반환 |
+| `503` | 농업·보험 서버 토큰이 모두 미설정 |
+| `500` | DB 장애 등 조회 처리 오류 |
+
+보험사 공용 계좌 설정이 비어 있어도 이미 저장된 보험 거래 조회는 가능하다.
+MVC 입력 오류는 `INVALID_REQUEST`, 조회 처리 오류는 `INTERNAL_SERVER_ERROR`,
+다른 서버 토큰의 접근은 보안 필터에서 `SERVICE_ACCESS_DENIED`로 반환한다.
+
+#### 응답 불명 상태 처리
+
+1. 지급 POST의 응답이 끊기면 호출 서버는 결과를 확인 중인 상태로 유지한다.
+2. 원래 업무 ID로 GET 조회를 수행한다.
+3. `200`이고 `status`가 `SUCCEEDED`이면 업무 참조값·금액·계좌를 원래 요청과 대조한 뒤
+   반환된 `transactionRef`와 완료 결과를 호출 서버에 저장한다.
+4. `404`는 실패 확정이 아니다. 원래 요청이 아직 커밋되지 않았을 수 있으므로 같은 업무 ID로 다시 조회하거나
+   원래 POST 본문을 그대로 재전송한다. 새 업무 ID를 만들어 다시 지급하지 않는다.
+5. `REQUESTED`·`PROCESSING` 또는 조회 장애 시에도 완료로 단정하지 않고 결과 확인을 계속한다.
+   같은 업무 ID의 POST가 `409`이면 원래 저장한 요청 본문과 재전송 내용이 일치하는지 확인한다.
+
+조회 API는 별도의 멱등성 기록을 만들지 않는다. 실제 재지급 방지는 기존 지급 POST의 멱등성과 거래 유일성 제약이 담당한다.
+추가 마이그레이션이나 환경변수는 필요 없다.
 
 ## 구현 범위
 
@@ -588,7 +674,7 @@ Content-Type: application/json
 로그인한 개인 고객의 원뱅킹 내부 계좌 간 이체와 멱등성 처리를 제공한다.
 농업 서버의 급여 지급과 보험 서버의 보험료 수납·보험금 지급 API를 제공한다.
 외부 서버의 업무 관계·승인·금액 확정은 해당 서버가 담당하고, 원뱅킹은 연결·동의·계좌·잔액과 중복 실행을 검증한다.
-별도 거래 결과 조회 API, 이벤트 생성·발행 스케줄러와 반환 API는 후속 구현 대상이다.
+업무 ID 기반 서버용 거래 결과 조회 API를 제공한다. 이벤트 생성·발행 스케줄러와 반환 API는 후속 구현 대상이다.
 
 ## 제약과 서비스 구현 경계
 
@@ -688,7 +774,8 @@ Testcontainers가 별도의 MySQL 8.4 컨테이너에 Flyway를 실행한다. �
   --tests '*SalaryPayment*Test' \
   --tests '*IdempotencyServiceTest' \
   --tests '*IdempotencyLegacyReplayTest' \
-  --tests '*InsuranceTransactionReplayIntegrationTest'
+  --tests '*InsuranceTransactionReplayIntegrationTest' \
+  --tests '*InternalTransactionQuery*Test'
 ```
 
 - 서비스 단위 테스트: 업무별 요청 키, 보험 거래의 독립 계산한 v2 지문과 기존 v1 호환성,
@@ -700,6 +787,21 @@ Testcontainers가 별도의 MySQL 8.4 컨테이너에 Flyway를 실행한다. �
 - 급여 통합 테스트: 두 당사자·두 동의, 고용주 잔액을 초과하는 동시 지급과 반대 방향 지급
 - 보험 거래 재조회 통합 테스트: 공용 계좌 변경·설정 제거 후 v1·v2 성공 결과 재조회,
   금액 변경 거절, 잔액·거래·원장 유지 및 새 거래의 현재 설정 사용
+- 거래 결과 조회 단위 테스트: 호출 서비스·거래 유형·업무 참조값 조건, 계좌 참조값 연결과 `+09:00` 변환,
+  상태 보존, 잘못된 호출·입력 거절 및 DB 오류 전달
+- 거래 결과 조회 통합 테스트: 실제 지급 POST 후 GET 조회, 지급 전 `404`와 지급 후 성공 결과,
+  반복 조회의 잔액·원장 보존, 연결·동의 철회와 공용 계좌 설정 제거 후 조회,
+  서버 토큰별 접근 제한과 입력 오류
+- 업무 ID 원본 형식 HTTP 통합 테스트: 실제 내장 서버와 MySQL에 거래를 준비하고
+  정상 10진수 입력의 원래 거래 반환, 공백·16진수·부호 입력의 `400` 거절과 잔액·기록 보존 검증
+- Accept HTTP 통합 테스트: 실제 내장 서버에서 XML 요청의 빈 본문 `406`·`no-store`,
+  JSON 및 JSON을 허용하는 복수 형식 요청의 조회 처리, XML 요청에서도 인증 `401`·권한 `403` 유지 검증
+
+거래 결과 조회 테스트만 실행하려면 다음 명령을 사용한다.
+
+```bash
+./gradlew test --tests '*InternalTransactionQuery*Test'
+```
 
 공용 계좌와 동의 목적 제한 테스트는 다음으로 실행한다.
 
