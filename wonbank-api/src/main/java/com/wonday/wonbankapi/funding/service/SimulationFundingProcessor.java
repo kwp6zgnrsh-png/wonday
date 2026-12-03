@@ -32,6 +32,9 @@ import com.wonday.wonbankapi.transaction.entity.BankTransaction.TransactionType;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 @Service
 public class SimulationFundingProcessor {
 
@@ -42,10 +45,11 @@ public class SimulationFundingProcessor {
 	private final BankTransactionRepository transactions;
 	private final BankEntryRepository entries;
 	private final Clock clock;
+	private final EntityManager entityManager;
 	private final String bankCode;
 
 	public SimulationFundingProcessor(BankAccountRepository accounts, BankCustomerRepository customers,
-		BankTransactionRepository transactions, BankEntryRepository entries, Clock clock,
+		BankTransactionRepository transactions, BankEntryRepository entries, Clock clock, EntityManager entityManager,
 		@Value("${wonbank.account.bank-code}") String bankCode) {
 		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
 			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
@@ -56,6 +60,7 @@ public class SimulationFundingProcessor {
 		this.transactions = transactions;
 		this.entries = entries;
 		this.clock = clock;
+		this.entityManager = entityManager;
 		this.bankCode = bankCode;
 	}
 
@@ -68,6 +73,10 @@ public class SimulationFundingProcessor {
 
 		// 보험·급여 처리와 동일하게 고객부터 잠근다.
 		BankCustomer owner = customers.findForAccountGrantById(target.getCustomerId()).orElseThrow(this::unavailable);
+
+		// 최초 관리자 조회에서 읽은 엔티티가 남아 있을 수 있다.
+		// 고객 잠금을 유지하면서 DB의 현재 상태를 다시 읽는다.
+		entityManager.refresh(owner, LockModeType.PESSIMISTIC_WRITE);
 
 		BankAccount account = accounts.findForBalanceChangeById(target.getId()).orElseThrow(this::unavailable);
 

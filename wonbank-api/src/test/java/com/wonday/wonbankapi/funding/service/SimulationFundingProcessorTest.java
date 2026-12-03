@@ -30,6 +30,7 @@ import com.wonday.wonbankapi.account.entity.BankAccount.AccountType;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository.FundingTarget;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
+import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerRole;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
@@ -43,6 +44,9 @@ import com.wonday.wonbankapi.transaction.entity.BankTransaction.Status;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction.TransactionType;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("모의 자금 공급 처리 서비스 단위 테스트")
@@ -71,6 +75,9 @@ class SimulationFundingProcessorTest {
 	@Mock
 	private BankEntryRepository entries;
 
+	@Mock
+	private EntityManager entityManager;
+
 	private SimulationFundingProcessor processor;
 	private BankCustomer owner;
 	private BankAccount account;
@@ -78,7 +85,7 @@ class SimulationFundingProcessorTest {
 	@BeforeEach
 	void setUp() {
 		processor = new SimulationFundingProcessor(accounts, customers, transactions, entries, TestFixtures.CLOCK,
-			"020");
+			entityManager, "020");
 
 		owner = TestFixtures.customer(OWNER_ID, CustomerStatus.ACTIVE, CustomerType.CORPORATE);
 
@@ -139,6 +146,7 @@ class SimulationFundingProcessorTest {
 		assertThat(saved.getBusinessReference()).isEqualTo(FUNDING_REF);
 		assertThat(saved.getAmount()).isEqualTo(10_000L);
 		assertThat(saved.getStatus()).isEqualTo(Status.SUCCEEDED);
+
 		assertThat(response.transactionRef()).isEqualTo(saved.getTransactionRef());
 
 		ArgumentCaptor<BankEntry> entryCaptor = ArgumentCaptor.forClass(BankEntry.class);
@@ -156,24 +164,51 @@ class SimulationFundingProcessorTest {
 	}
 
 	@Test
-	@DisplayName("고객을 먼저 잠근 뒤 계좌를 잠그고 기존 거래를 확인한다")
-	void locksCustomerBeforeAccount() {
+	@DisplayName("고객을 잠그고 상태를 새로 읽은 뒤 계좌를 잠근다")
+	void refreshesLockedCustomerBeforeAccountLock() {
 		prepareNewFunding();
 		assignTransactionIdOnSave();
 
 		processor.process(REQUEST);
 
-		InOrder order = inOrder(customers, accounts, transactions);
+		InOrder order = inOrder(accounts, customers, entityManager, transactions);
 
 		order.verify(accounts).findFundingTargetByAccountRef(ACCOUNT_REF);
 
 		order.verify(customers).findForAccountGrantById(OWNER_ID);
+
+		order.verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
 
 		order.verify(accounts).findForBalanceChangeById(ACCOUNT_ID);
 
 		order.verify(transactions)
 			.findByClientServiceAndTransactionTypeAndBusinessReference(ClientService.WONBANK,
 				TransactionType.MOCK_FUNDING, FUNDING_REF);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = CustomerStatus.class, names = {"SUSPENDED", "CLOSED"})
+	@DisplayName("새로 읽은 본인 고객 상태가 정지·탈퇴이면 충전하지 않는다")
+	void rejectsInactiveStatusLoadedByRefresh(CustomerStatus status) {
+		ReflectionTestUtils.setField(owner, "customerType", CustomerType.INDIVIDUAL);
+		ReflectionTestUtils.setField(owner, "customerRole", CustomerRole.ADMIN);
+		ReflectionTestUtils.setField(account, "accountType", AccountType.CUSTOMER);
+
+		prepareNewFunding();
+
+		assertThat(owner.getStatus()).isEqualTo(CustomerStatus.ACTIVE);
+
+		// DB에서 새 상태를 읽어 엔티티에 반영하는 상황을 재현한다.
+		doAnswer(invocation -> {
+			ReflectionTestUtils.setField(owner, "status", status);
+			return null;
+		}).when(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
+
+		assertRejectedWithoutWrites(503);
+
+		assertThat(owner.getStatus()).isEqualTo(status);
+
+		verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
 	}
 
 	@ParameterizedTest
@@ -215,7 +250,6 @@ class SimulationFundingProcessorTest {
 	@DisplayName("계좌 유형에 맞지 않는 소유자 유형은 거절한다")
 	void rejectsMismatchedOwnerType(AccountType accountType, CustomerType customerType) {
 		ReflectionTestUtils.setField(account, "accountType", accountType);
-
 		ReflectionTestUtils.setField(owner, "customerType", customerType);
 
 		prepareNewFunding();
@@ -272,7 +306,7 @@ class SimulationFundingProcessorTest {
 
 		assertHttpStatus(() -> processor.process(REQUEST), 503);
 
-		verifyNoInteractions(customers, transactions, entries);
+		verifyNoInteractions(customers, entityManager, transactions, entries);
 	}
 
 	@Test
@@ -290,7 +324,7 @@ class SimulationFundingProcessorTest {
 
 		verify(accounts, never()).findForBalanceChangeById(anyLong());
 
-		verifyNoInteractions(transactions, entries);
+		verifyNoInteractions(entityManager, transactions, entries);
 	}
 
 	@Test
@@ -303,6 +337,8 @@ class SimulationFundingProcessorTest {
 		when(accounts.findForBalanceChangeById(ACCOUNT_ID)).thenReturn(Optional.empty());
 
 		assertHttpStatus(() -> processor.process(REQUEST), 503);
+
+		verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
 
 		verifyNoInteractions(transactions, entries);
 	}
