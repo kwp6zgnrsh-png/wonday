@@ -29,7 +29,7 @@ import lombok.NoArgsConstructor;
 public class BankAccount {
 
 	public enum AccountType {
-		CUSTOMER, INSURER_COLLECTION, INSURER_PAYOUT, REWARD_POOL, SYSTEM, INSURER_VERIFICATION
+		CUSTOMER, INSURER_COLLECTION, INSURER_PAYOUT, REWARD_POOL, SYSTEM, INSURER_VERIFICATION, INSURER_OPERATING
 	}
 
 	public enum AccountStatus {
@@ -171,6 +171,16 @@ public class BankAccount {
 			lastFour, openedAt);
 
 		account.accountType = AccountType.INSURER_VERIFICATION;
+
+		return account;
+	}
+
+	public static BankAccount openInsurerOperatingAccount(BankCustomer owner, String bankCode,
+		String accountNumberCiphertext, String accountNumberHmac, String lastFour, LocalDateTime nowUtc) {
+		BankAccount account = openInsurerVerificationAccount(owner, bankCode, accountNumberCiphertext,
+			accountNumberHmac, lastFour, nowUtc);
+
+		account.accountType = AccountType.INSURER_OPERATING;
 
 		return account;
 	}

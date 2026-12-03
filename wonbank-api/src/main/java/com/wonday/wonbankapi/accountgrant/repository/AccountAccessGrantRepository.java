@@ -27,4 +27,27 @@ public interface AccountAccessGrantRepository extends JpaRepository<AccountAcces
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<AccountAccessGrant> findForVerificationByGrantRefAndCustomerId(String grantRef, Long customerId);
+
+	Optional<PaymentTarget> findPaymentTargetByGrantRefAndCustomerId(String grantRef, Long customerId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<AccountAccessGrant> findForPaymentByGrantRefAndCustomerId(String grantRef, Long customerId);
+
+	Optional<SalaryGrantTarget> findSalaryTargetByGrantRefAndCustomerId(String grantRef, Long customerId);
+
+	interface SalaryGrantTarget {
+
+		Long getId();
+
+		Long getAccountId();
+
+		Long getLinkId();
+	}
+
+	interface PaymentTarget {
+
+		Long getAccountId();
+
+		Long getLinkId();
+	}
 }
