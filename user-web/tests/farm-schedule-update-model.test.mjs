@@ -5,7 +5,7 @@ import { viteServer } from "./farm-login-support.mjs";
 import { AS_OF, DATE, DATE2, body, row, snapshot, values } from "./farm-schedule-update-support.mjs";
 const vite = await viteServer();
 after(() => vite.close());
-const m = await vite.ssrLoadModule("/src/farmScheduleUpdateModel.ts");
+const m = await vite.ssrLoadModule("/src/domains/farm/model/farmScheduleUpdateModel.ts");
 const prep = (extra = {}, zone = "Asia/Seoul") => m.prepareScheduleUpdate({ expectedTermsVersion: 3, ...values(), ...extra }, zone);
 const utc = text => BigInt(Date.parse(text)) * 1000n;
 

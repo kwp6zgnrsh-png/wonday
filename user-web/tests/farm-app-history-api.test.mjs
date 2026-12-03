@@ -9,7 +9,7 @@ import { BASE, DETAIL, HISTORY, LIST, SUMMARY_URL, agreed, assignmentOf, card, d
 installDom();
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/farmApplicationHistoryApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/farm/api/farmApplicationHistoryApi.ts");
 const { FarmApplicationQueryError, getApplicationCount, getApplicationDetail, getApplicationHistory, getMyApplications } = api;
 
 const TIMEOUT = 15000;

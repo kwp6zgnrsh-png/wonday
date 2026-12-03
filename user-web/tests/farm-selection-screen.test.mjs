@@ -16,8 +16,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: FarmApplicants } = await vite.ssrLoadModule("/src/FarmApplicants.tsx");
-const { useFarmSelection } = await vite.ssrLoadModule("/src/useFarmSelection.ts");
+const { default: FarmApplicants } = await vite.ssrLoadModule("/src/domains/farm/components/FarmApplicants.tsx");
+const { useFarmSelection } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmSelection.ts");
 
 let fx, clock, logs, root, container, session, focused, visibility, checks, changed, generation;
 // App처럼 선정 기록 훅은 FarmApplicants 바깥(수명이 더 긴 곳)에 둔다. generation을 바꾸면 FarmApplicants만 다시 만든다(App의 재인증 후 재생성 흉내).

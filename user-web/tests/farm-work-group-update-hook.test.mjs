@@ -12,7 +12,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmWorkGroupUpdate, workGroupUpdateKey } = await vite.ssrLoadModule("/src/useFarmWorkGroupUpdate.ts");
+const { useFarmWorkGroupUpdate, workGroupUpdateKey } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmWorkGroupUpdate.ts");
 const ID = EMPLOYER.id, OTHER = { ...EMPLOYER, id: 2003 }, AS_WORKER = { ...WORKER, id: ID };
 const PEOPLE = [["다른 고용주", OTHER], ["같은 ID 근로자", AS_WORKER], ["로그아웃", null]];
 let fx, clock, logs, root, container, hook, session, visibility;

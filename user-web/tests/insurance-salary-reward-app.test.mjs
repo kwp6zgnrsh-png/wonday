@@ -6,8 +6,8 @@ import { ELIGIBLE, OTHER_BANK, NO_ACCOUNT, UNAVAILABLE } from "./insurance-salar
 
 installDom(); const React = await import("react"); const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React; const vite = await viteServer(); after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 let fx, timers, root, container;
 const route = "/api/insurance/rewards/salary-account/checks";
 const $ = selector => container.querySelector(selector);
@@ -116,8 +116,13 @@ test("농업 연동 확인 중·미연동 상태에서는 대상 확인 요청�
 test("MY에서 농업 계정 연동을 마치면 대상 확인 버튼 제공", async () => {
   fx.always("GET", "/api/insurance/platform/link", () => json(200, UNLINKED)); await mount();
   const form = $(".insurance-platform-form");
+  await act(async () => click(form.querySelector('[name=platformConsentAccepted]')));
+  const area = $(".consent-document-scroll");
+  Object.defineProperties(area, {clientHeight: {value: 400}, scrollHeight: {value: 1200}});
+  await act(async () => {area.scrollTop = 800; area.dispatchEvent(new Event("scroll"));});
+  await press("button", "동의하고 돌아가기");
   setInput(form.querySelector('[name=identityName]'), INPUT.identity.name); setInput(form.querySelector('[name=identityPhone]'), INPUT.identity.phone);
-  setInput(form.querySelector('[name=identityNumber]'), INPUT.identity.identityNumber); click(form.querySelector('[name=platformConsentAccepted]'));
+  setInput(form.querySelector('[name=identityNumber]'), INPUT.identity.identityNumber);
   csrf().on("POST", "/api/insurance/platform/link", json(200, LINKED));
   await act(async () => form.requestSubmit()); await settle(); assert.ok(byText(panel(), "button", "리워드 대상 확인")); assert.equal(posts().length, 0);
 });
@@ -125,7 +130,7 @@ test("MY에서 농업 계정 연동을 마치면 대상 확인 버튼 제공", a
 test("연결 변경 오류는 연동을 재조회하고 새로운 명시적 확인만 허용", async () => {
   await mount(); csrf().on("POST", route, json(409, { code: "PLATFORM_LINK_CHANGED" })); await press(".insurance-salary-reward button", "리워드 대상 확인");
   assert.match(panel().textContent, /연결이 변경/); assert.equal(byText(panel(), "button", "리워드 대상 다시 확인"), undefined);
-  fx.on("GET", "/api/insurance/platform/link", json(200, LINKED)); await press(".insurance-salary-reward button", "농업 연동 다시 확인");
+  fx.on("GET", "/api/insurance/platform/link", json(200, LINKED)); await press(".insurance-salary-reward button", "농업 연동 확인");
   assert.ok(byText(panel(), "button", "리워드 대상 확인")); assert.equal(posts().length, 1);
   csrf().on("POST", route, json(200, ELIGIBLE)); await press(".insurance-salary-reward button", "리워드 대상 확인");
   assert.notEqual(posts()[0].init.headers["Idempotency-Key"], posts()[1].init.headers["Idempotency-Key"]);

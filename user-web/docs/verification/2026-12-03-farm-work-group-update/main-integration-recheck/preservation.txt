@@ -1,0 +1,6 @@
+소스·테스트·이전 기록 해시 동일
+.git/index: OK
+staged 동일
+unstaged 동일
+refs 동일
+status 동일

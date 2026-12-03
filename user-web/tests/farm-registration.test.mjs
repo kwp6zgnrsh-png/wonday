@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false } });
 after(() => vite.close());
-const { identityNumberError, hashFarmPassword } = await vite.ssrLoadModule("/src/farmRegistration.ts");
+const { identityNumberError, hashFarmPassword } = await vite.ssrLoadModule("/src/domains/farm/model/farmRegistration.ts");
 
 test("checks number lengths and nationality-specific first digit", () => {
   assert.notEqual(identityNumberError("90010", "1000000", "내국인"), "");

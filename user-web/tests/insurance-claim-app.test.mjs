@@ -5,8 +5,8 @@ import { CLAIM, CLAIMS, CLAIM_DETAIL } from "./insurance-claim-fixtures.mjs";
 
 installDom(); const React = await import("react"); const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React; const vite = await viteServer(); after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 let fx, timers, root, container;
 const $ = selector => container.querySelector(selector);
 const settle = async () => { await act(async () => { await flush(10); }); };
@@ -44,17 +44,31 @@ test("홈 건수와 진행 중 목록은 서버 상태를 사용하고 옛 브�
   assert.equal(container.querySelectorAll(".claim-record").length, 2); assert.match($(".insurance-claim-list").textContent, /심사 중/);
   assert.ok(!$(".insurance-claim-list").textContent.includes("CL-DEMO-OLD"));
   assert.ok(!$(".insurance-claim-list").textContent.includes("다른 회원 모의 근무"));
-  for (const filter of ["지급 완료", "미지급", "상태 확인 필요"]) {
+  for (const filter of ["지급 완료", "미지급"]) {
     await press(".claim-filters button", filter); assert.equal(container.querySelectorAll(".claim-record").length, 1);
   }
   await press(".claim-filters button", "전체"); assert.equal(container.querySelectorAll(".claim-record").length, 5);
   assert.ok(requests().every(call => call.method === "GET")); assert.ok(!fx.calls.some(call => call.url.endsWith("/csrf")));
 });
 
+test("미지급 필터는 관리자 서버의 반려 사유를 상세 클릭 없이 표시", async () => {
+  const rejected = { ...CLAIM, status: "REJECTED" };
+  fx.always("GET", "/api/insurance/claims", () => json(200, [rejected]));
+  fx.on("GET", "/api/insurance/claims/501", json(200, { ...CLAIM_DETAIL, claim: rejected, rejectionReason: "제출한 증빙으로 기상 취소 요건을 확인할 수 없습니다." }));
+  await mount(); await history();
+  assert.ok(!requests().some(call => call.url === "/api/insurance/claims/501"));
+  await press(".claim-filters button", "미지급");
+  assert.match($('[aria-label="보상 501 반려 사유"]').textContent, /제출한 증빙으로 기상 취소 요건을 확인할 수 없습니다/);
+  assert.equal($(".claim-status-panel h3"), null);
+  assert.equal(container.querySelectorAll(".claim-filters button").length, 4);
+  await select(501);
+  assert.match($('[aria-label="보상 501 상세"]').textContent, /제출한 증빙으로 기상 취소 요건을 확인할 수 없습니다/);
+});
+
 test("빈 목록·진행 중 0건·조회 오류를 구분하고 명시적 재조회로 복구", async () => {
   await mount(); assert.equal(counter().textContent, "0건"); await history();
   assert.match($(".insurance-claim-list").textContent, /접수된 청구가 없어요/);
-  fx.on("GET", "/api/insurance/claims", empty(500)); await press(".insurance-claim-list button", "보상 목록 다시 조회");
+  fx.on("GET", "/api/insurance/claims", empty(500)); await act(async () => click($(".claim-refresh-button"))); await settle();
   assert.ok($(".insurance-claim-list [role=alert]")); assert.ok(!$(".insurance-claim-list").textContent.includes("접수된 청구가 없어요"));
   fx.on("GET", "/api/insurance/claims", json(200, [CLAIM])); await press(".insurance-claim-list button", "보상 목록 다시 조회");
   assert.match($(".insurance-claim-list").textContent, /접수된 보상 1건/);

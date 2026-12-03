@@ -9,7 +9,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h, StrictMode } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmAuth } = await vite.ssrLoadModule("/src/useFarmAuth.ts");
+const { useFarmAuth } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmAuth.ts");
 
 let fx, clock, root, container, auth, history;
 function Probe() { auth = useFarmAuth(); history.push({ status: auth.status, operation: auth.operation, member: auth.member, error: auth.error }); return null; }

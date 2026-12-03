@@ -1,0 +1,154 @@
+{
+  "contract_version": "weather-assessment.amqp.v1",
+  "status": "proposal_not_deployed",
+  "protocol": "AMQP 0-9-1",
+  "host_process_address": "127.0.0.1:5672",
+  "compose_network_address": "rabbitmq:5672",
+  "vhost": "/",
+  "exchanges": [
+    {
+      "name": "wonday.weather.assessment",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "wonday.weather.assessment.dlx",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false
+    }
+  ],
+  "queues": [
+    {
+      "name": "wonday.weather.assessment.request.v1",
+      "exchange": "wonday.weather.assessment",
+      "routing_key": "assessment.request.v1",
+      "durable": true,
+      "exclusive": false,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "wonday.weather.assessment.dlx",
+        "x-dead-letter-routing-key": "request.dead.v1"
+      }
+    },
+    {
+      "name": "wonday.weather.assessment.request.retry.5s.v1",
+      "exchange": "wonday.weather.assessment",
+      "routing_key": "assessment.request.retry.5s.v1",
+      "durable": true,
+      "exclusive": false,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "wonday.weather.assessment",
+        "x-dead-letter-routing-key": "assessment.request.v1"
+      }
+    },
+    {
+      "name": "wonday.weather.assessment.request.retry.30s.v1",
+      "exchange": "wonday.weather.assessment",
+      "routing_key": "assessment.request.retry.30s.v1",
+      "durable": true,
+      "exclusive": false,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "wonday.weather.assessment",
+        "x-dead-letter-routing-key": "assessment.request.v1"
+      }
+    },
+    {
+      "name": "wonday.weather.assessment.request.dlq.v1",
+      "exchange": "wonday.weather.assessment.dlx",
+      "routing_key": "request.dead.v1",
+      "durable": true,
+      "exclusive": false,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "wonday.weather.assessment.result.v1",
+      "exchange": "wonday.weather.assessment",
+      "routing_key": "assessment.result.v1",
+      "durable": true,
+      "exclusive": false,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "wonday.weather.assessment.dlx",
+        "x-dead-letter-routing-key": "result.dead.v1"
+      }
+    },
+    {
+      "name": "wonday.weather.assessment.result.retry.5s.v1",
+      "exchange": "wonday.weather.assessment",
+      "routing_key": "assessment.result.retry.5s.v1",
+      "durable": true,
+      "exclusive": false,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "wonday.weather.assessment",
+        "x-dead-letter-routing-key": "assessment.result.v1"
+      }
+    },
+    {
+      "name": "wonday.weather.assessment.result.retry.30s.v1",
+      "exchange": "wonday.weather.assessment",
+      "routing_key": "assessment.result.retry.30s.v1",
+      "durable": true,
+      "exclusive": false,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "wonday.weather.assessment",
+        "x-dead-letter-routing-key": "assessment.result.v1"
+      }
+    },
+    {
+      "name": "wonday.weather.assessment.result.dlq.v1",
+      "exchange": "wonday.weather.assessment.dlx",
+      "routing_key": "result.dead.v1",
+      "durable": true,
+      "exclusive": false,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "publishing": {
+    "delivery_mode": 2,
+    "content_type": "application/json",
+    "content_encoding": "utf-8",
+    "mandatory": true,
+    "publisher_confirms": true
+  },
+  "consuming": {
+    "auto_ack": false,
+    "prefetch_count": 1
+  },
+  "retry": {
+    "max_attempts": 3,
+    "delays_ms": [
+      5000,
+      30000
+    ],
+    "attempt_header": "x-attempt"
+  },
+  "request": {
+    "exchange": "wonday.weather.assessment",
+    "routing_key": "assessment.request.v1",
+    "schema_ref": "weather-assessment.messages.schema.json#/$defs/Request",
+    "message_id": "request_id",
+    "correlation_id": "request_id",
+    "type": "weather.assessment.request.v1"
+  },
+  "result": {
+    "exchange": "wonday.weather.assessment",
+    "routing_key": "assessment.result.v1",
+    "schema_ref": "weather-assessment.messages.schema.json#/$defs/Result",
+    "message_id": "request_id + :result:v1",
+    "correlation_id": "request_id",
+    "type": "weather.assessment.result.v1"
+  },
+  "note": "Application contract, not a RabbitMQ Management import definition. No broker declarations performed."
+}

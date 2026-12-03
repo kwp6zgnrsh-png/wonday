@@ -12,8 +12,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmPostingList } = await vite.ssrLoadModule("/src/useFarmJobQuery.ts");
-const { FarmPostingQueryNotice, FarmPostingQueryPages } = await vite.ssrLoadModule("/src/FarmPostingQueryState.tsx");
+const { useFarmPostingList } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmJobQuery.ts");
+const { FarmPostingQueryNotice, FarmPostingQueryPages } = await vite.ssrLoadModule("/src/domains/farm/components/FarmPostingQueryState.tsx");
 
 let fx, clock, root, container, latest, sessionChecks, logs;
 function Harness({ memberId }) {

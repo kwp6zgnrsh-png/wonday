@@ -8,7 +8,7 @@ import { captureConsole } from "./farm-signup-support.mjs";
 import { AS_OF, CSRF_URL, FROM, ME_URL, MINE_URL, POSTING, PUT_URL, UPDATE_TIMEOUT, VERSIONS, body, bodyOf, flow, mine, noop, posting, putCalls, receipt, snapshot } from "./farm-work-group-update-support.mjs";
 const vite = await viteServer();
 after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/farmWorkGroupUpdateApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/farm/api/farmWorkGroupUpdateApi.ts");
 const ID = EMPLOYER.id, OTHER = { ...EMPLOYER, id: 2003 }, AS_WORKER = { ...WORKER, id: ID };
 let fx, clock, logs, sent;
 const put = (input = body(), signal, snap = snapshot()) => api.updateWorkGroup(ID, snap, input, signal, () => sent++);

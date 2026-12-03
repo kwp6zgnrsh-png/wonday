@@ -7,13 +7,13 @@
   → 열·시각·센서값 정제 / 누적강수 → 구간강수
   → 08:00~17:00 및 직전 24시간 특징 집계
   → 기존 Step03 강수·강풍·온열 점수
-  → 저장된 FrozenECOD AI1·AI2
-  → 날짜별 작업군의 R1·R2
+  → 고용주가 선택한 취소 사유 확인: RAIN_WIND 또는 HEAT
+  → RAIN_WIND이면 AI1·R1만 / HEAT이면 AI2·R2만
   → 고정 경계·지급률 + 일급 + 취소 확인값
   → 일별 계산 결과 + 계약별 합계 + 실행 manifest
 ```
 
-Step01 노트북의 누적강수 변환 규칙을 실행 코드로 연결했고, Step03의 `collect_features`·`score_features`, Step04의 공식 일강수 복원 정책, Step07의 `predict_records`, Step06의 `evaluate_claim`을 재사용한다. 새 입력으로 분위수·ECOD·가중치·경계를 학습하지 않는다. 성능평가·가격표 갱신은 별도 절차다.
+Step01 누적강수 변환 규칙, Step03 특성·물리점수, Step04 공식 일강수 복원, Step07의 사유 선택 `predict_records`, Step06의 `evaluate_selected_claim`을 연결한다. 현재 버전은 `raw-weather-frozen-ecod-reason-selected-v2`다. `cancellation_reason`은 필수이며 점수가 높은 사유로 바꾸지 않는다. 선택하지 않은 ECOD·R값은 계산하지 않으며 빈 값으로 출력한다. 새 입력으로 분위수·ECOD·가중치·경계를 학습하지 않는다.
 
 ## 바로 실행
 
@@ -67,6 +67,7 @@ station_code,observed_at,temperature_c,humidity_pct,wind_mps,rain_10min_mm
 | `station_code` | 필수 | 해당 작업일의 관측소 |
 | `work_date` | 필수 | `YYYY-MM-DD` |
 | `work_group` | 필수 | 아래 6개 작업군 코드 중 하나 |
+| `cancellation_reason` | 필수 | 플랫폼에서 고용주가 선택한 `RAIN_WIND` 또는 `HEAT`. 날씨로 추정하지 않음 |
 | `daily_wage` | 필수 | 해당 작업일의 양수 일급 |
 | `cancellation_confirmed` | 선택 | `true`, `false`, `unknown`. 생략 시 미확인 |
 | `work_start`, `work_end` | 선택 | 기본 `08:00`, `17:00`. 다른 작업창은 거부 |
@@ -96,7 +97,7 @@ station_code,observation_date,daily_rain_mm,data_status
 
 ## 필요한 관측 범위와 결측
 
-08:00~17:00 작업은 당일 08:10~17:00 종료 구간 54개다. 직전 24시간은 전날 08:10~당일 08:00의 144개 구간이다. 누적강수 차분을 위해 **최소 전날 08:00부터 당일 17:00까지**의 원본을 제공한다. 파일이 나뉘어 있으면 전날 파일도 함께 입력한다.
+R1은 작업시간 강수·풍속 54개 및 직전24시간 강수 144개가 필요하다. 누적강수 차분을 위해 **전날 08:00부터 당일 17:00까지** 제공한다. R2는 당일 08:10~17:00 기온·습도 54개만 필요하며 전날 강수·풍속 자료는 요구하지 않는다. R1만 요청하면 기온·습도 열을, R2만 요청하면 강수·풍속 열을 생략할 수 있다. 공통 필드는 관측소·시각이다. 여러 사유를 같은 입력 파일로 처리하면 필요한 열의 합집합을 제공한다.
 
 센서 결측·무한대·잘못된 숫자와 범위 밖 습도/음수 풍속·강수는 결측으로 기록한다. 원시 행별 결측 집계는 manifest에 기록한다. 빠진 관측을 정상 0으로 채우지 않는다. 부분 관측에서 최고점 경계가 확인돼도 AI 필수 특징이 부족하면 지급은 보류될 수 있다. 미지원 관측소/분위수 결측을 새로운 자료로 학습해 보완하지 않는다. 기존 AI1 제외 관측소 정책도 유지한다.
 
@@ -106,13 +107,13 @@ station_code,observation_date,daily_rain_mm,data_status
 | --- | --- |
 | `weather_clean.csv` | 선택 관측소의 정제된 10분 구간 자료 |
 | `weather_features.csv` | 관측소·작업일별 물리점수·AI 입력·유효 구간 수·품질/복원 근거 |
-| `predictions.csv` | 계약·작업일별 ECOD·R1/R2·기상 잠재 지급액·취소 반영 지급 상태/계산액 |
+| `predictions.csv` | 계약·작업일별 취소 사유·target_index·선택 ECOD/R값·잠재 지급액·취소 반영 지급 상태. 미선택 값은 빈 값 |
 | `contract_totals.csv` | 계약별 예정일·보류일·확정 계산액 소계·잠재 지급액 합계 |
 | `run_manifest.json` | 완료 표식. 입력/출력/모델/정책/실행 코드 해시와 상태 집계 |
 
 필수 날씨 누락이 있으면 `potential_weather_total_krw`는 빈 값이다. 취소 미확인 등 보류가 있으면 `claim_total_krw`도 빈 값이다. 이미 계산 가능한 금액만 `known_*_subtotal_krw`로 별도 제공한다. **빈 합계는 0원이 아니다.**
 
-실제 보험료와 구분하기 위해 이 파이프라인에서는 판매 보험료를 계산하지 않는다. 현재 Step07 평균·최대·보험료 표는 기존 공통 과거 계약 표본으로 유지한다. 새 입력을 누적해 자동으로 과거 가격표에 섞지 않는다.
+실제 보험료와 구분하기 위해 이 파이프라인에서는 판매 보험료를 계산하지 않는다. [현재 작업군별 잠재 보험금](../../docs/step07/EXPECTED_BENEFITS.md)과 [사유별 성능](../../docs/step07/REASON_SELECTED_EVALUATION.md)을 따른다. 새 입력을 누적해 자동으로 과거 가격표에 섞지 않는다. RabbitMQ consumer/publisher와 실제 송금은 아직 포함하지 않는다.
 
 ## 검증
 

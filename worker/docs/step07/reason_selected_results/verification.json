@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "decision_policy_version": "reason_selected_index_20_40_70_v1",
+  "evaluated_scenario_rows": 193320,
+  "observed_cancellation_reasons": false,
+  "portfolio_f1_estimated": false,
+  "independent_count_reconciliation": true,
+  "notebook_executed_code_cells": 4,
+  "verifier_sha256": "02ec04e1ff7848311205ad7c5636318e1655a4f886a591b6700f236231ab47b9",
+  "artifact_sha256": {
+    "daily_predictions.csv.gz": "a53a9b046fe178d902e5e2f953cdf79985a62a44f5f48a7fc88a257da495576a",
+    "evaluation_report.ipynb": "96122138c27477d31e5025595da1588bac5f0dd6903e964412c508f28d7a42bf",
+    "model_comparison.csv": "319fc0017ef14189062bac8ab81f3a88a957ce9698ead1d6d9db97a2b19ab37a",
+    "ordinal_confusion.csv": "996f2e6536486b340f895690775aeb043ea14bfb2ed9b5b80131e23125dd74cf",
+    "run_report.json": "00a968e3d70cebfd502fac3990e76d9a96ff327821e8b8df113b507a2ed32cc3",
+    "stage_metrics.csv": "9c0988c8fb130482ecaaf8ca859456412f0e673f930708a246f4bae076c574d7"
+  }
+}

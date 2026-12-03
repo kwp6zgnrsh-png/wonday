@@ -15,8 +15,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 
 const OTHER = { ...WORKER, id: 1002, name: "다른 가상 근로자" };
 // 이 기능과 무관한 App 배경 요청(날씨·보험 인증 상태). 모의 fetch가 599로 막아 외부로 나가지 않으며, 이 목록 밖 요청은 실패로 본다.

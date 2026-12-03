@@ -14,7 +14,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmInsuranceGuide } = await vite.ssrLoadModule("/src/useFarmInsuranceGuide.ts");
+const { useFarmInsuranceGuide } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmInsuranceGuide.ts");
 
 const B = { ...WORKER, id: 1002, name: "가상 근로자 B" };
 let fx, clock, root, container, hook, logs, session;

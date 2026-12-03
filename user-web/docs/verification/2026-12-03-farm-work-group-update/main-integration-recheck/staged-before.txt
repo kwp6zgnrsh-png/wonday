@@ -1,0 +1,426 @@
+:100644 100644 e9e8520 73bcc75 M	.github/workflows/ci-cd.yml
+:100644 100644 a547bf3 dd5582b M	user-web/.gitignore
+:100644 100644 dc016b7 d0aa3db M	user-web/README.md
+:000000 100644 0000000 db6d6ff A	user-web/docs/platform-consent-document.md
+:100644 100644 9c5fd15 94cefda M	user-web/index.html
+:100644 100644 682c1d6 b1681f6 M	user-web/package-lock.json
+:100644 100644 b0388aa eba0157 M	user-web/package.json
+:000000 100644 0000000 fb7f922 A	user-web/playwright.config.ts
+:100644 000000 f10d661 0000000 D	user-web/public/won-banking-onboarding/assets/index-TVRc86It.js
+:100644 000000 876cb00 0000000 D	user-web/public/won-banking-onboarding/index.html
+:100644 000000 e912a21 0000000 D	user-web/src/PlatformPrivacyConsent.tsx
+:100644 000000 450a8eb 0000000 D	user-web/src/WooriBankingApp.tsx
+:100644 100644 c19d37d fea90c1 R084	user-web/src/App.css	user-web/src/app/App.css
+:100644 100644 65737c2 f041bf3 R090	user-web/src/App.tsx	user-web/src/app/App.tsx
+:100644 100644 5b83a28 5b83a28 R100	user-web/src/assets/apple-messages.png	user-web/src/app/assets/apple-messages.png
+:100644 100644 afd07b2 afd07b2 R100	user-web/src/assets/apple-music.png	user-web/src/app/assets/apple-music.png
+:100644 100644 55c3f9d 55c3f9d R100	user-web/src/assets/apple-phone.png	user-web/src/app/assets/apple-phone.png
+:100644 100644 2c60e96 2c60e96 R100	user-web/src/assets/apple-safari.png	user-web/src/app/assets/apple-safari.png
+:100644 100644 9be8fed 378ab32 R085	user-web/src/IphoneDock.tsx	user-web/src/app/components/IphoneDock.tsx
+:100644 100644 dbc3f2f 751a505 R097	user-web/src/IphoneHomeWidgets.tsx	user-web/src/app/components/IphoneHomeWidgets.tsx
+:100644 100644 d2083b7 d2083b7 R100	user-web/src/screenGuide.ts	user-web/src/app/screenGuide.ts
+:000000 100644 0000000 a1587ee A	user-web/src/domains/banking/BankingScreen.tsx
+:100644 100644 49c54b5 49c54b5 R100	user-web/public/won-banking-onboarding/assets/PretendardVariable.woff2	user-web/src/domains/banking/PretendardVariable.woff2
+:000000 100644 0000000 1787846 A	user-web/src/domains/banking/README.md
+:100644 100644 6fe66a0 0ff979e R099	user-web/src/WooriBanking.css	user-web/src/domains/banking/WooriBanking.css
+:000000 100644 0000000 c1af7e8 A	user-web/src/domains/banking/WooriBankingApp.tsx
+:100644 100644 d1e1772 d1e1772 R100	user-web/src/assets/won-banking-icon.png	user-web/src/domains/banking/assets/won-banking-icon.png
+:100644 100644 06cd9e3 06cd9e3 R100	user-web/src/assets/won-banking-reference.png	user-web/src/domains/banking/assets/won-banking-reference.png
+:100644 100644 25f4cd4 25f4cd4 R100	user-web/src/assets/won-global-icon.png	user-web/src/domains/banking/assets/won-global-icon.png
+:100644 100644 af49fb4 af49fb4 R100	user-web/src/assets/won-global-reference.png	user-web/src/domains/banking/assets/won-global-reference.png
+:100644 100644 0ef83ed 0ef83ed R100	user-web/src/assets/woori-global-home-reference.png	user-web/src/domains/banking/assets/woori-global-home-reference.png
+:100644 100644 5733644 5733644 R100	user-web/public/won-banking-onboarding/favicon.svg	user-web/src/domains/banking/favicon.svg
+:100644 100644 a7caf6b a7caf6b R100	user-web/public/won-banking-onboarding/assets/global-jobs.css	user-web/src/domains/banking/global-jobs.css
+:100644 100644 962857e 20d544e R094	user-web/public/won-banking-onboarding/assets/global-jobs.js	user-web/src/domains/banking/global-jobs.js
+:100644 100644 a6dfa41 a6dfa41 R100	user-web/public/won-banking-onboarding/assets/honey-mascot.png	user-web/src/domains/banking/honey-mascot.png
+:100644 100644 9239cfd a7f5603 R099	user-web/public/won-banking-onboarding/assets/honey-pick.css	user-web/src/domains/banking/honey-pick.css
+:100644 100644 0fd05a5 2cbc0c1 R097	user-web/public/won-banking-onboarding/assets/honey-pick.js	user-web/src/domains/banking/honey-pick.js
+:100644 100644 c152611 34124f0 R071	user-web/public/won-banking-onboarding/assets/index-ChqE7wAw.css	user-web/src/domains/banking/index-ChqE7wAw.css
+:000000 100644 0000000 b815b00 A	user-web/src/domains/banking/runtime.d.ts
+:000000 100644 0000000 6f3ed0a A	user-web/src/domains/banking/runtime.js
+:100644 100644 5a694dd 5a694dd R100	user-web/public/won-banking-onboarding/assets/taegeukgi.png	user-web/src/domains/banking/taegeukgi.png
+:100644 100644 25f4cd4 25f4cd4 R100	user-web/public/won-banking-onboarding/assets/won-global-icon-C8vmaUi6.png	user-web/src/domains/banking/won-global-icon-C8vmaUi6.png
+:100644 100644 b96ee8f b96ee8f R100	user-web/public/won-banking-onboarding/assets/woori-financial-symbol-bZAUehy1.ico	user-web/src/domains/banking/woori-financial-symbol-bZAUehy1.ico
+:100644 100644 0ef83ed 0ef83ed R100	user-web/public/won-banking-onboarding/assets/woori-global-home-reference-B2__Fike.png	user-web/src/domains/banking/woori-global-home-reference-B2__Fike.png
+:100644 100644 c43bca7 c43bca7 R100	user-web/src/farmApplicantApi.ts	user-web/src/domains/farm/api/farmApplicantApi.ts
+:100644 100644 c6f88a2 c6f88a2 R100	user-web/src/farmApplicationHistoryApi.ts	user-web/src/domains/farm/api/farmApplicationHistoryApi.ts
+:100644 100644 db7805a db7805a R100	user-web/src/farmApplyApi.ts	user-web/src/domains/farm/api/farmApplyApi.ts
+:100644 100644 b0d0124 b0d0124 R100	user-web/src/farmAuthApi.ts	user-web/src/domains/farm/api/farmAuthApi.ts
+:100644 100644 8f8e44c 8f8e44c R100	user-web/src/farmChangeReasonApi.ts	user-web/src/domains/farm/api/farmChangeReasonApi.ts
+:100644 100644 65fb40a 65fb40a R100	user-web/src/farmConditionConfirmationApi.ts	user-web/src/domains/farm/api/farmConditionConfirmationApi.ts
+:100644 100644 efaaa28 146d453 R099	user-web/src/farmEarlyEndApi.ts	user-web/src/domains/farm/api/farmEarlyEndApi.ts
+:100644 100644 0611251 0611251 R100	user-web/src/farmEmployerJobApi.ts	user-web/src/domains/farm/api/farmEmployerJobApi.ts
+:100644 100644 da3e2cd da3e2cd R100	user-web/src/farmInsuranceStatusApi.ts	user-web/src/domains/farm/api/farmInsuranceStatusApi.ts
+:100644 100644 befa6df befa6df R100	user-web/src/farmJobApi.ts	user-web/src/domains/farm/api/farmJobApi.ts
+:100644 100644 97124d6 6783b4c R098	user-web/src/farmJobCreateApi.ts	user-web/src/domains/farm/api/farmJobCreateApi.ts
+:100644 100644 4a598d8 4a598d8 R100	user-web/src/farmRecruitmentCloseApi.ts	user-web/src/domains/farm/api/farmRecruitmentCloseApi.ts
+:100644 100644 04b1f95 04b1f95 R100	user-web/src/farmSalaryAccountApi.ts	user-web/src/domains/farm/api/farmSalaryAccountApi.ts
+:100644 100644 29bed52 fed4ebb R099	user-web/src/farmScheduleUpdateApi.ts	user-web/src/domains/farm/api/farmScheduleUpdateApi.ts
+:100644 100644 e13c65c e13c65c R100	user-web/src/farmSelectionApi.ts	user-web/src/domains/farm/api/farmSelectionApi.ts
+:100644 100644 9faae8b 9faae8b R100	user-web/src/farmWorkCancelAllApi.ts	user-web/src/domains/farm/api/farmWorkCancelAllApi.ts
+:100644 100644 cf4a9fb cf4a9fb R100	user-web/src/farmWorkCancellationApi.ts	user-web/src/domains/farm/api/farmWorkCancellationApi.ts
+:100644 100644 16a9cec eb270cd R099	user-web/src/farmWorkCompletionApi.ts	user-web/src/domains/farm/api/farmWorkCompletionApi.ts
+:100644 100644 b0f3f21 0bbb443 R099	user-web/src/farmWorkGroupUpdateApi.ts	user-web/src/domains/farm/api/farmWorkGroupUpdateApi.ts
+:100644 100644 3beceb3 3beceb3 R100	user-web/src/assets/agriwork-logo.svg	user-web/src/domains/farm/assets/agriwork-logo.svg
+:100644 100644 056b914 056b914 R100	user-web/src/assets/agriwork-symbol.png	user-web/src/domains/farm/assets/agriwork-symbol.png
+:100644 100644 95c230f 95c230f R100	user-web/src/assets/wonday-field-banner.jpg	user-web/src/domains/farm/assets/wonday-field-banner.jpg
+:100644 100644 cfd0df2 e2a6281 R097	user-web/src/FarmApplicantAlerts.tsx	user-web/src/domains/farm/components/FarmApplicantAlerts.tsx
+:100644 100644 68b854c e8e0d62 R096	user-web/src/FarmApplicantCancellation.tsx	user-web/src/domains/farm/components/FarmApplicantCancellation.tsx
+:100644 100644 4bd276f a3df676 R095	user-web/src/FarmApplicantCompletion.tsx	user-web/src/domains/farm/components/FarmApplicantCompletion.tsx
+:100644 100644 3a1efdc 68f86f1 R096	user-web/src/FarmApplicantEarlyEnd.tsx	user-web/src/domains/farm/components/FarmApplicantEarlyEnd.tsx
+:100644 100644 a8a85d9 436ebc8 R097	user-web/src/FarmApplicantSchedulePanel.tsx	user-web/src/domains/farm/components/FarmApplicantSchedulePanel.tsx
+:100644 100644 2c85807 133cd46 R096	user-web/src/FarmApplicantSelection.tsx	user-web/src/domains/farm/components/FarmApplicantSelection.tsx
+:100644 100644 64df78a 777f370 R097	user-web/src/FarmApplicants.tsx	user-web/src/domains/farm/components/FarmApplicants.tsx
+:100644 100644 4bc8819 67e03f4 R096	user-web/src/FarmApplicationBanner.tsx	user-web/src/domains/farm/components/FarmApplicationBanner.tsx
+:100644 100644 1dadff3 6122db8 R097	user-web/src/FarmApplicationHistory.tsx	user-web/src/domains/farm/components/FarmApplicationHistory.tsx
+:100644 100644 5fa1d8c a25d6dc R097	user-web/src/FarmChangeReasonPanel.tsx	user-web/src/domains/farm/components/FarmChangeReasonPanel.tsx
+:100644 100644 dd73b2d 784a99b R094	user-web/src/FarmConditionConfirmationPanel.tsx	user-web/src/domains/farm/components/FarmConditionConfirmationPanel.tsx
+:100644 100644 2cc1853 b2fc1ad R092	user-web/src/FarmConfirmedWorkerCard.tsx	user-web/src/domains/farm/components/FarmConfirmedWorkerCard.tsx
+:100644 100644 6dfc708 6dfc708 R100	user-web/src/FarmCropIcon.tsx	user-web/src/domains/farm/components/FarmCropIcon.tsx
+:100644 100644 7d41bc8 34d77e6 R092	user-web/src/FarmCropSelection.tsx	user-web/src/domains/farm/components/FarmCropSelection.tsx
+:100644 100644 63e342d 63e342d R100	user-web/src/FarmCursorList.tsx	user-web/src/domains/farm/components/FarmCursorList.tsx
+:100644 100644 12fd9b9 09d2233 R097	user-web/src/FarmDiscovery.tsx	user-web/src/domains/farm/components/FarmDiscovery.tsx
+:100644 100644 f570917 e8202f9 R091	user-web/src/FarmEmployerPostingDetail.tsx	user-web/src/domains/farm/components/FarmEmployerPostingDetail.tsx
+:100644 100644 ceb0f47 ceb0f47 R100	user-web/src/FarmFavoriteButton.tsx	user-web/src/domains/farm/components/FarmFavoriteButton.tsx
+:100644 100644 c0fc4ec b973c4f R098	user-web/src/FarmHomeJobs.tsx	user-web/src/domains/farm/components/FarmHomeJobs.tsx
+:100644 100644 a19650e a19650e R100	user-web/src/FarmIcon.tsx	user-web/src/domains/farm/components/FarmIcon.tsx
+:100644 100644 50f5398 792cc01 R095	user-web/src/FarmJobCreate.tsx	user-web/src/domains/farm/components/FarmJobCreate.tsx
+:100644 100644 d7a35a4 d7a35a4 R100	user-web/src/FarmLocationDisclosure.tsx	user-web/src/domains/farm/components/FarmLocationDisclosure.tsx
+:100644 100644 659ff71 ffe236c R095	user-web/src/FarmLogin.tsx	user-web/src/domains/farm/components/FarmLogin.tsx
+:100644 100644 2f16c1f 2f16c1f R100	user-web/src/FarmMultiSelect.tsx	user-web/src/domains/farm/components/FarmMultiSelect.tsx
+:100644 100644 80f335b ae97a76 R086	user-web/src/FarmPostingDetail.tsx	user-web/src/domains/farm/components/FarmPostingDetail.tsx
+:100644 100644 9302828 4b35624 R092	user-web/src/FarmPostingQueryState.tsx	user-web/src/domains/farm/components/FarmPostingQueryState.tsx
+:100644 100644 4acd80a f88353c R098	user-web/src/FarmProfileJobs.tsx	user-web/src/domains/farm/components/FarmProfileJobs.tsx
+:100644 100644 e1e1886 d171394 R096	user-web/src/FarmRecruitmentClosePanel.tsx	user-web/src/domains/farm/components/FarmRecruitmentClosePanel.tsx
+:100644 100644 6327cf7 79cfff8 R098	user-web/src/FarmRegionMap.tsx	user-web/src/domains/farm/components/FarmRegionMap.tsx
+:100644 100644 59a46dc eec3675 R098	user-web/src/FarmSalaryAccountCard.tsx	user-web/src/domains/farm/components/FarmSalaryAccountCard.tsx
+:100644 100644 3027729 2f7e6a1 R096	user-web/src/FarmScheduleFilter.tsx	user-web/src/domains/farm/components/FarmScheduleFilter.tsx
+:100644 100644 479b4c9 69985b6 R098	user-web/src/FarmScheduleUpdatePanel.tsx	user-web/src/domains/farm/components/FarmScheduleUpdatePanel.tsx
+:100644 100644 36674bd 36674bd R100	user-web/src/FarmScrollTop.tsx	user-web/src/domains/farm/components/FarmScrollTop.tsx
+:100644 100644 f21f6eb 2d18f90 R096	user-web/src/FarmSearchControls.tsx	user-web/src/domains/farm/components/FarmSearchControls.tsx
+:100644 100644 b271bbe e989a22 R096	user-web/src/FarmServerSalaryAccountCard.tsx	user-web/src/domains/farm/components/FarmServerSalaryAccountCard.tsx
+:100644 100644 fd5a0dc 1a20e11 R097	user-web/src/FarmSignup.tsx	user-web/src/domains/farm/components/FarmSignup.tsx
+:100644 100644 bd01dd5 6b6bf7f R097	user-web/src/FarmWorkCancelAllPanel.tsx	user-web/src/domains/farm/components/FarmWorkCancelAllPanel.tsx
+:100644 100644 97ba4b8 9034500 R092	user-web/src/FarmWorkCard.tsx	user-web/src/domains/farm/components/FarmWorkCard.tsx
+:100644 100644 7992dc2 697bda0 R096	user-web/src/FarmWorkGroupUpdatePanel.tsx	user-web/src/domains/farm/components/FarmWorkGroupUpdatePanel.tsx
+:100644 100644 8521cb4 7f3858a R097	user-web/src/FarmWorkManagement.tsx	user-web/src/domains/farm/components/FarmWorkManagement.tsx
+:100644 100644 f4ee0bf 1f83ce3 R096	user-web/src/FarmWorkPeriodFilter.tsx	user-web/src/domains/farm/components/FarmWorkPeriodFilter.tsx
+:100644 100644 ca5be02 0312bb1 R097	user-web/src/FarmWorkdayPicker.tsx	user-web/src/domains/farm/components/FarmWorkdayPicker.tsx
+:100644 100644 27b21ec 9888949 R096	user-web/src/FarmWorkplaceMap.tsx	user-web/src/domains/farm/components/FarmWorkplaceMap.tsx
+:100644 100644 81f7d5a 554af13 R098	user-web/src/FarmWorkplacePicker.tsx	user-web/src/domains/farm/components/FarmWorkplacePicker.tsx
+:100644 100644 fa15c08 ab59463 R097	user-web/src/useFarmApplicants.ts	user-web/src/domains/farm/hooks/useFarmApplicants.ts
+:100644 100644 259bddc 974bab0 R098	user-web/src/useFarmApplication.ts	user-web/src/domains/farm/hooks/useFarmApplication.ts
+:100644 100644 e0f8230 0aaad3d R098	user-web/src/useFarmApplicationHistory.ts	user-web/src/domains/farm/hooks/useFarmApplicationHistory.ts
+:100644 100644 5f727eb 116eec3 R097	user-web/src/useFarmAuth.ts	user-web/src/domains/farm/hooks/useFarmAuth.ts
+:100644 100644 81527a5 959f42e R098	user-web/src/useFarmChangeReason.ts	user-web/src/domains/farm/hooks/useFarmChangeReason.ts
+:100644 100644 be341d6 fccc2ff R097	user-web/src/useFarmConditionConfirmation.ts	user-web/src/domains/farm/hooks/useFarmConditionConfirmation.ts
+:100644 100644 4fff9a0 0167757 R097	user-web/src/useFarmEarlyEnd.ts	user-web/src/domains/farm/hooks/useFarmEarlyEnd.ts
+:100644 100644 363d0b4 7819850 R093	user-web/src/useFarmEmployerJobs.ts	user-web/src/domains/farm/hooks/useFarmEmployerJobs.ts
+:100644 100644 ef9753b bc6492d R092	user-web/src/useFarmInsuranceGuide.ts	user-web/src/domains/farm/hooks/useFarmInsuranceGuide.ts
+:100644 100644 c381dc2 0d142ca R096	user-web/src/useFarmJobCreation.ts	user-web/src/domains/farm/hooks/useFarmJobCreation.ts
+:100644 100644 20aafde ae58e7b R097	user-web/src/useFarmJobQuery.ts	user-web/src/domains/farm/hooks/useFarmJobQuery.ts
+:100644 100644 f8dff41 39bef69 R097	user-web/src/useFarmRecruitmentClose.ts	user-web/src/domains/farm/hooks/useFarmRecruitmentClose.ts
+:100644 100644 cff5843 317a888 R097	user-web/src/useFarmSalaryAccount.ts	user-web/src/domains/farm/hooks/useFarmSalaryAccount.ts
+:100644 100644 a4f3c8b e1a9a69 R097	user-web/src/useFarmScheduleUpdate.ts	user-web/src/domains/farm/hooks/useFarmScheduleUpdate.ts
+:100644 100644 3f1a2fb 6789a90 R097	user-web/src/useFarmSelection.ts	user-web/src/domains/farm/hooks/useFarmSelection.ts
+:100644 100644 9555234 558519a R097	user-web/src/useFarmWorkCancelAll.ts	user-web/src/domains/farm/hooks/useFarmWorkCancelAll.ts
+:100644 100644 6d55c6f 7664fac R097	user-web/src/useFarmWorkCancellation.ts	user-web/src/domains/farm/hooks/useFarmWorkCancellation.ts
+:100644 100644 a1558c2 9872cf8 R096	user-web/src/useFarmWorkCompletion.ts	user-web/src/domains/farm/hooks/useFarmWorkCompletion.ts
+:100644 100644 0f55cb2 c0536d2 R097	user-web/src/useFarmWorkGroupUpdate.ts	user-web/src/domains/farm/hooks/useFarmWorkGroupUpdate.ts
+:100644 100644 81fa209 81fa209 R100	user-web/src/agriworkBrand.ts	user-web/src/domains/farm/model/agriworkBrand.ts
+:100644 100644 ff3e4a9 ff3e4a9 R100	user-web/src/farmApplicantSchedule.ts	user-web/src/domains/farm/model/farmApplicantSchedule.ts
+:100644 100644 aaf68b4 aaf68b4 R100	user-web/src/farmCropCatalog.ts	user-web/src/domains/farm/model/farmCropCatalog.ts
+:100644 100644 74d3895 74d3895 R100	user-web/src/farmEarlyEndTime.ts	user-web/src/domains/farm/model/farmEarlyEndTime.ts
+:100644 100644 a94b5ad 86f9b02 R090	user-web/src/farmEmployerJobPresentation.ts	user-web/src/domains/farm/model/farmEmployerJobPresentation.ts
+:100644 100644 edd5591 659ab28 R094	user-web/src/farmEmployerJobs.ts	user-web/src/domains/farm/model/farmEmployerJobs.ts
+:100644 100644 1320522 1320522 R100	user-web/src/farmEmployerModalOwners.ts	user-web/src/domains/farm/model/farmEmployerModalOwners.ts
+:100644 100644 645f021 645f021 R100	user-web/src/farmJobCalendar.ts	user-web/src/domains/farm/model/farmJobCalendar.ts
+:100644 100644 cabc363 cabc363 R100	user-web/src/farmJobCreateModel.ts	user-web/src/domains/farm/model/farmJobCreateModel.ts
+:100644 100644 4e9db95 a2ad011 R097	user-web/src/farmJobPresentation.ts	user-web/src/domains/farm/model/farmJobPresentation.ts
+:100644 100644 b5d4651 b5d4651 R100	user-web/src/farmKakaoMap.ts	user-web/src/domains/farm/model/farmKakaoMap.ts
+:100644 100644 e277ba0 f1a91ed R096	user-web/src/farmMapLocation.ts	user-web/src/domains/farm/model/farmMapLocation.ts
+:100644 100644 f307209 d818d3b R093	user-web/src/farmRegionalJobs.ts	user-web/src/domains/farm/model/farmRegionalJobs.ts
+:100644 100644 146a743 146a743 R100	user-web/src/farmRegistration.ts	user-web/src/domains/farm/model/farmRegistration.ts
+:100644 100644 0449396 0449396 R100	user-web/src/farmSalaryAccount.ts	user-web/src/domains/farm/model/farmSalaryAccount.ts
+:100644 100644 9a3672a 19cda52 R098	user-web/src/farmScheduleUpdateModel.ts	user-web/src/domains/farm/model/farmScheduleUpdateModel.ts
+:100644 100644 31372ee 40c10f0 R098	user-web/src/farmSearch.ts	user-web/src/domains/farm/model/farmSearch.ts
+:100644 100644 ee84ee1 1dbb124 R098	user-web/src/farmSignupForm.ts	user-web/src/domains/farm/model/farmSignupForm.ts
+:100644 100644 1795d9d 257ce6e R095	user-web/src/farmWorkActions.ts	user-web/src/domains/farm/model/farmWorkActions.ts
+:100644 100644 b29113a e57499d R097	user-web/src/farmWorkGroupUpdateModel.ts	user-web/src/domains/farm/model/farmWorkGroupUpdateModel.ts
+:100644 100644 b90cf40 b90cf40 R100	user-web/src/farmWorkPeriod.ts	user-web/src/domains/farm/model/farmWorkPeriod.ts
+:100644 100644 544a606 10b52e1 R099	user-web/src/gyeonggiMapRegions.ts	user-web/src/domains/farm/model/gyeonggiMapRegions.ts
+:100644 100644 d6372e2 578d6ca R099	user-web/src/Farm.css	user-web/src/domains/farm/styles/Farm.css
+:100644 100644 0ac1cea 1f5fd83 R098	user-web/src/insuranceAuthApi.ts	user-web/src/domains/insurance/api/insuranceAuthApi.ts
+:100644 100644 3b1323b 3b1323b R100	user-web/src/insuranceClaimApi.ts	user-web/src/domains/insurance/api/insuranceClaimApi.ts
+:100644 100644 70f43a3 70f43a3 R100	user-web/src/insuranceContractApi.ts	user-web/src/domains/insurance/api/insuranceContractApi.ts
+:100644 100644 34b2a38 b73d5e9 R091	user-web/src/insurancePlatformLinkApi.ts	user-web/src/domains/insurance/api/insurancePlatformLinkApi.ts
+:100644 100644 93df0d8 93df0d8 R100	user-web/src/insuranceProductApi.ts	user-web/src/domains/insurance/api/insuranceProductApi.ts
+:100644 100644 3036bf9 3036bf9 R100	user-web/src/insuranceSalaryRewardApi.ts	user-web/src/domains/insurance/api/insuranceSalaryRewardApi.ts
+:100644 100644 537d44c 2dcc026 R097	user-web/src/ClaimDocuments.tsx	user-web/src/domains/insurance/components/ClaimDocuments.tsx
+:100644 100644 2927dd2 a3d5596 R097	user-web/src/ClaimGuide.tsx	user-web/src/domains/insurance/components/ClaimGuide.tsx
+:100644 100644 c5f2d12 feaaf98 R094	user-web/src/EnrollmentProgress.tsx	user-web/src/domains/insurance/components/EnrollmentProgress.tsx
+:000000 100644 0000000 5c3f5ff A	user-web/src/domains/insurance/components/InsuranceAccountCard.tsx
+:000000 100644 0000000 5952ba3 A	user-web/src/domains/insurance/components/InsuranceAccountFields.tsx
+:100644 100644 5d3e395 6059baf R097	user-web/src/InsuranceAuth.tsx	user-web/src/domains/insurance/components/InsuranceAuth.tsx
+:100644 100644 fd41d46 f5a5b13 R074	user-web/src/InsuranceClaimCount.tsx	user-web/src/domains/insurance/components/InsuranceClaimCount.tsx
+:100644 100644 8b311e9 81ed217 R083	user-web/src/InsuranceClaimDetail.tsx	user-web/src/domains/insurance/components/InsuranceClaimDetail.tsx
+:100644 100644 62d697b 3c7bdfe R064	user-web/src/InsuranceClaimList.tsx	user-web/src/domains/insurance/components/InsuranceClaimList.tsx
+:100644 100644 ab2f91d 047c581 R091	user-web/src/InsuranceConsentDraftSummary.tsx	user-web/src/domains/insurance/components/InsuranceConsentDraftSummary.tsx
+:100644 100644 31ca7e5 c5e7ce7 R079	user-web/src/InsuranceContractCount.tsx	user-web/src/domains/insurance/components/InsuranceContractCount.tsx
+:100644 100644 f6ebedd c53d47d R059	user-web/src/InsuranceContractList.tsx	user-web/src/domains/insurance/components/InsuranceContractList.tsx
+:100644 100644 5f8a049 3604505 R093	user-web/src/InsuranceEnrollment.tsx	user-web/src/domains/insurance/components/InsuranceEnrollment.tsx
+:100644 100644 5f9a304 5f9a304 R100	user-web/src/InsuranceIcon.tsx	user-web/src/domains/insurance/components/InsuranceIcon.tsx
+:100644 100644 fd8f46a 7659587 R057	user-web/src/InsurancePlatformLink.tsx	user-web/src/domains/insurance/components/InsurancePlatformLink.tsx
+:100644 100644 a66da1e ea064e0 R089	user-web/src/InsuranceProductDetail.tsx	user-web/src/domains/insurance/components/InsuranceProductDetail.tsx
+:100644 100644 5960262 d7d347e R087	user-web/src/InsuranceProducts.tsx	user-web/src/domains/insurance/components/InsuranceProducts.tsx
+:100644 100644 9dbd247 5327851 R077	user-web/src/InsuranceSalaryReward.tsx	user-web/src/domains/insurance/components/InsuranceSalaryReward.tsx
+:100644 100644 872972c 72ecb54 R096	user-web/src/InsuranceTermsViewer.tsx	user-web/src/domains/insurance/components/InsuranceTermsViewer.tsx
+:000000 100644 0000000 7b82248 A	user-web/src/domains/insurance/components/PlatformPrivacyConsent.tsx
+:100644 100644 07908f4 d2e7a6c R094	user-web/src/PolicyPaymentCard.tsx	user-web/src/domains/insurance/components/PolicyPaymentCard.tsx
+:000000 100644 0000000 1d9dabd A	user-web/src/domains/insurance/components/PremiumPaymentDetails.tsx
+:100644 100644 503ba3c 8aa4a56 R057	user-web/src/PremiumPaymentForm.tsx	user-web/src/domains/insurance/components/PremiumPaymentForm.tsx
+:100644 100644 652d947 3796d67 R093	user-web/src/ServerClaims.tsx	user-web/src/domains/insurance/components/ServerClaims.tsx
+:000000 100644 0000000 610dc4c A	user-web/src/domains/insurance/components/WeatherCoverageGuide.tsx
+:100644 100644 5bc1a05 af795c8 R097	user-web/src/WeatherTermsConsent.tsx	user-web/src/domains/insurance/components/WeatherTermsConsent.tsx
+:100644 100644 4df55d6 2f69dfc R098	user-web/src/useInsuranceAuth.ts	user-web/src/domains/insurance/hooks/useInsuranceAuth.ts
+:100644 100644 a85a766 a456b1e R093	user-web/src/useInsuranceClaims.ts	user-web/src/domains/insurance/hooks/useInsuranceClaims.ts
+:100644 100644 3bb06f0 0d3b982 R095	user-web/src/useInsuranceContractEnrollment.ts	user-web/src/domains/insurance/hooks/useInsuranceContractEnrollment.ts
+:100644 100644 bdb4e14 bdb4e14 R100	user-web/src/useInsuranceContractQuery.ts	user-web/src/domains/insurance/hooks/useInsuranceContractQuery.ts
+:100644 100644 d5e99a2 7117dc4 R096	user-web/src/useInsurancePlatformLink.ts	user-web/src/domains/insurance/hooks/useInsurancePlatformLink.ts
+:100644 100644 496eb66 496eb66 R100	user-web/src/useInsuranceProductQuery.ts	user-web/src/domains/insurance/hooks/useInsuranceProductQuery.ts
+:100644 100644 afd483b f9fe8dc R092	user-web/src/useSalaryRewardCheck.ts	user-web/src/domains/insurance/hooks/useSalaryRewardCheck.ts
+:100644 100644 62a333f 62a333f R100	user-web/src/enrollmentSteps.ts	user-web/src/domains/insurance/model/enrollmentSteps.ts
+:000000 100644 0000000 7330cde A	user-web/src/domains/insurance/model/insuranceAccountForm.ts
+:100644 100644 83dc4b0 a4e8ec7 R093	user-web/src/insuranceClaimPresentation.ts	user-web/src/domains/insurance/model/insuranceClaimPresentation.ts
+:100644 100644 a4a4cce a4a4cce R100	user-web/src/insuranceContractPresentation.ts	user-web/src/domains/insurance/model/insuranceContractPresentation.ts
+:100644 100644 a1b0c75 a1b0c75 R100	user-web/src/insurancePolicies.ts	user-web/src/domains/insurance/model/insurancePolicies.ts
+:100644 100644 7642791 bfe1ba2 R081	user-web/src/insuranceProductPresentation.ts	user-web/src/domains/insurance/model/insuranceProductPresentation.ts
+:000000 100644 0000000 bf4824b A	user-web/src/domains/insurance/model/paymentDetailsModel.ts
+:100644 100644 c2b97e2 c2b97e2 R100	user-web/src/platformConsentDraft.ts	user-web/src/domains/insurance/model/platformConsentDraft.ts
+:100644 100644 5042314 5042314 R100	user-web/src/platformConsentSections.json	user-web/src/domains/insurance/model/platformConsentSections.json
+:000000 100644 0000000 bf4824b A	user-web/src/domains/insurance/model/premiumPaymentDetails.ts
+:000000 100644 0000000 5f10ba8 A	user-web/src/domains/insurance/model/weatherCoverageGuide.ts
+:100644 100644 38d56d4 38d56d4 R100	user-web/src/weatherTermsPages.ts	user-web/src/domains/insurance/model/weatherTermsPages.ts
+:100644 100644 d70d51a d70d51a R100	user-web/src/weatherTermsSections.json	user-web/src/domains/insurance/model/weatherTermsSections.json
+:000000 100644 0000000 5f6bb6f A	user-web/src/domains/insurance/styles/InsuranceContractList.css
+:000000 100644 0000000 252b173 A	user-web/src/domains/insurance/styles/PremiumPaymentDetails.css
+:000000 100644 0000000 2d0c322 A	user-web/src/domains/insurance/styles/WeatherCoverageGuide.css
+:100644 100644 e11dbee 8a03039 R098	user-web/src/TodayWeather.tsx	user-web/src/domains/weather/TodayWeather.tsx
+:100644 100644 facd249 facd249 R100	user-web/src/gyeonggiRegions.ts	user-web/src/domains/weather/gyeonggiRegions.ts
+:100644 100644 bef5202 42b413c M	user-web/src/main.tsx
+:100644 100644 49c54b5 49c54b5 R100	user-web/src/assets/PretendardVariable.woff2	user-web/src/shared/assets/PretendardVariable.woff2
+:100644 100644 ce4410a ce4410a R100	user-web/src/assets/WooridaumB.otf	user-web/src/shared/assets/WooridaumB.otf
+:100644 100644 b73752f b73752f R100	user-web/src/assets/WooridaumL.otf	user-web/src/shared/assets/WooridaumL.otf
+:100644 100644 c6e1f83 c6e1f83 R100	user-web/src/assets/WooridaumR.otf	user-web/src/shared/assets/WooridaumR.otf
+:100644 100644 02251f4 02251f4 R100	user-web/src/assets/hero.png	user-web/src/shared/assets/hero.png
+:100644 100644 6c87de9 6c87de9 R100	user-web/src/assets/react.svg	user-web/src/shared/assets/react.svg
+:100644 100644 5101b67 5101b67 R100	user-web/src/assets/vite.svg	user-web/src/shared/assets/vite.svg
+:100644 100644 b96ee8f b96ee8f R100	user-web/src/assets/woori-financial-symbol.ico	user-web/src/shared/assets/woori-financial-symbol.ico
+:100644 100644 2f73c53 2f73c53 R100	user-web/src/DemoAccountVerification.tsx	user-web/src/shared/components/DemoAccountVerification.tsx
+:100644 100644 7f1c31a 7f1c31a R100	user-web/src/DemoSmsVerification.tsx	user-web/src/shared/components/DemoSmsVerification.tsx
+:100644 100644 3a88a3f ce62f14 R094	user-web/src/index.css	user-web/src/shared/styles/index.css
+:100644 100644 e034fce 915b7ec M	user-web/tests/auth-bottom-navigation.test.mjs
+:000000 100644 0000000 8ff998d A	user-web/tests/banking-integration.test.mjs
+:000000 100644 0000000 23c9c45 A	user-web/tests/browser/banking-harness.html
+:000000 100644 0000000 345f2bf A	user-web/tests/browser/banking-harness.tsx
+:000000 100644 0000000 a0310e1 A	user-web/tests/browser/banking-layout.spec.mjs
+:000000 100644 0000000 364d48a A	user-web/tests/browser/consent-focus.spec.mjs
+:000000 100644 0000000 59853b9 A	user-web/tests/browser/consent-harness.html
+:000000 100644 0000000 50c33c7 A	user-web/tests/browser/consent-harness.tsx
+:100644 100644 be7ae7e ff0d1de M	user-web/tests/claim-documents-retry.test.mjs
+:100644 100644 d324c2d 7ebb561 M	user-web/tests/farm-app-history-api.test.mjs
+:100644 100644 f8d8653 7b20807 M	user-web/tests/farm-app-history-app.test.mjs
+:100644 100644 9c3b247 f7cdfdd M	user-web/tests/farm-app-history-hook.test.mjs
+:100644 100644 59e2118 fc4fb4c M	user-web/tests/farm-app-history-screens.test.mjs
+:100644 100644 ce0f925 2ad1b5a M	user-web/tests/farm-applicant-schedule.test.mjs
+:100644 100644 84b816d d21a3a6 M	user-web/tests/farm-applicants-api.test.mjs
+:100644 100644 5d13769 023c91b M	user-web/tests/farm-applicants-app.test.mjs
+:100644 100644 4aa3b3c 25ee966 M	user-web/tests/farm-applicants-screen.test.mjs
+:100644 100644 13d0b0f 6451729 M	user-web/tests/farm-apply-api.test.mjs
+:100644 100644 9312a45 3241437 M	user-web/tests/farm-apply-hook.test.mjs
+:100644 100644 9aab3e1 9f618d2 M	user-web/tests/farm-auth-api.test.mjs
+:100644 100644 502b1ce 084c8ea M	user-web/tests/farm-auth-hook.test.mjs
+:100644 100644 0a9b554 3a802d9 M	user-web/tests/farm-cancel-all-pr91-recheck.test.mjs
+:100644 100644 538b25a 8da6e90 M	user-web/tests/farm-change-reason-api.test.mjs
+:100644 100644 e844ce4 4194a13 M	user-web/tests/farm-change-reason-app.test.mjs
+:100644 100644 8d8a616 e98044f M	user-web/tests/farm-change-reason-d1-d3-recheck.test.mjs
+:100644 100644 9c68a11 77159d4 M	user-web/tests/farm-change-reason-hook.test.mjs
+:100644 100644 0512129 a0426fb M	user-web/tests/farm-change-reason-regressions.test.mjs
+:100644 100644 2044337 3c13e99 M	user-web/tests/farm-change-reason-screen.test.mjs
+:100644 100644 b7b7ede 0801c08 M	user-web/tests/farm-condition-confirmation-api.test.mjs
+:100644 100644 ac598fa 17ca5c7 M	user-web/tests/farm-condition-confirmation-app.test.mjs
+:100644 100644 e26c26f 4b447ee M	user-web/tests/farm-condition-confirmation-hook.test.mjs
+:100644 100644 3b9a76d 45c628d M	user-web/tests/farm-condition-confirmation-screen.test.mjs
+:100644 100644 faa89f9 ff90c91 M	user-web/tests/farm-early-end-api.test.mjs
+:100644 100644 aaa5aca 5c8d25a M	user-web/tests/farm-early-end-app.test.mjs
+:100644 100644 ca9e2be 2f68b13 M	user-web/tests/farm-early-end-hook.test.mjs
+:100644 100644 cbbda22 f427d0a M	user-web/tests/farm-early-end-screen.test.mjs
+:100644 100644 c5e858f 95c91ff M	user-web/tests/farm-early-end-time.test.mjs
+:100644 100644 f52f486 92edc37 M	user-web/tests/farm-employer-api.test.mjs
+:100644 100644 8dedbee a91a91d M	user-web/tests/farm-employer-app.test.mjs
+:100644 100644 1257620 1ff7b52 M	user-web/tests/farm-employer-hook.test.mjs
+:100644 100644 0bb0ed2 6ae0b08 M	user-web/tests/farm-employer-jobs.test.mjs
+:100644 100644 03ed897 08fa5bb M	user-web/tests/farm-insurance-guide-app.test.mjs
+:100644 100644 752a9e5 0b02efa M	user-web/tests/farm-insurance-guide-hook.test.mjs
+:100644 100644 cf48d75 d013127 M	user-web/tests/farm-insurance-status-api.test.mjs
+:100644 100644 402a34b 386d984 M	user-web/tests/farm-job-api.test.mjs
+:100644 100644 080a98a 65528a9 M	user-web/tests/farm-job-create-api.test.mjs
+:100644 100644 ffe4814 3b5bf89 M	user-web/tests/farm-job-create-app.test.mjs
+:100644 100644 dc863d0 2766f31 M	user-web/tests/farm-job-create-hook.test.mjs
+:100644 100644 8f4df71 219ca6d M	user-web/tests/farm-job-create-model.test.mjs
+:100644 100644 017fdd4 83cfbd0 M	user-web/tests/farm-job-list-app.test.mjs
+:100644 100644 4a87de0 78683f9 M	user-web/tests/farm-job-query.test.mjs
+:100644 100644 23b10f7 8bd2535 M	user-web/tests/farm-job-screens.test.mjs
+:100644 100644 cff07d2 5dd02d2 M	user-web/tests/farm-kakao-map.test.mjs
+:100644 100644 05948b0 97f5492 M	user-web/tests/farm-login-app.test.mjs
+:100644 100644 ce54263 c0f62b4 M	user-web/tests/farm-login-screen.test.mjs
+:100644 100644 5e754e0 070f7b5 M	user-web/tests/farm-recruitment-close-api.test.mjs
+:100644 100644 df73f6b 54810d2 M	user-web/tests/farm-recruitment-close-app.test.mjs
+:100644 100644 83558e2 41a5927 M	user-web/tests/farm-recruitment-close-hook.test.mjs
+:100644 100644 167a95e 3db4837 M	user-web/tests/farm-recruitment-close-screen.test.mjs
+:100644 100644 39dfe79 eefd140 M	user-web/tests/farm-registration.test.mjs
+:100644 100644 3a8f43e e19b858 M	user-web/tests/farm-salary-account.test.mjs
+:100644 100644 6d90d40 1d13d6b M	user-web/tests/farm-salary-api.test.mjs
+:100644 100644 9d10d7a ffc755e M	user-web/tests/farm-salary-app.test.mjs
+:100644 100644 ab449b1 1d0e14f M	user-web/tests/farm-salary-card.test.mjs
+:100644 100644 e439995 49dcf13 M	user-web/tests/farm-salary-hook.test.mjs
+:100644 100644 d7e7de7 f0800c4 M	user-web/tests/farm-schedule-update-api.test.mjs
+:100644 100644 6dd170e 45563de M	user-web/tests/farm-schedule-update-app.test.mjs
+:100644 100644 f348879 8f93d07 M	user-web/tests/farm-schedule-update-hook.test.mjs
+:100644 100644 97c75a1 46d3971 M	user-web/tests/farm-schedule-update-model.test.mjs
+:100644 100644 071d03f 7ac3ada M	user-web/tests/farm-schedule-update-screen.test.mjs
+:100644 100644 0e361a1 01fcfd8 M	user-web/tests/farm-search.test.mjs
+:100644 100644 65069f1 3d4fa92 M	user-web/tests/farm-selection-api.test.mjs
+:100644 100644 3933f64 cf95b8b M	user-web/tests/farm-selection-app.test.mjs
+:100644 100644 ef03108 f09e89f M	user-web/tests/farm-selection-hook.test.mjs
+:100644 100644 b0c34e3 6da7fd8 M	user-web/tests/farm-selection-screen.test.mjs
+:100644 100644 9974eed 3f8fad1 M	user-web/tests/farm-signup-api.test.mjs
+:100644 100644 eff2a40 6e4c29b M	user-web/tests/farm-signup-form.test.mjs
+:100644 100644 1a2176b c7011d6 M	user-web/tests/farm-signup-screen.test.mjs
+:100644 100644 158a7da 367a10e M	user-web/tests/farm-work-cancel-all-api.test.mjs
+:100644 100644 d530097 9487b12 M	user-web/tests/farm-work-cancel-all-app.test.mjs
+:100644 100644 841de9b c9b9ab7 M	user-web/tests/farm-work-cancel-all-hook.test.mjs
+:100644 100644 1add751 da9d48f M	user-web/tests/farm-work-cancel-all-screen.test.mjs
+:100644 100644 754ba09 ab6da1e M	user-web/tests/farm-work-cancellation-api.test.mjs
+:100644 100644 05166cf e5bb829 M	user-web/tests/farm-work-cancellation-app.test.mjs
+:100644 100644 d0c2b26 42318b7 M	user-web/tests/farm-work-cancellation-hook.test.mjs
+:100644 100644 e40574c e1a5928 M	user-web/tests/farm-work-cancellation-screen.test.mjs
+:100644 100644 65d9630 fc3780c M	user-web/tests/farm-work-completion-api.test.mjs
+:100644 100644 4fc1a68 a91a580 M	user-web/tests/farm-work-completion-app.test.mjs
+:100644 100644 668092f 1a16321 M	user-web/tests/farm-work-completion-hook.test.mjs
+:100644 100644 9d0780d f079834 M	user-web/tests/farm-work-completion-screen.test.mjs
+:100644 100644 023f38b 39e8402 M	user-web/tests/farm-work-group-only.test.mjs
+:100644 100644 41acd79 fd13bc1 M	user-web/tests/farm-work-group-update-api.test.mjs
+:100644 100644 4a3d8c9 c561aa7 M	user-web/tests/farm-work-group-update-app.test.mjs
+:100644 100644 b4e6633 0a3f4b5 M	user-web/tests/farm-work-group-update-hook.test.mjs
+:100644 100644 20a30ad 7057568 M	user-web/tests/farm-work-group-update-model.test.mjs
+:100644 100644 d8d3bea 5ceeb67 M	user-web/tests/farm-work-group-update-screen.test.mjs
+:100644 100644 6d8fa81 c4caaba M	user-web/tests/farm-work-period.test.mjs
+:100644 100644 b5cb9cd 82b4c63 M	user-web/tests/insurance-auth-api.test.mjs
+:100644 100644 59b4385 c9801e4 M	user-web/tests/insurance-auth-app.test.mjs
+:100644 100644 b41686c f010fb5 M	user-web/tests/insurance-claim-api.test.mjs
+:100644 100644 874af9a 85f26d2 M	user-web/tests/insurance-claim-app.test.mjs
+:100644 100644 3d0e6c9 cc791be M	user-web/tests/insurance-contract-api.test.mjs
+:100644 100644 84522f2 c9d705d M	user-web/tests/insurance-enrollment-app.test.mjs
+:100644 100644 60f9090 63db6c2 M	user-web/tests/insurance-platform-api.test.mjs
+:100644 100644 6cba9ef 780ccd0 M	user-web/tests/insurance-platform-app.test.mjs
+:100644 100644 10f671d 0a9543d M	user-web/tests/insurance-platform-fixtures.mjs
+:100644 100644 6d06446 f316a2d M	user-web/tests/insurance-product-api.test.mjs
+:100644 100644 abe07bf e2f48fd M	user-web/tests/insurance-product-app.test.mjs
+:100644 100644 e110a5e 781699a M	user-web/tests/insurance-salary-reward-api.test.mjs
+:100644 100644 3a499ec 60b3496 M	user-web/tests/insurance-salary-reward-app.test.mjs
+:100644 100644 d8326a7 d3b13f4 M	user-web/tests/insurance-session-expiry-app.test.mjs
+:100644 100644 f211a54 efef0a8 M	user-web/tests/insurance-signup-review.test.mjs
+:100644 100644 044cc03 66f0d52 M	user-web/tests/platform-consent-version.test.mjs
+:000000 100644 0000000 8e00c1e A	user-web/tests/pr106-review.test.mjs
+:000000 100644 0000000 44e4c8b A	user-web/tests/premium-payment-form.test.mjs
+:100644 100644 6a24a58 1631c7f M	user-web/tests/server-claims-session-app.test.mjs
+:000000 100644 0000000 e3234dc A	user-web/tests/weather-coverage-guide.test.mjs
+:100644 100644 a9fa3e7 fad177b M	user-web/tests/weather-terms-consent.test.mjs
+:100644 100644 74dfedc 8b95a75 M	worker/code/pipeline/README.md
+:100644 100644 24d836e 67af849 M	worker/code/pipeline/examples/schedule.csv
+:100644 100644 93569a8 5d389be M	worker/code/pipeline/run_weather_pipeline.py
+:100644 100644 db44790 3b44f7e M	worker/code/pipeline/test_weather_pipeline.py
+:100644 100644 1ea7e4e 9e6e4b3 M	worker/code/step06/payout_rules.py
+:000000 100644 0000000 0eb9f85 A	worker/code/step06/reason_selected_policy.json
+:100644 100644 98a1a9c 4b33221 M	worker/code/step07/README.md
+:000000 100644 0000000 a460552 A	worker/code/step07/annual_pricing_assumptions.json
+:000000 100644 0000000 d604b89 A	worker/code/step07/build_annual_pricing.py
+:100644 100644 ff26f8d 2c1c205 M	worker/code/step07/build_common_cohort_tables.py
+:000000 100644 0000000 89ce3e8 A	worker/code/step07/build_main_model_report.py
+:000000 100644 0000000 2e0a21b A	worker/code/step07/build_profitability.py
+:000000 100644 0000000 aed58c4 A	worker/code/step07/build_public_mix_pricing.py
+:000000 100644 0000000 4511d81 A	worker/code/step07/build_reason_selected_docs.py
+:000000 100644 0000000 6d8e46e A	worker/code/step07/evaluate_reason_selected.py
+:100644 100644 d828dfc e795da0 M	worker/code/step07/finalize_final_evaluation.py
+:000000 100644 0000000 5650dc3 A	worker/code/step07/public_mix_reference/crop_exposures_2024.csv
+:000000 100644 0000000 0f365f1 A	worker/code/step07/public_mix_reference/extract_from_pdfs.py
+:000000 100644 0000000 d99d3ab A	worker/code/step07/public_mix_reference/sources.json
+:100644 100644 4f5d2f9 1ca8cb8 M	worker/code/step07/score_ecod_weather.py
+:000000 100644 0000000 34bbce7 A	worker/code/step07/test_annual_pricing.py
+:100644 100644 d376e91 4ebebf8 M	worker/code/step07/test_ecod_inference.py
+:000000 100644 0000000 cd1b29d A	worker/code/step07/test_profitability.py
+:000000 100644 0000000 e9b9a12 A	worker/code/step07/test_public_mix_pricing.py
+:000000 100644 0000000 bc625d9 A	worker/code/step07/test_selected_reason.py
+:000000 100644 0000000 70eee23 A	worker/code/step07/verify_current_review.py
+:000000 100644 0000000 e3e10e4 A	worker/code/step07/verify_reason_selected.py
+:000000 100644 0000000 7385332 A	worker/docs/api/INTEGRATION_COMPATIBILITY_REVIEW.md
+:000000 100644 0000000 9877723 A	worker/docs/api/SELECTED_PAYOUT_MIGRATION.md
+:100644 100644 a097304 4f6c223 M	worker/docs/api/WEATHER_ASSESSMENT_API_V1.md
+:000000 100644 0000000 40ffcb2 A	worker/docs/api/examples/amqp-properties.r2.json
+:100644 000000 1ad85fc 0000000 D	worker/docs/api/examples/request.partial.json
+:100644 000000 836f458 0000000 D	worker/docs/api/examples/request.pending.json
+:100644 100644 688501e b623080 R061	worker/docs/api/examples/request.calculated.json	worker/docs/api/examples/request.r1-calculated.json
+:000000 100644 0000000 7f41580 A	worker/docs/api/examples/request.r2-below-threshold.json
+:000000 100644 0000000 6c96889 A	worker/docs/api/examples/request.r2-calculated.json
+:000000 100644 0000000 5c348d5 A	worker/docs/api/examples/request.r2-missing.json
+:000000 100644 0000000 37132e2 A	worker/docs/api/examples/request.r2-pending.json
+:100644 000000 9bc882a 0000000 D	worker/docs/api/examples/response.calculated.json
+:100644 000000 4d57031 0000000 D	worker/docs/api/examples/response.partial.json
+:100644 000000 02815c5 0000000 D	worker/docs/api/examples/response.pending.json
+:000000 100644 0000000 53d83a6 A	worker/docs/api/examples/response.r1-calculated.json
+:000000 100644 0000000 b56773f A	worker/docs/api/examples/response.r2-below-threshold.json
+:000000 100644 0000000 6fde035 A	worker/docs/api/examples/response.r2-calculated.json
+:000000 100644 0000000 fc82015 A	worker/docs/api/examples/response.r2-missing.json
+:000000 100644 0000000 0bc1e73 A	worker/docs/api/examples/response.r2-pending.json
+:000000 100644 0000000 c22414b A	worker/docs/api/rabbitmq-contract.json
+:100644 100644 b75a326 0025a84 M	worker/docs/api/validate_examples.py
+:100644 100644 dab19fe 0e9135b M	worker/docs/api/verification.json
+:000000 100644 0000000 76c24db A	worker/docs/api/weather-assessment.messages.schema.json
+:100644 000000 74be622 0000000 D	worker/docs/api/weather-assessment.openapi.json
+:100644 100644 8b3153e 8b250bf M	worker/docs/step06/FINAL_POLICY.md
+:000000 100644 0000000 bb387f4 A	worker/docs/step07/ANNUAL_PRICING.md
+:000000 100644 0000000 51a5b44 A	worker/docs/step07/EXPECTED_BENEFITS.md
+:000000 100644 0000000 026687a A	worker/docs/step07/MAIN_MODEL_EVALUATION.md
+:100644 100644 e400ab9 1642cf1 M	worker/docs/step07/NEW_WEATHER_INPUT.md
+:000000 100644 0000000 db5d18c A	worker/docs/step07/PROFITABILITY.md
+:000000 100644 0000000 4160e79 A	worker/docs/step07/REASON_SELECTED_EVALUATION.md
+:000000 100644 0000000 8186d6c A	worker/docs/step07/UNIFIED_PRICING_RESEARCH.md
+:000000 100644 0000000 2d5648c A	worker/docs/step07/annual_results/ANNUAL_PRICING_TABLES.md
+:000000 100644 0000000 1d67dbc A	worker/docs/step07/annual_results/annual_calendar_contracts.csv
+:000000 100644 0000000 f2bbc95 A	worker/docs/step07/annual_results/annual_installments.csv
+:000000 100644 0000000 a4303f1 A	worker/docs/step07/annual_results/annual_prices_by_start_month.csv
+:000000 100644 0000000 a135c0a A	worker/docs/step07/annual_results/annual_pricing_report.json
+:000000 100644 0000000 36e7b01 A	worker/docs/step07/annual_results/annual_pricing_summary.csv
+:000000 100644 0000000 d5bbb60 A	worker/docs/step07/annual_results/annual_rolling_contracts.csv
+:000000 100644 0000000 e3a66b7 A	worker/docs/step07/annual_results/annual_rolling_summary.csv
+:000000 100644 0000000 2627bc1 A	worker/docs/step07/profitability_results/claim_cost_sensitivity.csv
+:000000 100644 0000000 277fb1b A	worker/docs/step07/profitability_results/portfolio_expectations.csv
+:000000 100644 0000000 f5515b1 A	worker/docs/step07/profitability_results/report.json
+:000000 100644 0000000 a985925 A	worker/docs/step07/profitability_results/single_group_at_unified_price.csv
+:000000 100644 0000000 fd0fdab A	worker/docs/step07/public_mix_results/benefits_by_work_group.csv
+:000000 100644 0000000 999e57b A	worker/docs/step07/public_mix_results/estimated_work_mix.csv
+:000000 100644 0000000 122c225 A	worker/docs/step07/public_mix_results/report.json
+:000000 100644 0000000 dbc8820 A	worker/docs/step07/public_mix_results/sensitivity.csv
+:000000 100644 0000000 06a0ff3 A	worker/docs/step07/public_mix_results/unified_installments.csv
+:000000 100644 0000000 3d2b88e A	worker/docs/step07/public_mix_results/unified_pricing.csv
+:000000 100644 0000000 021f46e A	worker/docs/step07/reason_selected_results/.gitattributes
+:000000 100644 0000000 28c2459 A	worker/docs/step07/reason_selected_results/daily_predictions.csv.gz
+:000000 100644 0000000 0e4b7d3 A	worker/docs/step07/reason_selected_results/evaluation_report.ipynb
+:000000 100644 0000000 e3b357d A	worker/docs/step07/reason_selected_results/model_comparison.csv
+:000000 100644 0000000 92e61e4 A	worker/docs/step07/reason_selected_results/ordinal_confusion.csv
+:000000 100644 0000000 f700337 A	worker/docs/step07/reason_selected_results/run_report.json
+:000000 100644 0000000 b49131d A	worker/docs/step07/reason_selected_results/stage_metrics.csv
+:000000 100644 0000000 8093269 A	worker/docs/step07/reason_selected_results/verification.json
+:000000 100644 0000000 4b70bbc A	worker/docs/step12/STEP12_INSURANCE_PROFITABILITY.html
+:000000 100644 0000000 f6e1aab A	worker/docs/step12/STEP12_preview.png

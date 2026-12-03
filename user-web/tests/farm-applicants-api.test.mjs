@@ -8,7 +8,7 @@ import { CONTACT_URL, DETAIL_URL, LIST_URL, MASKED, PHONE, POSTING, SCHEDULE, co
 
 const vite = await viteServer();
 after(() => vite.close());
-const { getApplicants, getApplicantDetail, getApplicantContact, FarmApplicantError, applicantFilters } = await vite.ssrLoadModule("/src/farmApplicantApi.ts");
+const { getApplicants, getApplicantDetail, getApplicantContact, FarmApplicantError, applicantFilters } = await vite.ssrLoadModule("/src/domains/farm/api/farmApplicantApi.ts");
 
 const ME_URL = "/api/farm/auth/me";
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
