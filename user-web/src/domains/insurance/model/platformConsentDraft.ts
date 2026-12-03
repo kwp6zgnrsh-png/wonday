@@ -1,4 +1,4 @@
-export const platformDraftVersion = "farm-platform-v2-draft";
+export const platformDraftVersion = "farm-platform-v3-draft";
 export type PlatformConsentDraft = { version: string; enabled: boolean; items: Record<string, boolean> };
 export function requiredDraftChoices(foreign: boolean) { return ["1-0", "2-0", "3-0", ...(foreign ? ["4-0", "4-1"] : [])]; }
 export function readPlatformDraft(form: HTMLFormElement, foreign: boolean): PlatformConsentDraft | undefined {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ValidBody" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:59:23.466Z" hostname="DESKTOP-AREU9S4" time="0.09">
+  <properties/>
+  <testcase name="breakFieldsAreOptional()" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ValidBody" time="0.031"/>
+  <testcase name="keepsMicrosecondsAndAcceptsTimeWithoutSeconds()" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ValidBody" time="0.016"/>
+  <testcase name="readsTheDocumentedExample()" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ValidBody" time="0.004"/>
+  <testcase name="maxIntVersionIsRead()" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$ValidBody" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

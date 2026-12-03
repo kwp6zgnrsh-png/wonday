@@ -35,9 +35,9 @@ class ContractWriter {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Product is already covered by a current contract");
 		}
 		links.link(memberId, worker.workerId(), request.consentVersion(), now);
-		// 보장 3개월은 GMT+9의 달력 기준으로 계산한다. 계산 후에는 DB 저장 기준인 UTC로 돌린다.
+		// 신규 계약의 1년 보장은 GMT+9 달력 기준이다. 기존 계약의 저장된 만기는 변경하지 않는다.
 		LocalDateTime end = now.atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.of("GMT+9"))
-			.plusMonths(3).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+			.plus(product.coveragePeriod()).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
 		return contracts.saveAndFlush(new InsuranceContract(memberId, product.versionId(), now, now, end)).getId();
 	}
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:59:01.284Z" hostname="DESKTOP-AREU9S4" time="0.732">
+  <properties/>
+  <testcase name="scheduleOfAnotherPostingIs404()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.036"/>
+  <testcase name="postingId=0" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.125"/>
+  <testcase name="postingId=-1" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.049"/>
+  <testcase name="scheduleId=0" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.016"/>
+  <testcase name="scheduleId=-1" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.026"/>
+  <testcase name="workerIsAccessDenied()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.025"/>
+  <testcase name="notOwnedOrMissingPostingIs404AndScheduleIsNotRead()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.018"/>
+  <testcase name="roleChangedToWorkerAfterLoginIsAccessDenied()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.016"/>
+  <testcase name="missingMemberIsAccessDenied()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.017"/>
+  <testcase name="looksUpPostingWithCallerIdAndScheduleWithThatPostingId()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.085"/>
+  <testcase name="unsupportedRoleCodeIsAccessDenied()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$RoleOwnershipAndTarget" time="0.063"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

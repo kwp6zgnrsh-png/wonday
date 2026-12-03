@@ -130,10 +130,14 @@ python worker/code/step07/finalize_final_evaluation.py
 python worker/code/step07/export_notion_notes.py
 ```
 
-새 기상 특성: `python worker/code/step07/score_ecod_weather.py --features <기상특성.csv> --output <새결과.csv> --work-group OPEN_FIELD_HARVEST --cancellation unknown`
+새 기상 특성: `python worker/code/step07/score_ecod_weather.py --features <기상특성.csv> --output <새결과.csv> --work-group OPEN_FIELD_HARVEST --cancellation unknown --cancellation-reason HEAT`
 
 [모델 비교](results/model_comparison.csv), [단계별 성능](results/stage_metrics.csv), [평균·최대·보험료](results/common_cohort_contract_tables.csv), [평가 노트북](results/evaluation_report.ipynb), [현재 표본 설명](COMMON_COHORT_TABLES.md), [새 입력 안내](NEW_WEATHER_INPUT.md), [노션 복사용](NOTION.md).
 '''
+    if (docs/'ANNUAL_PRICING.md').exists():
+        text='> **2026-12-02 기획 변경:** 현재 가입기간은 1년·연간 고정 요율 제안으로 전환했습니다. 아래 3개월 수치는 과거 비교/재현용입니다. [연간 전환안과 새 금액표](ANNUAL_PRICING.md)를 따르세요.\n\n'+text
+    if (docs/'REASON_SELECTED_EVALUATION.md').exists():
+        text='> **메인 성능은 전체 위험 탐지, 실제 지급은 사유 선택입니다.** [메인 평가](MAIN_MODEL_EVALUATION.md)·[사유별 보조 진단](REASON_SELECTED_EVALUATION.md)·[현재 보험금](EXPECTED_BENEFITS.md)을 따르세요. 아래 메인 지표는 유지하며 3개월 금액은 과거 연구입니다.\n\n'+text
     (docs/'FINAL_REPORT.md').write_text(text,encoding='utf-8',newline='\n')
     print('ECOD final report generated from verified metrics and aligned financial tables.')
 

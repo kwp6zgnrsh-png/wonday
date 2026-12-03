@@ -1,0 +1,53 @@
+{
+  "schema_version": "weather-assessment.amqp.v1",
+  "request_id": "example-r1-calculated-001",
+  "claim_case_id": 123,
+  "contract_id": 456,
+  "station_code": "486803A001",
+  "work_group_id": "FACILITY_HARVEST",
+  "work_date": "2026-07-15",
+  "benefit_basis": {
+    "basis_type": "FIXED",
+    "amount_krw": 142300,
+    "currency": "KRW"
+  },
+  "target_index": "R1",
+  "status": "CALCULATED",
+  "score": 87.753572,
+  "stage": 3,
+  "payout_rate": 0.7,
+  "potential_amount_krw": 99610,
+  "component_scores": {
+    "S_R": 100.0,
+    "S_W": 80.714286,
+    "AI1": 100.0
+  },
+  "claim_calculation": {
+    "status": "PAYABLE",
+    "reason": "conditions_met",
+    "rate": 0.7,
+    "amount_krw": 99610,
+    "pending_reasons": []
+  },
+  "data_quality": {
+    "work_expected_intervals": 54,
+    "work_rain_valid_intervals": 54,
+    "work_wind_valid_intervals": 54,
+    "prior_expected_intervals": 144,
+    "prior_rain_valid_intervals": 144,
+    "prior_rain_source": "observed_10min",
+    "missing_features": []
+  },
+  "model_reference": {
+    "algorithm": "FrozenECOD_training_frozen_v1",
+    "model_manifest_sha256": "0801d90d4e3b86552f270fee65ae33c9da78fd3e4fba608688ba06e36f903dc0",
+    "weights_sha256": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+    "threshold_reference_version": "plan2_shared_reference_heat88_20_40_70_v1",
+    "decision_policy_version": "reason_selected_index_20_40_70_v1"
+  },
+  "audit": {
+    "request_payload_sha256": "c4832e481f1926defb9ad559973123f93b1e288cbc102adcfce825f173ddbcd3",
+    "threshold_reference_sha256": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
+    "selected_ecod_model": "AI1"
+  }
+}

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FarmJob } from "./FarmDiscovery";
 import FarmConditionConfirmationPanel from "./FarmConditionConfirmationPanel";
 import type { FarmConditionConfirmation } from "../hooks/useFarmConditionConfirmation";
+import FarmChangeReasonPanel from "./FarmChangeReasonPanel";
+import type { FarmChangeReason } from "../hooks/useFarmChangeReason";
 import FarmIcon from "./FarmIcon";
 import FarmWorkPeriodFilter from "./FarmWorkPeriodFilter";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
@@ -63,8 +65,8 @@ function ApplicationCard({ item, onOpen }: { item: ApplicationItem; onOpen: () =
     {item.displayStatus === "NOT_SELECTED" && <p className="fine">미선정 사유: {reason(item.notSelectedReasonCode)}</p>}
   </article>;
 }
-type Props = { confirmationActions?: FarmConditionConfirmation; memberId: number; onCheckSession: () => void; onOpenPosting: (job: FarmJob) => void };
-export default function FarmApplicationHistory({ memberId, onCheckSession, onOpenPosting, confirmationActions }: Props) {
+type Props = { confirmationActions?: FarmConditionConfirmation; changeReasonActions?: FarmChangeReason; memberId: number; onCheckSession: () => void; onOpenPosting: (job: FarmJob) => void };
+export default function FarmApplicationHistory({ memberId, onCheckSession, onOpenPosting, confirmationActions, changeReasonActions }: Props) {
   const [period, setPeriod] = useState<WorkPeriod>("전체 기간");
   const [direction, setDirection] = useState<WorkPeriodDirection>("past");
   const [custom, setCustom] = useState<WorkDateRange>(() => ({ from: today(), to: today() }));
@@ -82,7 +84,7 @@ export default function FarmApplicationHistory({ memberId, onCheckSession, onOpe
   return <section className="farm-server-applications" aria-label="내 지원 내역">
     {selectedId !== null && !sessionBlocked && <><button className="text-button" type="button" onClick={() => setSelectedId(null)}>← 지원 목록으로</button>
       <ApplicationDetail key={memberId + ":" + selectedId} memberId={memberId} applicationId={selectedId}
-        confirmationActions={confirmationActions} onConfirmationChanged={query.refresh} onSelect={setSelectedId} onSessionBlocked={setSessionError} onCheckSession={onCheckSession} onOpenPosting={onOpenPosting} /></>}
+        confirmationActions={confirmationActions} changeReasonActions={changeReasonActions} onConfirmationChanged={query.refresh} onSelect={setSelectedId} onSessionBlocked={setSessionError} onCheckSession={onCheckSession} onOpenPosting={onOpenPosting} /></>}
     <div hidden={selectedId !== null && !sessionBlocked}>
       <div className="farm-work-filters">
       <FarmWorkPeriodFilter period={period} range={range} direction={direction} onDirectionChange={setDirection}
@@ -139,7 +141,7 @@ export function ConditionPanel({ title, values, changed = [] }: { title: string;
       <dt>{label}{changed.includes(field) ? " · 변경" : ""}</dt><dd>{text(field as keyof ConditionValues)}</dd>
     </div>)}</dl></section>;
 }
-function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, onOpenPosting, onSessionBlocked, confirmationActions, onConfirmationChanged }: Props & { onConfirmationChanged: () => void; applicationId: number; onSelect: (id: number) => void; onSessionBlocked: (error: FarmApplicationQueryError) => void }) {
+function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, onOpenPosting, onSessionBlocked, confirmationActions, changeReasonActions, onConfirmationChanged }: Props & { onConfirmationChanged: () => void; applicationId: number; onSelect: (id: number) => void; onSessionBlocked: (error: FarmApplicationQueryError) => void }) {
   const query = useFarmApplicationDetail(memberId, applicationId);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [postingBusy, setPostingBusy] = useState(false);
@@ -187,11 +189,12 @@ function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, 
     {assignment && <section><h3>확정 근무</h3><p>확정일시: {at(assignment.confirmedAt)}</p>
       {assignment.completedAt && <p>완료일자: {at(assignment.completedAt)}</p>}
       <ConditionPanel title="확정 당시 약정 조건" values={assignment.agreedConditions} />
-      {assignment.change && <section><h3>{assignment.change.changeType === "CANCELLED" ? "근무 취소" : "조기 종료"} 기록</h3>
+      {assignment.change && !changeReasonActions && <section><h3>{assignment.change.changeType === "CANCELLED" ? "근무 취소" : "조기 종료"} 기록</h3>
         <p>사유: {reason(assignment.change.reasonCode)}{assignment.change.weatherReasonCode ? " · " + reason(assignment.change.weatherReasonCode) : ""}</p>
         <p>{assignment.change.reasonDetail ?? "상세 설명 없음"}</p>
         <p>실제 적용일시: {at(assignment.change.effectiveAt)}</p><p>최초 기록일시: {at(assignment.change.recordedAt)}</p><p>수정일시: {at(assignment.change.updatedAt)}</p>
       </section>}
+      {assignment.change && changeReasonActions && <FarmChangeReasonPanel key={memberId+":"+assignment.assignmentId} memberId={memberId} assignmentId={assignment.assignmentId} editable={false} actions={changeReasonActions} onCheckSession={onCheckSession} onSessionBlocked={e=>onSessionBlocked(new FarmApplicationQueryError(e.message,e.status))} onChanged={query.refresh}/>}
     </section>}
     {data.displayStatus === "NOT_SELECTED" && <p>미선정 사유: {reason(data.notSelectedReasonCode)}</p>}
     {location.workLocation && <FarmWorkplaceMap address={location.workLocation} registeredPin={typeof location.latitude === "number" && typeof location.longitude === "number" ? { latitude: location.latitude, longitude: location.longitude } : undefined} />}

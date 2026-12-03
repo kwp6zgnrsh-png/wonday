@@ -9,6 +9,7 @@ export type InsuranceProduct = Readonly<{
   salesStartAt: string;
   salesEndAt: string | null;
   premiumTerms: ProductJson;
+  coveragePeriod: "P1Y";
 }>;
 export type InsuranceProductDetail = Readonly<{
   product: InsuranceProduct;
@@ -40,11 +41,12 @@ function summary(value: unknown): InsuranceProduct {
   if (!object(value) || !positiveId(value.id) || !positiveId(value.productVersionId) || !positiveId(value.versionNo) ||
       !text(value.productCode) || !text(value.name) || (value.description !== null && typeof value.description !== "string") ||
       !instant(value.salesStartAt) || (value.salesEndAt !== null && !instant(value.salesEndAt)) ||
-      !Object.hasOwn(value, "premiumTerms")) throw invalidResponse();
+      !Object.hasOwn(value, "premiumTerms") || value.coveragePeriod !== "P1Y") throw invalidResponse();
   return {
     id: value.id, productCode: value.productCode, name: value.name, description: value.description as string | null,
     productVersionId: value.productVersionId, versionNo: value.versionNo,
     salesStartAt: value.salesStartAt, salesEndAt: value.salesEndAt as string | null, premiumTerms: value.premiumTerms as ProductJson,
+    coveragePeriod: value.coveragePeriod,
   };
 }
 
@@ -93,6 +95,7 @@ export function getInsuranceProduct(productId: number, signal?: AbortSignal): Pr
     if (product.id !== productId) throw invalidResponse();
     const fields = ["eligibleWorkGroups", "stationSelectionRule", "windowRule", "indexRules", "payoutRules"] as const;
     if (fields.some(field => !Object.hasOwn(value, field))) throw invalidResponse();
+    if (!object(value.windowRule) || value.windowRule.coveragePeriod !== product.coveragePeriod) throw invalidResponse();
     return { product, termsText: value.termsText,
       eligibleWorkGroups: value.eligibleWorkGroups as ProductJson, stationSelectionRule: value.stationSelectionRule as ProductJson,
       windowRule: value.windowRule as ProductJson, indexRules: value.indexRules as ProductJson, payoutRules: value.payoutRules as ProductJson };

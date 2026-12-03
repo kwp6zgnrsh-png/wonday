@@ -1,0 +1,8 @@
+farm-applicants-screen | exit=0 | tests=54 pass=54 fail=0
+farm-applicants-app | exit=0 | tests=6 pass=6 fail=0
+farm-app-history-screens | exit=0 | tests=24 pass=24 fail=0
+farm-app-history-app | exit=0 | tests=10 pass=10 fail=0
+farm-selection-screen | exit=0 | tests=50 pass=50 fail=0
+farm-selection-app | exit=0 | tests=6 pass=6 fail=0
+farm-work-cancel-all-app | exit=0 | tests=26 pass=26 fail=0
+farm-login-app | exit=0 | tests=14 pass=14 fail=0

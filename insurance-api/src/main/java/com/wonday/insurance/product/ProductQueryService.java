@@ -23,13 +23,14 @@ class ProductQueryService {
 	private final ProductVersionRepository versions;
 	private final ObjectMapper json;
 	private final Clock productClock;
+	private final AnnualProductCoverage coverage;
 
 	List<ProductSummary> list() {
-		return versions.findAvailableVersions(null, now()).stream().map(this::summary).toList();
+		return versions.findAvailableVersions(null, now()).stream().filter(coverage::supports).map(this::summary).toList();
 	}
 
 	ProductDetail detail(long productId) {
-		ProductVersion version = versions.findAvailableVersions(productId, now()).stream().findFirst()
+		ProductVersion version = versions.findAvailableVersions(productId, now()).stream().filter(coverage::supports).findFirst()
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product is not available"));
 		return new ProductDetail(summary(version), version.getTermsText(),
 			json.readTree(version.getEligibleWorkGroups()), json.readTree(version.getStationSelectionRule()),
@@ -45,11 +46,12 @@ class ProductQueryService {
 		InsuranceProduct product = version.getProduct();
 		return new ProductSummary(product.getId(), product.getProductCode(), product.getName(),
 			product.getDescription(), version.getId(), version.getVersionNo(),
-			ApiTime.fromUtc(version.getSalesStartAt()), ApiTime.fromUtc(version.getSalesEndAt()), json.readTree(version.getPremiumTerms()));
+			ApiTime.fromUtc(version.getSalesStartAt()), ApiTime.fromUtc(version.getSalesEndAt()), json.readTree(version.getPremiumTerms()),
+			coverage.period(version).toString());
 	}
 
 	record ProductSummary(long id, String productCode, String name, String description, long productVersionId,
-		int versionNo, OffsetDateTime salesStartAt, OffsetDateTime salesEndAt, JsonNode premiumTerms) {}
+		int versionNo, OffsetDateTime salesStartAt, OffsetDateTime salesEndAt, JsonNode premiumTerms, String coveragePeriod) {}
 
 	record ProductDetail(ProductSummary product, String termsText, JsonNode eligibleWorkGroups,
 		JsonNode stationSelectionRule, JsonNode windowRule, JsonNode indexRules, JsonNode payoutRules) {}

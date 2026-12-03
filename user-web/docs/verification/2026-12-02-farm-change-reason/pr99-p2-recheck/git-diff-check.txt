@@ -1,0 +1,6 @@
+warning: in the working copy of 'user-web/docs/farm-change-reason-api.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/FarmChangeReasonPanel.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/useFarmChangeReason.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-change-reason-d1-d3-recheck.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-change-reason-hook.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-change-reason-screen.test.mjs', LF will be replaced by CRLF the next time Git touches it

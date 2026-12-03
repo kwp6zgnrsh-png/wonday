@@ -1,0 +1,6 @@
+start 2026-12-02T16:21:51+09:00
+tsc exit 0
+eslint exit 0
+bundle exit 1
+defects exit 1
+end 2026-12-02T16:26:47+09:00

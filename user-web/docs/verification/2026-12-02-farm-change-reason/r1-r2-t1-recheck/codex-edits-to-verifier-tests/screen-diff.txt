@@ -1,0 +1,13 @@
+# 검증자 이전 판(d1-d3-recheck 최종, 해시 일치 확인) 대비 Codex 수정분(T-1 결정 반영).
+212,213c212,215
+<   test("저장 성공 → 상세 재조회로 패널 재마운트 → 패널에 포커스(사용자 포커스가 body일 때)", async () => {
+<     await mounted(); await openEditor(); fx.on("PUT", PUT_URL(), json(200, result())); await submit();
+---
+>   test("저장 성공 → 호출 버튼 복원, 이후 재진입에는 이전 저장의 포커스 예약이 없음", async () => {
+>     await mounted(); const trigger = button("사유 보완");
+>     await openEditor(); fx.on("PUT", PUT_URL(), json(200, result())); await submit();
+>     assert.ok(document.activeElement === trigger, "닫힌 입력창의 호출 버튼으로 복원");
+216c218
+<     assert.ok(document.activeElement === panel(), "재마운트 뒤 패널 포커스");
+---
+>     assert.ok(document.activeElement === document.body, "나중의 재진입에서 이전 저장 때문에 포커스를 이동하지 않음");

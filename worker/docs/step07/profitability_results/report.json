@@ -1,0 +1,37 @@
+{
+  "version": "annual_weighted_premium_underwriting_margin_v1",
+  "status": "illustrative_not_observed_profit_or_capital_ROI",
+  "beneficiary": "Insurance risk bearer; not the matching platform or insured worker",
+  "premium_collection": "All twelve installments collected; full annual coverage period earned. Not cash received upfront.",
+  "claim_reference": "Weather upper reference from 28-crop work mix, not observed reason-selected cancellations.",
+  "base": {
+    "annual_premium_krw": 139000,
+    "assumed_claim_cost_krw": 90376,
+    "assumed_expenses_krw": 29800,
+    "expected_underwriting_profit_krw": 18824,
+    "profit_unrounded": "18823.53655320562870638736225",
+    "loss_ratio": "0.6501903845093120236950549478",
+    "expense_ratio_including_fixed": "0.2143884892086330935251798561",
+    "combined_cost_ratio": "0.8645788737179451172202348043",
+    "underwriting_margin": "0.1354211262820548827797651960",
+    "break_even_claim_cost_krw": 109200,
+    "claim_cost_growth_to_break_even": "0.208279189462721717676065529",
+    "capital_roi": null
+  },
+  "risk_loading_buffer_krw": 18075,
+  "remaining_after_management_buffer_krw": 748,
+  "buffer_note": "20% risk loading is included in premium, not an additional actual cost or statutory reserve. This is a management sensitivity allocation only.",
+  "source_hashes": {
+    "worker\\code\\step07\\annual_pricing_assumptions.json": "75dcf64a6d7f39ed78cda71046ca5c933a975977aebdecf19e8ace86cb5ca044",
+    "worker\\docs\\step07\\public_mix_results\\unified_pricing.csv": "2cb0e66f6b632e7e2e7199bb50243ad21dc8c4dc8bcac24964e616b3149f41f3",
+    "worker\\docs\\step07\\annual_results\\annual_pricing_summary.csv": "35372151dc188e51aeb8825f9fe41060d4c011919f438a2c550f7b25e900cab0"
+  },
+  "exclusions": [
+    "No observed claims/cancellation incidence calibration or confidence interval.",
+    "No explicit reinsurance, tax, investment income, financing cost, unpaid premium or cash-flow model.",
+    "All operating costs are assumed covered by the 20% premium expense budget plus 2000 KRW per contract; unbudgeted costs reduce profit.",
+    "Capital and commission agreement unavailable; capital ROI and platform net profit are not calculated.",
+    "Linear portfolio totals are expectations only; no claim independence or diversification benefit is assumed."
+  ],
+  "definition_source": "https://home.treasury.gov/system/files/311/2024-09-30%20Clean%20FIO%20AR%20508_2.pdf#page=58"
+}

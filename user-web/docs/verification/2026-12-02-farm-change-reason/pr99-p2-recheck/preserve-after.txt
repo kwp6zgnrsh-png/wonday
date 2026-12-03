@@ -1,0 +1,30 @@
+date: 2026-12-02 21:51:40
+path: /c/Users/HCB/.codex/worktrees/farm-change-reason/wonday
+branch: codex/farm-change-reason
+HEAD: bd5a5cbee662f20862502fa4cde83f1dd4993280
+HEAD subject: feat: CHANGE-04 변경 결과 조회·사유 보완 API 프런트 연결
+upstream: origin/codex/farm-change-reason ahead/behind: 0	0
+staged: 0
+index sha256: a97214738c17c988885e732cb1a5d710890959577381e64a412fa403010631a7
+--- status -uall (기록 폴더 제외)
+ M user-web/docs/farm-change-reason-api.md
+ M user-web/src/FarmChangeReasonPanel.tsx
+ M user-web/src/useFarmChangeReason.ts
+ M user-web/tests/farm-change-reason-d1-d3-recheck.test.mjs
+ M user-web/tests/farm-change-reason-hook.test.mjs
+ M user-web/tests/farm-change-reason-screen.test.mjs
+?? user-web/docs/verification/2026-12-02-farm-change-reason/PR99-P2-fix-notes.md
+--- diff --stat
+warning: in the working copy of 'user-web/docs/farm-change-reason-api.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/FarmChangeReasonPanel.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/useFarmChangeReason.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-change-reason-d1-d3-recheck.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-change-reason-hook.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/tests/farm-change-reason-screen.test.mjs', LF will be replaced by CRLF the next time Git touches it
+ user-web/docs/farm-change-reason-api.md            | 10 +++
+ user-web/src/FarmChangeReasonPanel.tsx             | 13 ++-
+ user-web/src/useFarmChangeReason.ts                | 16 ++--
+ .../farm-change-reason-d1-d3-recheck.test.mjs      | 99 ++++++++++++++++++++++
+ user-web/tests/farm-change-reason-hook.test.mjs    | 39 +++++++++
+ user-web/tests/farm-change-reason-screen.test.mjs  | 52 ++++++++++++
+ 6 files changed, 220 insertions(+), 9 deletions(-)

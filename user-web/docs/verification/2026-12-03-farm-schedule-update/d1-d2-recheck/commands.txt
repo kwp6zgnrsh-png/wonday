@@ -1,0 +1,5 @@
+# 위치: C:\Users\HCB\Desktop\wonday\user-web (파일별로 하나씩 순서대로 실행)
+FARM_TEST_VITE_CACHE_DIR=%TEMP%/farm-schedule-update-d1-d2-recheck-vite
+node --test --test-concurrency=1 --test-reporter=spec tests/farm-schedule-update-api.test.mjs
+node --test --test-concurrency=1 --test-reporter=spec tests/farm-schedule-update-hook.test.mjs
+node --test --test-concurrency=1 --test-reporter=spec tests/farm-schedule-update-screen.test.mjs

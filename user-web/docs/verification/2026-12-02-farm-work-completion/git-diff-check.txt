@@ -1,0 +1,6 @@
+warning: in the working copy of 'user-web/src/App.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/Farm.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/FarmApplicants.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'user-web/src/FarmEmployerPostingDetail.tsx', LF will be replaced by CRLF the next time Git touches it
+git diff --check exit=0 (추적 파일)
+미추적 신규 파일 줄끝 공백 검사 완료

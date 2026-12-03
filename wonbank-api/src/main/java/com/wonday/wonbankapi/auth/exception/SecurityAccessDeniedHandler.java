@@ -10,6 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 
@@ -20,9 +21,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @NullMarked
 public class SecurityAccessDeniedHandler implements AccessDeniedHandler {
 
-	private final RequestMatcher accountOpenMatcher = PathPatternRequestMatcher.withDefaults()
-		.matcher(HttpMethod.POST, "/api/accounts");
-
+	private final RequestMatcher protectedMutationMatcher = new OrRequestMatcher(
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/accounts"),
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/account-grants"),
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, "/api/account-grants/*"),
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/admin/insurers/verification-accounts"),
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/admin/simulation-fundings"),
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/transfers"));
 	private final AuthenticationTrustResolver trustResolver = new AuthenticationTrustResolverImpl();
 
 	@Override
@@ -32,9 +37,9 @@ public class SecurityAccessDeniedHandler implements AccessDeniedHandler {
 		boolean authenticated =
 			authentication != null && authentication.isAuthenticated() && !trustResolver.isAnonymous(authentication);
 
-		boolean accountOpenCsrfFailure = exception instanceof CsrfException && accountOpenMatcher.matches(request);
+		boolean protectedCsrfFailure = exception instanceof CsrfException && protectedMutationMatcher.matches(request);
 
-		if (accountOpenCsrfFailure && !authenticated) {
+		if (protectedCsrfFailure && !authenticated) {
 			response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
 			return;
 		}

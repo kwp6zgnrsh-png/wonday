@@ -1,0 +1,126 @@
+date: 2026-12-02 20:47:55
+path: /c/Users/HCB/.codex/worktrees/farm-change-reason/wonday
+branch: codex/farm-change-reason
+HEAD: ef3d3a2f5664c85f9c150a9a593d1e60e55e8538
+staged: 0
+index sha256: 7a2e565432065b7f03b0e1bd501044c45cf43e9ef4c9b0f1133700e486cb6609
+--- status -uall
+ M user-web/README.md
+ M user-web/src/App.tsx
+ M user-web/src/Farm.css
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/FarmApplicationHistory.tsx
+ M user-web/src/FarmEmployerPostingDetail.tsx
+ M user-web/tests/farm-applicants-app.test.mjs
+ M user-web/tests/farm-selection-app.test.mjs
+ M user-web/tests/farm-selection-screen.test.mjs
+?? user-web/docs/farm-change-reason-api.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/D1-D3-fix-notes.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/DEFECTS.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/OBSERVATIONS.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline-script.sh
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/farm-app-history-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/farm-app-history-screens-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/farm-login-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/farm-work-cancel-all-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/baseline/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/commands.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/DEFECTS.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/OBSERVATIONS.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/R1-R2-T1-fix-notes.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/VERIFICATION_REPORT.md
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline-script.sh
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-app-history-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-app-history-screens-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-change-reason-api-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-change-reason-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-change-reason-hook-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-change-reason-regressions-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-change-reason-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/baseline/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/commands.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/diagnosis/farm-applicants-screen-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/diagnosis/farm-selection-app-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/diagnosis/farm-selection-screen-scratch-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/env.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/eslint-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/final-run-script.sh
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/meta.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/node-final-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-app-history-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-app-history-screens-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-change-reason-api-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-change-reason-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-change-reason-d1-d3-recheck-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-change-reason-hook-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-change-reason-regressions-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-change-reason-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/per-file-final/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/preserve-after.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/preserve-before.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/prior-records-hashes-after.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/prior-records-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/src-hashes-after.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/src-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/tests-hashes-after.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/tests-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/d1-d3-recheck/tsc-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/defects-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/env.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/eslint-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/final-run-script.sh
+?? user-web/docs/verification/2026-12-02-farm-change-reason/meta.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/mutation-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/mutation-script.sh
+?? user-web/docs/verification/2026-12-02-farm-change-reason/node-final-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-app-history-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-app-history-screens-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-applicants-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-applicants-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-change-reason-api-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-change-reason-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-change-reason-hook-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-change-reason-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-login-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-selection-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-selection-screen-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/farm-work-cancel-all-app-output.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/per-file-final/summary.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/preserve-before.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/r1-r2-t1-recheck/preserve-before.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/src-hashes-before.txt
+?? user-web/docs/verification/2026-12-02-farm-change-reason/tsc-output.txt
+?? user-web/src/FarmChangeReasonPanel.tsx
+?? user-web/src/farmChangeReasonApi.ts
+?? user-web/src/useFarmChangeReason.ts
+?? user-web/tests/farm-change-reason-api.test.mjs
+?? user-web/tests/farm-change-reason-app-support.mjs
+?? user-web/tests/farm-change-reason-app.test.mjs
+?? user-web/tests/farm-change-reason-d1-d3-recheck.test.mjs
+?? user-web/tests/farm-change-reason-hook.test.mjs
+?? user-web/tests/farm-change-reason-regressions.test.mjs
+?? user-web/tests/farm-change-reason-screen.test.mjs
+?? user-web/tests/farm-change-reason-support.mjs
+--- diff --stat
+ user-web/README.md                            |  4 ++++
+ user-web/src/App.tsx                          |  6 ++++--
+ user-web/src/Farm.css                         | 11 ++++++++--
+ user-web/src/FarmApplicants.tsx               | 30 +++++++++++++++++++--------
+ user-web/src/FarmApplicationHistory.tsx       | 13 +++++++-----
+ user-web/src/FarmEmployerPostingDetail.tsx    |  6 ++++--
+ user-web/tests/farm-applicants-app.test.mjs   |  2 +-
+ user-web/tests/farm-selection-app.test.mjs    |  2 +-
+ user-web/tests/farm-selection-screen.test.mjs |  4 ++--
+ 9 files changed, 54 insertions(+), 24 deletions(-)

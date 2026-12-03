@@ -1,0 +1,48 @@
+# 1차: 전체 변이(신규 4파일, H1 보강 전 테스트). 원래 세션이 이관되면서 P9 뒤에서 중단돼 W1·W2는 실행되지 않음
+기준(변이 없음): tests=133 pass=133 fail=0
+A1 조회·저장 뒤 /me 재확인 생략 | tests=133 fail=5 | 실패 파일: farm-change-reason-api farm-change-reason-app
+A2 CSRF 헤더 이름 검사 제거 | tests=133 fail=1 | 실패 파일: farm-change-reason-api
+A3 CSRF 뒤 /me 확인 생략 | tests=133 fail=3 | 실패 파일: farm-change-reason-api
+A4 끝 FEFF도 공백으로 제거 | tests=133 fail=1 | 실패 파일: farm-change-reason-api
+A5 500자 제한을 UTF-16 길이로 | tests=133 fail=1 | 실패 파일: farm-change-reason-api
+A6 버전 Long 범위 검사 제거 | tests=133 fail=3 | 실패 파일: farm-change-reason-api
+A7 비기상 사유의 세부 사유 허용 | tests=133 fail=1 | 실패 파일: farm-change-reason-api
+A8 PUT 5xx를 거절(결과 확정)로 분류 | tests=133 fail=13 | 실패 파일: farm-change-reason-api farm-change-reason-hook farm-change-reason-screen
+A9 시각을 밀리초로 자름 | tests=133 fail=3 | 실패 파일: farm-change-reason-api farm-change-reason-hook
+A10 PUT 200 내용 대조 제거 | tests=133 fail=1 | 실패 파일: farm-change-reason-api
+H1 반영 확인 시 미확정 유지 | tests=133 fail=0 | 실패 파일:
+H2 버전 증가 시에도 미확정 유지 | tests=133 fail=1 | 실패 파일: farm-change-reason-hook
+H3 미확정 중 새 저장 허용 | tests=133 fail=2 | 실패 파일: farm-change-reason-hook
+H4 재확인이 새 입력 사용 | tests=133 fail=1 | 실패 파일: farm-change-reason-hook
+H5 재확인 버전 충돌이 미확정 해제 안 함 | tests=133 fail=1 | 실패 파일: farm-change-reason-hook
+H6 재확인 모든 409가 미확정 해제 | tests=133 fail=1 | 실패 파일: farm-change-reason-hook
+H7 숨김 이벤트가 차단 안 함 | tests=133 fail=2 | 실패 파일: farm-change-reason-hook
+H8 차단 중에도 결과·본문 반환 | tests=133 fail=3 | 실패 파일: farm-change-reason-hook
+H9 숨김 시 진행 요청 중단 안 함 | tests=133 fail=3 | 실패 파일: farm-change-reason-hook
+H10 새 저장 실패가 이전 성공 삭제 | tests=133 fail=3 | 실패 파일: farm-change-reason-hook
+H11 변경 번호 보존 확인 제거 | tests=133 fail=1 | 실패 파일: farm-change-reason-hook
+H12 저장 응답 버전을 하한만 확인 | tests=133 fail=2 | 실패 파일: farm-change-reason-hook
+H13 같은 회원 조회 성공이 차단 해제 안 함 | tests=133 fail=5 | 실패 파일: farm-change-reason-hook farm-change-reason-screen
+H14 전송 뒤 중단을 미확정으로 표시 안 함 | tests=133 fail=5 | 실패 파일: farm-change-reason-app farm-change-reason-hook farm-change-reason-screen
+H15 숨김 상태 저장 허용 | tests=133 fail=0 | 실패 파일:
+H16 조회 실패가 이전 기록 삭제 | tests=133 fail=1 | 실패 파일: farm-change-reason-hook
+P1 배경 inert 제거 | tests=133 fail=1 | 실패 파일: farm-change-reason-screen
+P2 Escape 닫기 제거 | tests=133 fail=1 | 실패 파일: farm-change-reason-screen
+P3 닫은 뒤 포커스 복원 제거 | tests=133 fail=2 | 실패 파일: farm-change-reason-screen
+P4 사용자 포커스와 무관하게 패널 포커스 | tests=104 fail=2 | 실패 파일: farm-change-reason-app farm-change-reason-screen
+P5 근로자에도 사유 보완 버튼 | tests=133 fail=2 | 실패 파일: farm-change-reason-app farm-change-reason-screen
+P6 충돌 중 저장 허용 | tests=133 fail=1 | 실패 파일: farm-change-reason-screen
+P7 언마운트 시 진행 요청 중단 안 함 | tests=133 fail=1 | 실패 파일: farm-change-reason-app
+P8 Tab 순환 제거 | tests=133 fail=1 | 실패 파일: farm-change-reason-screen
+P9 편집 시작 시 최신 값 대신 빈 설명 | tests=133 fail=5 | 실패 파일: farm-change-reason-screen
+W1 근로자 패널 편집 가능 | tests=133 fail=1 | 실패 파일: farm-change-reason-app
+W2 저장 성공 뒤 지원자 상세 재조회 안 함 | tests=134 fail=3 | 실패 파일: farm-change-reason-app
+
+# 2차: 생존·미실행 변이 재실행(H1 보강 테스트 추가 뒤, 새 임시 사본), ONLY="H1 H15 P4 W1 W2"
+H1 반영 확인 시 미확정 유지 | tests=89 fail=1 | 실패 파일: farm-change-reason-hook
+H15 숨김 상태 저장 허용 | tests=134 fail=0 | 실패 파일:
+P4 사용자 포커스와 무관하게 패널 포커스 | tests=105 fail=2 | 실패 파일: farm-change-reason-app farm-change-reason-screen
+W1 근로자 패널 편집 가능 | tests=134 fail=1 | 실패 파일: farm-change-reason-app
+W2 저장 성공 뒤 지원자 상세 재조회 안 함 | tests=134 fail=3 | 실패 파일: farm-change-reason-app
+
+# 참고: tests 수가 기준보다 적은 줄(P4 104·105, H1 89)은 변이로 일부 파일이 중간에 실패·중단된 경우이며, 실패 1건 이상이면 잡힌 것으로 판단

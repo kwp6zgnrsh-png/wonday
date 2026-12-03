@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$Delegation" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:59:23.338Z" hostname="DESKTOP-AREU9S4" time="0.123">
+  <properties/>
+  <testcase name="passesPrincipalIdPathIdsAndBodyToServiceAndReturnsItsResult()" classname="com.wonday.farm.job.api.WorkScheduleUpdateApiTest$Delegation" time="0.097"/>
+  <system-out><![CDATA[08:59:23.357 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+08:59:23.357 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+08:59:23.357 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

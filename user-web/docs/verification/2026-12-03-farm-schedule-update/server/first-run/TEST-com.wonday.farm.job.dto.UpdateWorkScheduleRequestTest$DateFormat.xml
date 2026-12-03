@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:56:30.666Z" hostname="DESKTOP-AREU9S4" time="0.035">
+  <properties/>
+  <testcase name="workDate=&quot;[2026,12,2]&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.003"/>
+  <testcase name="workDate=&quot;20261202&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.002"/>
+  <testcase name="workDate=&quot;true&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.001"/>
+  <testcase name="workDate=&quot;{}&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.002"/>
+  <testcase name="workDate=&quot;\&quot;2026-02-30\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot;2026-13-01\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.0"/>
+  <testcase name="workDate=&quot;\&quot;2026/12/02\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot;2026-12-2\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot; 2026-12-02\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.001"/>
+  <testcase name="workDate=&quot;\&quot;2026-12-02T00:00\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.002"/>
+  <testcase name="workDate=&quot;\&quot;\&quot;&quot;" classname="com.wonday.farm.job.dto.UpdateWorkScheduleRequestTest$DateFormat" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

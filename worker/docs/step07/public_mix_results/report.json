@@ -1,0 +1,65 @@
+{
+  "version": "public_labor_area_proxy_2024_v1",
+  "status": "public_statistics_proxy_not_observed_worker_days",
+  "cropped_population": "28 mapped crops; only harvest/transplanting/control tasks",
+  "actual_national_six_group_ratios": false,
+  "actual_cancellation_reason_mix": false,
+  "annual_workdays": 240,
+  "monthly_workdays": 20,
+  "timing_assumption": "Same group shares every month; no crop-specific seasonal scheduling inferred.",
+  "station_assumption": "Retain equal weights of the 12 weather stations from annual pricing.",
+  "rating_scenario": "WEATHER_UPPER_REFERENCE: daily maximum of hypothetical payments, rating only; actual claims select one reason index.",
+  "maximum_payout_computed": false,
+  "maximum_note": "A weighted average of six maxima is not a mixed-policy maximum; none is reported.",
+  "source_hashes": {
+    "crop_inputs": "d95a45733b98e662c91b7ae860f78d9415f26aec1c3fb4a25db95e390e40a46d",
+    "annual_costs": "35372151dc188e51aeb8825f9fe41060d4c011919f438a2c550f7b25e900cab0",
+    "assumptions": "75dcf64a6d7f39ed78cda71046ca5c933a975977aebdecf19e8ace86cb5ca044"
+  },
+  "exclusions": [
+    "rice, soybeans, garlic, onions and field peppers: outside the RDA national 51-crop labor table",
+    "fresh corn vs grain corn: missing separate compatible area",
+    "radish and highland cabbage: area categories aggregate multiple growing seasons",
+    "field green onions and shallots: separate areas unavailable in selected yearbook table",
+    "tomato subtypes and hydroponic strawberries: use representative profiles, not duplicate acreage",
+    "eggplant, paprika, chives, melon, grape by facility, citrus by facility, sweet persimmon, kiwi, blueberry, rose, omija: compatible separate areas not joined",
+    "ginseng: four-year cycle excluded",
+    "pruning, thinning, packing, transport separate from harvest, and other noncovered work: excluded"
+  ],
+  "limitations": [
+    "Source work hours are rounded to 0.1h; a printed zero is not proof of no work.",
+    "Disease/pest control is a broad proxy for pesticide spraying; nonchemical controls cannot be separated.",
+    "Some staple harvest rows include transportation.",
+    "Working hours are converted to exposure shares assuming equal day lengths across groups.",
+    "No empirical monthly timing, location, weather cancellation or reason distribution is inferred."
+  ],
+  "premium_method": "Weighted average of existing annual group premiums; round the pooled result upward to 1000 KRW. No extra fees or loading.",
+  "fee_assumptions": "Existing group premiums already include 20% risk loading, 20% expense ratio and 2000 KRW fixed cost. Do not add these again. No installment surcharge.",
+  "main_quote": {
+    "scenario": "WEATHER_UPPER_REFERENCE",
+    "annual_mean_potential_krw": 90376,
+    "annual_mean_potential_unrounded": "90376.46344679437129361263775",
+    "annual_sales_proposal_krw": 139000,
+    "premium_method": "weighted_existing_annual_premiums_v1",
+    "weighted_existing_premiums_unrounded": "138688.0788156513001041978031",
+    "cost_based_crosscheck_annual_premium_krw": 139000,
+    "installments_1_to_11_krw": 11600,
+    "installment_12_krw": 11400,
+    "installment_total_krw": 139000
+  },
+  "sensitivity": [
+    {
+      "case": "remove_strawberry_and_tomato_representative_profiles",
+      "scenario": "WEATHER_UPPER_REFERENCE",
+      "annual_mean_potential_krw": 98548,
+      "annual_mean_potential_unrounded": "98547.99420076709674638432570",
+      "annual_sales_proposal_krw": 151000,
+      "premium_method": "weighted_existing_annual_premiums_v1",
+      "weighted_existing_premiums_unrounded": "150975.0475640342086732662653",
+      "cost_based_crosscheck_annual_premium_krw": 151000,
+      "installments_1_to_11_krw": 12600,
+      "installment_12_krw": 12400,
+      "installment_total_krw": 151000
+    }
+  ]
+}

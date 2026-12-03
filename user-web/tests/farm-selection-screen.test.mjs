@@ -128,7 +128,7 @@ describe("확인창과 명시적 확정", () => {
     await ready();
     await openDialog();
     detailOk(1, detail(1, { latestTermsVersion: 2, conditionConfirmation: confirmationOf({ confirmedTermsVersion: 2 }), latestConditions: conditions({ termsVersion: 2 }) }));
-    await press(byText(container, ".farm-applicant-detail > button", "상세 새로 조회"));
+    await press(byText(container, ".farm-applicant-detail-host button", "상세 새로 조회"));
     // 상세를 다시 조회하는 동안 선정 영역이 내려가 이전 버전의 확인창도 사라진다. 새 상세에서는 새 버전으로 다시 확인창을 열어야 한다.
     assert.equal(dialog(), null, "이전 버전 확인창 제거");
     assert.deepEqual(selectCalls(fx), []);
@@ -216,7 +216,7 @@ describe("409 거절·미확정", () => {
     assert.match(selectionText(), /선정 결과를 확인하지 못했어요/);
     assert.equal(selectButton(), undefined);
     detailOk(1, detail(1, { latestTermsVersion: 2, latestConditions: conditions({ termsVersion: 2 }), conditionConfirmation: confirmationOf({ confirmedTermsVersion: 2 }) }));
-    await press(byText(container, ".farm-applicant-detail > button", "상세 새로 조회"));
+    await press(byText(container, ".farm-applicant-detail-host button", "상세 새로 조회"));
     fx.on("POST", SELECT_URL(), json(200, receiptBody()));
     await press(byText(container, ".farm-applicant-selection button", "선정 결과 다시 확인"));
     assert.deepEqual(selectCalls(fx).map(c => JSON.parse(c.init.body).termsVersion), [1, 1]);

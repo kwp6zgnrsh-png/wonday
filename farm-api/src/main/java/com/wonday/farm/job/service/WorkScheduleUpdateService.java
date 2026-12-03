@@ -73,7 +73,20 @@ public class WorkScheduleUpdateService {
 		}
 		var conditions = new CreateJobPostingRequest.Schedule(request.workDate(), request.plannedStartAt(),
 			request.plannedEndAt(), request.breakStartAt(), request.breakEndAt());
-		WorkScheduleValidator.validate(conditions, storedZone(posting.getTimeZone()), "");
+		var zone = storedZone(posting.getTimeZone());
+		WorkScheduleValidator.validate(conditions, zone, "");
+		// 잠금 뒤 한 번 읽은 서버 시각으로 원래 일정과 변경할 시작 시각을 함께 검사한다.
+		var checkedAt = clock.instant();
+		var originalStart = schedule.getPlannedStartAt();
+		if (originalStart == null || zone.getRules().getValidOffsets(originalStart).size() != 1) {
+			throw conflict("SCHEDULE_START_TIME_UNAVAILABLE", "기존 일정의 시작 시각을 확인할 수 없습니다.", null);
+		}
+		if (!originalStart.toInstant(zone.getRules().getValidOffsets(originalStart).getFirst()).isAfter(checkedAt)) {
+			throw conflict("WORK_ALREADY_STARTED", "이미 시작한 일정은 날짜·시간·휴게를 수정할 수 없습니다.", null);
+		}
+		if (!request.plannedStartAt().toInstant(zone.getRules().getValidOffsets(request.plannedStartAt()).getFirst()).isAfter(checkedAt)) {
+			throw conflict("SCHEDULE_START_NOT_FUTURE", "변경 후 시작 시각은 서버 현재 시각보다 미래여야 합니다.", "plannedStartAt");
+		}
 		if (schedules.existsByJobPosting_IdAndWorkDateAndIdNot(postingId, request.workDate(), scheduleId)) {
 			throw new JobPostingException("DUPLICATE_WORK_DATE", "같은 공고의 다른 일정과 근무일이 중복됩니다.", "workDate");
 		}
@@ -82,7 +95,7 @@ public class WorkScheduleUpdateService {
 		if (schedule.getTermsVersion() == Integer.MAX_VALUE) {
 			throw conflict("SCHEDULE_VERSION_EXHAUSTED", "일정 조건 버전을 더 증가시킬 수 없습니다.", null);
 		}
-		var now = LocalDateTime.ofInstant(clock.instant().truncatedTo(ChronoUnit.MICROS), ZoneOffset.UTC);
+		var now = LocalDateTime.ofInstant(checkedAt.truncatedTo(ChronoUnit.MICROS), ZoneOffset.UTC);
 		if (!revisions.existsByWorkSchedule_IdAndTermsVersion(scheduleId, schedule.getTermsVersion())) {
 			revisions.save(WorkScheduleRevision.baseline(schedule, now));
 		}
