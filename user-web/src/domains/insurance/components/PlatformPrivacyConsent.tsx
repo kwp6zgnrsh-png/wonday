@@ -1,3 +1,4 @@
+import ConsentText from './ConsentText'
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import sections from "../model/platformConsentSections.json";
@@ -7,7 +8,7 @@ export function ConsentDocument({ onClose, host, onRead, onAgree, document: cons
  const [zoom,setZoom]=useState(100);
  const [read,setRead]=useState(false);
  const [warning,setWarning]=useState(false);
- const requestClose=()=>{ if(onAgree&&!read){setWarning(true);return;} onClose(); };
+ const requestClose=()=>{ if((onAgree||onRead)&&!read){setWarning(true);return;} onClose(); };
  const dialog=useRef<HTMLDivElement>(null);
  const scroll=useRef<HTMLDivElement>(null);
  const resume=()=>{setWarning(false);scroll.current?.focus();};
@@ -30,7 +31,7 @@ export function ConsentDocument({ onClose, host, onRead, onAgree, document: cons
   <div ref={scroll} className="consent-document-scroll" tabIndex={0} aria-label="약관 전체 문서" onScroll={event=>{
    const area=event.currentTarget;
    if(area.clientHeight>0 && area.scrollHeight-area.scrollTop-area.clientHeight<=2) {setRead(true);onRead?.();}
-  }}><div className="consent-document-paper" style={{fontSize:14*zoom/100}}>{consentDocument ? <article style={{whiteSpace:"pre-wrap"}}>{consentDocument.text}</article> : sections.map(section=><article key={section.title} dangerouslySetInnerHTML={{__html:section.html}} />)}</div></div>
+  }}><div className="consent-document-paper" style={{fontSize:14*zoom/100}}>{consentDocument ? <ConsentText text={consentDocument.text}/> : sections.map(section=><article key={section.title} dangerouslySetInnerHTML={{__html:section.html}} />)}</div></div>
   <footer><button type="button" className="primary" onClick={()=>{if(onAgree){if(!read){setWarning(true);return;}onAgree();}else onClose();}}>{onAgree ? "동의하고 돌아가기" : "확인하고 돌아가기"}</button></footer>
   {warning&&<div className="consent-read-warning" role="alertdialog" aria-modal="true" aria-label="약관 확인 안내" onKeyDown={event=>{
    event.stopPropagation();
