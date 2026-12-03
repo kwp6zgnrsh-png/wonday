@@ -33,3 +33,16 @@ test("관리자가 아닌 세션에서는 활동 로그 API를 요청하지 않�
 test("서버 500은 빈 로그 대신 오류와 재조회 버튼을 표시",async()=>{
  fx.on("GET",base,empty(500));await mount();assert.ok(container.querySelector('[role="alert"]'));assert.ok(byText(container,"button","다시 조회"));assert.ok(!container.textContent.includes("조회된 활동 로그가 없어요"));
 });
+const filtered="/api/insurance/admin/activity-logs?scope=WEATHER&limit=20&targetId=108&fromDate=2026-12-03";
+const weatherRow={...row,id:"WEATHER:2",scope:"WEATHER",action:"WEATHER_RETRY",contractId:null,fromStatus:null,toStatus:"FAILED",reason:"WEATHER_API_UNAVAILABLE",outcome:"FAILED"};
+async function applyFilters(){await act(async()=>{container.querySelector('[name=scope]').value="WEATHER";setInput(container.querySelector('[name=targetId]'),"108");setInput(container.querySelector('[name=fromDate]'),"2026-12-03");container.querySelector('form').requestSubmit();await flush();});}
+function checkFilters(){assert.equal(container.querySelector('[name=scope]').value,"WEATHER");assert.equal(container.querySelector('[name=targetId]').value,"108");assert.equal(container.querySelector('[name=fromDate]').value,"2026-12-03");}
+for(const code of [401,403])test(`접근 ${code} 복구 후 표시 조건과 요청 및 목록 일치`,async()=>{
+ await mount();fx.on("GET",filtered,empty(code));await applyFilters();assert.ok(container.querySelector('.admin-access-error'));
+ fx.on("GET",filtered,json(200,{items:[weatherRow],hasMore:false,nextCursor:null}));await press("접근 상태 다시 확인");checkFilters();assert.ok(container.querySelector('.activity-results').textContent.includes("WEATHER_API_UNAVAILABLE"));assert.equal(fx.calls.filter(c=>c.url.includes('activity-logs')).at(-1).url,filtered);
+ await press("초기화");assert.equal(container.querySelector('[name=scope]').value,"ALL");assert.equal(container.querySelector('[name=fromDate]').value,"");assert.equal(fx.calls.filter(c=>c.url.includes('activity-logs')).at(-1).url,base);
+});
+test("다음 페이지 500 후 조건 유지하며 이전 페이지 복귀",async()=>{
+ await mount();const next=Buffer.from("2026-12-03T00:00|1|2").toString("base64url");fx.always("GET",filtered,()=>json(200,{items:[weatherRow],hasMore:true,nextCursor:next}));await applyFilters();
+ fx.on("GET",filtered+"&cursor="+next,empty(500));await press("다음");assert.ok(container.querySelector('[role=alert]'));checkFilters();await press("이전");checkFilters();assert.ok(container.textContent.includes("1페이지"));assert.ok(container.querySelector('.activity-results').textContent.includes("WEATHER_API_UNAVAILABLE"));assert.equal(fx.calls.filter(c=>c.url.includes('activity-logs')).at(-1).url,filtered);
+});

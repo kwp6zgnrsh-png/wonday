@@ -21,7 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties="insurance.admin-public.enabled=true")
 @AutoConfigureMockMvc
 @Transactional
 class AdminActivityTests {
@@ -29,6 +29,7 @@ class AdminActivityTests {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder passwords;
+    @Autowired com.wonday.insurance.member.WeatherBatchAccountService batchActor;
     Account admin,worker;
     record Account(long id,MockHttpSession session) {}
     @BeforeEach void setup() throws Exception { admin=account("ADMIN"); worker=account("WORKER"); }
@@ -81,6 +82,34 @@ class AdminActivityTests {
         mvc.perform(get(PATH).session(admin.session()).param("limit","101")).andExpect(status().isBadRequest());
         mvc.perform(post(PATH).session(admin.session()).with(csrf())).andExpect(status().isForbidden());
     }
+    @Test void publicSessionCannotLinkRealStaffToTheSameHistoryPrivateAdminsCanRead() throws Exception {
+        long claim=claim();
+        insert("insert into claim_history(claim_case_id,actor_id,action,to_status,reason,created_at) values (?,?,'REJECT','REJECTED','보완 요청','2026-12-02 15:00:00')",claim,admin.id());
+        weather("2026-12-02 15:01:00");
+        var publicSession=(MockHttpSession)mvc.perform(post("/api/auth/admin-demo-session").with(csrf()))
+            .andExpect(status().isOk()).andReturn().getRequest().getSession(false);
+        for(String scope:List.of("CLAIM","WEATHER")) {
+            mvc.perform(get(PATH).session(admin.session()).param("scope",scope))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].actorName").value("로그 담당자"))
+                .andExpect(jsonPath("$.items[0].actorId").value(admin.id()));
+            mvc.perform(get(PATH).session(publicSession).param("scope",scope))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.items").doesNotExist())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("로그 담당자"))));
+        }
+    }
+    @Test void scheduledCollectionIsSystemWhileManualRetryRetainsItsPrivateAdmin() throws Exception {
+        long systemId=batchActor.memberId();
+        weather("2026-12-02 15:00:00",systemId,"477802A001","COLLECT");
+        weather("2026-12-02 15:01:00");
+        mvc.perform(get(PATH).session(admin.session()).param("scope","WEATHER"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.items[0].action").value("WEATHER_RETRY"))
+            .andExpect(jsonPath("$.items[0].actorId").value(admin.id()))
+            .andExpect(jsonPath("$.items[0].actorName").value("로그 담당자"))
+            .andExpect(jsonPath("$.items[1].action").value("WEATHER_COLLECT"))
+            .andExpect(jsonPath("$.items[1].actorId").isEmpty())
+            .andExpect(jsonPath("$.items[1].actorName").value("시스템"));
+    }
     private Account account(String role) throws Exception {
         String login="activity-"+UUID.randomUUID();long id=insert("insert into member(login_id,password_hash,name,role) values (?,?,?,?)",login,passwords.encode("test-password"),"로그 담당자",role);
         var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED).formField("loginId",login).formField("password","test-password"))
@@ -95,9 +124,10 @@ class AdminActivityTests {
         long event=insert("insert into platform_work_event(platform_link_id,source_change_id,source_version,platform_assignment_id,event_type,reason_code,occurred_at,source_updated_at,work_snapshot) values (?,?,'1',?,'CANCELLED','WEATHER','2026-12-01','2026-12-01','{}')",link,contract,contract);
         return insert("insert into claim_case(contract_id,platform_assignment_id,trigger_event_id,opened_via,work_snapshot,status,opened_at) values (?,?,?,'AUTO','{}','REVIEWING','2026-12-01')",contract,contract,event);
     }
-    private void weather(String started){
-        long job=insert("insert into weather_collection_job(station_code,observation_date,state,attempt_count,created_at,updated_at) values ('017421F029','2026-12-02','FAILED',1,?,?)",started,started);
-        insert("insert into weather_collection_attempt(job_id,attempt_number,requested_by_member_id,request_key,trigger_type,state,started_at,finished_at,error_code) values (?,1,?,?,'RETRY','FAILED',?,?,'WEATHER_API_UNAVAILABLE')",job,admin.id(),UUID.randomUUID().toString(),started,started);
+    private void weather(String started){weather(started,admin.id(),"017421F029","RETRY");}
+    private void weather(String started,long actorId,String station,String trigger){
+        long job=insert("insert into weather_collection_job(station_code,observation_date,state,attempt_count,created_at,updated_at) values (?,'2026-12-02','FAILED',1,?,?)",station,started,started);
+        insert("insert into weather_collection_attempt(job_id,attempt_number,requested_by_member_id,request_key,trigger_type,state,started_at,finished_at,error_code) values (?,1,?,?,?,'FAILED',?,?,'WEATHER_API_UNAVAILABLE')",job,actorId,UUID.randomUUID().toString(),trigger,started,started);
     }
     private long insert(String sql,Object...args){var keys=new GeneratedKeyHolder();jdbc.update(connection->{var statement=connection.prepareStatement(sql,Statement.RETURN_GENERATED_KEYS);for(int i=0;i<args.length;i++)statement.setObject(i+1,args[i]);return statement;},keys);return keys.getKey().longValue();}
 }
