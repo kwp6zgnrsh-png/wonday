@@ -584,7 +584,10 @@ outbox 이벤트 생성·전달은 아직 제공하지 않는다.
 | `GET /api/internal/transactions/claim-payouts/{payoutId}` | 보험 | `claim-payout:{payoutId}` |
 | `GET /api/internal/transactions/salary-payments/{workAssignmentId}` | 농업 | `salary:{workAssignmentId}` |
 
-업무 ID와 납부 회차는 양수인 `long` 범위의 정수다.
+업무 ID와 납부 회차는 ASCII 숫자 `0`~`9`로만 구성된 1~19자리 문자열로 입력하며,
+변환 결과는 양수인 `long` 범위여야 한다. 원본 문자열을 검증한 뒤 10진수로 변환한다.
+앞뒤·내부 공백, `+`·`-` 부호와 `0x` 등 16진수 표기는 `400`으로 거절한다.
+예를 들어 `contractId=12%203`을 123으로, `contractId=0x7B`를 123으로 바꾸어 조회하지 않는다.
 호출 서비스·거래 유형·업무 참조값을 함께 조건으로 조회하며 다른 서버의 거래 종류는 조회할 수 없다.
 
 ```http
@@ -592,6 +595,13 @@ GET /api/internal/transactions/premium-payments?contractId=123&installmentNumber
 Authorization: Bearer 보험서버_전용토큰
 Accept: application/json
 ```
+
+`Accept`는 `application/json`을 허용해야 한다. `*/*` 또는 JSON을 허용하는 복수 미디어 타입도 사용할 수 있다.
+유효한 서버 토큰으로 `Accept: application/xml`처럼 지원하지 않는 응답 형식만 요청하면
+본문 없는 `406`과 `Cache-Control: no-store`를 반환한다.
+조회 경로의 형식 불일치는 MVC 예외 처리기에서 직접 마무리하여 `/error`로 재디스패치하지 않는다.
+서버 인증·권한 검사는 이보다 먼저 수행하므로 같은 XML 요청도 토큰 누락·오류이면 `401`,
+다른 서버의 거래 종류에 접근하면 `403`이다.
 
 성공 응답 예시:
 
@@ -627,7 +637,7 @@ Accept: application/json
 | `401` | 서버 토큰 누락·오류 |
 | `403` | 다른 서버의 거래 종류 또는 등록되지 않은 경로·메서드 접근 |
 | `404` | 현재 조회 가능한 거래 없음 (`TRANSACTION_NOT_FOUND`) |
-| `406` | 지원하지 않는 응답 형식 요청 |
+| `406` | 인증·권한을 통과했으나 JSON을 허용하지 않는 응답 형식 요청. 빈 본문·`no-store` 반환 |
 | `503` | 농업·보험 서버 토큰이 모두 미설정 |
 | `500` | DB 장애 등 조회 처리 오류 |
 
@@ -782,6 +792,10 @@ Testcontainers가 별도의 MySQL 8.4 컨테이너에 Flyway를 실행한다. �
 - 거래 결과 조회 통합 테스트: 실제 지급 POST 후 GET 조회, 지급 전 `404`와 지급 후 성공 결과,
   반복 조회의 잔액·원장 보존, 연결·동의 철회와 공용 계좌 설정 제거 후 조회,
   서버 토큰별 접근 제한과 입력 오류
+- 업무 ID 원본 형식 HTTP 통합 테스트: 실제 내장 서버와 MySQL에 거래를 준비하고
+  정상 10진수 입력의 원래 거래 반환, 공백·16진수·부호 입력의 `400` 거절과 잔액·기록 보존 검증
+- Accept HTTP 통합 테스트: 실제 내장 서버에서 XML 요청의 빈 본문 `406`·`no-store`,
+  JSON 및 JSON을 허용하는 복수 형식 요청의 조회 처리, XML 요청에서도 인증 `401`·권한 `403` 유지 검증
 
 거래 결과 조회 테스트만 실행하려면 다음 명령을 사용한다.
 
