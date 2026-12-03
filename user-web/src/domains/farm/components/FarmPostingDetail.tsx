@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FarmJobOverview } from "./FarmDiscovery";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
 import { WorkplaceWeather } from "../../weather/TodayWeather";
@@ -53,6 +53,18 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
     application.reset();
     query.retry();
   }
+  useEffect(() => {
+    function refreshOnReturn() {
+      if (query.loading || !posting || pending || application.phase === "uncertain" || sessionError || document.visibilityState === "hidden") return;
+      query.retry();
+    }
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  });
   function toggle(row: FarmPostingSchedule) {
     if (blocked) return;
     if (application.phase === "success") application.reset();
