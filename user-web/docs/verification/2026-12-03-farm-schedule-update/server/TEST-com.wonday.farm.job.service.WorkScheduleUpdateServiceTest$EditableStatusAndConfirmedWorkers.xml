@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:59:00.708Z" hostname="DESKTOP-AREU9S4" time="0.537">
+  <properties/>
+  <testcase name="countsOnlyTheTargetSchedule()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.193"/>
+  <testcase name="removedScheduleIsNotEditable()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.025"/>
+  <testcase name="zeroOccupyingAssignmentsIsEditable()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.018"/>
+  <testcase name="status=OPEN" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.016"/>
+  <testcase name="status=PAUSED" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.011"/>
+  <testcase name="status=CLOSED" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.01"/>
+  <testcase name="occupying=1" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.036"/>
+  <testcase name="occupying=2" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.016"/>
+  <testcase name="occupying=9223372036854775807" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$EditableStatusAndConfirmedWorkers" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -7,6 +7,8 @@ import type { FarmEarlyEnd } from "./useFarmEarlyEnd";
 import type { FarmWorkCancellation } from "./useFarmWorkCancellation";
 import type { FarmSelection } from "./useFarmSelection";
 import type { FarmChangeReason } from "./useFarmChangeReason";
+import type { FarmScheduleUpdate } from "./useFarmScheduleUpdate";
+import FarmScheduleUpdatePanel from "./FarmScheduleUpdatePanel";
 import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
@@ -26,7 +28,8 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+  scheduleUpdateActions?: FarmScheduleUpdate;
   changeReasonActions?: FarmChangeReason;
   selectionActions?: FarmSelection;
   recruitmentCloseActions?: FarmRecruitmentClose;
@@ -38,6 +41,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string } | null>(null);
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
   const actionSessionError = [
+    scheduleUpdateActions?.sessionError,
     earlyEndActions?.sessionError,
     workCancellationActions?.sessionError,
     workCancelAllActions?.sessionError,
@@ -46,6 +50,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
 
   const actionBusy = !!(
     recruitmentCloseActions?.busy ||
+    scheduleUpdateActions?.busy ||
     earlyEndActions?.busy ||
     workCancellationActions?.busy ||
     workCancelAllActions?.busy
@@ -83,6 +88,8 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
           <p>무급 휴게 {row.breakStartAt && row.breakEndAt ? timeRange(row.breakStartAt, row.breakEndAt, row.workDate) : "없음"}</p>
           <dl className="farm-employer-counts"><div><dt>지원자</dt><dd>{row.applicantCount}명</dd></div><div><dt>지원 대기</dt><dd>{row.pendingCount}명</dd></div>
             <div><dt>확정 인원</dt><dd>{row.confirmedCount}명</dd></div><div><dt>남은 정원</dt><dd>{row.remainingSlots}명</dd></div></dl>
+          {scheduleUpdateActions && query.data && <FarmScheduleUpdatePanel key={"schedule-edit:" + memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId}
+            snapshot={{ postingId, timeZone: posting.timeZone, asOf: query.data.asOf, schedule: row }} actions={{...scheduleUpdateActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
           <button type="button" className="secondary" onClick={() => setSelection({ postingId, scheduleId: row.workScheduleId, workDate: row.workDate, title: posting.title })}>이 날짜 지원자 조회</button>
           {recruitmentCloseActions && <FarmRecruitmentClosePanel key={memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={{...recruitmentCloseActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
           {workCancelAllActions && <FarmWorkCancelAllPanel key={"cancel-all:" + memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={{...workCancelAllActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}

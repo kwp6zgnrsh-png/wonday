@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$SuccessfulUpdate" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:56:30.708Z" hostname="DESKTOP-AREU9S4" time="0.596">
+  <properties/>
+  <testcase name="breakCanBeRemovedAndAddedAgain()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$SuccessfulUpdate" time="0.034"/>
+  <testcase name="incrementsTermsVersionByExactlyOne()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$SuccessfulUpdate" time="0.004"/>
+  <testcase name="overnightShiftEndingNextDayIsAccepted()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$SuccessfulUpdate" time="0.002"/>
+  <testcase name="usesReadCommittedTransaction()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$SuccessfulUpdate" time="0.002"/>
+  <testcase name="changesEveryConditionAndReturnsTheResult()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$SuccessfulUpdate" time="0.007"/>
+  <testcase name="keepsScheduleIdPostingLinkAndPostingCommonTerms()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$SuccessfulUpdate" time="0.002"/>
+  <testcase name="eachFieldCanChangeOnItsOwn()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$SuccessfulUpdate" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

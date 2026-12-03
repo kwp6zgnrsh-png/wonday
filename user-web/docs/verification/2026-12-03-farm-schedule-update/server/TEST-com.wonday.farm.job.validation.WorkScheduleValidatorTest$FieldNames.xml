@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:59:24.017Z" hostname="DESKTOP-AREU9S4" time="0.124">
+  <properties/>
+  <testcase name="&quot;workDate mismatch&quot; → &quot;workDate&quot;" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" time="0.009"/>
+  <testcase name="&quot;end not after start&quot; → &quot;plannedEndAt&quot;" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" time="0.003"/>
+  <testcase name="&quot;break start missing&quot; → &quot;breakStartAt&quot;" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" time="0.003"/>
+  <testcase name="&quot;break end missing&quot; → &quot;breakEndAt&quot;" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" time="0.003"/>
+  <testcase name="&quot;break end before start&quot; → &quot;breakEndAt&quot;" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" time="0.003"/>
+  <testcase name="&quot;break before work&quot; → &quot;breakStartAt&quot;" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" time="0.004"/>
+  <testcase name="&quot;break after work&quot; → &quot;breakEndAt&quot;" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" time="0.003"/>
+  <testcase name="&quot;sub-micro start&quot; → &quot;plannedStartAt&quot;" classname="com.wonday.farm.job.validation.WorkScheduleValidatorTest$FieldNames" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

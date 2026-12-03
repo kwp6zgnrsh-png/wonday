@@ -1,0 +1,11 @@
+farm-schedule-update-model exit=0 tests 104 pass 104 fail 0 cancelled 0 skipped 0 todo 0
+farm-schedule-update-api exit=1 tests 138 pass 135 fail 3 cancelled 0 skipped 0 todo 0
+farm-schedule-update-hook exit=0 tests 73 pass 73 fail 0 cancelled 0 skipped 0 todo 0
+farm-schedule-update-screen exit=1 tests 45 pass 43 fail 2 cancelled 0 skipped 0 todo 0
+farm-schedule-update-app exit=0 tests 26 pass 26 fail 0 cancelled 0 skipped 0 todo 0
+farm-employer-app exit=0 tests 18 pass 18 fail 0 cancelled 0 skipped 0 todo 0
+farm-recruitment-close-app exit=0 tests 20 pass 20 fail 0 cancelled 0 skipped 0 todo 0
+farm-work-cancel-all-app exit=0 tests 26 pass 26 fail 0 cancelled 0 skipped 0 todo 0
+farm-cancel-all-pr91-recheck exit=0 tests 10 pass 10 fail 0 cancelled 0 skipped 0 todo 0
+farm-login-app exit=0 tests 14 pass 14 fail 0 cancelled 0 skipped 0 todo 0
+farm-applicants-app exit=0 tests 6 pass 6 fail 0 cancelled 0 skipped 0 todo 0

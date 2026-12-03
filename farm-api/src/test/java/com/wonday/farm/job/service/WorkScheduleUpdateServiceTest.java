@@ -89,6 +89,198 @@ class WorkScheduleUpdateServiceTest {
 	}
 
 	@Nested
+	class ServerStartPolicy {
+		@ParameterizedTest
+		@ValueSource(strings = {"2026-11-30T23:00:00Z", "2026-11-30T23:00:00.000001Z"})
+		void originalStartAtOrBeforeServerNowCannotBeMovedIntoTheFuture(String now) {
+			var atStart = service(Clock.fixed(Instant.parse(now), ZoneOffset.UTC));
+			assertUpdateError(() -> atStart.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, changedRequest()),
+				HttpStatus.CONFLICT, "WORK_ALREADY_STARTED", null);
+			assertUnchanged();
+			verifyNoInteractions(revisions);
+		}
+
+		@Test
+		void evenUnchangedRequestCannotBypassTheOriginalStartGuard() {
+			var atStart = service(Clock.fixed(Instant.parse("2026-11-30T23:00:00Z"), ZoneOffset.UTC));
+			assertUpdateError(() -> atStart.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, unchangedRequest()),
+				HttpStatus.CONFLICT, "WORK_ALREADY_STARTED", null);
+			assertUnchanged();
+			verifyNoInteractions(revisions);
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = {"2026-11-25T12:04:05.123456", "2026-11-25T12:04:05.123455"})
+		void newStartMustBeStrictlyAfterServerNow(String start) {
+			var exact = service(Clock.fixed(Instant.parse("2026-11-25T03:04:05.123456Z"), ZoneOffset.UTC));
+			assertUpdateError(() -> exact.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID,
+				request(1, "2026-11-25", start, "2026-11-25T18:00", null, null)),
+				HttpStatus.CONFLICT, "SCHEDULE_START_NOT_FUTURE", "plannedStartAt");
+			assertUnchanged();
+			verifyNoInteractions(revisions);
+		}
+
+		@Test
+		void futureMicrosecondIsAcceptedWithoutTruncatingServerNowForComparison() {
+			var result = update(request(1, "2026-11-25", "2026-11-25T12:04:05.123457", "2026-11-25T18:00", null, null));
+			assertThat(result.termsVersion()).isEqualTo(2);
+			assertThat(savedRevisions(2)).extracting(WorkScheduleRevision::getRecordedAtUtc).containsOnly(NOW_UTC);
+		}
+
+		@Test
+		void missingOriginalStartIsNotGuessedFromTheNewRequest() {
+			ReflectionTestUtils.setField(target, "plannedStartAt", null);
+			assertUpdateError(() -> update(changedRequest()), HttpStatus.CONFLICT, "SCHEDULE_START_TIME_UNAVAILABLE", null);
+			assertThat(target.getTermsVersion()).isEqualTo(1);
+			verifyNoInteractions(revisions);
+		}
+
+		@Test
+		void ambiguousOriginalLocalStartIsNotGuessed() {
+			ReflectionTestUtils.setField(posting, "timeZone", "America/New_York");
+			ReflectionTestUtils.setField(target, "plannedStartAt", LocalDateTime.parse("2026-11-01T01:30"));
+			assertUpdateError(() -> update(changedRequest()), HttpStatus.CONFLICT, "SCHEDULE_START_TIME_UNAVAILABLE", null);
+			assertThat(target.getTermsVersion()).isEqualTo(1);
+			verifyNoInteractions(revisions);
+		}
+	}
+
+	// 검증자 보강(2026-12-03): 시작 전 정책의 남은 경계와, 거절할 때 조건·버전·이력이 그대로인지 확인한다.
+	@Nested
+	class ServerStartPolicyBoundaries {
+		private static final Instant ORIGINAL_START = Instant.parse("2026-11-30T23:00:00Z");
+
+		@Test
+		void oneNanosecondBeforeTheOriginalStartIsStillEditable() {
+			var justBefore = service(Clock.fixed(ORIGINAL_START.minusNanos(1), ZoneOffset.UTC));
+			assertThat(justBefore.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, changedRequest()).termsVersion()).isEqualTo(2);
+			assertThat(savedRevisions(2)).extracting(WorkScheduleRevision::getRecordedAtUtc)
+				.containsOnly(LocalDateTime.parse("2026-11-30T22:59:59.999999"));
+		}
+
+		@Test
+		void oneNanosecondAfterTheOriginalStartIsAlreadyStarted() {
+			assertStarted(service(Clock.fixed(ORIGINAL_START.plusNanos(1), ZoneOffset.UTC)), changedRequest());
+		}
+
+		@Test
+		void originalStartComparisonDoesNotTruncateServerNanos() {
+			// 저장값에 나노초가 있을 때 서버 시각을 마이크로초로 자르면 '미래'로 잘못 판정되는 경계다.
+			ReflectionTestUtils.setField(target, "plannedStartAt", LocalDateTime.parse("2026-11-25T12:04:05.123456700"));
+			assertUpdateError(() -> update(changedRequest()), HttpStatus.CONFLICT, "WORK_ALREADY_STARTED", null);
+			assertThat(target.getTermsVersion()).isEqualTo(1);
+			verifyNoInteractions(revisions);
+		}
+
+		@Test
+		void originalStartInADaylightSavingGapIsNotGuessed() {
+			ReflectionTestUtils.setField(posting, "timeZone", "America/New_York");
+			ReflectionTestUtils.setField(target, "plannedStartAt", LocalDateTime.parse("2027-03-14T02:30"));
+			assertUpdateError(() -> update(request(1, "2027-03-15", "2027-03-15T09:00", "2027-03-15T18:00", null, null)),
+				HttpStatus.CONFLICT, "SCHEDULE_START_TIME_UNAVAILABLE", null);
+			assertThat(target.getTermsVersion()).isEqualTo(1);
+			verifyNoInteractions(revisions);
+		}
+
+		@Test
+		void startedScheduleCannotBypassThePolicyWithADistantFutureDate() {
+			assertStarted(service(Clock.fixed(ORIGINAL_START.plusSeconds(3600), ZoneOffset.UTC)),
+				request(1, "2027-06-01", "2027-06-01T08:00", "2027-06-01T17:00", null, null));
+		}
+
+		@Test
+		void onlyTheBreakCannotBeChangedAfterTheStartEither() {
+			assertStarted(service(Clock.fixed(ORIGINAL_START, ZoneOffset.UTC)),
+				request(1, "2026-12-01", "2026-12-01T08:00", "2026-12-01T17:00", null, null));
+		}
+
+		@ParameterizedTest
+		@EnumSource(value = WorkSchedule.Status.class, names = {"OPEN", "PAUSED", "CLOSED"})
+		void everyEditableStatusIsStillSubjectToThePolicy(WorkSchedule.Status status) {
+			ReflectionTestUtils.setField(target, "status", status);
+			assertStarted(service(Clock.fixed(ORIGINAL_START, ZoneOffset.UTC)), changedRequest());
+			assertThat(target.getStatus()).isEqualTo(status);
+		}
+
+		@Test
+		void newStartUsesThePostingZoneNotTheClockZone() {
+			// 뉴욕 22:05는 UTC로 다음 날 03:05(미래)다. 같은 글자를 UTC·서울로 읽으면 과거다.
+			ReflectionTestUtils.setField(posting, "timeZone", "America/New_York");
+			var result = service(Clock.fixed(NOW, java.time.ZoneId.of("Asia/Seoul"))).update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID,
+				request(1, "2026-11-24", "2026-11-24T22:05", "2026-11-25T06:00", null, null));
+			assertThat(result.termsVersion()).isEqualTo(2);
+		}
+
+		@Test
+		void sameLocalTextIsPastInTheKoreanZone() {
+			assertUpdateError(() -> update(request(1, "2026-11-24", "2026-11-24T22:05", "2026-11-25T06:00", null, null)),
+				HttpStatus.CONFLICT, "SCHEDULE_START_NOT_FUTURE", "plannedStartAt");
+			assertUnchanged();
+			verifyNoInteractions(revisions);
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = {"UTC", "Pacific/Kiritimati", "America/Los_Angeles"})
+		void decisionDoesNotDependOnTheJvmDefaultZone(String jvmZone) {
+			var original = java.util.TimeZone.getDefault();
+			try {
+				java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(jvmZone));
+				assertStarted(service(Clock.fixed(ORIGINAL_START, ZoneOffset.UTC)), changedRequest());
+				assertThat(service(Clock.fixed(ORIGINAL_START.minusNanos(1), ZoneOffset.UTC))
+					.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, changedRequest()).termsVersion()).isEqualTo(2);
+			} finally {
+				java.util.TimeZone.setDefault(original);
+			}
+		}
+
+		@Test
+		void clockIsReadOnceAfterThePostingLockAndBothStartsShareIt() {
+			var clock = mock(Clock.class);
+			given(clock.instant()).willReturn(NOW);
+			service(clock).update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, changedRequest());
+			var order = inOrder(postings, clock);
+			order.verify(postings).findOwnedForUpdate(POSTING_ID, EMPLOYER_ID);
+			order.verify(clock).instant();
+			verify(clock, times(1)).instant();
+			assertThat(savedRevisions(2)).extracting(WorkScheduleRevision::getRecordedAtUtc).containsOnly(NOW_UTC);
+		}
+
+		@Test
+		void earlierChecksStillWinOverTheStartPolicy() {
+			var started = service(Clock.fixed(ORIGINAL_START, ZoneOffset.UTC));
+			assertUpdateError(() -> started.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID,
+				request(2, "2026-12-02", "2026-12-02T09:00", "2026-12-02T18:00", null, null)),
+				HttpStatus.CONFLICT, "SCHEDULE_VERSION_CONFLICT", "expectedTermsVersion");
+			given(schedules.countOccupyingAssignments(SCHEDULE_ID)).willReturn(1L);
+			assertUpdateError(() -> started.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, changedRequest()),
+				HttpStatus.CONFLICT, "SCHEDULE_ALREADY_CONFIRMED", null);
+			ReflectionTestUtils.setField(target, "status", WorkSchedule.Status.REMOVED);
+			assertUpdateError(() -> started.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, changedRequest()),
+				HttpStatus.CONFLICT, "SCHEDULE_NOT_EDITABLE", null);
+			given(postings.findOwnedForUpdate(POSTING_ID, EMPLOYER_ID)).willReturn(Optional.empty());
+			assertUpdateError(() -> started.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, changedRequest()),
+				HttpStatus.NOT_FOUND, "JOB_POSTING_NOT_FOUND", null);
+			assertUnchanged();
+			verifyNoInteractions(revisions);
+		}
+
+		@Test
+		void duplicateDateIsStillRejectedForAFutureStart() {
+			given(schedules.existsByJobPosting_IdAndWorkDateAndIdNot(POSTING_ID, LocalDate.parse("2026-12-02"), SCHEDULE_ID)).willReturn(true);
+			assertJobPostingError(() -> update(changedRequest()), "DUPLICATE_WORK_DATE", "workDate");
+			assertUnchanged();
+			verifyNoInteractions(revisions);
+		}
+
+		private void assertStarted(WorkScheduleUpdateService service, UpdateWorkScheduleRequest request) {
+			assertUpdateError(() -> service.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, request),
+				HttpStatus.CONFLICT, "WORK_ALREADY_STARTED", null);
+			assertUnchanged();
+			verifyNoInteractions(revisions);
+		}
+	}
+
+	@Nested
 	class SuccessfulUpdate {
 		@Test
 		void changesEveryConditionAndReturnsTheResult() {
@@ -403,9 +595,11 @@ class WorkScheduleUpdateServiceTest {
 
 		@Test
 		void supportedYearRangeIs1000Through9999() {
-			update(request(1, "1000-01-01", "1000-01-01T00:00", "1000-01-01T01:00", null, null));
+			// 시작 전 정책 때문에 1000년 시작이 미래가 되도록 서버 시각만 앞당긴다. 허용 연도 기대값은 그대로다(검증자, 2026-12-03).
+			var early = service(Clock.fixed(Instant.parse("0999-01-01T00:00:00Z"), ZoneOffset.UTC));
+			early.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, request(1, "1000-01-01", "1000-01-01T00:00", "1000-01-01T01:00", null, null));
 			assertThat(target.getWorkDate()).isEqualTo(LocalDate.parse("1000-01-01"));
-			update(request(2, "9999-12-31", "9999-12-31T22:00", "9999-12-31T23:59:59.999999", null, null));
+			early.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID, request(2, "9999-12-31", "9999-12-31T22:00", "9999-12-31T23:59:59.999999", null, null));
 			assertThat(target.getWorkDate()).isEqualTo(LocalDate.parse("9999-12-31"));
 		}
 
@@ -609,13 +803,14 @@ class WorkScheduleUpdateServiceTest {
 
 		@Test
 		void recordedTimeFollowsTheClock() {
-			var later = service(Clock.fixed(Instant.parse("2026-12-31T15:00:00Z"), ZoneOffset.UTC));
+			// 시작 전 정책을 만족하는 다른 서버 시각으로 이력 시각 검증 목적을 유지한다.
+			var later = service(Clock.fixed(Instant.parse("2026-11-26T15:00:00Z"), ZoneOffset.UTC));
 
 			later.update(EMPLOYER_ID, POSTING_ID, SCHEDULE_ID,
 				request(1, "2026-12-02", "2026-12-02T09:00", "2026-12-02T18:00", null, null));
 
 			assertThat(savedRevisions(2)).extracting(WorkScheduleRevision::getRecordedAtUtc)
-				.containsOnly(LocalDateTime.parse("2026-12-31T15:00"));
+				.containsOnly(LocalDateTime.parse("2026-11-26T15:00"));
 		}
 
 		@Test

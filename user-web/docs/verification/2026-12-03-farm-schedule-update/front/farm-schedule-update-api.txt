@@ -1,0 +1,215 @@
+▶ 최신 일정 조회
+  ✔ /me → 내 공고 → /me, 시간대·asOf(9자리)·버전 그대로 (9.3033ms)
+  ✔ 없는 공고·일정 9/11 → 404 (0.918ms)
+  ✔ 없는 공고·일정 1/99 → 404 (0.5409ms)
+  ✔ 잘못된 ID 0 → 요청 없음 (0.1891ms)
+  ✔ 잘못된 ID -1 → 요청 없음 (0.1145ms)
+  ✔ 잘못된 ID 1.5 → 요청 없음 (0.0883ms)
+  ✔ 잘못된 ID NaN → 요청 없음 (0.0721ms)
+  ✔ 잘못된 ID 11 → 요청 없음 (0.0727ms)
+  ✔ 401 → 세션 변경 (0.3264ms)
+  ✔ 403 → 세션 변경 (0.2624ms)
+  ✔ 500 → 세션 변경 아님, 미확정 아님 (0.236ms)
+  ✔ 다른 고용주(조회 전) → 세션 변경 (0.2772ms)
+  ✔ 다른 고용주(조회 뒤) → 세션 변경 (0.3394ms)
+  ✔ 같은 ID 근로자(조회 전) → 세션 변경 (0.1806ms)
+  ✔ 같은 ID 근로자(조회 뒤) → 세션 변경 (0.3163ms)
+  ✔ 로그아웃(조회 전) → 세션 변경 (0.1565ms)
+  ✔ 로그아웃(조회 뒤) → 세션 변경 (0.2686ms)
+✔ 최신 일정 조회 (14.7328ms)
+▶ 저장 순서와 요청
+  ✔ /me → CSRF → /me → PUT → /me, 요청 옵션·헤더·본문, 결과 (13.0227ms)
+  ✔ 휴게 없음은 본문에 null 두 개 (1.2391ms)
+  ✔ 추가 필드는 보내지 않음 (1.8185ms)
+  ✔ 허용 CSRF 헤더 X-CSRF-TOKEN (1.6189ms)
+  ✔ 허용 CSRF 헤더 x-xsrf-token (1.6527ms)
+  ✔ 잘못된 CSRF {"headerName":"X-Other"} → PUT 없음, 미전송 (1.5707ms)
+  ✔ 잘못된 CSRF {"headerName":"Authorization"} → PUT 없음, 미전송 (1.4896ms)
+  ✔ 잘못된 CSRF {"headerName":"Cookie"} → PUT 없음, 미전송 (1.4829ms)
+  ✔ 잘못된 CSRF {"headerName":"Content-Type"} → PUT 없음, 미전송 (1.556ms)
+  ✔ 잘못된 CSRF {"token":""} → PUT 없음, 미전송 (1.721ms)
+  ✔ 잘못된 CSRF {"token":"  "} → PUT 없음, 미전송 (1.7727ms)
+  ✔ 잘못된 CSRF {"token":"a\r\nX: 1"} → PUT 없음, 미전송 (1.6196ms)
+  ✔ 잘못된 CSRF {"token":"a\nb"} → PUT 없음, 미전송 (1.4976ms)
+  ✔ 잘못된 CSRF {"token":3} → PUT 없음, 미전송 (1.6042ms)
+  ✔ 잘못된 CSRF {"headerName":""} → PUT 없음, 미전송 (1.5146ms)
+  ✔ 잘못된 본문 → 요청 없음 (0.7529ms)
+  ✔ 잘못된 본문 → 요청 없음 (0.6899ms)
+  ✔ 잘못된 본문 → 요청 없음 (0.1069ms)
+✔ 저장 순서와 요청 (37.2712ms)
+▶ 전송 전 실패
+  ✔ 1번째 /me 다른 고용주 → PUT 없음 (1.7719ms)
+  ✔ 1번째 /me 같은 ID 근로자 → PUT 없음 (1.4578ms)
+  ✔ 1번째 /me 로그아웃 → PUT 없음 (1.3931ms)
+  ✔ 1번째 /me 403 → PUT 없음 (1.4843ms)
+  ✔ 1번째 /me 500 → PUT 없음 (1.4444ms)
+  ✔ 1번째 /me 통신 오류 → PUT 없음 (2.2509ms)
+  ✔ 2번째 /me 다른 고용주 → PUT 없음 (2.8563ms)
+  ✔ 2번째 /me 같은 ID 근로자 → PUT 없음 (2.0941ms)
+  ✔ 2번째 /me 로그아웃 → PUT 없음 (1.6607ms)
+  ✔ 2번째 /me 403 → PUT 없음 (1.4625ms)
+  ✔ 2번째 /me 500 → PUT 없음 (1.7859ms)
+  ✔ 2번째 /me 통신 오류 → PUT 없음 (1.6645ms)
+  ✔ CSRF 403 → PUT 없음 (1.4199ms)
+  ✔ CSRF 500 → PUT 없음 (1.4927ms)
+  ✔ CSRF HTML → PUT 없음 (1.2985ms)
+  ✔ CSRF 통신 오류 → PUT 없음 (1.4514ms)
+  ✔ 이미 중단된 신호 → 요청 없음 (1.3749ms)
+  ✔ me 대기 중 중단·시간 초과 → PUT 없음 (124.7058ms)
+  ✔ csrf 대기 중 중단·시간 초과 → PUT 없음 (3.609ms)
+✔ 전송 전 실패 (157.3138ms)
+▶ 성공 응답 검증(어긋나면 미확정)
+  ✔ 공고 ID (1.86ms)
+  ✔ 일정 ID (1.5743ms)
+  ✔ 문자열 ID (1.5415ms)
+  ✔ 버전 감소 (1.6182ms)
+  ✔ 버전 +2 (2.0543ms)
+  ✔ 문자열 버전 (1.6722ms)
+  ✔ 버전 없음 (1.5972ms)
+  ✔ 상태 REMOVED (1.5772ms)
+  ✔ 상태 없음 (1.5566ms)
+  ✔ 근무일 다름 (1.5502ms)
+  ✔ 시작 다름 (1.3831ms)
+  ✔ 종료 null (1.5939ms)
+  ✔ 휴게 누락 (1.444ms)
+  ✔ 휴게 null (1.581ms)
+  ✔ 오프셋 붙음 (1.509ms)
+  ✔ 본문 HTML (1.5984ms)
+  ✔ 본문 배열 (1.5941ms)
+  ✔ 본문 null (1.4219ms)
+  ✔ 본문 깨진 JSON (1.3979ms)
+  ✔ HTTP 201 → 성공 아님·미확정 (1.5215ms)
+  ✔ HTTP 202 → 성공 아님·미확정 (1.6193ms)
+  ✔ HTTP 204 → 성공 아님·미확정 (1.4471ms)
+  ✔ HTTP 206 → 성공 아님·미확정 (1.4586ms)
+  ✔ HTTP 304 → 성공 아님·미확정 (1.5545ms)
+  ✔ HTTP 429 → 성공 아님·미확정 (1.5762ms)
+  ✔ HTTP 500 → 성공 아님·미확정 (1.3415ms)
+  ✔ HTTP 502 → 성공 아님·미확정 (1.528ms)
+  ✔ HTTP 503 → 성공 아님·미확정 (1.5451ms)
+  ✔ 무변경 200(같은 버전)도 API 단계에서는 허용 (1.6ms)
+  ✔ 소수초 표기 차이는 같은 값 (1.6585ms)
+  ✔ 성공 뒤 /me 500 → 성공 표시 안 함, 미확정 (1.581ms)
+  ✔ 성공 뒤 /me 다른 고용주 → 성공 표시 안 함, 미확정 (1.4803ms)
+  ✔ 성공 뒤 /me 같은 ID 근로자 → 성공 표시 안 함, 미확정 (2.8898ms)
+  ✔ 성공 뒤 /me 로그아웃 → 성공 표시 안 함, 미확정 (3.2326ms)
+✔ 성공 응답 검증(어긋나면 미확정) (56.9758ms)
+▶ 전송 뒤 중단·통신 실패는 미확정
+  ✔ 통신 오류 (2.6765ms)
+  ✔ PUT 대기 중 abort (7.6958ms)
+  ✔ PUT 대기 중 timeout (3.2081ms)
+  ✔ 200 본문 정지 → 시간 초과 → 미확정 (2.6579ms)
+✔ 전송 뒤 중단·통신 실패는 미확정 (16.4617ms)
+▶ 확정 거절
+  ✔ 409 SCHEDULE_VERSION_CONFLICT → 코드·필드 보존, 서버 원문 미노출 (2.6895ms)
+  ✔ 409 SCHEDULE_ALREADY_CONFIRMED → 코드·필드 보존, 서버 원문 미노출 (1.5801ms)
+  ✔ 409 SCHEDULE_NOT_EDITABLE → 코드·필드 보존, 서버 원문 미노출 (1.6602ms)
+  ✔ 409 WORK_ALREADY_STARTED → 코드·필드 보존, 서버 원문 미노출 (1.7022ms)
+  ✔ 409 SCHEDULE_START_NOT_FUTURE → 코드·필드 보존, 서버 원문 미노출 (1.4423ms)
+  ✔ 409 SCHEDULE_START_TIME_UNAVAILABLE → 코드·필드 보존, 서버 원문 미노출 (1.4298ms)
+  ✔ 409 TIME_ZONE_UNAVAILABLE → 코드·필드 보존, 서버 원문 미노출 (1.7577ms)
+  ✔ 409 SCHEDULE_VERSION_EXHAUSTED → 코드·필드 보존, 서버 원문 미노출 (1.6565ms)
+  ✔ 400 DUPLICATE_WORK_DATE → 확정 거절 (1.6387ms)
+  ✔ 400 INVALID_BREAK_TIME → 확정 거절 (1.6027ms)
+  ✔ 404 WORK_SCHEDULE_NOT_FOUND → 확정 거절 (1.6807ms)
+  ✔ 415 X → 확정 거절 (1.4511ms)
+  ✔ 409 UNKNOWN → 확정 거절 (1.6383ms)
+  ✔ 400 본문 HTML → 상태 유지 (1.5938ms)
+  ✔ 400 본문 깨진 JSON → 상태 유지 (1.3768ms)
+  ✔ 400 본문 빈 본문 → 상태 유지 (1.4556ms)
+  ✔ 404 본문 HTML → 상태 유지 (1.5564ms)
+  ✔ 404 본문 깨진 JSON → 상태 유지 (1.431ms)
+  ✔ 404 본문 빈 본문 → 상태 유지 (1.509ms)
+  ✔ 409 본문 HTML → 상태 유지 (1.4222ms)
+  ✔ 409 본문 깨진 JSON → 상태 유지 (1.6381ms)
+  ✔ 409 본문 빈 본문 → 상태 유지 (1.4422ms)
+  ✔ 415 본문 HTML → 상태 유지 (1.6343ms)
+  ✔ 415 본문 깨진 JSON → 상태 유지 (1.6316ms)
+  ✔ 415 본문 빈 본문 → 상태 유지 (1.5554ms)
+  ✔ 400 본문 정지 → 시간 초과여도 받은 거절 상태 유지 (5.288ms)
+  ✔ 403 본문 정지 → 시간 초과여도 받은 거절 상태 유지 (2.0033ms)
+  ✔ 404 본문 정지 → 시간 초과여도 받은 거절 상태 유지 (2.2581ms)
+  ✔ 409 본문 정지 → 시간 초과여도 받은 거절 상태 유지 (3.8242ms)
+  ✖ 409 본문 정지 → 확정 거절인데 '미확정' 문구를 쓰지 않음 (2.5839ms)
+  ✖ 409 거절 뒤 /me 500 → 확정 거절인데 '미확정' 문구를 쓰지 않음 (2.7145ms)
+  ✖ 409 코드를 읽은 뒤 /me 500 → 상태·코드 모두 보존 (2.2417ms)
+  ✔ 400 뒤 다른 고용주 → 거절 상태 유지 + 세션 변경 (2.5832ms)
+  ✔ 400 뒤 같은 ID 근로자 → 거절 상태 유지 + 세션 변경 (4.7805ms)
+  ✔ 404 뒤 다른 고용주 → 거절 상태 유지 + 세션 변경 (2.6342ms)
+  ✔ 404 뒤 같은 ID 근로자 → 거절 상태 유지 + 세션 변경 (1.6471ms)
+  ✔ 409 뒤 다른 고용주 → 거절 상태 유지 + 세션 변경 (1.8249ms)
+  ✔ 409 뒤 같은 ID 근로자 → 거절 상태 유지 + 세션 변경 (1.7617ms)
+✖ 확정 거절 (77.355ms)
+▶ 401·403 구분
+  ✔ 401 → 세션 변경, 확정 거절, 본문을 기다리지 않음 (1.8296ms)
+  ✔ 같은 고용주의 기본 403 → 세션 유지 (1.4698ms)
+  ✔ 403 EMPLOYER_ROLE_REQUIRED → 세션 변경 (1.4333ms)
+  ✔ 403 뒤 /me 다른 고용주 → 403 유지, 세션 변경 true (1.5493ms)
+  ✔ 403 뒤 /me 같은 ID 근로자 → 403 유지, 세션 변경 true (1.927ms)
+  ✔ 403 뒤 /me 로그아웃 → 403 유지, 세션 변경 true (1.5668ms)
+  ✔ 403 뒤 /me 500 → 403 유지, 세션 변경 false (1.5596ms)
+  ✔ 403 뒤 /me 통신 오류 → 403 유지, 세션 변경 false (1.5134ms)
+✔ 401·403 구분 (13.0413ms)
+ℹ tests 138
+ℹ suites 7
+ℹ pass 135
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1279.6105
+
+✖ failing tests:
+
+test at tests\farm-schedule-update-api.test.mjs:98:48
+✖ 409 본문 정지 → 확정 거절인데 '미확정' 문구를 쓰지 않음 (2.5839ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /미확정/. Input:
+
+  '저장 결과가 미확정이에요. 최신 일정으로 확인해 주세요.'
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/Desktop/wonday/user-web/tests/farm-schedule-update-api.test.mjs:101:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '저장 결과가 미확정이에요. 최신 일정으로 확인해 주세요.',
+    expected: /미확정/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests\farm-schedule-update-api.test.mjs:98:48
+✖ 409 거절 뒤 /me 500 → 확정 거절인데 '미확정' 문구를 쓰지 않음 (2.7145ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /미확정/. Input:
+
+  '저장 결과가 미확정이에요. 최신 일정으로 확인해 주세요.'
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/Desktop/wonday/user-web/tests/farm-schedule-update-api.test.mjs:101:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '저장 결과가 미확정이에요. 최신 일정으로 확인해 주세요.',
+    expected: /미확정/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests\farm-schedule-update-api.test.mjs:104:3
+✖ 409 코드를 읽은 뒤 /me 500 → 상태·코드 모두 보존 (2.2417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + null
+  - 'SCHEDULE_VERSION_CONFLICT'
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/Desktop/wonday/user-web/tests/farm-schedule-update-api.test.mjs:104:231)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'SCHEDULE_VERSION_CONFLICT',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
