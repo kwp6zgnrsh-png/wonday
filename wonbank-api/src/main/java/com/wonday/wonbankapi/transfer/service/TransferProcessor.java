@@ -30,6 +30,7 @@ import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 import com.wonday.wonbankapi.transfer.dto.TransferRequest;
 import com.wonday.wonbankapi.transfer.dto.TransferResponse;
+import com.wonday.wonbankapi.transfer.exception.TransferRejectedException;
 
 @Service
 public class TransferProcessor {
@@ -72,58 +73,59 @@ public class TransferProcessor {
 
 		String destinationHmac = destinationFingerprint(request);
 
+		// 본인 출금 계좌가 없는 경우는 기존 404를 유지한다.
 		TransferTarget sourceTarget = accounts.findTargetByAccountRefAndCustomerId(request.sourceAccountRef(),
 			customerId).orElseThrow(() -> notFound("출금 계좌"));
 
+		// 수취 계좌 등록 여부를 구분할 수 있는 오류를 반환하지 않는다.
 		TransferTarget destinationTarget = accounts.findTargetByBankCodeAndAccountNumberHmac(
-			request.destinationBankCode(), destinationHmac).orElseThrow(() -> notFound("입금 계좌"));
+			request.destinationBankCode(), destinationHmac).orElseThrow(TransferRejectedException::new);
 
 		Long sourceId = sourceTarget.getId();
 		Long destinationId = destinationTarget.getId();
 
 		if (sourceId.equals(destinationId)) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 계좌로 이체할 수 없습니다.");
+			throw new TransferRejectedException();
 		}
 
 		BankAccount source;
 		BankAccount destination;
 
-		// 계좌 엔티티는 잠금을 획득하면서 처음 조회한다.
+		// 두 계좌의 ID 오름차순 잠금 규칙을 유지한다.
 		if (sourceId < destinationId) {
-			source = lockAccount(sourceId, "출금 계좌");
-			destination = lockAccount(destinationId, "입금 계좌");
+			source = lockAccount(sourceId);
+			destination = lockAccount(destinationId);
 		} else {
-			destination = lockAccount(destinationId, "입금 계좌");
-			source = lockAccount(sourceId, "출금 계좌");
+			destination = lockAccount(destinationId);
+			source = lockAccount(sourceId);
 		}
 
-		// 잠금을 획득한 계좌에 대해 소유권을 다시 검사한다.
 		if (!Objects.equals(source.getCustomerId(), customerId)) {
 			throw notFound("출금 계좌");
 		}
 
-		validateAccount(source, "출금 계좌");
-		validateAccount(destination, "입금 계좌");
+		validateAccount(source);
+		validateAccount(destination);
 
 		BankCustomer recipient = Objects.equals(destination.getCustomerId(), sender.getId()) ? sender :
-			customers.findById(destination.getCustomerId()).orElseThrow(() -> notFound("입금 계좌"));
+			customers.findById(destination.getCustomerId()).orElseThrow(TransferRejectedException::new);
 
 		if (recipient.getStatus() != CustomerStatus.ACTIVE || recipient.getCustomerType() != CustomerType.INDIVIDUAL) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "이체를 받을 수 없는 계좌입니다.");
+			throw new TransferRejectedException();
 		}
 
+		// 잠금 후 잔액 검증을 유지한다.
 		if (source.getBalance() < request.amount()) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "출금 계좌의 잔액이 부족합니다.");
+			throw new TransferRejectedException();
 		}
 
 		if (request.amount() > Long.MAX_VALUE - destination.getBalance()) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "입금 계좌의 잔액 한도를 초과합니다.");
+			throw new TransferRejectedException();
 		}
 
 		BankTransaction transaction = BankTransaction.requestTransfer(request.transferRef(), source.getId(),
 			destination.getId(), request.amount(), sender.getName(), nowUtc());
 
-		// 업무 참조값의 유일성 제약을 잔액 변경 전에 확인한다.
 		transaction = transactions.saveAndFlush(transaction);
 
 		source.debit(request.amount());
@@ -131,7 +133,6 @@ public class TransferProcessor {
 
 		transaction.succeed(nowUtc());
 
-		// 관리 상태인 두 계좌의 잔액 변경도 함께 flush된다.
 		transactions.saveAndFlush(transaction);
 
 		LocalDateTime completedAt = transaction.getCompletedAt();
@@ -167,14 +168,14 @@ public class TransferProcessor {
 		}
 	}
 
-	private BankAccount lockAccount(Long accountId, String label) {
-		return accounts.findForBalanceChangeById(accountId).orElseThrow(() -> notFound(label));
+	private BankAccount lockAccount(Long accountId) {
+		return accounts.findForBalanceChangeById(accountId).orElseThrow(TransferRejectedException::new);
 	}
 
-	private void validateAccount(BankAccount account, String label) {
+	private void validateAccount(BankAccount account) {
 		if (account.getAccountType() != AccountType.CUSTOMER || account.getStatus() != AccountStatus.ACTIVE
 			|| !"KRW".equals(account.getCurrency()) || !bankCode.equals(account.getBankCode())) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, label + "를 이체에 사용할 수 없습니다.");
+			throw new TransferRejectedException();
 		}
 	}
 

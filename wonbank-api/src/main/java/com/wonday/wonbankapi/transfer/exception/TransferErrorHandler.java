@@ -35,10 +35,10 @@ public class TransferErrorHandler {
 		return ResponseEntity.badRequest().body(new ApiError("INVALID_REQUEST", "계좌 정보와 양수인 정수 금액을 확인해 주세요."));
 	}
 
-	@ExceptionHandler(AccountBalanceException.class)
-	public ResponseEntity<ApiError> balanceConflict(AccountBalanceException exception) {
+	@ExceptionHandler({TransferRejectedException.class, AccountBalanceException.class})
+	public ResponseEntity<ApiError> rejected() {
 		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(new ApiError("TRANSFER_CONFLICT", exception.getMessage()));
+			.body(new ApiError(TransferRejectedException.CODE, TransferRejectedException.MESSAGE));
 	}
 
 	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
