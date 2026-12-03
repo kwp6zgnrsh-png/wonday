@@ -2238,3 +2238,8 @@ html { scrollbar-gutter: stable; }
 .insurance .insurance-account-card .insurance-account-summary { color: #0067aa; white-space: nowrap; overflow-x: auto; }
 .insurance-account-editor > button { margin-top: 16px; width: 100%; text-align: center; }
 .insurance-account-reward button.text-button { display: inline; width: auto; padding: 0; margin: 0; color: #086fb4; font: inherit; font-weight: 700; text-decoration: underline; }
+
+/* 선정 전 지원 취소: 기존 상세 배치를 유지한다. */
+.farm-application-withdrawal { margin-top: 18px; padding: 16px 0; border-top: 1px solid #e3d6d1; }
+.farm-application-withdrawal p { overflow-wrap: anywhere; }
+.farm-ui .farm-withdrawal-trigger { border: 1px solid #b94c40; color: #913b32; background: #fff8f5; }

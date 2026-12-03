@@ -1,0 +1,55 @@
+package com.wonday.farm.application.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import java.time.Instant;
+import java.util.List;
+import com.wonday.farm.application.dto.ApplicationWithdrawalResponse;
+import com.wonday.farm.application.exception.ApplicationErrorHandler;
+import com.wonday.farm.application.exception.ApplicationException;
+import com.wonday.farm.application.service.ApplicationWithdrawalService;
+import com.wonday.farm.auth.FarmPrincipal;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+// standalone MVC 단위 테스트. 실제 인증/CSRF 필터 체인·DB는 실행하지 않는다.
+class ApplicationWithdrawalApiTest {
+    ApplicationWithdrawalService service=mock(ApplicationWithdrawalService.class);
+    MockMvc mvc=MockMvcBuilders.standaloneSetup(new ApplicationWithdrawalApi(service))
+        .setControllerAdvice(new ApplicationErrorHandler())
+        .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
+    @BeforeEach void login(){
+        var worker=mock(FarmPrincipal.class);when(worker.memberId()).thenReturn(5L);
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(worker,null,List.of()));
+    }
+    @AfterEach void clear(){SecurityContextHolder.clearContext();}
+    @Test void bodylessPostReturnsStoredReceiptAndNoStore() throws Exception {
+        var receipt=new ApplicationWithdrawalResponse(301,101,201,1,"WITHDRAWN",Instant.parse("2026-12-03T01:00:00Z"));
+        when(service.withdraw(5,301)).thenReturn(receipt);
+        var response=mvc.perform(post("/api/me/applications/301/withdrawal")).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(response.getContentAsString()).contains("\"status\":\"WITHDRAWN\"");
+        verify(service).withdraw(5,301);
+    }
+    @Test void previewUsesPrincipalAndDoesNotCallMutation() throws Exception {
+        mvc.perform(get("/api/me/applications/301/withdrawal")).andReturn();
+        verify(service).preview(5,301);verify(service,never()).withdraw(anyLong(),anyLong());
+    }
+    @Test void invalidIdDoesNotCallService() throws Exception {
+        var response=mvc.perform(post("/api/me/applications/9223372036854775808/withdrawal")).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(400);verifyNoInteractions(service);
+    }
+    @Test void ownershipErrorDoesNotDiscloseOtherMemberData() throws Exception {
+        when(service.withdraw(5,301)).thenThrow(new ApplicationException(HttpStatus.NOT_FOUND,"APPLICATION_NOT_FOUND","본인의 지원 내역을 찾을 수 없습니다."));
+        var response=mvc.perform(post("/api/me/applications/301/withdrawal")).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(404);assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+    }
+}

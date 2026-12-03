@@ -1,6 +1,6 @@
 import { FarmAuthError, getFarmMe } from "./farmAuthApi";
 
-export const applicationStatuses = ["ALL", "PENDING", "CONFIRMED", "NOT_SELECTED", "CANCELLED", "EARLY_ENDED", "COMPLETED"] as const;
+export const applicationStatuses = ["ALL", "PENDING", "CONFIRMED", "NOT_SELECTED", "WITHDRAWN", "CANCELLED", "EARLY_ENDED", "COMPLETED"] as const;
 export type ApplicationFilter = typeof applicationStatuses[number];
 export type ConditionConfirmation = { source: string; confirmedTermsVersion: number | null; latestTermsConfirmed: boolean; acknowledgementId: number | null; acknowledgedTermsVersion: number | null; acknowledgedAt: string | null };
 export type ConditionValues = {

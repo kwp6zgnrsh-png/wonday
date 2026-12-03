@@ -1,0 +1,35 @@
+ M farm-api/src/main/java/com/wonday/farm/application/entity/JobApplication.java
+ M farm-api/src/main/java/com/wonday/farm/application/exception/ApplicationErrorHandler.java
+ M farm-api/src/main/java/com/wonday/farm/application/repository/MyApplicationQueryRepository.java
+ M farm-api/src/main/java/com/wonday/farm/application/service/MyApplicationQueryService.java
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/work/repository/WorkApplicantRepository.java
+ M farm-api/src/main/java/com/wonday/farm/work/service/WorkApplicantQueryService.java
+ M farm-api/src/test/java/com/wonday/farm/application/service/MyApplicationQueryServiceTest.java
+ M farm-api/src/test/java/com/wonday/farm/work/service/WorkApplicantQueryServiceTest.java
+ M user-web/README.md
+ M user-web/src/app/App.css
+ M user-web/src/app/App.tsx
+ M user-web/src/domains/farm/api/farmApplicantApi.ts
+ M user-web/src/domains/farm/api/farmApplicationHistoryApi.ts
+ M user-web/src/domains/farm/components/FarmApplicants.tsx
+ M user-web/src/domains/farm/components/FarmApplicationHistory.tsx
+ M user-web/src/domains/farm/hooks/useFarmApplicationHistory.ts
+ M user-web/tests/farm-app-history-screens.test.mjs
+ M user-web/tests/farm-app-history-support.mjs
+ M user-web/tests/farm-applicants-api.test.mjs
+ M user-web/tests/farm-login-support.mjs
+?? farm-api/src/main/java/com/wonday/farm/application/api/ApplicationWithdrawalApi.java
+?? farm-api/src/main/java/com/wonday/farm/application/dto/ApplicationWithdrawalResponse.java
+?? farm-api/src/main/java/com/wonday/farm/application/service/ApplicationWithdrawalService.java
+?? farm-api/src/test/java/com/wonday/farm/application/api/ApplicationWithdrawalApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/application/service/ApplicationWithdrawalServiceTest.java
+?? user-web/docs/farm-application-withdrawal-api.md
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/implementation-checks.md
+?? user-web/src/domains/farm/api/farmApplicationWithdrawalApi.ts
+?? user-web/src/domains/farm/components/FarmApplicationWithdrawalPanel.tsx
+?? user-web/src/domains/farm/hooks/useFarmApplicationWithdrawal.ts
+?? user-web/tests/farm-application-withdrawal-api.test.mjs
+?? user-web/tests/farm-application-withdrawal-app.test.mjs
+?? user-web/tests/farm-application-withdrawal-hook.test.mjs
+?? user-web/tests/farm-application-withdrawal-screen.test.mjs

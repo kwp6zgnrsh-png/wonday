@@ -36,8 +36,8 @@ describe("목록 요청 형식·세션", () => {
     assert.deepEqual(result.items.map(x => x.applicationId), [101, 102]);
     assert.deepEqual(fx.pending(), []);
   });
-  test("필터 4종·최대 100명·커서는 쿼리로 전달", async () => {
-    assert.deepEqual([...applicantFilters], ["PENDING", "ALL", "SELECTED", "NOT_SELECTED"]);
+  test("필터 5종·최대 100명·커서는 쿼리로 전달", async () => {
+    assert.deepEqual([...applicantFilters], ["PENDING", "ALL", "SELECTED", "NOT_SELECTED", "WITHDRAWN"]);
     me(EMPLOYER, EMPLOYER); fx.on("GET", LIST_URL({ status: "ALL", limit: 100, cursor: "c-2" }), json(200, page([item(1)])));
     await list("ALL", 100, "c-2");
     assert.equal(fx.calls[1].url.split("?")[1], "status=ALL&limit=100&cursor=c-2");

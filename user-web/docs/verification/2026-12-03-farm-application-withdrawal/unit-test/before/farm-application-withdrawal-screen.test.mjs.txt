@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import {after,afterEach,beforeEach,test} from "node:test";
+import {CSRF,WORKER,deferred,flush,installDom,installFetch,json,lateIgnoringAbort,viteServer} from "./farm-login-support.mjs";
+import {detail} from "./farm-app-history-support.mjs";
+installDom();
+const React=await import("react"),{createRoot}=await import("react-dom/client"),{act,createElement:h}=React;
+const vite=await viteServer();after(()=>vite.close());
+const {default:Panel}=await vite.ssrLoadModule("/src/domains/farm/components/FarmApplicationWithdrawalPanel.tsx");
+const {useFarmApplicationWithdrawal}=await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmApplicationWithdrawal.ts");
+const url="/api/farm/me/applications/1/withdrawal";
+const request={applicationId:1,jobPostingId:10,workScheduleId:101,applicationRound:1};
+const receipt={...request,status:"WITHDRAWN",withdrawnAt:"2026-12-03T01:02:03.123456Z"};
+const preview={...request,title:"가상 지원 취소 공고",workDate:"2026-12-10",plannedStartAt:"2026-12-10T09:00:00",plannedEndAt:"2026-12-10T17:00:00",timeZone:"Asia/Seoul",canWithdraw:true,unavailableReason:null,asOf:"2026-12-03T01:00:00Z",receipt:null};
+let fx,root,container,data,refreshing,changed,hook;
+function Harness(){
+ hook=useFarmApplicationWithdrawal(WORKER.id);
+ return h(Panel,{memberId:WORKER.id,data,refreshing,actions:hook,onChanged:()=>changed++});
+}
+async function settle(){await act(async()=>{await flush(20);});}
+async function render(){await act(async()=>root.render(h(Harness)));await settle();}
+const button=text=>[...document.querySelectorAll("button")].find(x=>x.textContent===text);
+async function click(text){const el=button(text);assert.ok(el,text);await act(async()=>el.click());await settle();}
+const posts=()=>fx.calls.filter(c=>c.method==="POST");
+beforeEach(async()=>{
+ fx=installFetch();fx.always("GET","/api/farm/auth/me",()=>json(200,WORKER)).always("GET","/api/farm/auth/csrf",()=>json(200,CSRF)).always("GET",url,()=>json(200,preview));
+ data=detail(1);refreshing=false;changed=0;container=document.createElement("div");document.body.append(container);root=createRoot(container);await render();
+});
+afterEach(async()=>{await act(async()=>root.unmount());container.remove();assert.deepEqual(fx.unexpected,[]);});
+test("사용자 확인 전 POST 없음, 모달 Tab·Shift Tab·Escape 및 호출 버튼 복원",async()=>{
+ const trigger=button("이 날짜 지원 취소");trigger.focus();await click("이 날짜 지원 취소");
+ const dialog=document.querySelector('[role="dialog"]');assert.ok(dialog);assert.equal(posts().length,0);assert.equal(container.inert,true);
+ const [back,confirm]=dialog.querySelectorAll("button");confirm.focus();
+ await act(async()=>confirm.dispatchEvent(new window.KeyboardEvent("keydown",{key:"Tab",bubbles:true,cancelable:true})));
+ assert.equal(document.activeElement,back);
+ await act(async()=>back.dispatchEvent(new window.KeyboardEvent("keydown",{key:"Tab",shiftKey:true,bubbles:true,cancelable:true})));
+ assert.equal(document.activeElement,confirm);
+ await act(async()=>confirm.dispatchEvent(new window.KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true})));await settle();
+ assert.equal(document.querySelector('[role="dialog"]'),null);assert.equal(document.activeElement,trigger);assert.equal(posts().length,0);assert.equal(container.inert,false);
+});
+test("재조회 시작은 확인창 준비를 폐기하지만 같은 지원의 이미 전송한 POST는 유지",async()=>{
+ await click("이 날짜 지원 취소");
+ const wait=deferred();fx.on("POST",url,()=>wait.promise);
+ await click("이 날짜 지원 취소 확정");assert.equal(posts().length,1);
+ const signal=posts()[0].init.signal;
+ refreshing=true;await render();refreshing=false;data={...data};await render();
+ assert.equal(signal.aborted,false);wait.resolve(json(200,receipt));await settle();
+ assert.match(container.textContent,/지원 취소 완료/);assert.equal(changed,1);assert.equal(posts().length,1);
+});
+test("상세 세대가 바뀐 뒤 도착한 이전 준비 응답은 확인창을 열지 않음",async()=>{
+ const wait=lateIgnoringAbort();fx.on("GET",url,()=>wait.promise);
+ await click("이 날짜 지원 취소");
+ data={...data,applicationStatus:"SELECTED",displayStatus:"CONFIRMED"};await render();
+ wait.resolve(json(200,preview));await settle();
+ assert.equal(document.querySelector('[role="dialog"]'),null);assert.equal(posts().length,0);
+});
+test("실패한 취소는 같은 지원으로 재확인하고 확인된 계정 변경 시 성공 결과 숨김",async()=>{
+ fx.on("POST",url,json(503,{}));await click("이 날짜 지원 취소");await click("이 날짜 지원 취소 확정");
+ assert.ok(button("같은 지원으로 취소 결과 확인"));
+ fx.on("POST",url,json(200,receipt));await click("같은 지원으로 취소 결과 확인");
+ assert.match(container.textContent,/지원 취소 완료/);assert.equal(changed,1);
+ fx.on("POST",url,json(401,{}));await click("같은 지원으로 취소 결과 확인");
+ assert.doesNotMatch(container.textContent,/지원 취소 완료/);assert.ok(button("로그인 상태 확인"));
+ const count=posts().length;await act(async()=>hook.restoreVerifiedSession(WORKER));await settle();
+ assert.match(container.textContent,/지원 취소 완료/);assert.equal(posts().length,count);
+});

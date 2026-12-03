@@ -2,7 +2,7 @@ import { FarmAuthError, getFarmMe } from "./farmAuthApi";
 import { isWorkDate } from "./farmApplicationHistoryApi";
 import type { ConditionValues, ConditionConfirmation, ApplicationDetail } from "./farmApplicationHistoryApi";
 
-export const applicantFilters = ["PENDING", "ALL", "SELECTED", "NOT_SELECTED"] as const;
+export const applicantFilters = ["PENDING", "ALL", "SELECTED", "NOT_SELECTED", "WITHDRAWN"] as const;
 export type ApplicantFilter = typeof applicantFilters[number];
 export type Applicant = { applicationId: number; workerId: number; name: string; maskedPhone: string | null; phoneState: string;
   applicationRound: number; status: string; appliedAt: string | null; legacyAppliedAt: string | null; appliedTimeBasis: string;
