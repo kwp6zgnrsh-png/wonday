@@ -1,0 +1,15 @@
+farm-work-completion-api exit=0 ℹ tests 62 ℹ pass 62 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-work-completion-hook exit=0 ℹ tests 51 ℹ pass 51 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-work-completion-screen exit=1 ℹ tests 40 ℹ pass 39 ℹ fail 1 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-work-completion-app exit=1 ℹ tests 18 ℹ pass 17 ℹ fail 1 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-applicants-screen exit=0 ℹ tests 54 ℹ pass 54 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-applicants-app exit=0 ℹ tests 6 ℹ pass 6 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-selection-screen exit=0 ℹ tests 50 ℹ pass 50 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-selection-app exit=0 ℹ tests 6 ℹ pass 6 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-work-cancellation-screen exit=0 ℹ tests 50 ℹ pass 50 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-work-cancellation-app exit=0 ℹ tests 17 ℹ pass 17 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-early-end-screen exit=0 ℹ tests 59 ℹ pass 59 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-early-end-app exit=0 ℹ tests 15 ℹ pass 15 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-employer-app exit=0 ℹ tests 18 ℹ pass 18 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-work-cancel-all-app exit=0 ℹ tests 26 ℹ pass 26 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0
+farm-recruitment-close-app exit=0 ℹ tests 20 ℹ pass 20 ℹ fail 0 ℹ cancelled 0 ℹ skipped 0 ℹ todo 0

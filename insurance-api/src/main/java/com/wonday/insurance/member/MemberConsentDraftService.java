@@ -11,7 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @RequiredArgsConstructor
 class MemberConsentDraftService {
-    static final String VERSION = "farm-platform-v2-draft";
+    static final String VERSION = "farm-platform-v3-draft";
     static final Set<String> KEYS = Set.of("1-0", "2-0", "3-0", "4-0", "4-1", "5-0", "5-1");
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -24,9 +24,10 @@ class MemberConsentDraftService {
     }
     void save(long memberId, Draft draft) {
         if (draft == null) return;
+        if (!VERSION.equals(draft.version())) throw invalid();
         var choices = new TreeMap<String,Boolean>();
         KEYS.forEach(key -> choices.put(key, Boolean.TRUE.equals(draft.items().get(key))));
-        jdbc.update("INSERT INTO member_consent_draft(member_id,draft_version,choices_json) VALUES (?,?,?)", memberId, VERSION, json.writeValueAsString(choices));
+        jdbc.update("INSERT INTO member_consent_draft(member_id,draft_version,choices_json) VALUES (?,?,?)", memberId, draft.version(), json.writeValueAsString(choices));
     }
     Draft read(long memberId) {
         return jdbc.query("SELECT draft_version,choices_json FROM member_consent_draft WHERE member_id=?",

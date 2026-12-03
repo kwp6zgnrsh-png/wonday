@@ -125,7 +125,7 @@ IntelliJ에서 각 모듈의 Gradle 프로젝트를 열고 표에 나온 애플�
 
 | 구분 | 기준 |
 | --- | --- |
-| 신규 작업지 시간대·약정 근무일·보장 3개월의 달력 계산 | `GMT+9` |
+| 신규 작업지 시간대·약정 근무일·보장 1년의 달력 계산 | `GMT+9` |
 | 계약·사건·접수 시각의 DB 컬럼과 내부 비교 | UTC, MySQL `DATETIME(6)` 정밀도 |
 | 보험 API 응답 일시 | GMT+9, ISO 8601 `+09:00` 명시 |
 | 농업 근무 상세·변경 기록 JSON의 DB 원본 | 수신한 작업지 시간대와 오프셋 보존. 신규 농업 약정은 `GMT+9`, 시각은 `+09:00` |
@@ -137,6 +137,8 @@ IntelliJ에서 각 모듈의 Gradle 프로젝트를 열고 표에 나온 애플�
 
 #### 보험 상품 조회 API
 
+프로젝트 서비스용 **WON데이 농작업 기상안심보험** 단일 연간 상품 데이터는 별도 SQL로 수동 등록한다. 이 변경에는 상품 자동 등록 마이그레이션을 포함하지 않는다. 보험료 `premiumTerms.status=PENDING_PRICING`은 미정이며 `amount=0`을 뜻하지 않는다. 프론트는 이를 ‘산정 중’으로 표시한다. 보험기간은 한국 시간 기준 가입일부터 1년이고 신규 계약 서버 계산에도 적용된다. 기존 상품 버전·저장 계약은 소급 수정하지 않는다. 상품 버전의 JSON 규칙은 상품 설명용 초안이며 모델/지급 연동을 완료했다는 의미가 아니다. 보험료·실제 판매 조건이 확정되지 않은 프로젝트용 상품이고 결제/출금은 발생하지 않는다.
+
 로그인 전에도 상품을 조회할 수 있다. 로컬 웹에서는 다음 상대 경로를 호출한다. Vite가 보험 API(8080)의 `/api/products` 경로로 전달한다.
 
 | 기능 | 로컬 웹 경로 | 보험 API 경로 | 응답 |
@@ -146,7 +148,9 @@ IntelliJ에서 각 모듈의 Gradle 프로젝트를 열고 표에 나온 애플�
 
 상품의 판매 상태는 `ACTIVE`로 사용한다. 약정의 판매 시작 시각은 포함하고 종료 시각은 제외하며, 종료 시각이 비어 있으면 계속 판매한다. 같은 상품에 현재 판매 가능한 버전이 여러 개면 versionNo가 가장 높은 하나를 반환한다. 판매 전·종료·약정 없는 상품은 목록에서 숨기고 상세 조회는 404로 응답한다.
 
-목록의 각 항목과 상세의 `product`에는 id, productCode, name, description, productVersionId, versionNo, salesStartAt, salesEndAt, premiumTerms가 포함된다. premiumTerms와 각 규칙은 DB JSON 구조를 그대로 JSON으로 반환한다. 상품 규칙의 세부 필드는 상품 담당자가 정한다.
+목록의 각 항목과 상세의 `product`에는 id, productCode, name, description, productVersionId, versionNo, salesStartAt, salesEndAt, premiumTerms, coveragePeriod가 포함된다. premiumTerms와 각 규칙은 DB JSON 구조를 그대로 JSON으로 반환한다. 현재 판매는 `windowRule.coveragePeriod`가 정확히 `P1Y`인 최신 판매 버전만 허용하며, 같은 값에서 응답의 `coveragePeriod`와 가입 만기를 계산한다. 기간 미정·단기 버전은 목록에서 제외하고 상세는 404, 해당 버전의 신규 가입은 409로 차단한다. 미래 연간 버전은 판매 시작 시각이 되기 전까지 조회·가입할 수 없다. 기존 계약 조회는 이 판매 필터를 적용하지 않는다.
+
+회원가입의 선택적 `platformConsentDraft`는 개정 본문 식별자 `farm-platform-v3-draft`만 새로 제출할 수 있다. 서버가 버전과 필수 항목을 검증한 후 제출된 버전을 저장한다. 이전 `farm-platform-v2-draft` 기록은 조회 시 버전과 선택값을 그대로 반환하며 새 버전으로 덮어쓰지 않는다. 기존 v2 자료는 과거 문서 기록이며 현재 가입 화면의 개정 본문과 구별한다. 실제 농업 계정 연동 동의 버전 `farm-platform-v1`은 변경하지 않는다.
 
 이번 구현에서 판매 기간의 DB 일시는 UTC로 해석한다. 응답의 salesStartAt·salesEndAt은 같은 순간의 GMT+9 `+09:00` 일시다. 상품 등록·약정 데이터 입력은 별도 관리하며, 테스트의 예시 금액과 기준은 테스트용 값이다.
 
@@ -428,7 +432,7 @@ V2는 응답의 `nationalityType`도 필수이며 요청과 같아야 한다. �
 `PESSIMISTIC_WRITE`로 잠가 구분을 다시 확인한다. 구분 없는 기존 회원은 원격 확인·계약 저장이 모두 성공할 때만 확정한다.
 내국인은 주민등록번호, 외국인은 외국인등록번호 종류로 기존 AES-GCM 암호문 컬럼에 저장한다. 이번 기능의 DB 마이그레이션은 없다.
 
-보장은 가입 즉시 시작하고, 한국 시각의 같은 시점에서 3개월 뒤 종료한다. 2월 10일 가입하면 5월 10일까지이며, 말일에 해당 날짜가 없으면 해당 월의 말일을 적용한다. 응답의 acceptedAt·coverageFrom·coverageTo는 GMT+9 `+09:00` 일시다. 가입 성공은 201과 계약 상세 및 Location 헤더를 반환한다. 보험 API의 Location은 `/api/contracts/{id}`이며, 개발 웹 프록시는 이를 `/api/insurance/contracts/{id}`로 변환하므로 웹에서 해당 헤더 경로로 상세를 조회할 수 있다.
+신규 계약의 보장은 가입 즉시 시작하고 한국 시각의 같은 날짜·시각에서 1년 뒤 종료한다. 2026년 2월 10일 가입하면 2027년 2월 10일 같은 시각이 만기이며 만기 시각부터는 보장하지 않는다. 윤일 가입은 다음 해 2월 말일을 적용한다. 기존 계약의 저장된 보장기간과 약관은 변경하지 않는다. 응답의 acceptedAt·coverageFrom·coverageTo는 GMT+9 `+09:00` 일시다. 가입 성공은 201과 계약 상세 및 Location 헤더를 반환한다. 보험 API의 Location은 `/api/contracts/{id}`이며, 개발 웹 프록시는 이를 `/api/insurance/contracts/{id}`로 변환하므로 웹에서 해당 헤더 경로로 상세를 조회할 수 있다.
 
 | 실패 상황 | 보험 API 응답 |
 |---|---|

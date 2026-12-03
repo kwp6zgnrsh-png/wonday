@@ -1807,6 +1807,10 @@
 .farm-applicant-contact { padding: 16px; border: 1px solid #dce7dc; border-radius: 16px; display: grid; gap: 10px; }
 .farm-applicant-detail-host p, .farm-applicant-detail p, .farm-server-applicants small { overflow-wrap: anywhere; }
 
+/* 서버 근무 완료: 기존 약정 아래의 개인별 처리 영역을 사용한다. */
+.farm-applicant-completion { margin-top: 18px; padding-top: 16px; border-top: 1px solid #dce7dc; }
+.farm-applicant-completion p { overflow-wrap: anywhere; }
+
 /* 약정 아래 개인별 조기 종료: 기존 카드·확인창 배치를 유지한다. */
 .farm-applicant-early-end { margin-top: 18px; padding-top: 16px; border-top: 1px solid #dce7dc; }
 .farm-applicant-early-end .sheet form, .farm-applicant-early-end .sheet label { display: grid; gap: 10px; }

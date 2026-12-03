@@ -45,6 +45,8 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, Long> 
 	Optional<TransferTarget> findTargetByBankCodeAndAccountNumberHmacAndCustomerId(String bankCode,
 		String accountNumberHmac, Long customerId);
 
+	List<BankAccount> findByCustomerIdAndAccountTypeOrderByIdAsc(Long customerId, BankAccount.AccountType accountType);
+
 	interface TransferTarget {
 		Long getId();
 	}
