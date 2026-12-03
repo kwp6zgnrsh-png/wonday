@@ -1,3 +1,10 @@
+import BankHeaderIcon from "../../../vendor/won-banking-web/src/BankHeaderIcon";
+import RecommendServiceIcon from "../../../vendor/won-banking-web/src/RecommendServiceIcon";
+import { installUnavailableBankingActions } from "../../../vendor/won-banking-web/src/unavailableBankingActions";
+import BankNavIcon from "../../../vendor/won-banking-web/src/BankNavIcon";
+import { wonSplashMarkup } from "../../../vendor/won-banking-web/src/WonLoginSplash";
+import welcomeWooriSymbol from "../../shared/assets/woori-financial-symbol.ico";
+import ReferenceTransferHistory from "../../../vendor/won-banking-web/src/TransferHistory";
 // Migrated from the deployed onboarding; uses the host application React runtime.
 import * as y from "react";
 import * as x from "react/jsx-runtime";
@@ -101,14 +108,10 @@ export function mountBanking(document, window) {
           transform: `rotate(15 162 135)`,
           stroke: `#88bdec`,
           strokeWidth: `3`
-        }), (0, x.jsx)(`circle`, {
-          cx: `161`,
-          cy: `137`,
-          r: `51`,
-          fill: `url(#blue-${e})`
-        }), (0, x.jsx)(`path`, {
-          d: `M115 148Q161 93 207 148Q161 127 115 148`,
-          fill: `white`
+        }), (0, x.jsx)(`image`, {
+          href: welcomeWooriSymbol,
+          x: `103`, y: `79`, width: `116`, height: `116`,
+          preserveAspectRatio: `xMidYMid meet`
         })]
       }), e === `message` && (0, x.jsxs)(`g`, {
         filter: `url(#shadow-${e})`,
@@ -290,86 +293,7 @@ export function mountBanking(document, window) {
     amount: 12e4,
     account: `1002-•••-••1899`
   }];
-  function TransferHistory({
-    english: e = !1,
-    onClose: t
-  }) {
-    let [n, r] = (0, y.useState)(null);
-    return (0, x.jsxs)(`div`, {
-      className: `salary-history`,
-      lang: e ? `en` : `ko`,
-      children: [(0, x.jsxs)(`header`, {
-        children: [(0, x.jsx)(`button`, {
-          "aria-label": e ? `Back` : `뒤로`,
-          onClick: () => n ? r(null) : t(),
-          children: `‹`
-        }), (0, x.jsx)(`h1`, {
-          children: n ? e ? `Transfer Details` : `이체 상세 내역` : e ? `Transfer History` : `이체 내역 확인`
-        })]
-      }), (0, x.jsxs)(`main`, {
-        children: [(0, x.jsx)(`p`, {
-          className: `salary-history-demo`,
-          children: e ? `Sample salary transfers · No bank connection` : `급여 이체 예시 · 실제 은행 조회 내역이 아니에요`
-        }), n ? (0, x.jsxs)(x.Fragment, {
-          children: [(0, x.jsxs)(`section`, {
-            className: `salary-history-receipt`,
-            children: [(0, x.jsx)(`span`, {
-              className: `salary-history-check`,
-              children: `✓`
-            }), (0, x.jsx)(`h2`, {
-              children: e ? `Salary received` : `급여 수령 완료`
-            }), (0, x.jsxs)(`strong`, {
-              children: [n.amount.toLocaleString(), e ? ` KRW` : `원`]
-            }), (0, x.jsx)(`dl`, {
-              children: [[e ? `Sender` : `보낸 분`, e ? n.enSender : n.sender], [e ? `Work` : `근무 내용`, e ? n.enJob : n.job], [e ? `Work date` : `근무일`, n.date], [e ? `Transfer time` : `이체 일시`, `${n.date} ${n.time}`], [e ? `Receiving account` : `급여 수령 계좌`, n.account], [e ? `Status` : `처리 상태`, e ? `Completed (sample)` : `완료 (예시)`]].map(([e, t]) => (0, x.jsxs)(`div`, {
-                children: [(0, x.jsx)(`dt`, {
-                  children: e
-                }), (0, x.jsx)(`dd`, {
-                  children: t
-                })]
-              }, e))
-            })]
-          }), (0, x.jsx)(`button`, {
-            className: `salary-history-confirm`,
-            onClick: () => r(null),
-            children: e ? `Back to history` : `이체 내역으로`
-          })]
-        }) : (0, x.jsxs)(x.Fragment, {
-          children: [(0, x.jsxs)(`section`, {
-            className: `salary-history-summary`,
-            children: [(0, x.jsx)(`span`, {
-              children: e ? `Salary received` : `받은 급여`
-            }), (0, x.jsxs)(`strong`, {
-              children: [`350,000`, e ? ` KRW` : `원`]
-            }), (0, x.jsxs)(`small`, {
-              children: [`2026.11.01 – 2026.11.30 · `, e ? `3 transfers` : `3건`]
-            })]
-          }), (0, x.jsx)(`div`, {
-            className: `salary-history-label`,
-            children: e ? `Salary transfer history` : `급여 이체 내역`
-          }), (0, x.jsx)(`div`, {
-            className: `salary-history-list`,
-            children: ee.map(t => (0, x.jsxs)(`button`, {
-              onClick: () => r(t),
-              children: [(0, x.jsxs)(`small`, {
-                children: [t.date, ` · `, t.time]
-              }), (0, x.jsxs)(`div`, {
-                children: [(0, x.jsx)(`strong`, {
-                  children: e ? t.enSender : t.sender
-                }), (0, x.jsxs)(`b`, {
-                  children: [`+`, t.amount.toLocaleString(), e ? ` KRW` : `원`]
-                })]
-              }), (0, x.jsxs)(`p`, {
-                children: [e ? t.enJob : t.job, ` · `, e ? `Salary` : `급여`, (0, x.jsx)(`span`, {
-                  children: `›`
-                })]
-              })]
-            }, t.id))
-          })]
-        })]
-      })]
-    });
-  }
+  const TransferHistory = ReferenceTransferHistory;
   var C = new URL(`./woori-financial-symbol-bZAUehy1.ico`, import.meta.url).href,
     w = [[`편의서비스`, `check`, [`우리 WON데이 보험`, `우리WON모바일`, `우리WON지갑`, `모바일 신분증`, `투더문 공연예매`, `모바일 차용증`, `WON하는 부동산`, `세금돌려받기`, `전월세 AI지킴이`, `상가오피스 AI지킴이`, `부동산매매 AI진단기`, `부동산 AI가이드`, `WON 아르떼 갤러리`, `우리WON페이`, `우리제로페이`, `실손24`]], [`이체/출금`, `transfer`, [`즉시/예약이체`, `다건이체`, `자동이체 등록/관리`, `이체내역조회`, `이체관리`, `더치페이`, `ATM/영업점 출금`, `착오송금반환`]], [`계좌조회/관리`, `account`, [`전체계좌조회`, `해지계좌조회`, `계좌통합관리서비스`, `대출관리`, `퇴직연금관리`, `청약관리`, `휴면예금/보험금 찾기`, `연금 수급계좌 변경`, `오픈뱅킹관리`, `마이데이터관리`]], [`외화/해외`, `globe`, [`환전주머니`, `위비트래블`, `해외송금`, `외화서비스 모두보기`, `해외계좌 사전개설`]], [`공과금/세금`, `bill`, [`공과금/세금 납부`, `공과금/세금 납부내역 조회`, `자동납부 등록/조회`, `대학등록금 납부/조회`, `법원비용 납부/조회`]], [`상품`, `account`, [`입출금/예금/적금`, `대출`, `퇴직연금`, `청약`, `펀드`, `신탁`, `ISA`, `외화상품`, `골드/실버`, `보험`, `개인사업자`, `노란우산`, `우리금융그룹`]], [`카드`, `card`, [`우리카드 둘러보기`, `우리카드 이용내역/관리`, `대학학생증카드 발급`, `삼성카드 둘러보기`]], [`혜택`, `gift`, [`이벤트`, `WON PLAY`, `꿀머니 무료 적립`, `쿠폰함`, `e스포츠관`, `우리 아이`, `우리 틴틴`, `스무살 우리`, `우리 직장인셀럽`, `우리 원더라이프`, `전담직원 서비스`, `TWO CHAIRS`, `금융바우처`]], [`나눔/포용`, `heart`, [`굿윌스토어 물품 기부`, `AI포용채무진단`, `우리동네 선한가게`, `기부금`]], [`증명서/서류`, `document`, [`증명서/공공서류 발급`, `전자문서지갑`, `우리 위임장 서비스`]], [`영업점/ATM`, `bank`, [`영업점/ATM 찾기`, `자동화기기(ATM) 한도 복원`]], [`금융업무지원`, `document`, [`고객확인등록(KYC)`, `본인확인서(FATCA/CRS)`, `국민주택채권 매입/조회`, `수표조회`]], [`고객지원`, `help`, [`고객센터`, `분실신고`, `보이스피싱 피해예방`, `금융소비자정보`, `수어상담`]]];
   function T({
@@ -965,7 +889,7 @@ export function mountBanking(document, window) {
             }), (0, x.jsx)(`button`, {
               className: r ? `active` : ``,
               onClick: () => i(!0),
-              children: `쉬운`
+              children: `큰 글씨`
             })]
           }), (0, x.jsx)(`div`, {
             className: `bank-header-actions`,
@@ -973,9 +897,9 @@ export function mountBanking(document, window) {
               className: e === `menu` ? `bank-menu-invite` : void 0,
               "aria-label": t,
               onClick: () => v(t),
-              children: [(0, x.jsx)(E, {
+              children: [(0, x.jsx)(BankHeaderIcon, {
                 kind: e
-              }), e === `bell` && (0, x.jsx)(`i`, {})]
+              })]
             }, e))
           })]
         }), (0, x.jsxs)(`div`, {
@@ -1095,26 +1019,20 @@ export function mountBanking(document, window) {
                 })]
               }), (0, x.jsxs)(`div`, {
                 className: `bank-money`,
-                children: [(0, x.jsx)(`strong`, {
-                  children: a ? `금액 숨김` : `1,899원`
+                children: [(0, x.jsx)(`button`, {
+                  type: `button`,
+                  className: `bank-balance-history`,
+                  "aria-label": `WON 통장 이체 내역 확인`,
+                  onClick: () => S(!0),
+                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : `1,899원` })
                 }), (0, x.jsx)(`button`, {
                   onClick: () => v(`이체`),
                   children: `이체`
                 })]
-              }), (0, x.jsx)(`small`, {
-                className: `bank-demo`,
-                children: `체험용 계좌 · 예시 잔액`
               }), (0, x.jsx)(`button`, {
                 className: `bank-salary`,
                 onClick: () => v(`첫 급여 혜택`),
                 children: `↪　첫 급여받으면 NpayP 100% 드림`
-              })]
-            }), (0, x.jsxs)(`button`, {
-              className: `bank-transfer-history-shortcut`,
-              onClick: () => S(!0),
-              children: [`이체 내역 확인 `, (0, x.jsx)(`span`, {
-                "aria-hidden": `true`,
-                children: `›`
               })]
             }), (0, x.jsx)(`button`, {
               className: `bank-all-accounts`,
@@ -1145,8 +1063,8 @@ export function mountBanking(document, window) {
                 className: `bank-recommend`,
                 children: e.map(([e, t, n]) => (0, x.jsxs)(`button`, {
                   onClick: () => v(t),
-                  children: [(0, x.jsx)(`span`, {
-                    children: e
+                  children: [(0, x.jsx)(RecommendServiceIcon, {
+                    title: t
                   }), (0, x.jsxs)(`div`, {
                     children: [(0, x.jsx)(`strong`, {
                       children: t
@@ -1208,7 +1126,7 @@ export function mountBanking(document, window) {
                 behavior: `smooth`
               }) : v(t);
             },
-            children: [(0, x.jsx)(E, {
+            children: [(0, x.jsx)(BankNavIcon, {
               kind: e
             }), (0, x.jsx)(`span`, {
               children: t
@@ -1463,6 +1381,13 @@ export function mountBanking(document, window) {
       [n, r] = (0, y.useState)(0),
       [i, a] = (0, y.useState)(() => new URLSearchParams(location.search).get("view") === "honey");
     (0, y.useEffect)(() => {
+      if (e !== 'welcome' || i) return;
+      const timer = window.setInterval(() => {
+        if (!document.hidden) r(current => (current + 1) % se.length);
+      }, 2000);
+      return () => window.clearInterval(timer);
+    }, [e, i, n]);
+    (0, y.useEffect)(() => {
       if (e !== `complete` || i) return;
       let t = window.setTimeout(() => a(!0), 1e3);
       return () => window.clearTimeout(t);
@@ -1537,7 +1462,7 @@ export function mountBanking(document, window) {
     function Ie() {
       ge.length === 6 && (ve ? ve === ge ? (ye(``), _e(``), Pe(`pattern`)) : (ke(`비밀번호가 일치하지 않아요. 다시 입력해 주세요.`), _e(``)) : (ye(ge), _e(``), ke(``)));
     }
-    (0, y.useLayoutEffect)(() => {
+    (0, y.useEffect)(() => {
       if (e !== `pin` || M) return;
       let t = e => {
         if (!(e.ctrlKey || e.metaKey || e.altKey || e.isComposing) && !(e.target instanceof HTMLElement && e.target.closest(`input, textarea, select, [contenteditable="true"]`))) {
@@ -1689,10 +1614,6 @@ export function mountBanking(document, window) {
             className: `text-button login-link`,
             onClick: () => a(!0),
             children: `자동 로그인`
-          }), (0, x.jsx)(`span`, {
-            className: `welcome-down`,
-            "aria-hidden": `true`,
-            children: `⌄`
           })]
         }), Ge = (0, x.jsx)(`nav`, {
           className: `bottom-nav`,
@@ -3012,7 +2933,9 @@ export function mountBanking(document, window) {
                   src: C,
                   alt: `Woori`
                 }), (0, x.jsx)(`span`, {
-                  children: e
+                  children: e === "Job Information for Foreign Residents"
+                    ? ["Job Information", (0, x.jsx)(`br`, {}, "jobs-line-break"), "for Foreign Residents"]
+                    : e
                 }), (isGlobalInsurance(e) || isGlobalJobs(e)) && (0, x.jsx)(`b`, {
                   children: `›`
                 })]
@@ -3110,7 +3033,8 @@ export function mountBanking(document, window) {
             className: `global-certificate-banner`,
             onClick: () => d(`Woori WONday Insurance`),
             children: [(0, x.jsx)(`span`, {
-              children: label(`Peace of mind for weather-affected working days`)
+              children: korean ? label(`Peace of mind for weather-affected working days`)
+                : ["Peace of mind", (0, x.jsx)(`br`, {}, "banner-line-break"), "for weather-affected working days"]
             }), (0, x.jsx)(`strong`, {
               children: label(`WONDAY INSURANCE`)
             }), (0, x.jsxs)(`svg`, {
@@ -3814,6 +3738,7 @@ export function mountBanking(document, window) {
     });
   }
   const isGlobalMode = new URLSearchParams(window.location.search).get("mode") === "global";
+  const stopUnavailableActions = installUnavailableBankingActions(document.getElementById(`root`));
   const bankingRoot = b.createRoot(document.getElementById(`root`));
   bankingRoot.render((0, x.jsx)(y.StrictMode, {
     children: isGlobalMode ? (0, x.jsx)(GlobalRegistration, {}) : (0, x.jsx)(BankingOnboarding, {})
@@ -3829,17 +3754,10 @@ export function mountBanking(document, window) {
     faceLoginPending = true;
     const korean = button.textContent.includes('자동');
     const overlay = document.createElement('div');
-    overlay.className = 'global-face-login';
+    overlay.className = 'won-login-splash';
     overlay.setAttribute('role', 'status');
-    const face = document.createElement('div');
-    face.className = 'global-face-scan';
-    face.innerHTML = '<span class="face-id-eyes"></span><span class="face-id-nose"></span><span class="face-id-smile"></span><span class="face-id-success"></span>';
-    face.setAttribute('aria-hidden', 'true');
-    const title = document.createElement('h2');
-    title.textContent = korean ? 'Face ID로 로그인' : 'Sign in with Face ID';
-    const text = document.createElement('p');
-    text.textContent = korean ? '자동 로그인 체험 중이에요' : 'Automatic login preview';
-    overlay.append(face, title, text);
+    overlay.setAttribute('aria-label', korean ? '자동 로그인 중' : 'Signing in');
+    overlay.innerHTML = wonSplashMarkup;
     document.body.append(overlay);
     window.setTimeout(() => {
       overlay.remove();
@@ -3847,7 +3765,7 @@ export function mountBanking(document, window) {
       faceLoginConfirmed = true;
       button.click();
       faceLoginConfirmed = false;
-    }, 1800);
+    }, 2400);
   }, true);
   let globalSmsAllowed = false;
   document.addEventListener('click', event => {
@@ -3907,5 +3825,5 @@ export function mountBanking(document, window) {
       event.stopImmediatePropagation();
     }
   }, true);
-  return () => bankingRoot.unmount();
+  return () => { stopUnavailableActions(); bankingRoot.unmount(); };
 }
