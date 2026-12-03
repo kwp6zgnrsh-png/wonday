@@ -1,0 +1,1450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wonday RabbitMQ reason-selected weather assessment messages",
+  "description": "Proposed AMQP message bodies, not HTTP endpoints. Exactly one selected hazard and ECOD model per request. See WEATHER_ASSESSMENT_API_V1.md.",
+  "$defs": {
+    "Work": {
+      "type": "object",
+      "properties": {
+        "work_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "work_start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "work_end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "timezone": {
+          "type": "string",
+          "enum": [
+            "Asia/Seoul",
+            "GMT+9"
+          ]
+        },
+        "agreed_crop_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agreed_work_type_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_group_id": {
+          "type": "string",
+          "enum": [
+            "OPEN_FIELD_HARVEST",
+            "OPEN_FIELD_TRANSPLANTING",
+            "OPEN_FIELD_PESTICIDE_SPRAYING",
+            "FACILITY_HARVEST",
+            "FACILITY_TRANSPLANTING",
+            "FACILITY_PESTICIDE_SPRAYING"
+          ]
+        },
+        "work_group_source": {
+          "type": "string",
+          "enum": [
+            "AGREED_SNAPSHOT",
+            "APPROVED_CODE_PAIR_MAPPING"
+          ]
+        },
+        "work_group_mapping_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "is_mountain": {
+          "type": "boolean",
+          "const": false
+        }
+      },
+      "required": [
+        "work_date",
+        "work_start",
+        "work_end",
+        "timezone",
+        "agreed_crop_code",
+        "agreed_work_type_code",
+        "work_group_id",
+        "work_group_source",
+        "work_group_mapping_version",
+        "is_mountain"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "work_group_source": {
+                "const": "APPROVED_CODE_PAIR_MAPPING"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "work_group_mapping_version": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "work_group_mapping_version": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "WeatherSource": {
+      "type": "object",
+      "properties": {
+        "collection_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "observation_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "normalization_version": {
+          "type": "string",
+          "enum": [
+            "rda-tenmin-v1"
+          ]
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "collection_id",
+        "observation_date",
+        "normalization_version",
+        "payload_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "BenefitBasis": {
+      "type": "object",
+      "properties": {
+        "basis_type": {
+          "type": "string",
+          "const": "FIXED"
+        },
+        "amount_krw": {
+          "type": "integer",
+          "const": 142300
+        },
+        "currency": {
+          "type": "string",
+          "const": "KRW"
+        }
+      },
+      "required": [
+        "basis_type",
+        "amount_krw",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "OfficialDailyRain": {
+      "type": "object",
+      "properties": {
+        "station_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observation_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "daily_rain_mm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "data_status": {
+          "type": "string",
+          "enum": [
+            "VALID",
+            "MISSING",
+            "INVALID"
+          ]
+        },
+        "source_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "station_code",
+        "observation_date",
+        "daily_rain_mm",
+        "data_status",
+        "source_reference",
+        "source_sha256"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "data_status": {
+                "const": "VALID"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "daily_rain_mm": {
+                "type": "number"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "daily_rain_mm": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ClaimCalculation": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "PAYABLE",
+            "NOT_PAYABLE",
+            "PENDING"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "conditions_met",
+            "weather_below_threshold",
+            "no_cancellation",
+            "cancellation_unconfirmed",
+            "missing_weather"
+          ]
+        },
+        "rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            null,
+            0,
+            0.2,
+            0.4,
+            0.7
+          ]
+        },
+        "amount_krw": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "pending_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "cancellation_unconfirmed",
+              "missing_weather"
+            ]
+          }
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "rate",
+        "amount_krw",
+        "pending_reasons"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "PENDING"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "rate": {
+                "type": "null"
+              },
+              "amount_krw": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "rate": {
+                "type": "number"
+              },
+              "amount_krw": {
+                "type": "integer"
+              },
+              "pending_reasons": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SourceEvent": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "change_type": {
+          "type": "string",
+          "enum": [
+            "CANCELLED"
+          ]
+        },
+        "source_weather_reason_code": {
+          "type": "string",
+          "enum": [
+            "RAIN",
+            "WIND",
+            "RAIN_WIND",
+            "HEAT"
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "source_version",
+        "change_type",
+        "source_weather_reason_code"
+      ],
+      "additionalProperties": false
+    },
+    "ModelReference": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "const": "FrozenECOD_training_frozen_v1"
+        },
+        "model_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "weights_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "threshold_reference_version": {
+          "const": "plan2_shared_reference_heat88_20_40_70_v1"
+        },
+        "decision_policy_version": {
+          "const": "reason_selected_index_20_40_70_v1"
+        }
+      },
+      "required": [
+        "algorithm",
+        "model_manifest_sha256",
+        "weights_sha256",
+        "threshold_reference_version",
+        "decision_policy_version"
+      ],
+      "additionalProperties": false
+    },
+    "R1Observation": {
+      "type": "object",
+      "properties": {
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "wind_speed_mps": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "rainfall_cumulative_mm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "source_collection_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_observation_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "source_observed_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value_quality": {
+          "type": "object",
+          "properties": {
+            "wind_speed_mps": {
+              "type": "string",
+              "enum": [
+                "OBSERVED",
+                "MISSING",
+                "INVALID"
+              ]
+            },
+            "rainfall_cumulative_mm": {
+              "type": "string",
+              "enum": [
+                "OBSERVED",
+                "MISSING",
+                "INVALID"
+              ]
+            }
+          },
+          "required": [
+            "wind_speed_mps",
+            "rainfall_cumulative_mm"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "observed_at",
+        "wind_speed_mps",
+        "rainfall_cumulative_mm",
+        "source_collection_id",
+        "source_observation_date",
+        "source_observed_at",
+        "value_quality"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "value_quality": {
+                "properties": {
+                  "wind_speed_mps": {
+                    "const": "OBSERVED"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "wind_speed_mps": {
+                "type": "number"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "wind_speed_mps": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "value_quality": {
+                "properties": {
+                  "rainfall_cumulative_mm": {
+                    "const": "OBSERVED"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "rainfall_cumulative_mm": {
+                "type": "number"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "rainfall_cumulative_mm": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "R2Observation": {
+      "type": "object",
+      "properties": {
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "temperature_c": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "humidity_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "source_collection_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_observation_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "source_observed_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value_quality": {
+          "type": "object",
+          "properties": {
+            "temperature_c": {
+              "type": "string",
+              "enum": [
+                "OBSERVED",
+                "MISSING",
+                "INVALID"
+              ]
+            },
+            "humidity_pct": {
+              "type": "string",
+              "enum": [
+                "OBSERVED",
+                "MISSING",
+                "INVALID"
+              ]
+            }
+          },
+          "required": [
+            "temperature_c",
+            "humidity_pct"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "observed_at",
+        "temperature_c",
+        "humidity_pct",
+        "source_collection_id",
+        "source_observation_date",
+        "source_observed_at",
+        "value_quality"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "value_quality": {
+                "properties": {
+                  "temperature_c": {
+                    "const": "OBSERVED"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "temperature_c": {
+                "type": "number"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "temperature_c": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "value_quality": {
+                "properties": {
+                  "humidity_pct": {
+                    "const": "OBSERVED"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "humidity_pct": {
+                "type": "number"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "humidity_pct": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "R1Request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "weather-assessment.amqp.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "claim_case_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "contract_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "station_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cancellation_reason": {
+          "const": "RAIN_WIND"
+        },
+        "target_index": {
+          "const": "R1"
+        },
+        "cancellation_confirmed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "source_event": {
+          "$ref": "#/$defs/SourceEvent"
+        },
+        "work": {
+          "$ref": "#/$defs/Work"
+        },
+        "benefit_basis": {
+          "$ref": "#/$defs/BenefitBasis"
+        },
+        "model_reference": {
+          "$ref": "#/$defs/ModelReference"
+        },
+        "weather_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WeatherSource"
+          },
+          "maxItems": 4
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/R1Observation"
+          },
+          "maxItems": 300
+        },
+        "official_daily_rainfall": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OfficialDailyRain"
+          },
+          "maxItems": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "claim_case_id",
+        "contract_id",
+        "station_code",
+        "cancellation_reason",
+        "target_index",
+        "cancellation_confirmed",
+        "source_event",
+        "work",
+        "benefit_basis",
+        "model_reference",
+        "weather_sources",
+        "observations",
+        "official_daily_rainfall"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "properties": {
+            "source_event": {
+              "properties": {
+                "source_weather_reason_code": {
+                  "type": "string",
+                  "enum": [
+                    "RAIN",
+                    "WIND",
+                    "RAIN_WIND"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "R2Request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "weather-assessment.amqp.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "claim_case_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "contract_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "station_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cancellation_reason": {
+          "const": "HEAT"
+        },
+        "target_index": {
+          "const": "R2"
+        },
+        "cancellation_confirmed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "source_event": {
+          "$ref": "#/$defs/SourceEvent"
+        },
+        "work": {
+          "$ref": "#/$defs/Work"
+        },
+        "benefit_basis": {
+          "$ref": "#/$defs/BenefitBasis"
+        },
+        "model_reference": {
+          "$ref": "#/$defs/ModelReference"
+        },
+        "weather_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WeatherSource"
+          },
+          "maxItems": 4
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/R2Observation"
+          },
+          "maxItems": 54
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "claim_case_id",
+        "contract_id",
+        "station_code",
+        "cancellation_reason",
+        "target_index",
+        "cancellation_confirmed",
+        "source_event",
+        "work",
+        "benefit_basis",
+        "model_reference",
+        "weather_sources",
+        "observations"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "properties": {
+            "source_event": {
+              "properties": {
+                "source_weather_reason_code": {
+                  "type": "string",
+                  "enum": [
+                    "HEAT"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Request": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/R1Request"
+        },
+        {
+          "$ref": "#/$defs/R2Request"
+        }
+      ]
+    },
+    "Audit": {
+      "type": "object",
+      "properties": {
+        "request_payload_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "threshold_reference_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "selected_ecod_model": {
+          "type": "string",
+          "enum": [
+            "AI1",
+            "AI2"
+          ]
+        }
+      },
+      "required": [
+        "request_payload_sha256",
+        "threshold_reference_sha256",
+        "selected_ecod_model"
+      ],
+      "additionalProperties": false
+    },
+    "R1Result": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "weather-assessment.amqp.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim_case_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "contract_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "station_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_group_id": {
+          "type": "string",
+          "enum": [
+            "OPEN_FIELD_HARVEST",
+            "OPEN_FIELD_TRANSPLANTING",
+            "OPEN_FIELD_PESTICIDE_SPRAYING",
+            "FACILITY_HARVEST",
+            "FACILITY_TRANSPLANTING",
+            "FACILITY_PESTICIDE_SPRAYING"
+          ]
+        },
+        "work_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "benefit_basis": {
+          "$ref": "#/$defs/BenefitBasis"
+        },
+        "target_index": {
+          "const": "R1"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "CALCULATED",
+            "WAITING_FOR_DATA"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "stage": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 3
+        },
+        "payout_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            null,
+            0,
+            0.2,
+            0.4,
+            0.7
+          ]
+        },
+        "component_scores": {
+          "type": "object",
+          "properties": {
+            "S_R": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100
+            },
+            "S_W": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100
+            },
+            "AI1": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "S_R",
+            "S_W",
+            "AI1"
+          ],
+          "additionalProperties": false
+        },
+        "potential_amount_krw": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "claim_calculation": {
+          "$ref": "#/$defs/ClaimCalculation"
+        },
+        "data_quality": {
+          "type": "object",
+          "properties": {
+            "work_expected_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "work_rain_valid_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "work_wind_valid_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "prior_expected_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "prior_rain_valid_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "prior_rain_source": {
+              "type": "string",
+              "enum": [
+                "observed_10min",
+                "reconstructed_official_daily",
+                "unavailable"
+              ]
+            },
+            "missing_features": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "work_expected_intervals",
+            "work_rain_valid_intervals",
+            "work_wind_valid_intervals",
+            "prior_expected_intervals",
+            "prior_rain_valid_intervals",
+            "prior_rain_source",
+            "missing_features"
+          ],
+          "additionalProperties": false
+        },
+        "model_reference": {
+          "$ref": "#/$defs/ModelReference"
+        },
+        "audit": {
+          "$ref": "#/$defs/Audit"
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "claim_case_id",
+        "contract_id",
+        "station_code",
+        "work_group_id",
+        "work_date",
+        "benefit_basis",
+        "target_index",
+        "status",
+        "score",
+        "stage",
+        "payout_rate",
+        "component_scores",
+        "potential_amount_krw",
+        "claim_calculation",
+        "data_quality",
+        "model_reference",
+        "audit"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "WAITING_FOR_DATA"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "score": {
+                "type": "null"
+              },
+              "stage": {
+                "type": "null"
+              },
+              "payout_rate": {
+                "type": "null"
+              },
+              "potential_amount_krw": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "stage": {
+                "type": "integer"
+              },
+              "payout_rate": {
+                "type": "number"
+              },
+              "potential_amount_krw": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "R2Result": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "weather-assessment.amqp.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim_case_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "contract_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "station_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "work_group_id": {
+          "type": "string",
+          "enum": [
+            "OPEN_FIELD_HARVEST",
+            "OPEN_FIELD_TRANSPLANTING",
+            "OPEN_FIELD_PESTICIDE_SPRAYING",
+            "FACILITY_HARVEST",
+            "FACILITY_TRANSPLANTING",
+            "FACILITY_PESTICIDE_SPRAYING"
+          ]
+        },
+        "work_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "benefit_basis": {
+          "$ref": "#/$defs/BenefitBasis"
+        },
+        "target_index": {
+          "const": "R2"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "CALCULATED",
+            "WAITING_FOR_DATA"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "stage": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 3
+        },
+        "payout_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            null,
+            0,
+            0.2,
+            0.4,
+            0.7
+          ]
+        },
+        "component_scores": {
+          "type": "object",
+          "properties": {
+            "S_H": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100
+            },
+            "AI2": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "S_H",
+            "AI2"
+          ],
+          "additionalProperties": false
+        },
+        "potential_amount_krw": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "claim_calculation": {
+          "$ref": "#/$defs/ClaimCalculation"
+        },
+        "data_quality": {
+          "type": "object",
+          "properties": {
+            "work_expected_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "work_temperature_valid_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "work_humidity_valid_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "work_heat_valid_intervals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "missing_features": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "work_expected_intervals",
+            "work_temperature_valid_intervals",
+            "work_humidity_valid_intervals",
+            "work_heat_valid_intervals",
+            "missing_features"
+          ],
+          "additionalProperties": false
+        },
+        "model_reference": {
+          "$ref": "#/$defs/ModelReference"
+        },
+        "audit": {
+          "$ref": "#/$defs/Audit"
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "claim_case_id",
+        "contract_id",
+        "station_code",
+        "work_group_id",
+        "work_date",
+        "benefit_basis",
+        "target_index",
+        "status",
+        "score",
+        "stage",
+        "payout_rate",
+        "component_scores",
+        "potential_amount_krw",
+        "claim_calculation",
+        "data_quality",
+        "model_reference",
+        "audit"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "WAITING_FOR_DATA"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "score": {
+                "type": "null"
+              },
+              "stage": {
+                "type": "null"
+              },
+              "payout_rate": {
+                "type": "null"
+              },
+              "potential_amount_krw": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "stage": {
+                "type": "integer"
+              },
+              "payout_rate": {
+                "type": "number"
+              },
+              "potential_amount_krw": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ErrorResult": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "weather-assessment.amqp.v1"
+        },
+        "request_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "claim_case_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "contract_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "target_index": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "R1",
+            "R2",
+            null
+          ]
+        },
+        "status": {
+          "const": "ERROR"
+        },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "retryable",
+            "details"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "claim_case_id",
+        "contract_id",
+        "target_index",
+        "status",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/R1Result"
+        },
+        {
+          "$ref": "#/$defs/R2Result"
+        },
+        {
+          "$ref": "#/$defs/ErrorResult"
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Request"
+    },
+    {
+      "$ref": "#/$defs/Result"
+    }
+  ]
+}

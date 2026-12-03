@@ -1,15 +1,15 @@
 {
-  "schema_version": "weather-assessment.v1",
-  "request_id": "example-heat-003",
+  "schema_version": "weather-assessment.amqp.v1",
+  "request_id": "example-r1-calculated-001",
   "claim_case_id": 123,
   "contract_id": 456,
   "station_code": "486803A001",
-  "weather_reason_code": "HEAT",
   "cancellation_confirmed": true,
   "source_event": {
     "event_id": 789,
-    "source_version": "example-source-v1",
-    "change_type": "CANCELLED"
+    "source_version": "synthetic-source-v1",
+    "change_type": "CANCELLED",
+    "source_weather_reason_code": "RAIN"
   },
   "work": {
     "work_date": "2026-07-15",
@@ -23,3225 +23,2432 @@
     "work_group_mapping_version": null,
     "is_mountain": false
   },
+  "benefit_basis": {
+    "basis_type": "FIXED",
+    "amount_krw": 142300,
+    "currency": "KRW"
+  },
   "model_reference": {
     "algorithm": "FrozenECOD_training_frozen_v1",
     "model_manifest_sha256": "0801d90d4e3b86552f270fee65ae33c9da78fd3e4fba608688ba06e36f903dc0",
-    "rule_version": "plan2_shared_reference_heat88_20_40_70_v1",
-    "weights_sha256": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e"
+    "weights_sha256": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
+    "threshold_reference_version": "plan2_shared_reference_heat88_20_40_70_v1",
+    "decision_policy_version": "reason_selected_index_20_40_70_v1"
   },
-  "weather_sources": [
-    {
-      "collection_id": 501,
-      "observation_date": "2026-07-14",
-      "normalization_version": "rda-tenmin-v1",
-      "payload_sha256": "66b5158bf25177fbb86adf9d9d7786a62e9452fa972da3a64febcd06422c8d66"
-    },
-    {
-      "collection_id": 503,
-      "observation_date": "2026-07-15",
-      "normalization_version": "rda-tenmin-v1",
-      "payload_sha256": "248998386143a3f789816d8be095cb7d0641f2bad9ed022401fb7a4213ee4197"
-    }
-  ],
+  "target_index": "R1",
+  "cancellation_reason": "RAIN_WIND",
   "observations": [
     {
-      "observed_at": "2026-07-13T23:00:00Z",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
+      "observed_at": "2026-07-14T08:00:00+09:00",
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 08:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 72.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T08:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 08:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 73.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T08:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 08:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 75.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T08:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 08:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 76.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T08:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 08:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 78.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T08:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 08:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 79.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T09:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 09:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 81.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T09:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 09:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 82.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T09:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 09:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 84.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T09:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 09:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 85.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T09:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 09:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 87.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T09:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 09:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 88.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T10:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 10:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 90.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T10:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 10:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 91.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T10:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 10:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 93.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T10:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 10:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 94.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T10:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 10:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 96.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T10:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 10:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 97.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T11:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 11:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 99.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T11:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 11:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 100.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T11:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 11:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 102.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T11:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 11:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 103.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T11:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 11:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 105.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T11:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 11:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 106.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T12:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 12:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 108.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T12:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 12:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 109.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T12:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 12:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 111.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T12:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 12:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 112.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T12:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 12:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 114.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T12:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 12:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 115.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T13:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 13:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 117.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T13:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 13:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 118.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T13:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 13:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 120.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T13:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 13:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 121.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T13:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 13:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 123.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T13:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 13:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 124.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T14:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 14:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 126.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T14:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 14:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 127.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T14:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 14:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 129.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T14:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 14:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 130.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T14:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 14:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 132.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T14:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 14:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 133.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T15:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 15:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 135.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T15:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 15:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 136.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T15:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 15:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 138.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T15:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 15:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 139.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T15:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 15:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 141.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T15:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 15:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 142.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T16:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 16:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 144.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T16:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 16:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 145.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T16:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 16:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 147.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T16:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 16:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 148.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T16:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 16:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 150.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T16:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 16:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 151.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T17:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 17:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 153.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T17:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 17:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 154.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T17:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 17:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 156.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T17:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 17:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 157.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T17:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 17:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 159.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T17:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 17:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 160.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T18:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 18:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 162.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T18:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 18:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 163.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T18:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 18:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 165.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T18:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 18:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 166.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T18:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 18:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 168.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T18:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 18:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 169.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T19:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 19:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 171.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T19:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 19:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 172.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T19:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 19:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 174.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T19:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 19:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 175.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T19:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 19:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 177.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T19:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 19:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 178.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T20:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 20:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 180.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T20:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 20:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 181.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T20:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 20:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 183.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T20:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 20:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 184.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T20:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 20:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 186.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T20:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 20:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 187.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T21:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 21:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 189.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T21:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 21:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 190.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T21:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 21:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 192.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T21:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 21:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 193.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T21:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 21:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 195.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T21:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 21:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 196.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T22:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 22:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 198.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T22:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 22:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 199.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T22:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 22:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 201.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T22:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 22:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 202.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T22:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 22:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 204.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T22:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 22:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 205.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T23:00:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 23:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 207.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T23:10:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 23:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 208.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T23:20:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 23:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 210.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T23:30:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 23:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 211.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T23:40:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 23:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 213.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-14T23:50:00+09:00",
-      "temperature_c": 25.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 23:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 214.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T00:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
       "source_collection_id": 501,
       "source_observation_date": "2026-07-14",
       "source_observed_at": "2026-07-14 24:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 216.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T00:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 00:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 1.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T00:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 00:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 3.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T00:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 00:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 4.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T00:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 00:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 6.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T00:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 00:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 7.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T01:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 01:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 9.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T01:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 01:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 10.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T01:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 01:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 12.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T01:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 01:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 13.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T01:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 01:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 15.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T01:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 01:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 16.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T02:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 02:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 18.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T02:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 02:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 19.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T02:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 02:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 21.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T02:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 02:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 22.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T02:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 02:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 24.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T02:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 02:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 25.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T03:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 03:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 27.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T03:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 03:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 28.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T03:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 03:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 30.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T03:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 03:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 31.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T03:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 03:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 33.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T03:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 03:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 34.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T04:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 04:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 36.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T04:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 04:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 37.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T04:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 04:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 39.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T04:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 04:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 40.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T04:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 04:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 42.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T04:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 04:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 43.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T05:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 05:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 45.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T05:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 05:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 46.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T05:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 05:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 48.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T05:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 05:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 49.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T05:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 05:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 51.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T05:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 05:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 52.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T06:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 06:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 54.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T06:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 06:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 55.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T06:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 06:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 57.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T06:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 06:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 58.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T06:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 06:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 60.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T06:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 06:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 61.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T07:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 07:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 63.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T07:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 07:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 64.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T07:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 07:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 66.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T07:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 07:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 67.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T07:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 07:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 69.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T07:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 07:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 70.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T08:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 08:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 72.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T08:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 08:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 73.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T08:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 08:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 75.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T08:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 08:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 76.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T08:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 08:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 78.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T08:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 08:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 79.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T09:00:00+09:00",
-      "temperature_c": null,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 09:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 81.0,
       "value_quality": {
-        "temperature_c": "MISSING",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T09:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 09:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 82.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T09:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 09:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 84.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T09:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 09:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 85.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T09:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 09:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 87.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T09:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 09:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 88.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T10:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 10:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 90.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T10:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 10:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 91.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T10:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 10:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 93.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T10:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 10:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 94.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T10:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 10:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 96.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T10:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 10:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 97.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T11:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 11:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 99.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T11:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 11:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 100.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T11:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 11:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 102.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T11:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 11:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 103.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T11:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 11:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 105.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T11:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 11:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 106.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T12:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 12:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 108.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T12:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 12:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 109.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T12:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 12:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 111.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T12:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 12:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 112.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T12:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 12:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 114.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T12:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 12:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 115.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T13:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 13:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 117.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T13:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 13:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 118.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T13:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 13:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 120.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T13:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 13:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 121.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T13:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 13:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 123.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T13:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 13:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 124.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T14:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 14:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 126.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T14:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 14:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 127.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T14:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 14:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 129.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T14:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 14:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 130.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T14:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 14:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 132.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T14:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 14:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 133.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T15:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 15:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 135.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T15:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 15:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 136.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T15:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 15:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 138.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T15:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 15:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 139.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T15:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 15:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 141.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T15:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 15:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 142.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T16:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 16:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 144.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T16:10:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 16:10",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 145.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T16:20:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 16:20",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 147.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T16:30:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 16:30",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 148.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T16:40:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 16:40",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 150.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T16:50:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 16:50",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 151.5,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
     },
     {
       "observed_at": "2026-07-15T17:00:00+09:00",
-      "temperature_c": 40.0,
-      "humidity_pct": 70.0,
-      "wind_speed_mps": 1.0,
-      "rainfall_cumulative_mm": 0.0,
-      "source_collection_id": 503,
+      "source_collection_id": 502,
       "source_observation_date": "2026-07-15",
       "source_observed_at": "2026-07-15 17:00",
+      "wind_speed_mps": 15.0,
+      "rainfall_cumulative_mm": 153.0,
       "value_quality": {
-        "temperature_c": "OBSERVED",
-        "humidity_pct": "OBSERVED",
         "wind_speed_mps": "OBSERVED",
         "rainfall_cumulative_mm": "OBSERVED"
       }
+    }
+  ],
+  "weather_sources": [
+    {
+      "collection_id": 501,
+      "observation_date": "2026-07-14",
+      "normalization_version": "rda-tenmin-v1",
+      "payload_sha256": "78fc3be40ec9078f928d46385de2d26cf45b6959a487d91e06efcabf84e56fb6"
+    },
+    {
+      "collection_id": 502,
+      "observation_date": "2026-07-15",
+      "normalization_version": "rda-tenmin-v1",
+      "payload_sha256": "c70fa3869fcffde079d7ae0baa34d9f2caaf721386b21092399b69c227019fee"
     }
   ],
   "official_daily_rainfall": [
     {
       "station_code": "486803A001",
       "observation_date": "2026-07-14",
-      "daily_rain_mm": 0,
+      "daily_rain_mm": 216.0,
       "data_status": "VALID",
-      "source_reference": "synthetic-official-daily-2026-07-14",
-      "source_sha256": "a7c57a56b2d21622206c38605b247b4dbc269a60b0fa1db945491a4b800e15e6"
+      "source_reference": "synthetic-official-daily-total",
+      "source_sha256": "f55ff5bbc0512f5b39fc7ab0ce3c395a362e9cc19753014c3c2b395b77a5042a"
     }
-  ],
-  "benefit_basis": {
-    "basis_type": "FIXED",
-    "amount_krw": 142300,
-    "currency": "KRW"
-  }
+  ]
 }
