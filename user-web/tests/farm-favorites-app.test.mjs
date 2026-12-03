@@ -3,6 +3,7 @@ import {after,afterEach,beforeEach,test} from "node:test";
 import {CSRF,WORKER,byText,click,flush,installDom,installFetch,json,viteServer} from "./farm-login-support.mjs";
 import {installApplyTimers} from "./farm-apply-support.mjs";
 import {LIST_URL,page as jobsPage,posting} from "./farm-job-support.mjs";
+import {options as searchOptions} from "./farm-job-server-search-support.mjs";
 installDom();
 const React=await import("react"),{createRoot}=await import("react-dom/client"),{act,createElement:h}=React;
 const vite=await viteServer();after(()=>vite.close());
@@ -20,6 +21,7 @@ beforeEach(async()=>{
  active=true;version=1;fx=installFetch();clock=installApplyTimers([20000,15000,8000]);
  fx.always("GET","/api/farm/auth/me",()=>json(200,WORKER)).always("GET","/api/farm/auth/csrf",()=>json(200,CSRF))
   .always("GET",LIST_URL(),()=>json(200,jobsPage([posting(1)])))
+  .always("GET","/api/farm/job-search/options",()=>json(200,searchOptions()))
   .always("GET","/api/farm/me/applications/summary",()=>json(200,{totalCount:0}))
   .always("GET","/api/farm/me/salary-account",()=>json(200,{registered:false,bankCode:null,maskedAccountNumber:null,accountHolderName:null,version:0}))
   .always("GET",base+"/summary",()=>json(200,{totalCount:active?1:0}))

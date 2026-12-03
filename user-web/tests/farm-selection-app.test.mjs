@@ -92,6 +92,7 @@ describe("진입·선정", () => {
     assert.ok(detailCalls(fx).length > details, "상세 재조회");
   });
   test("근로자 로그인에서는 선정 요청·선정 화면 없음", async () => {
+    fx.always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }));
     member = { ...EMPLOYER, id: 1001, role: "WORKER", name: "가상 근로자" };
     fx.always("GET", "/api/farm/job-postings?page=0&size=20", () => json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
     await mount(); await press(byText(container, ".studio-links button", agriworkName));
