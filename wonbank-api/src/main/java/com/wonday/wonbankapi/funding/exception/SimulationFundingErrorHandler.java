@@ -31,7 +31,8 @@ public class SimulationFundingErrorHandler {
 
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ApiError> invalidRequest() {
-		return ResponseEntity.badRequest().body(new ApiError("INVALID_REQUEST", "올바른 공급 참조값과 양수인 정수 금액을 입력해 주세요."));
+		return ResponseEntity.badRequest()
+			.body(new ApiError("INVALID_REQUEST", "올바른 공급 참조값·대상 계좌 참조값과 양수인 정수 금액을 입력해 주세요."));
 	}
 
 	@ExceptionHandler(AccountBalanceException.class)

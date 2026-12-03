@@ -6,7 +6,6 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -17,9 +16,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.wonbankapi.account.entity.BankAccount;
 import com.wonday.wonbankapi.account.entity.BankAccount.AccountStatus;
-import com.wonday.wonbankapi.account.entity.BankAccount.AccountType;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
-import com.wonday.wonbankapi.account.repository.BankAccountRepository.TransferTarget;
+import com.wonday.wonbankapi.account.repository.BankAccountRepository.FundingTarget;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerType;
@@ -44,32 +42,40 @@ public class SimulationFundingProcessor {
 	private final BankTransactionRepository transactions;
 	private final BankEntryRepository entries;
 	private final Clock clock;
-	private final String targetAccountRef;
+	private final String bankCode;
 
 	public SimulationFundingProcessor(BankAccountRepository accounts, BankCustomerRepository customers,
 		BankTransactionRepository transactions, BankEntryRepository entries, Clock clock,
-		@Value("${wonbank.one-won.source-account-ref:}") String targetAccountRef) {
+		@Value("${wonbank.account.bank-code}") String bankCode) {
+		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
+			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
+		}
+
 		this.accounts = accounts;
 		this.customers = customers;
 		this.transactions = transactions;
 		this.entries = entries;
 		this.clock = clock;
-		this.targetAccountRef = normalizeConfiguredRef(targetAccountRef);
+		this.bankCode = bankCode;
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
 	public SimulationFundingResponse process(SimulationFundingRequest request) {
 		Objects.requireNonNull(request, "모의 자금 공급 요청이 필요합니다.");
 
-		if (targetAccountRef.isEmpty()) {
-			throw unavailable();
-		}
+		FundingTarget target = accounts.findFundingTargetByAccountRef(request.accountRef())
+			.orElseThrow(this::unavailable);
 
-		TransferTarget target = accounts.findTargetByAccountRef(targetAccountRef).orElseThrow(this::unavailable);
+		// 보험·급여 처리와 동일하게 고객부터 잠근다.
+		BankCustomer owner = customers.findForAccountGrantById(target.getCustomerId()).orElseThrow(this::unavailable);
 
 		BankAccount account = accounts.findForBalanceChangeById(target.getId()).orElseThrow(this::unavailable);
 
-		// 입금 대상 계좌를 잠근 뒤 기존 공급 건을 조회한다.
+		if (!Objects.equals(account.getCustomerId(), owner.getId()) || !request.accountRef()
+			.equals(account.getAccountRef())) {
+			throw unavailable();
+		}
+
 		Optional<BankTransaction> existing = transactions.findByClientServiceAndTransactionTypeAndBusinessReference(
 			ClientService.WONBANK, TransactionType.MOCK_FUNDING, request.fundingRef());
 
@@ -77,7 +83,7 @@ public class SimulationFundingProcessor {
 			return replay(existing.get(), account, request);
 		}
 
-		validateTarget(account);
+		validateTarget(account, owner);
 
 		if (request.amount() > Long.MAX_VALUE - account.getBalance()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "계좌의 잔액 한도를 초과할 수 없습니다.");
@@ -93,7 +99,7 @@ public class SimulationFundingProcessor {
 
 		transaction.succeed(nowUtc());
 
-		// 계좌는 관리 상태이므로 잔액 변경도 함께 flush된다.
+		// 관리 상태인 계좌의 잔액 변경도 함께 반영된다.
 		transactions.saveAndFlush(transaction);
 
 		entries.saveAndFlush(BankEntry.credit(transaction, transaction.getCompletedAt()));
@@ -101,7 +107,27 @@ public class SimulationFundingProcessor {
 		return response(transaction, account);
 	}
 
-	private SimulationFundingResponse replay(BankTransaction transaction, BankAccount account, SimulationFundingRequest request) {
+	private void validateTarget(BankAccount account, BankCustomer owner) {
+		if (account.getStatus() != AccountStatus.ACTIVE || !bankCode.equals(account.getBankCode()) || !"KRW".equals(
+			account.getCurrency()) || owner.getStatus() != CustomerStatus.ACTIVE) {
+			throw unavailable();
+		}
+
+		boolean allowed = switch (account.getAccountType()) {
+			case CUSTOMER -> owner.getCustomerType() == CustomerType.INDIVIDUAL;
+
+			case INSURER_VERIFICATION, INSURER_OPERATING -> owner.getCustomerType() == CustomerType.CORPORATE;
+
+			default -> false;
+		};
+
+		if (!allowed) {
+			throw unavailable();
+		}
+	}
+
+	private SimulationFundingResponse replay(BankTransaction transaction, BankAccount account,
+		SimulationFundingRequest request) {
 		if (!Objects.equals(transaction.getDestinationAccountId(), account.getId())
 			|| transaction.getAmount() != request.amount()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 공급 참조값을 다른 계좌나 금액에 사용할 수 없습니다.");
@@ -111,21 +137,7 @@ public class SimulationFundingProcessor {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "해당 공급 건은 성공 상태가 아닙니다.");
 		}
 
-		// 이미 성공한 공급 건은 현재 잔액을 변경하지 않는다.
 		return response(transaction, account);
-	}
-
-	private void validateTarget(BankAccount account) {
-		if (account.getAccountType() != AccountType.INSURER_VERIFICATION || account.getStatus() != AccountStatus.ACTIVE
-			|| !"KRW".equals(account.getCurrency())) {
-			throw unavailable();
-		}
-
-		BankCustomer owner = customers.findById(account.getCustomerId()).orElseThrow(this::unavailable);
-
-		if (owner.getCustomerType() != CustomerType.CORPORATE || owner.getStatus() != CustomerStatus.ACTIVE) {
-			throw unavailable();
-		}
 	}
 
 	private SimulationFundingResponse response(BankTransaction transaction, BankAccount account) {
@@ -142,23 +154,5 @@ public class SimulationFundingProcessor {
 
 	private ResponseStatusException unavailable() {
 		return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "현재 모의 자금 공급 계좌를 사용할 수 없습니다.");
-	}
-
-	private static String normalizeConfiguredRef(String value) {
-		if (value == null || value.isBlank()) {
-			return "";
-		}
-
-		try {
-			String canonical = UUID.fromString(value).toString();
-
-			if (!canonical.equalsIgnoreCase(value)) {
-				throw new IllegalArgumentException();
-			}
-
-			return canonical;
-		} catch (IllegalArgumentException exception) {
-			throw new IllegalStateException("WONBANK_ONE_WON_SOURCE_ACCOUNT_REF는 UUID 형식이어야 합니다.", exception);
-		}
 	}
 }
