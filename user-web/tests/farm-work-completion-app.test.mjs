@@ -7,7 +7,7 @@ import { CSRF, EMPLOYER, byText, click, deferred, flush, installDom, installFetc
 import { installApplyTimers } from "./farm-apply-support.mjs";
 import { MINE_URL, empPosting, empSchedule, mineBody, mineCalls } from "./farm-employer-support.mjs";
 import { DETAIL_URL, LIST_URL, detailCalls, item, listCalls, page } from "./farm-applicants-support.mjs";
-import { COMPLETED_AT, COMPLETION_TIMEOUT, COMPLETION_URL, CSRF_URL, ME_URL, completedDetail, completionCalls, flow, receiptBody, selectedDetail } from "./farm-work-completion-support.mjs";
+import { COMPLETED_AT, COMPLETION_TIMEOUT, COMPLETION_URL, CSRF_URL, ME_URL, cancelledChange, completedDetail, completionCalls, flow, receiptBody, selectedDetail } from "./farm-work-completion-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -219,7 +219,7 @@ describe("계정·역할·focus", () => {
 
 describe("D-1 회귀(App): 상세·세션 확인 중 완료 요청 수명", () => {
   // App의 여러 훅이 세션을 확인해도 완료 요청과 패널의 수명은 표시 자료와 분리한다.
-  test("POST 대기 + 상세 재조회 대기 중 blur 없는 focus → 같은 패널·전송 신호 유지, 같은 POST 성공 표시", async () => {
+  test("POST·상세·focus 세션 확인 대기 중 로그인 확인 클릭 → 같은 패널·전송 신호 유지, 같은 POST 성공 표시", async () => {
     await toApplicant(); await press(button(TRIGGER));
     const post = deferred(); fx.on("POST", COMPLETION_URL(), post.promise);
     await act(async () => { click(byText(dialog(), "button", "근무 완료 확정")); }); await waitFor(() => completionPosts() === 1);
@@ -231,6 +231,12 @@ describe("D-1 회귀(App): 상세·세션 확인 중 완료 요청 수명", () =
     assert.match(panel().textContent, /로그인 상태를 확인한 뒤/);
     assert.ok(!SUCCESS.test(panel().textContent) && !button(RETRY), "세션 확인 대기 중 결과와 재확인 조작 숨김");
     assert.equal(request.signal.aborted, false, "focus 세션 확인 대기만으로 전송된 완료 POST를 중단하지 않아야 함");
+    const meCount = fx.calls.filter(c => c.url === ME_URL).length;
+    await press(button("로그인 상태 확인"));
+    await press(button("로그인 상태 확인"));
+    assert.equal(fx.calls.filter(c => c.url === ME_URL).length, meCount, "진행 중 세션 확인을 공유하며 추가 인증 조회 없음");
+    assert.strictEqual(panel(), original, "App 인증 초기화 없이 같은 패널 유지");
+    assert.equal(request.signal.aborted, false, "로그인 확인 클릭으로 최초 POST를 끊지 않음");
     const gate = meGate; meMode = "member"; gate?.resolve(); get.resolve(json(200, selectedDetail())); post.resolve(json(200, receiptBody())); await settle(30);
     assert.strictEqual(panel(), original, "재조회와 완료 응답 이후에도 같은 패널 유지");
     assert.strictEqual(completionCalls(fx)[0], request, "최초 요청 유지");
@@ -262,4 +268,26 @@ describe("D-1 재검증 보강(App, 검증자): 세션 확인 결과에 따른 �
       assert.ok(button(RETRY) && !button(TRIGGER), "같은 근무 재확인만");
     });
   }
+});
+
+describe("PR 피드백 재검증 보강(App, 검증자): 패널 로그인 확인", () => {
+  const meCount = () => fx.calls.filter(c => c.url === ME_URL).length;
+  async function submitting() { await toApplicant(); await press(button(TRIGGER)); const post = deferred(); fx.on("POST", COMPLETION_URL(), post.promise); await act(async () => { click(byText(dialog(), "button", "근무 완료 확정")); }); await waitFor(() => completionPosts() === 1); return post; }
+  test("POST 대기 + 세션 확인 일시 실패 → 패널 버튼(반복 실패 포함)만으로 복구, 같은 패널·신호·결과", async () => {
+    const post = await submitting(), same = panel(), request = completionCalls(fx)[0]; meMode = 500; await windowEvent("focus"); await press(button("로그인 상태 확인"));
+    assert.strictEqual(panel(), same); assert.equal(request.signal.aborted, false); assert.ok(!SUCCESS.test(panel().textContent));
+    meMode = "member"; const n = meCount(); await press(button("로그인 상태 확인")); assert.equal(meCount(), n + 1, "완료 훅의 확인 한 번만"); assert.strictEqual(panel(), same); assert.equal(request.signal.aborted, false);
+    post.resolve(json(200, receiptBody())); await settle(30); assert.strictEqual(panel(), same); assert.match(panel().textContent, SUCCESS); assert.equal(completionPosts(), 1);
+  });
+  for (const who of ["other", "worker", "logout"]) test("일시 실패 뒤 패널 버튼이 " + who + " 확인 → POST 중단, 지원자 정보·결과 숨김, 같은 고용주 확인 뒤 미확정만", async () => {
+    const post = await submitting(); meMode = 500; await windowEvent("focus"); member = who === "other" ? OTHER : who === "worker" ? SAME_ID_WORKER : null; meMode = "member"; await press(button("로그인 상태 확인"));
+    assert.equal(completionCalls(fx)[0].signal.aborted, true); post.resolve(json(200, receiptBody())); await settle(30); assert.ok(!text().includes("가상 지원자 1")); assert.ok(!SUCCESS.test(text()));
+    assert.ok(byText(container, "button", "로그인 상태"), "로그인 확인 경로 제공"); member = EMPLOYER; await checkLogin(); assert.match(panel().textContent, /완료 여부가 미확정이에요/); assert.equal(completionPosts(), 1);
+  });
+  test("준비 GET 대기 중 새 상세가 취소 → 늦은 정상 응답에도 확인창·CSRF·POST 없음", async () => {
+    // 취소된 근무의 변경 사유 패널이 원래 하는 조회다. 이 검사의 대상이 아니므로 실패 응답으로만 모의한다.
+    fx.always("GET", "/api/farm/work-assignments/7001/change", () => json(500, {}));
+    await toApplicant(); const stale = deferred(); stale.promise.ignoreAbort = true; fx.on("GET", DETAIL_URL(101), stale.promise); await press(button(TRIGGER)); detailBody = () => selectedDetail(1, { change: { ...cancelledChange() } });
+    await press(byText(container, "button", "상세 새로 조회")); stale.resolve(json(200, selectedDetail())); await settle(30); assert.ok(!dialog() && !button(TRIGGER)); assert.equal(completionPosts(), 0); assert.ok(!fx.calls.some(c => c.url === CSRF_URL));
+  });
 });

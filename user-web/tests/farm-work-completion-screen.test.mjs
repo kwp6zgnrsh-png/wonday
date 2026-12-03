@@ -4,7 +4,7 @@
 // 실제 브라우저의 포커스·inert·탭 전환, 실제 서버·DB는 검증하지 않는다.
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
-import { CSRF, EMPLOYER, byText, click, deferred, flush, installDom, installFetch, json, viteServer } from "./farm-login-support.mjs";
+import { CSRF, EMPLOYER, byText, click, deferred, flush, installDom, installFetch, json, lateIgnoringAbort, viteServer } from "./farm-login-support.mjs";
 import { installApplyTimers } from "./farm-apply-support.mjs";
 import { captureConsole } from "./farm-signup-support.mjs";
 import { DETAIL_URL, LIST_URL, POSTING, SCHEDULE, WORK_DATE, detail, detailCalls, item, page } from "./farm-applicants-support.mjs";
@@ -90,6 +90,43 @@ afterEach(async () => {
 });
 
 describe("버튼·최신 상세·확인창", () => {
+  for (const outcome of ["cancelled", "unchanged", "failed"]) {
+    test("준비 GET 대기 중 새 상세 조회(" + outcome + ") → 이전 응답은 확인창·POST를 만들지 않음", async () => {
+      await openApplicant();
+      const stale = lateIgnoringAbort(); fx.on("GET", DETAIL_URL(101), stale.promise);
+      await press(button(TRIGGER));
+      const preparation = detailCalls(fx).at(-1), refresh = deferred();
+      fx.on("GET", DETAIL_URL(101), refresh.promise);
+      await press(byText(container, "button", "상세 새로 조회"));
+      assert.equal(preparation.signal.aborted, true, "새 상세 조회가 시작되면 준비 GET 무효화");
+      assert.ok(!dialog());
+      const latest = outcome === "cancelled" ? selectedDetail(1, { change: cancelledChange() }) : selectedDetail();
+      refresh.resolve(outcome === "failed" ? json(500, {}) : json(200, latest)); await settle();
+      stale.resolve(json(200, selectedDetail())); await settle(30);
+      assert.ok(!dialog(), "뒤늦은 정상 상세로 확인창을 열지 않음");
+      assert.equal(completionCalls(fx).length, 0);
+      assert.equal(csrfCalls().length, 0);
+      if (outcome === "cancelled") {
+        assert.match(container.textContent, /근무 취소/);
+        assert.ok(!button(TRIGGER), "같은 근무 ID의 취소 상태 유지");
+      }
+      if (outcome === "unchanged") {
+        await openDialog();
+        await press(backButton());
+      }
+    });
+  }
+  test("일시적인 세션 확인 실패 후 패널 로그인 확인은 App 인증을 비우지 않고 같은 화면에서 복구", async () => {
+    await openApplicant(); const original = panel();
+    fx.on("GET", ME_URL, json(500, {}));
+    // 완료 훅만 재검증해 다른 훅의 focus 조회와 응답 순서를 분리한다.
+    await act(async () => { completion.recheckSession(); }); await settle();
+    assert.equal(completion.ready, false); assert.ok(button("로그인 상태 확인"));
+    await press(button("로그인 상태 확인"));
+    assert.equal(checks, 0, "App의 인증 초기화 콜백을 호출하지 않음");
+    assert.strictEqual(panel(), original); assert.equal(completion.ready, true);
+    assert.ok(button(TRIGGER)); assert.equal(completionCalls(fx).length, 0);
+  });
   test("선정·확정 근무에 '근무 완료 처리' 버튼, 대기 지원자에게는 패널 없음, 진입만으로 CSRF·POST 없음, 급여 지급 아님 안내", async () => {
     await openApplicant();
     assert.ok(button(TRIGGER)); assert.equal(csrfCalls().length, 0); assert.equal(completionCalls(fx).length, 0);
@@ -478,5 +515,32 @@ describe("D-1 재검증 보강(검증자): 식별자 보존의 경계", () => {
     assert.equal(request.signal.aborted, true, "실제 이탈 중단");
     me.resolve(json(200, EMPLOYER)); get.resolve(json(200, selectedDetail())); post.resolve(json(200, receiptBody())); await settle(30);
     assert.ok(panel() === null); assert.ok(!/서버에서 완료를 확인했어요/.test(container.textContent));
+  });
+});
+
+describe("PR 피드백 재검증 보강(검증자): 오래된 준비의 폐기", () => {
+  const reload = async () => press(byText(container, "button", "상세 새로 조회"));
+  test("저장된 완료 확인 준비 중 취소로 바뀜 → 늦은 '완료됨' 응답이 확인창 없는 POST를 보내지 않음", async () => {
+    detailBody = () => completedDetail(); await openApplicant(); const stale = lateIgnoringAbort(); fx.on("GET", DETAIL_URL(101), stale.promise); await press(button(RECORDED));
+    detailBody = () => selectedDetail(1, { change: cancelledChange() }); await reload(); stale.resolve(json(200, completedDetail())); await settle(30);
+    assert.equal(completionCalls(fx).length, 0); assert.equal(csrfCalls().length, 0); assert.ok(!dialog() && !button(RECORDED));
+  });
+  test("이미 열린 확인창도 새 상세 조회가 시작되면 닫히고 inert가 풀림", async () => {
+    await openApplicant(); await openDialog(); const get = deferred(); fx.on("GET", DETAIL_URL(101), get.promise); await reload();
+    assert.ok(!dialog()); assert.equal(document.querySelector("[inert]"), null); get.resolve(json(200, selectedDetail(1, { change: cancelledChange() }))); await settle(); assert.ok(!dialog() && !button(TRIGGER)); assert.equal(completionCalls(fx).length, 0);
+  });
+  test("폐기된 준비의 늦은 실패는 오류를 표시하지 않음", async () => {
+    await openApplicant(); const stale = lateIgnoringAbort(); fx.on("GET", DETAIL_URL(101), stale.promise); await press(button(TRIGGER)); await reload(); const before = text(); stale.resolve(json(500, {})); await settle(30); assert.equal(text(), before); assert.ok(button(TRIGGER) && !button(TRIGGER).disabled);
+  });
+  test("폐기된 준비가 늦게 끝나도 새 준비의 창 소유권을 빼앗지 않음(다른 창 함께 안 열림), 새 준비는 정상 진행", async () => {
+    await openApplicant(); const stale = lateIgnoringAbort(); fx.on("GET", DETAIL_URL(101), stale.promise); await press(button(TRIGGER)); await reload();
+    const next = deferred(); fx.on("GET", DETAIL_URL(101), next.promise); await press(button(TRIGGER)); stale.resolve(json(200, selectedDetail())); await settle(30); assert.ok(!dialog());
+    const n = detailCalls(fx).length; for (const b of [cancellationTrigger(), earlyEndTrigger()]) if (b && !b.disabled) await press(b);
+    assert.equal(dialogs().length, 0); assert.equal(detailCalls(fx).length, n, "다른 패널이 준비를 시작하지 않음");
+    next.resolve(json(200, selectedDetail())); await settle(); assert.ok(dialog()); assert.equal(dialogs().length, 1);
+  });
+  test("저장된 완료 확인 POST가 이미 전송됐으면 상세 재조회로 중단하지 않고 결과 표시", async () => {
+    detailBody = () => completedDetail(); await openApplicant(); const post = deferred(); fx.on("POST", COMPLETION_URL(), post.promise); await press(button(RECORDED)); await waitFor(() => completionCalls(fx).length === 1); const same = panel();
+    await reload(); assert.equal(completionCalls(fx)[0].signal.aborted, false); post.resolve(json(200, receiptBody())); await settle(30); assert.strictEqual(panel(), same); assert.match(text(), /서버에서 완료를 확인했어요/); assert.equal(completionCalls(fx).length, 1);
   });
 });

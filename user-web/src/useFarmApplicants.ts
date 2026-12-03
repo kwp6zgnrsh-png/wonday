@@ -26,5 +26,5 @@ export function useApplicantResource<T>(read: (signal: AbortSignal) => Promise<T
     return()=>{controller.abort();window.removeEventListener("pagehide",hide);window.removeEventListener("pageshow",pageshow);window.removeEventListener("focus",restore);document.removeEventListener("visibilitychange",visibility);};
   },[owner]);
   const visible=state?.owner===owner?state:null;
-  return{data:visible?.data??null,error:visible?.error??null,loading:enabled&&visible===null,refresh:()=>{if(!hidden.current)setAttempt(n=>n+1);}};
+  return{data:visible?.data??null,error:visible?.error??null,loading:enabled&&visible===null,generation:owner,refresh:()=>{if(!hidden.current)setAttempt(n=>n+1);}};
 }

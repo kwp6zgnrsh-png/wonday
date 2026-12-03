@@ -98,7 +98,7 @@ function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onChec
     {a.assignment.change&&<p>{a.assignment.change.changeType==="CANCELLED"?"근무 취소":"조기 종료"} · 발생일시 {at(a.assignment.change.effectiveAt)}</p>}</section>}
   </article>}
   {!query.error?.sessionChanged&&<div key="work-change-panel">
-    {completionActions&&<FarmApplicantCompletion memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicationId={applicationId} applicant={a} actions={{...completionActions,busy:changeBusy}} onChanged={()=>{query.refresh();onChanged();}} onCheckSession={onCheckSession}/>}
+    {completionActions&&<FarmApplicantCompletion memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicationId={applicationId} applicant={a} detailGeneration={query.generation} actions={{...completionActions,busy:changeBusy}} onChanged={()=>{query.refresh();onChanged();}} onCheckSession={onCheckSession}/>}
     {cancellation(a)}
     {earlyEnd(a)}
   </div>}

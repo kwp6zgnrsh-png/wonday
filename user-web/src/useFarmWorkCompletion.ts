@@ -14,6 +14,8 @@ export function useFarmWorkCompletion(memberId: number | null) {
   const owner = useMemo(() => ({ memberId }), [memberId]);
   const ledger = useRef<Record<string, Entry>>({}), pending = useRef<Task | null>(null);
   const hidden = useRef(false), checking = useRef<AbortController | null>(null);
+  const sessionCheck = useRef<(() => void) | null>(null);
+  const recheckSession = useCallback(() => { sessionCheck.current?.(); }, []);
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const [view, setView] = useState<{ owner: typeof owner; blocked: boolean; error: FarmWorkCompletionError | null } | null>(null);
   const publish = useCallback((key: string, entry: Entry) => {
@@ -46,7 +48,9 @@ export function useFarmWorkCompletion(memberId: number | null) {
     const hide = () => { hidden.current = true; checking.current?.abort(); checking.current = null; cancel(); mask(); };
     const show = () => {
       if (owner.memberId === null || document.visibilityState === "hidden") return;
-      checking.current?.abort(); const controller = new AbortController(); checking.current = controller;
+      // 이미 진행 중인 확인을 기다린다. App 인증 상태를 비우거나 완료 POST를 재시작하지 않는다.
+      if (checking.current) return;
+      const controller = new AbortController(); checking.current = controller;
       mask();
       // 세션 조회 대기 중에는 완료 패널만 가린다. 다른 상세 조작은 중단하지 않는다.
       const timer = globalThis.setTimeout(() => controller.abort(), 20000);
@@ -60,15 +64,18 @@ export function useFarmWorkCompletion(memberId: number | null) {
         const failure = error instanceof FarmWorkCompletionError ? error : new FarmWorkCompletionError("로그인 상태를 확인하지 못했어요. 다시 확인해 주세요.",
           error instanceof FarmAuthError ? error.status : null, null, false, error instanceof FarmAuthError && [401, 403].includes(error.status ?? 0));
         hidden.current = true;
+        if (failure.sessionChanged) cancel();
         setView(previous => ({ owner, blocked: true, error: previous?.owner === owner && previous.error?.sessionChanged ? previous.error : failure }));
       }).finally(() => { globalThis.clearTimeout(timer); if (checking.current === controller) checking.current = null; });
     };
+    sessionCheck.current = show;
     const visibility = () => { if (document.visibilityState === "hidden") hide(); else show(); };
     window.addEventListener("blur", hide); window.addEventListener("focus", show);
     window.addEventListener("pagehide", hide); window.addEventListener("pageshow", show); document.addEventListener("visibilitychange", visibility);
     // 최초 진입은 App의 검증된 회원을 사용한다. 탭 복귀·쓰기 전후에는 세션을 다시 확인한다.
     return () => {
       live = false; checking.current?.abort(); checking.current = null; cancel();
+      if (sessionCheck.current === show) sessionCheck.current = null;
       window.removeEventListener("blur", hide); window.removeEventListener("focus", show);
       window.removeEventListener("pagehide", hide); window.removeEventListener("pageshow", show); document.removeEventListener("visibilitychange", visibility);
     };
@@ -108,7 +115,7 @@ export function useFarmWorkCompletion(memberId: number | null) {
     .map(([key, entry]) => [key, entry.sessionBlocked ? { ...entry, result: null } : entry])) : {};
   return { states, ready, sessionError: view?.owner === owner ? view.error : null,
     busy: Object.values(entries).some(entry => entry.memberId === memberId && entry.phase === "submitting"),
-    cancel, blockSession, restoreVerifiedSession,
+    cancel, blockSession, restoreVerifiedSession, recheckSession,
     submit: (request: CompletionRequest) => send(request, false),
     retry: (assignmentId: number) => {
       if (memberId === null) return Promise.resolve(null);

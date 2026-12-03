@@ -9,9 +9,9 @@ import { earlyEndMicros, formatEarlyEndAt } from "./farmEarlyEndTime";
 import { farmEmployerModalOwners as modalOwners } from "./farmEmployerModalOwners";
 
 type Confirmation = { request: CompletionRequest; name: string; workDate: string | null; start: string | null; end: string; dailyWage: number | null };
-export default function FarmApplicantCompletion({ memberId, postingId, scheduleId, applicationId, applicant, actions, onChanged, onCheckSession }: {
+export default function FarmApplicantCompletion({ memberId, postingId, scheduleId, applicationId, applicant, detailGeneration, actions, onChanged }: {
   memberId: number; postingId: number; scheduleId: number; applicationId: number; applicant: ApplicantDetail | null;
-  actions: FarmWorkCompletion; onChanged: () => void; onCheckSession: () => void;
+  detailGeneration: object; actions: FarmWorkCompletion; onChanged: () => void; onCheckSession: () => void;
 }) {
   const saved = Object.values(actions.states).find(entry => entry.request.postingId === postingId && entry.request.scheduleId === scheduleId && entry.request.applicationId === applicationId);
   const assignment = applicant?.assignment;
@@ -33,6 +33,15 @@ export default function FarmApplicantCompletion({ memberId, postingId, scheduleI
   useLayoutEffect(() => { actionsRef.current = actions; }, [actions]);
   const panelRef = useRef<HTMLElement | null>(null), dialogRef = useRef<HTMLElement | null>(null), triggerRef = useRef<HTMLButtonElement | null>(null);
   const cancel = actions.cancel;
+  // 상세 재조회는 준비 GET·확인창만 폐기한다. 이미 전송한 완료 요청의 수명은 건드리지 않는다.
+  useLayoutEffect(() => {
+    const owner = modalOwner.current;
+    return () => {
+      lookup.current?.abort(); lookup.current = null;
+      setLoading(false); setConfirmation(null); setError(null);
+      if (modalOwners.get(document) === owner) modalOwners.delete(document);
+    };
+  }, [detailGeneration, applicant?.status, assignment?.change, assignment?.completedAt]);
   useEffect(() => {
     live.current = true; const owner = modalOwner.current;
     const hide = () => {
@@ -115,7 +124,7 @@ export default function FarmApplicantCompletion({ memberId, postingId, scheduleI
       setError(value); if (value.sessionChanged) actions.blockSession(value);
     } finally {
       globalThis.clearTimeout(timer);
-      if (!opened && modalOwners.get(document) === owner) modalOwners.delete(document);
+      if (!opened && lookup.current === controller && modalOwners.get(document) === owner) modalOwners.delete(document);
       if (lookup.current === controller) { lookup.current = null; if (live.current) setLoading(false); }
     }
   }
@@ -134,7 +143,7 @@ export default function FarmApplicantCompletion({ memberId, postingId, scheduleI
     <h3>근무 완료</h3>
     {!actions.ready ? <><p role="status">로그인 상태를 확인한 뒤 근무를 완료하거나 결과를 확인해 주세요.</p>
       {actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
-      <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button></> : <>
+      <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button></> : <>
       {entry?.result && <div className="farm-query-notice" role="status"><p>서버에서 완료를 확인했어요. 확정 근무 {entry.result.assignmentId}</p>
         <p>최초 완료 일시: {formatEarlyEndAt(entry.result.completedAt, entry.request.timeZone)}</p></div>}
       {recorded && !entry?.result && <p className="farm-query-notice">저장된 완료 일시: {formatEarlyEndAt(recorded, zone)}</p>}

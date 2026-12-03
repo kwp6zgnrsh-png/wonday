@@ -65,6 +65,32 @@ afterEach(async () => {
 });
 
 describe("기본 동작", () => {
+  test("진행 중 POST와 세션 확인을 유지하고 수동 재검증은 같은 /me를 기다림", async () => {
+    await render(); const post = deferred(); fx.on("POST", COMPLETION_URL(), post.promise);
+    const [result] = await start("submit"); await waitFor(() => completionCalls(fx).length === 1);
+    const request = completionCalls(fx)[0], me = deferred(); fx.on("GET", ME_URL, me.promise);
+    await windowEvent("focus");
+    const count = fx.calls.filter(c => c.url === ME_URL).length;
+    await act(async () => { hook.recheckSession(); hook.recheckSession(); }); await settle();
+    assert.equal(fx.calls.filter(c => c.url === ME_URL).length, count);
+    assert.equal(request.signal.aborted, false); assert.equal(hook.ready, false);
+    me.resolve(json(200, EMPLOYER)); await settle();
+    assert.equal(hook.ready, true); assert.equal(request.signal.aborted, false);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.ok(await result); assert.equal(entry().phase, "success");
+    assert.equal(completionCalls(fx).length, 1);
+  });
+  test("수동 재검증에서 다른 고용주를 확인하면 진행 중 POST 중단·기록 숨김", async () => {
+    await render(); const post = deferred(); fx.on("POST", COMPLETION_URL(), post.promise);
+    const [result] = await start("submit"); await waitFor(() => completionCalls(fx).length === 1);
+    session = OTHER;
+    await act(async () => { hook.recheckSession(); }); await settle();
+    assert.equal(completionCalls(fx)[0].signal.aborted, true);
+    assert.equal(hook.ready, false); assert.deepEqual(hook.states, {});
+    assert.equal(hook.sessionError?.sessionChanged, true);
+    post.resolve(json(200, receiptBody())); await settle();
+    assert.equal(await result, null); assert.deepEqual(hook.states, {});
+  });
   test("마운트만으로 요청 없음(App이 확인한 회원 사용), 회원 없음이면 ready=false·제출 거절", async () => {
     await render();
     assert.equal(hook.ready, true); assert.equal(fx.calls.length, 0, "마운트 시 /me·POST 없음");
@@ -363,4 +389,31 @@ describe("blur·visibilitychange·pagehide와 복귀", () => {
     assert.equal(fx.calls.length, 0, "회원 없음은 복귀 확인도 없음");
     void WORKER; assert.deepEqual(flow(fx), []);
   });
+});
+
+describe("PR 피드백 재검증 보강(검증자): 공유 세션 확인의 끝", () => {
+  const meCount = () => fx.calls.filter(c => c.url === ME_URL).length;
+  const recheck = async () => { await act(async () => { hook.recheckSession(); }); await settle(); };
+  async function submitting() { await render(); const post = deferred(); fx.on("POST", COMPLETION_URL(), post.promise); const [p] = await start("submit"); await waitFor(() => completionCalls(fx).length === 1); return [post, p]; }
+  test("확인 시간 초과 뒤 다시 누르면 새 /me로 복구, 진행 POST는 유지되고 그 결과를 표시", async () => {
+    const [post, p] = await submitting(); fx.on("GET", ME_URL, deferred().promise); await recheck();
+    await act(async () => { clock.fire(15000); }); await settle(); assert.equal(hook.ready, false); assert.ok(hook.sessionError && !hook.sessionError.sessionChanged);
+    const count = meCount(); await recheck(); assert.equal(meCount(), count + 1, "끝난 확인에 묶이지 않음"); assert.equal(hook.ready, true);
+    assert.equal(completionCalls(fx)[0].signal.aborted, false); post.resolve(json(200, receiptBody())); await settle(); assert.ok(await p); assert.equal(entry().phase, "success"); assert.equal(completionCalls(fx).length, 1);
+  });
+  test("연속 일시 실패 뒤 복구에도 POST 1회·같은 신호", async () => {
+    const [post, p] = await submitting(); for (let i = 0; i < 3; i++) { fx.on("GET", ME_URL, i === 1 ? new TypeError("x") : json(500, {})); await recheck(); assert.equal(hook.ready, false); assert.equal(completionCalls(fx)[0].signal.aborted, false); }
+    await recheck(); assert.equal(hook.ready, true); post.resolve(json(200, receiptBody())); await settle(); await p; assert.equal(entry().phase, "success"); assert.equal(completionCalls(fx).length, 1);
+  });
+  test("확인 대기 중 blur(실제 이탈) → POST 중단, 이전 확인의 늦은 200으로 풀리지 않음, focus는 새로 확인", async () => {
+    await submitting(); const old = lateIgnoringAbort(); fx.on("GET", ME_URL, old.promise); await recheck(); await windowEvent("blur");
+    assert.equal(completionCalls(fx)[0].signal.aborted, true); old.resolve(json(200, EMPLOYER)); await settle(); assert.equal(hook.ready, false);
+    const count = meCount(); await windowEvent("focus"); assert.equal(meCount(), count + 1); assert.equal(hook.ready, true); assert.equal(entry().unresolved, true); assert.equal(completionCalls(fx).length, 1);
+  });
+  for (const [label, who] of [["같은 ID 근로자", SAME_ID_WORKER], ["로그아웃", null]]) test("수동 재검증에서 " + label + " → POST 중단·기록 숨김, 일시 실패로 안 풀림, 복구 뒤 미확정만", async () => {
+    const [post, p] = await submitting(); session = who; await recheck(); assert.equal(completionCalls(fx)[0].signal.aborted, true); assert.deepEqual(hook.states, {}); post.resolve(json(200, receiptBody())); await settle(); await p;
+    fx.on("GET", ME_URL, json(500, {})); await recheck(); assert.equal(hook.sessionError?.sessionChanged, true); assert.deepEqual(hook.states, {});
+    session = EMPLOYER; await recheck(); assert.equal(hook.ready, true); assert.equal(entry().unresolved, true); assert.equal(entry().result, null); assert.equal(completionCalls(fx).length, 1);
+  });
+  test("수동 재검증 뒤에도 이전 성공 유지, POST 없음", async () => { await succeeded(); await recheck(); assert.equal(entry().phase, "success"); assert.equal(entry().result.completedAt, COMPLETED_AT); assert.equal(completionCalls(fx).length, 1); });
 });
