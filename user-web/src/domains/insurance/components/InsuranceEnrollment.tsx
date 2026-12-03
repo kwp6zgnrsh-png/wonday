@@ -4,7 +4,7 @@ import type { InsuranceSessionMember } from "../api/insuranceAuthApi";
 import type { InsuranceContract } from "../api/insuranceContractApi";
 import { getInsuranceProduct } from "../api/insuranceProductApi";
 import { getPlatformLink } from "../api/insurancePlatformLinkApi";
-import { productCoveragePeriod, productPremium } from "../model/insuranceProductPresentation";
+import { productAnnualLimit, productCoveragePeriod, productInstallments, productPremiumLabel } from "../model/insuranceProductPresentation";
 import { useInsuranceContractQuery } from "../hooks/useInsuranceContractQuery";
 import { useInsuranceContractEnrollment } from "../hooks/useInsuranceContractEnrollment";
 import InsuranceContractList from "./InsuranceContractList";
@@ -65,7 +65,10 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
   return <section className="insurance-enrollment" aria-label="실제 보험 가입">
     <h3>{product.name}</h3>
     {product.description && <p>{product.description}</p>}
-    <dl><dt>보험료</dt><dd>{productPremium(product.premiumTerms)}</dd><dt>약관 버전</dt><dd>{product.versionNo}</dd>
+    <dl><dt>보험료</dt><dd>{productPremiumLabel(product.premiumTerms)}</dd>
+      {productInstallments(product.premiumTerms) && <><dt>납입 일정</dt><dd>{productInstallments(product.premiumTerms)}</dd></>}
+      {productAnnualLimit(detail.payoutRules) && <><dt>보험금 한도</dt><dd>{productAnnualLimit(detail.payoutRules)}</dd></>}
+      <dt>약관 버전</dt><dd>{product.versionNo}</dd>
       <dt>보장 기간</dt><dd>가입 즉시부터 한국 시간 기준 {productCoveragePeriod(product.coveragePeriod)}. 정확한 종료 시각은 가입 완료 후 계약에서 확인해 주세요.</dd></dl>
     <p>아래 가입 버튼을 누르면 실제 보험 계약이 생성됩니다. 이 화면에서는 보험료 결제가 진행되지 않아요.</p>
     {enrollment.error && <p className="farm-auth-error" role="alert">{enrollment.error.message}</p>}

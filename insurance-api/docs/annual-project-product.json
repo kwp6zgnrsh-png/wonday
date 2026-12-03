@@ -1,0 +1,72 @@
+{
+  "code": "WONDAY-FARM-WEATHER-ANNUAL",
+  "name": "WON데이 농작업 기상안심보험",
+  "description": "도농의 확정 농작업이 강수·강풍·온열로 취소될 때를 위한 1년 보장. 연 139,000원, 12회 분납. 주말의 보장 대상 근무도 동일하게 평가합니다.",
+  "premium": {
+    "amount": 139000,
+    "currency": "KRW",
+    "billingPeriod": "ANNUAL",
+    "coveragePeriod": "P1Y",
+    "status": "PROJECT_CONFIRMED",
+    "priceBasis": "PROJECT_CONFIRMED",
+    "seedKey": "annual-project-139000-20261203-v1",
+    "installments": {
+      "count": 12,
+      "regularCount": 11,
+      "regularAmount": 11600,
+      "finalAmount": 11400,
+      "interval": "P1M"
+    }
+  },
+  "groups": [
+    "OPEN_FIELD_HARVEST",
+    "OPEN_FIELD_TRANSPLANTING",
+    "OPEN_FIELD_PESTICIDE_SPRAYING",
+    "FACILITY_HARVEST",
+    "FACILITY_TRANSPLANTING",
+    "FACILITY_PESTICIDE_SPRAYING"
+  ],
+  "station": {
+    "method": "NEAREST",
+    "coordinateSource": "AGREED_WORK_SNAPSHOT"
+  },
+  "window": {
+    "timezone": "GMT+9",
+    "workStart": "08:00",
+    "workEnd": "17:00",
+    "coveragePeriod": "P1Y",
+    "weekendCovered": true
+  },
+  "indices": {
+    "branchByReason": {
+      "RAIN": "R1",
+      "WIND": "R1",
+      "RAIN_WIND": "R1",
+      "HEAT": "R2"
+    },
+    "otherReason": "PENDING",
+    "decisionPolicyVersion": "reason_selected_index_20_40_70_v1",
+    "thresholdReferenceVersion": "plan2_shared_reference_heat88_20_40_70_v1"
+  },
+  "payouts": {
+    "basisAmount": 142300,
+    "currency": "KRW",
+    "rates": [
+      0.2,
+      0.4,
+      0.7
+    ],
+    "amounts": [
+      28460,
+      56920,
+      99610
+    ],
+    "annualAmountLimit": 23906400,
+    "coveredWorkdayLimit": null,
+    "example": {
+      "workDays": 240,
+      "totalAmount": 23906400,
+      "isWorkdayLimit": false
+    }
+  }
+}

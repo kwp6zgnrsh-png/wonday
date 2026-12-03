@@ -490,6 +490,50 @@ class AdminClaimQueryTests {
         assertThat(jdbc.queryForObject("select count(*) from claim_approval",Long.class)).isZero();
     }
 
+    @Test void annualLimitReservesApprovedAmountsAndClipsTheFinalApproval() throws Exception {
+        jdbc.update("update product_version set payout_rules_json='{\"annualAmountLimit\":150000}' where id=?",versionId);
+        var first=claim(one,"REVIEWING");var second=claim(one,"REVIEWING");var third=claim(one,"REVIEWING");
+        long a=assessment(first,1,"R1","90","CALCULATED"),other=assessment(second,1,"R1","90","CALCULATED");
+        assessment(third,1,"R1","90","CALCULATED");long b=band("R1",0,100,99610);
+        String stale=approvalBody(second,other,b,99610);
+        mvc.perform(post(ROOT+"/"+first.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(approvalBody(first,a,b,99610))).andExpect(status().isNoContent());
+        mvc.perform(get(ROOT+"/"+second.id()).session(admin.session())).andExpect(jsonPath("$.review.scheduledAmount").value(99610))
+            .andExpect(jsonPath("$.review.annualLimit").value(150000)).andExpect(jsonPath("$.review.annualRemaining").value(50390))
+            .andExpect(jsonPath("$.review.amount").value(50390));
+        mvc.perform(post(ROOT+"/"+second.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(stale)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPROVAL_RESULT_CHANGED"));
+        mvc.perform(post(ROOT+"/"+second.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(approvalBody(second,other,b,50390))).andExpect(status().isNoContent());
+        mvc.perform(get(ROOT+"/"+third.id()).session(admin.session())).andExpect(jsonPath("$.review.blockedReason").value("ANNUAL_LIMIT_EXHAUSTED"));
+        mvc.perform(get(ROOT+"/"+second.id()).session(admin.session())).andExpect(jsonPath("$.review.approved").value(true))
+            .andExpect(jsonPath("$.review.amount").value(50390)).andExpect(jsonPath("$.review.annualRemaining").value(50390));
+        assertThat(jdbc.queryForObject("select sum(amount_krw) from claim_approval",Long.class)).isEqualTo(150000);
+        assertThat(jdbc.queryForObject("select count(*) from insurance_payout",Long.class)).isZero();
+    }
+
+    @Test void concurrentDifferentAdminsCannotReserveBeyondOneContractLimit() throws Exception {
+        jdbc.update("update product_version set payout_rules_json='{\"annualAmountLimit\":150000}' where id=?",versionId);
+        var first=claim(one,"REVIEWING");var second=claim(one,"REVIEWING");var otherAdmin=account("동시 심사 관리자",true);
+        long a=assessment(first,1,"R1","90","CALCULATED"),other=assessment(second,1,"R1","90","CALCULATED"),b=band("R1",0,100,99610);
+        String body1=approvalBody(first,a,b,99610),body2=approvalBody(second,other,b,99610);
+        var start=new java.util.concurrent.CountDownLatch(1);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var left=pool.submit(()->{start.await();return mvc.perform(post(ROOT+"/"+first.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body1)).andReturn().getResponse().getStatus();});
+            var right=pool.submit(()->{start.await();return mvc.perform(post(ROOT+"/"+second.id()+"/approve").session(otherAdmin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body2)).andReturn().getResponse().getStatus();});
+            start.countDown();assertThat(List.of(left.get(30,java.util.concurrent.TimeUnit.SECONDS),right.get(30,java.util.concurrent.TimeUnit.SECONDS)))
+                .containsExactlyInAnyOrder(204,409);
+        }
+        assertThat(jdbc.queryForObject("select sum(amount_krw) from claim_approval",Long.class)).isEqualTo(99610);
+    }
+
+    @Test void annualLimitDoesNotTreatUnknownHistoricalApprovalAsZero() throws Exception {
+        jdbc.update("update product_version set payout_rules_json='{\"annualAmountLimit\":23906400}' where id=?",versionId);
+        claim(one,"APPROVED");var current=claim(one,"REVIEWING");assessment(current,1,"R1","90","CALCULATED");band("R1",0,100,99610);
+        mvc.perform(get(ROOT+"/"+current.id()).session(admin.session())).andExpect(jsonPath("$.review.ready").value(false))
+            .andExpect(jsonPath("$.review.blockedReason").value("CONTRACT_APPROVAL_AMOUNT_UNKNOWN"));
+    }
+
     @Test void heatUsesR2AndUpperBound100AndHistoryFailureRollsBackApproval() throws Exception {
         var f=claim(one,"REVIEWING");
         jdbc.update("update platform_work_event set source_payload='{\"weatherReasonCode\":\"HEAT\"}' where id=?",f.eventId());

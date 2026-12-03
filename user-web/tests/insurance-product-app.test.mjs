@@ -35,6 +35,16 @@ beforeEach(() => {
 });
 afterEach(async () => { if (root) { await act(async () => root.unmount()); root = null; container.remove(); } timers.restore(); });
 
+test("정식 프로젝트 상품의 연 보험료·분납·연간 지급 한도를 구분해 표시", async () => {
+  const product={...PRODUCT,premiumTerms:{amount:139000,currency:"KRW",billingPeriod:"ANNUAL",installments:{count:12,regularCount:11,regularAmount:11600,finalAmount:11400,interval:"P1M"}}};
+  fx.on("GET","/api/insurance/products",json(200,[product]));
+  fx.on("GET",`/api/insurance/products/${PRODUCT.id}`,json(200,{...DETAIL,product,payoutRules:{currency:"KRW",annualAmountLimit:23906400}}));
+  await mount();assert.match($(".insurance-products").textContent,/연 139,000원/);
+  await openProduct();const text=$(".insurance-product-detail").textContent;
+  assert.match(text,/1~11회 각 11,600원/);assert.match(text,/12회차 11,400원/);assert.match(text,/연간 누적 보험금 최대 23,906,400원/);
+  assert.ok(!text.includes("월 139,000원"));assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
+});
+
 test("목록 로딩·빈 상품은 고정 시연 상품으로 대체하지 않음", async () => {
   const reply = deferred(); fx.on("GET", "/api/insurance/products", reply.promise); await mount();
   assert.match($(".insurance-products").textContent, /목록을 불러오는 중/);

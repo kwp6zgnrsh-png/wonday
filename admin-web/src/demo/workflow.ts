@@ -62,4 +62,7 @@ export const reviewBlockedMessage = (code?: string | null) => ({
   PAYOUT_TABLE_MISSING: "이 상품·작업군·점수에 적용할 지급표가 아직 등록되지 않았어요.",
   PAYOUT_TABLE_AMBIGUOUS: "지급표 구간이 겹쳐 확인이 필요해요.", NO_PAYABLE_AMOUNT: "지급표상 지급 금액이 없는 구간이에요.",
   CLAIM_DATA_UNAVAILABLE: "접수의 취소 사유와 작업군을 확인해야 해요.",
+  ANNUAL_LIMIT_EXHAUSTED: "이 계약의 연간 누적 보험금 한도를 모두 사용했어요.",
+  ANNUAL_LIMIT_UNAVAILABLE: "계약의 연간 보험금 한도를 확인해야 해요.",
+  CONTRACT_APPROVAL_AMOUNT_UNKNOWN: "과거 승인 금액이 미확인이라 연간 잔여 한도를 확인해야 해요.",
 }[code ?? ""] ?? "승인에 필요한 점수와 지급표를 확인하고 있어요.");

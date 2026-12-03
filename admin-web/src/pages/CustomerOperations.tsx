@@ -480,9 +480,10 @@ export function DecisionDialog({
       </p>
       {(action === "APPROVE" || action === "PAY") && (
         <div className="decision-amount">
-          {(item.assessment ? money(item.assessment.amount) : "확인 대기")} <small>{live ? "지급표 기준 금액" : "예시 금액"}</small>
+          {(item.assessment ? money(item.assessment.amount) : "확인 대기")} <small>{live ? item.review?.annualLimit ? "연간 잔여 한도 적용 금액" : "지급표 기준 금액" : "예시 금액"}</small>
         </div>
       )}
+      {live && action === "APPROVE" && item.review?.annualLimit && <p>지급표 산정액 {money(item.review.scheduledAmount ?? 0)} · 연간 한도 {money(item.review.annualLimit)} · 승인 전 잔여 한도 {money(item.review.annualRemaining ?? 0)}</p>}
       <Notice>
         {action === "HOLD" ? "보류 사유를 저장합니다. 확인이 끝나면 심사를 재개할 수 있습니다." : action === "RESUME" ? "보류 이력을 유지하고 심사 대기로 돌아갑니다." : action === "APPROVE"
           ? "승인하면 지급 대기로 이동합니다. 이 단계에서 지급되지는 않습니다."
