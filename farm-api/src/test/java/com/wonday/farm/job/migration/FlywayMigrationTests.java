@@ -18,18 +18,18 @@ import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V17 및 V20을 적용해 결과를 확인한다.
+// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V20을 적용해 결과를 확인한다.
 @Tag("integration")
 class FlywayMigrationTests {
 
 	@Test
-	void emptyDatabaseAppliesWithdrawalMigration() throws Exception {
+	void emptyDatabaseAppliesV1ThroughV20() throws Exception {
 		String schema = newSchema("mig_empty");
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(18);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "20");
+		assertThat(result.migrationsExecuted).isEqualTo(20);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
 			assertColumn(connection, schema, "job_posting", "time_zone", "varchar(64)", "YES", null);
 			assertColumn(connection, schema, "work_schedule", "terms_version", "int", "NO", "1");
@@ -37,6 +37,9 @@ class FlywayMigrationTests {
 			assertColumn(connection, schema, "work_assignment", "agreed_time_zone", "varchar(64)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "confirmed_at_utc", "datetime(6)", "YES", null);
 			assertIdentityColumns(connection, schema);
+            assertColumn(connection, schema, "job_posting", "province_code", "varchar(2)", "YES", null);
+            assertColumn(connection, schema, "job_posting", "district_code", "varchar(5)", "YES", null);
+            assertColumn(connection, schema, "job_posting", "search_region_version", "int", "NO", "0");
             assertColumn(connection, schema, "job_posting", "work_group_id", "varchar(40)", "YES", null);
             assertColumn(connection, schema, "work_schedule_revision", "work_group_id", "varchar(40)", "YES", null);
             assertColumn(connection, schema, "work_assignment", "agreed_work_group_id", "varchar(40)", "YES", null);
@@ -44,6 +47,7 @@ class FlywayMigrationTests {
 			assertColumn(connection, schema, "work_schedule_revision", "work_type_code", "varchar(40)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "agreed_work_type_code", "varchar(40)", "YES", null);
 			assertEmptySalaryAccountTable(connection, schema);
+            assertEmptyFavorites(connection);
 			assertColumn(connection, schema, "work_assignment", "completed_at_utc", "datetime(6)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "completed_by", "bigint", "YES", null);
 			assertColumn(connection, schema, "application", "application_round", "int", "NO", "1");
@@ -58,7 +62,7 @@ class FlywayMigrationTests {
 	}
 
 	@Test
-	void existingV3DataIsPreservedAndUpgradedWithWithdrawal() throws Exception {
+	void existingV3DataIsPreservedAndUpgradedThroughV20() throws Exception {
 		String schema = newSchema("mig_upgrade");
 		assertThat(flyway(schema, "3").migrate().success).isTrue();
 		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3");
@@ -80,10 +84,13 @@ class FlywayMigrationTests {
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(15);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "20");
+		assertThat(result.migrationsExecuted).isEqualTo(17);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema); Statement sql = connection.createStatement()) {
 			assertIdentityColumns(connection, schema);
+            assertColumn(connection, schema, "job_posting", "province_code", "varchar(2)", "YES", null);
+            assertColumn(connection, schema, "job_posting", "district_code", "varchar(5)", "YES", null);
+            assertColumn(connection, schema, "job_posting", "search_region_version", "int", "NO", "0");
             assertColumn(connection, schema, "job_posting", "work_group_id", "varchar(40)", "YES", null);
             assertColumn(connection, schema, "work_schedule_revision", "work_group_id", "varchar(40)", "YES", null);
             assertColumn(connection, schema, "work_assignment", "agreed_work_group_id", "varchar(40)", "YES", null);
@@ -91,6 +98,7 @@ class FlywayMigrationTests {
 			assertColumn(connection, schema, "work_schedule_revision", "work_type_code", "varchar(40)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "agreed_work_type_code", "varchar(40)", "YES", null);
 			assertEmptySalaryAccountTable(connection, schema);
+            assertEmptyFavorites(connection);
 			assertColumn(connection, schema, "work_assignment", "completed_at_utc", "datetime(6)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "completed_by", "bigint", "YES", null);
 			assertColumn(connection, schema, "application", "application_round", "int", "NO", "1");
@@ -117,9 +125,18 @@ class FlywayMigrationTests {
 				assertThat(rs.getLong("salary_account_version")).isZero();
 				assertThat(rs.next()).isFalse();
 			}
-			try (ResultSet rs = sql.executeQuery("SELECT title, work_type_code, time_zone, default_headcount FROM job_posting")) {
+			try (ResultSet rs = sql.executeQuery("SELECT * FROM job_posting")) {
 				assertThat(rs.next()).isTrue();
 				assertThat(rs.getString("title")).isEqualTo("기존 공고");
+                // V18은 기존 주소에서 지역을 추측하지 않고 기존 위치·좌표를 보존한다.
+                assertThat(rs.getString("work_location")).isEqualTo("L");
+                assertThat(rs.getString("latitude")).isNull();
+                assertThat(rs.getString("longitude")).isNull();
+                assertThat(rs.getString("province_code")).isNull();
+                assertThat(rs.getString("district_code")).isNull();
+                assertThat(rs.getString("search_region_confirmed_at")).isNull();
+                assertThat(rs.getString("search_region_source")).isNull();
+                assertThat(rs.getInt("search_region_version")).isZero();
 				assertThat(rs.getString("work_type_code")).isEqualTo("W");
 				// 기존 공고의 시간대는 자동으로 채우지 않고 NULL로 남긴다 (보완은 후속 작업).
 				assertThat(rs.getString("time_zone")).isNull();
@@ -161,6 +178,11 @@ class FlywayMigrationTests {
                 assertThat(rows.getTimestamp("applied_at").toLocalDateTime()).isEqualTo(java.time.LocalDateTime.parse("2026-12-01T00:00:00"));
                 assertThat(rows.getInt("application_round")).isEqualTo(1);
                 assertThat(rows.getObject("recruitment_closure_id")).isNull();
+
+    private static void assertEmptyFavorites(Connection connection) throws SQLException {
+        for (String table : List.of("worker_job_favorite", "worker_job_favorite_receipt")) {
+            try (Statement sql = connection.createStatement(); ResultSet rows = sql.executeQuery("SELECT COUNT(*) FROM " + table)) {
+                assertThat(rows.next()).isTrue(); assertThat(rows.getLong(1)).isZero();
             }
         }
     }

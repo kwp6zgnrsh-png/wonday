@@ -17,7 +17,9 @@ interface ProductVersionRepository extends JpaRepository<ProductVersion, Long> {
 		  and (version.salesEndAt is null or version.salesEndAt > :now)
 		  and not exists (
 			select newer.id from ProductVersion newer
-			where newer.product = product and newer.versionNo > version.versionNo
+			where newer.product = product
+			  and (newer.salesPriorityVersion > version.salesPriorityVersion
+			    or (newer.salesPriorityVersion = version.salesPriorityVersion and newer.versionNo > version.versionNo))
 			  and newer.salesStartAt <= :now
 			  and (newer.salesEndAt is null or newer.salesEndAt > :now)
 		  )

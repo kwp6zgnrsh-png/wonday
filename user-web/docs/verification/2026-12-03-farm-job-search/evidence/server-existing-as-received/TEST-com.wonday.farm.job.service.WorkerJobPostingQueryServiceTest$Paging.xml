@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="4. 페이지 처리" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.787Z" hostname="DESKTOP-AREU9S4" time="0.044">
+  <properties/>
+  <testcase name="첫 페이지·다음 페이지·범위 밖 페이지가 중복·누락 없이 이어진다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.002"/>
+  <testcase name="결과가 size 미만·동일·size+1일 때 반환 개수와 hasNext" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.001"/>
+  <testcase name="배치가 100개 미만이면 더 읽지 않고 끝낸다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.001"/>
+  <testcase name="size=0" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.003"/>
+  <testcase name="size=-1" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.001"/>
+  <testcase name="size=101" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.0"/>
+  <testcase name="size=2147483647" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.0"/>
+  <testcase name="size 1과 100은 허용한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.006"/>
+  <testcase name="큰 page 값에서도 offset 계산이 int로 넘치지 않는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.001"/>
+  <testcase name="page=-1" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.001"/>
+  <testcase name="page=-2147483648" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.0"/>
+  <testcase name="후보가 100개를 넘으면 마지막 후보 ID를 beforeId로 다음 배치를 읽는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.004"/>
+  <testcase name="노출 제외 후보가 섞여 있어도 필터링 후 기준으로 페이지를 나눈다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.001"/>
+  <testcase name="필요한 size+1개를 첫 배치에서 채우면 다음 배치를 읽지 않는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.002"/>
+  <testcase name="후보가 정확히 100개면 다음 배치를 한 번 더 읽고 빈 결과에서 끝낸다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$Paging" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

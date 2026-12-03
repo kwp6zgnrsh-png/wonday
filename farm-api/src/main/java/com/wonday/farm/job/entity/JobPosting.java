@@ -67,6 +67,19 @@ public class JobPosting {
 	@Column(name = "default_daily_wage", nullable = false)
 	private long dailyWage;
 
+	@Column(name = "province_code", length = 2) private String provinceCode;
+	@Column(name = "district_code", length = 5) private String districtCode;
+	@Column(name = "search_region_version", nullable = false) private int searchRegionVersion;
+	@Column(name = "search_region_confirmed_at") private java.time.LocalDateTime searchRegionConfirmedAt;
+	@Column(name = "search_region_source", length = 24) private String searchRegionSource;
+
+	public void confirmSearchRegion(String province, String district, java.time.LocalDateTime now) {
+		com.wonday.farm.reference.SearchRegionCatalog.require(province, district);
+		provinceCode = province; districtCode = district;
+		searchRegionVersion = Math.incrementExact(searchRegionVersion);
+		searchRegionConfirmedAt = now; searchRegionSource = "EMPLOYER";
+	}
+
 	public void updateWorkGroup(String value) {
 		com.wonday.farm.job.validation.WorkGroupValidator.require(value);
 		workGroupId = value;
@@ -85,5 +98,7 @@ public class JobPosting {
 		timeZone = request.timeZone();
 		headcount = request.headcount();
 		dailyWage = request.dailyWage();
+		if (request.provinceCode() != null || request.districtCode() != null)
+			confirmSearchRegion(request.provinceCode(), request.districtCode(), java.time.LocalDateTime.now(java.time.ZoneOffset.UTC));
 	}
 }

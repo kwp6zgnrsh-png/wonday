@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="요청 전달" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:22.116Z" hostname="DESKTOP-AREU9S4" time="0.052">
+  <properties/>
+  <testcase name="음수 page·size도 형식이 정수면 그대로 서비스에 넘겨 서비스가 INVALID_PAGINATION으로 판정한다" classname="com.wonday.farm.job.api.WorkerJobPostingApiTest$Delegation" time="0.006"/>
+  <testcase name="명시한 page·size를 전달한다" classname="com.wonday.farm.job.api.WorkerJobPostingApiTest$Delegation" time="0.007"/>
+  <testcase name="page·size를 생략하면 principal 회원 ID와 기본값 0·20을 전달한다" classname="com.wonday.farm.job.api.WorkerJobPostingApiTest$Delegation" time="0.005"/>
+  <testcase name="쿼리의 workerId·memberId 같은 값은 principal ID를 대신하지 않는다" classname="com.wonday.farm.job.api.WorkerJobPostingApiTest$Delegation" time="0.008"/>
+  <system-out><![CDATA[16:33:22.124 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:22.124 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:22.124 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:22.134 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:22.134 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:22.134 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:22.142 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:22.150 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:22.150 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:22.161 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:22.161 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:22.161 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

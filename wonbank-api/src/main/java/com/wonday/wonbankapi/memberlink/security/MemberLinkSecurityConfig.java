@@ -24,7 +24,10 @@ public class MemberLinkSecurityConfig {
 
 		return http.securityMatcher("/api/internal/member-links", "/api/internal/member-links/**",
 				"/api/internal/account-verifications", "/api/internal/account-verifications/**",
-				"/api/internal/one-won-verifications", "/api/internal/one-won-verifications/**")
+				"/api/internal/one-won-verifications", "/api/internal/one-won-verifications/**",
+				"/api/internal/premium-payments", "/api/internal/premium-payments/**", "/api/internal/claim-payouts",
+				"/api/internal/claim-payouts/**", "/api/internal/salary-payments", "/api/internal/salary-payments/**",
+				"/api/internal/transactions", "/api/internal/transactions/**")
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
@@ -32,10 +35,30 @@ public class MemberLinkSecurityConfig {
 			.formLogin(AbstractHttpConfigurer::disable)
 			.httpBasic(AbstractHttpConfigurer::disable)
 			.logout(AbstractHttpConfigurer::disable)
-			.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, "/api/internal/member-links",
-					"/api/internal/account-verifications", "/api/internal/one-won-verifications",
+			.authorizeHttpRequests(auth -> auth
+				// 농업 서버의 급여 지급
+				.requestMatchers(HttpMethod.POST, "/api/internal/salary-payments")
+				.hasAuthority("FARM_SERVICE")
+
+				// 보험 서버의 보험료 납부·보험금 지급
+				.requestMatchers(HttpMethod.POST, "/api/internal/premium-payments", "/api/internal/claim-payouts")
+				.hasAuthority("INSURANCE_SERVICE")
+
+				// 농업 서버의 급여 결과 조회
+				.requestMatchers(HttpMethod.GET, "/api/internal/transactions/salary-payments/{workAssignmentId}")
+				.hasAuthority("FARM_SERVICE")
+
+				// 보험 서버의 보험료·보험금 결과 조회
+				.requestMatchers(HttpMethod.GET, "/api/internal/transactions/premium-payments",
+					"/api/internal/transactions/claim-payouts/{payoutId}")
+				.hasAuthority("INSURANCE_SERVICE")
+
+				// 두 서버의 회원 연결·계좌 확인·1원 인증
+				.requestMatchers(HttpMethod.POST, "/api/internal/member-links", "/api/internal/account-verifications",
+					"/api/internal/one-won-verifications",
 					"/api/internal/one-won-verifications/{verificationRef}/confirm")
 				.hasAuthority("MEMBER_LINK_SERVICE")
+
 				.anyRequest()
 				.denyAll())
 			.exceptionHandling(errors -> errors.authenticationEntryPoint(

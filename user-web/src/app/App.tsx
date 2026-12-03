@@ -1,6 +1,6 @@
 import InsuranceAccountCard from "../domains/insurance/components/InsuranceAccountCard";
-import WeatherCoverageGuide from "../domains/insurance/components/WeatherCoverageGuide";
 import InsuranceConsentDraftSummary from "../domains/insurance/components/InsuranceConsentDraftSummary";
+import WeatherCoverageGuide from "../domains/insurance/components/WeatherCoverageGuide";
 import FarmJobCreate from "../domains/farm/components/FarmJobCreate";
 import { useFarmJobCreation } from "../domains/farm/hooks/useFarmJobCreation";
 import { useInsuranceAuth } from "../domains/insurance/hooks/useInsuranceAuth";
@@ -31,6 +31,10 @@ import { useFarmWorkCancellation } from "../domains/farm/hooks/useFarmWorkCancel
 import { useFarmWorkCancelAll } from "../domains/farm/hooks/useFarmWorkCancelAll";
 import { useFarmAuth } from "../domains/farm/hooks/useFarmAuth";
 import { useFarmInsuranceGuide } from "../domains/farm/hooks/useFarmInsuranceGuide";
+import {useFarmFavorites} from "../domains/farm/hooks/useFarmFavorites";
+import {FarmFavoriteContext} from "../domains/farm/model/farmFavoriteContext";
+import FarmFavoriteNotice from "../domains/farm/components/FarmFavoriteNotice";
+import FarmServerFavorites from "../domains/farm/components/FarmServerFavorites";
 import FarmApplicationHistory, { ApplicationQueryError } from "../domains/farm/components/FarmApplicationHistory";
 import { useFarmApplicationWithdrawal } from "../domains/farm/hooks/useFarmApplicationWithdrawal";
 import { useFarmApplicationCount } from "../domains/farm/hooks/useFarmApplicationHistory";
@@ -39,7 +43,12 @@ import { useFarmPostingList } from "../domains/farm/hooks/useFarmJobQuery";
 import { postingCard } from "../domains/farm/model/farmJobPresentation";
 import FarmPostingDetail from "../domains/farm/components/FarmPostingDetail";
 import { FarmPostingQueryNotice, FarmPostingQueryPages } from "../domains/farm/components/FarmPostingQueryState";
+import FarmServerSearchControls from "../domains/farm/components/FarmServerSearchControls";
+import { emptyServerSearch } from "../domains/farm/model/farmServerSearch";
+import type { FarmServerSearch } from "../domains/farm/model/farmServerSearch";
+import { useFarmPostingRegion } from "../domains/farm/hooks/useFarmPostingRegion";
 import { useFarmWorkGroupUpdate } from "../domains/farm/hooks/useFarmWorkGroupUpdate";
+import { useFarmScheduleCancellation } from "../domains/farm/hooks/useFarmScheduleCancellation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./App.css";
@@ -314,6 +323,8 @@ function App() {
   const farmEarlyEnd = useFarmEarlyEnd(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmScheduleUpdate = useFarmScheduleUpdate(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkGroupUpdate = useFarmWorkGroupUpdate(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmScheduleCancellation = useFarmScheduleCancellation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmPostingRegion = useFarmPostingRegion(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCompletion = useFarmWorkCompletion(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancellation = useFarmWorkCancellation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancelAll = useFarmWorkCancelAll(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
@@ -327,6 +338,8 @@ function App() {
     if (farmMember?.role === "WORKER" && !farmAuth.operation) restoreWithdrawalSession(farmMember);
   }, [farmMember, farmAuth.operation, restoreWithdrawalSession]);
   const restoreCompletionSession = farmWorkCompletion.restoreVerifiedSession;
+  const restoreScheduleCancellationSession = farmScheduleCancellation.restoreVerifiedSession;
+  const restorePostingRegion = farmPostingRegion.restoreVerifiedSession;
   // 인증 훅이 /me·로그인으로 새로 검증한 회원만 전달한다. 쓰기 오류만으로는 실행하지 않는다.
   useEffect(() => {
     if (farmMember?.role === "EMPLOYER" && !farmAuth.operation) {
@@ -334,8 +347,10 @@ function App() {
       restoreScheduleSession(farmMember);
       restoreWorkGroupSession(farmMember);
       restoreCompletionSession(farmMember);
+      restoreScheduleCancellationSession(farmMember);
+      restorePostingRegion(farmMember);
     }
-  }, [farmMember, farmAuth.operation, restoreCancelAllSession, restoreScheduleSession, restoreWorkGroupSession, restoreCompletionSession]);
+  }, [farmMember, farmAuth.operation, restoreCancelAllSession, restoreScheduleSession, restoreWorkGroupSession, restoreCompletionSession, restoreScheduleCancellationSession, restorePostingRegion]);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const [insuranceSignupLoginId,setInsuranceSignupLoginId]=useState("");
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
@@ -351,7 +366,10 @@ function App() {
     platformLink?.status.linked === true && !platformLink.status.consentRequired;
   const [jobs, setJobs] = useFarmJobs();
   const jobCreation = useFarmJobCreation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null, app === "farm" && tab === "공고 등록");
-  const farmPostingQuery = useFarmPostingList(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
+  const [serverSearch, setServerSearch] = useState<{ memberId: string; value: FarmServerSearch } | null>(null);
+  const appliedServerSearch = serverSearch?.memberId === farmMemberId ? serverSearch.value : emptyServerSearch;
+  const effectiveServerSearch = tab === "일자리" ? appliedServerSearch : emptyServerSearch;
+  const farmPostingQuery = useFarmPostingList(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null, effectiveServerSearch);
   const [works, setWorks] = useSaved("onday-works-v2", initialWork, (saved) => saved.map(updateDemoWorkPlace));
   // 납입 시연용 자료다. 실제 계약·보상 목록과 홈 건수는 보험 API만 사용한다.
   const [policies, setPolicies] = useSaved<Policy[]>("onday-policies-v2", []);
@@ -394,12 +412,6 @@ function App() {
   const applicationCountQuery = useFarmApplicationCount(
     app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation && !detail && !work && ["홈", "마이페이지"].includes(tab) ? farmMember.id : null,
     JSON.stringify([app, tab, farmProfilePage, applicationListVisit]));
-  const [farmFavoritesByMember, setFarmFavoritesByMember] = useSaved<Record<string, number[]>>("wonday-server-farm-favorites-v1", {}, saved => {
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
-    return Object.fromEntries(Object.entries(saved).filter(([key, value]) => /^[1-9][0-9]*$/.test(key) && Array.isArray(value))
-      .map(([key, value]) => [key, [...new Set(value.filter(id => Number.isSafeInteger(id) && id > 0))]]));
-  });
-  const farmFavorites = farmFavoritesByMember[farmMemberId] ?? [];
   const [farmPreferences, setFarmPreferences] = useSaved<FarmFilters>("onday-farm-preferences", emptyFarmFilters, normalizeFarmFilters);
   const [farmResume, setFarmResume] = useSaved<FarmResume>("onday-farm-resume", { summary: "", experience: "" });
   const [step, setStep] = useState(-1);
@@ -601,7 +613,13 @@ function App() {
         : insuranceScreenDescriptions[tab === "홈" ? tab : guideTitle] ?? "현재 화면에서 보험 서비스 정보를 확인하세요.";
   const employerId = farmMemberId;
   const ownedJobs = employerPostingQuery.data?.jobPostings.map(posting => employerPostingCard(posting, employerId)) ?? [];
-  const listedJobs = isEmployer ? ownedJobs : farmPostingQuery.items.map(postingCard);
+  const listedJobs = isEmployer ? ownedJobs : farmPostingQuery.items.map(item => ({ ...postingCard(item),
+    matchingDates: !!(effectiveServerSearch.dates.length || effectiveServerSearch.startTime || effectiveServerSearch.endTime) }));
+  const farmFavoriteActions = useFarmFavorites(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null,
+    [...listedJobs.map(job => job.id), ...(detail?.serverPosting ? [detail.id] : [])],
+    tab === "마이페이지" && !detail && !work && farmProfilePage === "찜한 일자리", JSON.stringify([app, tab, detail?.id, work?.id, farmProfilePage]));
+  const farmFavorites = Object.values(farmFavoriteActions.states).filter(state => state.favorite).map(state => state.jobPostingId);
+  const favoriteCount = farmFavoriteActions.count ?? "—";
   const farmJobListTab = isEmployer ? "내 공고" : "일자리";
   const canApply = app === "farm" && farmLogin && !isEmployer && !!detail && !detail.serverPosting && !work;
 
@@ -680,12 +698,12 @@ function App() {
   const openFarmJobs = listedJobs.filter((job) => countOpenDays(job) > 0);
 
   const appliedJobCount = applicationCountQuery.count ?? "—";
-  const favoriteFarmJobs = listedJobs.filter((job) => farmFavorites.includes(job.id));
   const matchedFarmJobs = isEmployer && hasFarmFilters(farmPreferences) ? searchFarmJobs(openFarmJobs, farmPreferences) : [];
 
   function toggleFarmFavorite(job: Job) {
-    if (!farmMemberId) return;
-    setFarmFavoritesByMember({ ...farmFavoritesByMember, [farmMemberId]: farmFavorites.includes(job.id) ? farmFavorites.filter((id) => id !== job.id) : [...farmFavorites, job.id] });
+    if (!farmMemberId || isEmployer || !job.serverPosting) return;
+    const state = farmFavoriteActions.states[job.id];
+    if (state) void farmFavoriteActions.toggle(job.id, !state.favorite);
   }
 
   function farmJobCard(job: Job) {
@@ -767,6 +785,11 @@ function App() {
   }
   function handleInsuranceLoginSuccess() {
     if (insuranceContext.current !== "insurance") return;
+    setModal("");
+    setMyAction(null);
+    insuranceScreenHistory.current = [];
+    nav("홈", false);
+    setTabScrollRequest(previous => previous + 1);
     notify("로그인했어요.");
   }
   async function handleInsuranceLogout() {
@@ -800,9 +823,54 @@ function App() {
     setPlatformLink(null);
     void insuranceAuth.refresh();
   }
+  const [myAction, setMyAction] = useState<"account" | "platform" | "salary" | null>(null);
+  useEffect(() => {
+    if (app !== "insurance" || tab !== "MY" || !myAction) return;
+    const screen = screenRef.current;
+    const panel = screen?.querySelector<HTMLElement>(`#my-${myAction}-panel`);
+    if (!screen || !panel) return;
+    let frame = 0;
+    const alignPanel = () => {
+      const startsAtTop = myAction === "account" || myAction === "platform";
+      if (startsAtTop) panel.style.minHeight = `${Math.max(0, screen.clientHeight - 28)}px`;
+      const top = panel.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop;
+      const height = panel.getBoundingClientRect().height;
+      const target = !startsAtTop && height <= screen.clientHeight - 28
+        ? top + height - screen.clientHeight + 14
+        : top - 14;
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      screen.scrollTo({ top: Math.max(0, target), behavior: reducedMotion ? "instant" : "smooth" });
+      panel.setAttribute("tabindex", "-1");
+      panel.focus({ preventScroll: true });
+    };
+    const scheduleAlignment = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(alignPanel);
+    };
+    scheduleAlignment();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleAlignment) : null;
+    observer?.observe(panel);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      panel.style.minHeight = "";
+    };
+  }, [app, tab, myAction]);
+  const platformLinkTrigger = useRef<HTMLButtonElement>(null);
   function handleRewardLinkRefresh() {
     setPlatformLink(null);
     setPlatformLinkRevision(value => value + 1);
+    const trigger = platformLinkTrigger.current;
+    if (!trigger) return;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    trigger.scrollIntoView?.({ behavior: reducedMotion ? "instant" : "smooth", block: "center" });
+    trigger.focus({ preventScroll: true });
+    trigger.getAnimations?.().forEach(animation => animation.cancel());
+    if (!reducedMotion) trigger.animate?.([
+      { boxShadow: "0 0 0 0 rgba(0, 103, 170, 0)", filter: "brightness(1)" },
+      { boxShadow: "0 0 0 7px rgba(0, 103, 170, .2)", filter: "brightness(1.25)" },
+      { boxShadow: "0 0 0 0 rgba(0, 103, 170, 0)", filter: "brightness(1)" },
+    ], { duration: 1000, iterations: 3 });
   }
   function handlePlatformLinkComplete() {
     setStep(1);
@@ -824,7 +892,7 @@ function App() {
       onClick={() => setLargeText(!largeText)}>{largeText ? "작은 글씨" : "큰 글씨"}</button>
   );
   return (
-    <div className={app === "insurance" ? "studio insurance" : app === "farm" ? "studio farm-ui" : app === "banking" || app === "global" ? "studio banking-background" : "studio"}>
+    <FarmFavoriteContext.Provider value={farmFavoriteActions}><div className={app === "insurance" ? "studio insurance" : app === "farm" ? "studio farm-ui" : app === "banking" || app === "global" ? "studio banking-background" : "studio"}>
       <aside className="studio-side">
         <a
           className="wordmark"
@@ -969,6 +1037,9 @@ function App() {
             )}
             <div
               ref={screenRef}
+              tabIndex={app === "farm" ? -1 : undefined}
+              role={app === "farm" ? "region" : undefined}
+              aria-label={app === "farm" ? "농업 화면" : undefined}
               className={isEnrolling ? "screen enrollment-screen" : app === "farm" ? "screen farm-screen" : "screen"}
               key={app === "insurance" ? [tab, step, claimView, tabScrollRequest].join(":") : [tab, detail?.id, work?.id, tabScrollRequest].join(":")}
             >
@@ -984,13 +1055,16 @@ function App() {
                     }} /> : loginForm()
                 ) : (
                   <>
+                    {!isEmployer && <FarmFavoriteNotice actions={farmFavoriteActions} titles={Object.fromEntries([...listedJobs.map(job => [job.id, job.title]), ...farmFavoriteActions.items.map(item => [item.posting.jobPostingId, item.posting.title]), ...(detail ? [[detail.id, detail.title]] : [])])} />}
                     {farmAuth.error && <p className="farm-auth-error" role="alert">{farmAuth.error}</p>}
                     {farmInsuranceGuide.notice && <p className="fine" role="status">{farmInsuranceGuide.notice}</p>}
                     {!isEmployer && ["홈", "마이페이지"].includes(tab) && <>
                       {applicationCountQuery.loading && <p className="fine" role="status">전체 지원 건수를 확인하고 있어요.</p>}
                       {applicationCountQuery.error && !isApplicationSessionError(applicationCountQuery.error) && <ApplicationQueryError error={applicationCountQuery.error} onRetry={applicationCountQuery.refresh} onCheckSession={() => { void farmAuth.refresh(); }} />}
                     </>}
-                    {!isEmployer && isApplicationSessionError(applicationCountQuery.error) ? (
+                    {!isEmployer && farmFavoriteActions.sessionError?.sessionChanged ? (
+                      <ApplicationQueryError error={farmFavoriteActions.sessionError} onRetry={farmFavoriteActions.recheckSession} onCheckSession={() => { void farmAuth.refresh(); }} />
+                    ) : !isEmployer && isApplicationSessionError(applicationCountQuery.error) ? (
                       <ApplicationQueryError error={applicationCountQuery.error!} onRetry={applicationCountQuery.refresh} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : isEmployer && work && ["근무 확정", "근무 완료"].includes(work.status) ? (
                       <article className="farm-confirmed-detail">
@@ -1074,7 +1148,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} scheduleUpdateActions={farmScheduleUpdate} workGroupUpdateActions={farmWorkGroupUpdate} completionActions={farmWorkCompletion} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} scheduleUpdateActions={farmScheduleUpdate} workGroupUpdateActions={farmWorkGroupUpdate} scheduleCancellationActions={farmScheduleCancellation} postingRegionActions={farmPostingRegion} completionActions={farmWorkCompletion} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
@@ -1245,12 +1319,12 @@ function App() {
                       <>
                         {tab === "홈" && (<>
                           {isEmployer ? <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
-                          <FarmHome onRefresh={isEmployer ? undefined : farmPostingQuery.refresh} refreshDisabled={farmPostingQuery.loadingMore} employerSummary={employerPostingQuery.data?.summary} key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} displayName={farmMember?.name} employer={isEmployer} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
+                          <FarmHome onRefresh={isEmployer ? undefined : () => { farmPostingQuery.refresh(); farmFavoriteActions.refresh(); }} refreshDisabled={farmPostingQuery.loadingMore} employerSummary={employerPostingQuery.data?.summary} key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} displayName={farmMember?.name} employer={isEmployer} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
                             jobs={isEmployer ? listedJobs : openFarmJobs}
                             preferences={farmPreferences} availableDates={availableFarmDates}
                             onSettings={() => openFarmProfile("맞춤 설정")} onOpen={openFarmJob}
 
-                            applicationCount={isEmployer ? listedJobs.length : appliedJobCount} favoriteCount={isEmployer ? listedJobs.filter((job) => countOpenDays(job) > 0).length : favoriteFarmJobs.length}
+                            applicationCount={isEmployer ? listedJobs.length : appliedJobCount} favoriteCount={isEmployer ? listedJobs.filter((job) => countOpenDays(job) > 0).length : favoriteCount}
                             onManage={() => isEmployer ? nav("내 공고") : openFarmProfile()}
                             onCreate={() => nav("공고 등록")}
                             onBookmarks={() => openFarmProfile("찜한 일자리")} />
@@ -1261,6 +1335,9 @@ function App() {
                           <FarmJobList key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} regionContent={isEmployer ? (employerPostingQuery.data ? <FarmWorkManagement serverMode onOpenWorker={setWork} jobs={ownedJobs} works={[]} selectedFarmId={managementFarmId} onChooseFarm={setManagementFarmId} onOpen={openFarmJob} openDays={countOpenDays} onCreate={() => nav("공고 등록")} /> : <p className="fine">내 공고를 조회한 뒤 농장별 현황을 확인할 수 있어요.</p>) : undefined} employer={isEmployer} jobs={listedJobs} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
                             mode={farmBrowseMode} onModeChange={openFarmList} filters={farmFilters}
                             onFilterChange={setFarmFilters} preferences={farmPreferences}
+                            serverSearchKey={JSON.stringify(effectiveServerSearch)}
+                            serverSearchContent={!isEmployer && farmMember ? <FarmServerSearchControls key={farmMemberId} memberId={farmMember.id} applied={appliedServerSearch} onCheckSession={() => { void farmAuth.refresh(); }}
+                              onApply={value => setServerSearch({ memberId: farmMemberId, value })} /> : undefined}
                             searchFilters={farmSearchFilters} onSearchFilterChange={setFarmSearchFilters}
                             onSettings={() => openFarmProfile("맞춤 설정")} onOpen={openFarmJob}
                             openDays={countOpenDays} availableDates={availableFarmDates} />
@@ -1292,7 +1369,7 @@ function App() {
                               ["지원 대기", employerPostingQuery.data?.summary.pendingCount ?? "—", "명"],
                             ] : [
                               ["지원한 일자리", appliedJobCount],
-                              ["찜한 일자리", favoriteFarmJobs.length],
+                              ["찜한 일자리", favoriteCount],
                               ["맞춤 일자리", matchedFarmJobs.length],
                             ]}
                             activeMetric={farmProfilePage}
@@ -1310,7 +1387,7 @@ function App() {
                             logoutPending={farmAuth.operation === "logout"}
                             onLogout={() => { void handleFarmLogout(); }}>
                             {!isEmployer && <FarmProfileJobs page={farmProfilePage} onPageChange={setFarmProfilePage}
-                              saved={favoriteFarmJobs.length ? favoriteFarmJobs.map(farmJobCard) : null}
+                              saved={<FarmServerFavorites actions={farmFavoriteActions} onOpen={openFarmJob} onBrowse={() => openFarmList()} />}
                               matched={isEmployer ? (matchedFarmJobs.length ? matchedFarmJobs.map(farmJobCard) : null) : <p className="farm-empty" role="status">맞춤 검색은 준비 중이에요.</p>}
                               jobs={listedJobs} preferences={farmPreferences}
                               onSavePreferences={(value) => {
@@ -1320,6 +1397,7 @@ function App() {
                               }}
                               resume={farmResume} onSaveResume={(value) => {
                                 setFarmResume(value);
+                                setFarmProfilePage("지원한 일자리");
                                 notify("이력서를 저장했어요.");
                               }}
                               onBrowse={() => openFarmList()} />}
@@ -1351,12 +1429,6 @@ function App() {
                 <>
                   {tab === "홈" && (
                     <div className="insurance-home">
-                      <div className="insurance-page-intro home-intro">
-                        <h2>안녕하세요. <strong>{insLogin ? `${insuranceName}님` : "방문자님"}</strong>.</h2>
-                        <button className="insurance-profile" aria-label="MY 열기" onClick={() => nav("MY")}>
-                          <Mark purple />
-                        </button>
-                      </div>
                       <TodayWeather region={weatherRegion} onRegionChange={setWeatherRegion} />
                       <section className="insurance-hero" aria-labelledby="parametric-banner-title">
                         <h2 id="parametric-banner-title"><span className="wonday-wordmark">WON데이</span> 파라메트릭 보험</h2>
@@ -1426,25 +1498,24 @@ function App() {
                       )}
                       {insuranceAuth.member && <InsuranceContractList key={insuranceAuth.member.id} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />}
                       <div className="insurance-settings">
-                        {insuranceAuth.member && <InsuranceAccountCard key={`account:${insuranceAuth.member.id}`} />}
-                        {insuranceAuth.member && <InsuranceConsentDraftSummary key={`consent-draft:${insuranceAuth.member.id}`} />}
-                        <section className="insurance-my-action-card card" aria-label="보험료 납입">
-                          <h3>보험료 납입</h3>
-                          <button type="button" className="primary" onClick={() => nav("보험료 납입")}>보험료 납입하기</button>
-                        </section>
-                        {insuranceAuth.member && <section className="insurance-my-action-card card" aria-label={`${agriworkName} 연동`}>
+                        <div className="insurance-my-menu" role="group" aria-label="MY 서비스">
+                          <button type="button" aria-expanded={myAction === "account"} aria-controls="my-account-panel" onClick={() => setMyAction(myAction === "account" ? null : "account")}><span className="my-menu-icon account"><InsuranceIcon name="account" /></span><strong>MY 계좌</strong><small>계좌 등록·관리</small></button>
+                          <button type="button" onClick={() => nav("보험료 납입")}><span className="my-menu-icon payment"><InsuranceIcon name="payment" /></span><strong>보험료 납입</strong><small>납입 내역 확인</small></button>
+                          <button ref={platformLinkTrigger} type="button" aria-expanded={myAction === "platform"} aria-controls="my-platform-panel" onClick={() => setMyAction(myAction === "platform" ? null : "platform")}><span className="my-menu-icon platform"><InsuranceIcon name="link" /></span><strong>플랫폼 연동</strong><small>농업 계정 연결</small></button>
+                          <button type="button" aria-expanded={myAction === "salary"} aria-controls="my-salary-panel" onClick={() => setMyAction(myAction === "salary" ? null : "salary")}><span className="my-menu-icon salary"><InsuranceIcon name="salary" /></span><strong>급여계좌 연동</strong><small>리워드 대상 확인</small></button>
+                        </div>
+                        <div id="my-account-panel" hidden={myAction !== "account"}>{insuranceAuth.member && myAction === "account" && <InsuranceAccountCard key={`account:${insuranceAuth.member.id}`} initiallyEditing onSessionCheck={handlePlatformSessionCheck} />}</div>
+                        {insuranceAuth.member && <section id="my-platform-panel" hidden={myAction !== "platform"} className="insurance-my-action-card card" aria-label={`${agriworkName} 연동`}>
                           <h3>{agriworkName} 연동</h3>
                           <p>본인 확인 후 농업 계정의 확정 근무·근무 조건·취소 기록을 보험 가입과 보상 심사에 사용해요.</p>
-                          <details className="insurance-my-platform-details">
-                            <summary className="primary">플랫폼 연동하기</summary>
                             <InsurancePlatformLink key={`${insuranceAuth.member.id}:${platformLinkRevision}`} member={insuranceAuth.member} hideTitle
                               onStatus={handlePlatformLinkStatus} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />
-                          </details>
                         </section>}
-                        {insuranceAuth.member && <InsuranceSalaryReward key={insuranceAuth.member.id}
+                        <div id="my-salary-panel" hidden={myAction !== "salary"}>{insuranceAuth.member && <InsuranceSalaryReward key={insuranceAuth.member.id}
                           link={platformLink?.memberId === insuranceAuth.member.id ? platformLink.status : null}
-                          onSessionCheck={handlePlatformSessionCheck} onRefreshLink={handleRewardLinkRefresh} onSessionExpired={handleInsuranceSessionExpired} />}
+                          onSessionCheck={handlePlatformSessionCheck} onRefreshLink={handleRewardLinkRefresh} onSessionExpired={handleInsuranceSessionExpired} />}</div>
                       </div>
+                      {insuranceAuth.member && <InsuranceConsentDraftSummary key={`consent-draft:${insuranceAuth.member.id}`} />}
                       <button
                         className="secondary"
                         disabled={insuranceAuth.operation !== null}
@@ -1523,6 +1594,7 @@ function App() {
                   aria-current={isTabActive(t) ? "page" : undefined}
                   onClick={() => {
                     setTabScrollRequest((previous) => previous + 1);
+                    if (app === "insurance" && t === "MY") setMyAction(null);
                     farmScreenHistory.current = [];
                     setModal("");
                     setRegisterSalaryAccount(false);
@@ -1797,7 +1869,7 @@ function App() {
           </div>
         )}
       </main>
-    </div>
+    </div></FarmFavoriteContext.Provider>
   );
 }
 export default App;

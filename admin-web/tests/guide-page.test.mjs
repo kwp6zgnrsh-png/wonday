@@ -12,7 +12,7 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   const guide=menu.findIndex(button=>button.textContent.includes("가이드"));
   assert.equal(menu[guide-2].textContent,"운영 관리");assert.equal(menu[guide].getAttribute("aria-current"),"page");
   const document=container.querySelector(".model-guide-document");assert.ok(document);
-  for(const text of ["날씨보험 모델 유지보수 가이드","작성 기준일: 2026년 12월 1일","FrozenECOD_training_frozen_v1","q_price = (1−Z)×1 + Z×q_U","1.9 인하·인상·수시 검토","2.5 채택과 상품 반영","3.6 검증 후에도 개선되지 않으면 교체하지 않는다","4.3 계약별 버전과 복구","프로젝트에서 확인한 기준 파일","weather-observation-storage.md"])assert.ok(document.textContent.includes(text),text);
+  for(const text of ["날씨보험 모델 유지보수 가이드","작성 기준일: 2026년 12월 3일","FrozenECOD_training_frozen_v1","고용주가 선택한 사유의 지수만 계산","139,000원","11,600원","11,400원","L_price(W)=(1-Z)×B_upper(W)","1.9 인하·인상·수시 검토","2.5 채택과 상품 반영","3.6 검증 후에도 개선되지 않으면 교체하지 않는다","4.3 계약별 버전과 복구","프로젝트에서 확인한 기준 파일","weather-observation-storage.md"])assert.ok(document.textContent.includes(text),text);
   const headings=[...document.querySelectorAll(".model-guide-body h3")];
   assert.equal(headings.length,6);
   headings.forEach((heading,index)=>assert.ok(heading.textContent.startsWith(`${index}. `)));
@@ -34,8 +34,45 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   const element=container.querySelector('#'+id);element.scrollIntoView=()=>{scrolled=true;};
   await act(async()=>{click(target);await flush();});
   assert.equal(location.hash,"#guide");assert.equal(scrolled,true);assert.equal(target.getAttribute("aria-current"),"location");
+  const buttons=[...container.querySelectorAll('.model-guide-contents nav button')];
+  await act(async()=>{window.dispatchEvent(new Event("wheel"));await flush();});
+  let section=0;
+  headings.forEach((heading,index)=>{heading.getBoundingClientRect=()=>({top:(index-section)*200+30,bottom:(index-section)*200+60});});
+  document.getBoundingClientRect=()=>({top:-100,bottom:2000});
+  viewport.getBoundingClientRect=()=>({top:0,bottom:viewport.clientHeight});
+  buttons.forEach((button,index)=>{button.getBoundingClientRect=()=>({top:index*100-viewport.scrollTop,bottom:index*100+50-viewport.scrollTop});});
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+  assert.equal(buttons[0].getAttribute("aria-current"),"location");
+  await act(async()=>{click(down);await flush();});
+  assert.equal(viewport.scrollTop+viewport.clientHeight,viewport.scrollHeight,"manual arrow stays at bottom while first chapter remains active");
+  assert.equal(buttons[0].getAttribute("aria-current"),"location");
+  headings[5].scrollIntoView=()=>{};
+  await act(async()=>{click(buttons[5]);await flush();});
+  assert.equal(buttons[5].getAttribute("aria-current"),"location");
+  for(const frame of [0,1,3]) {
+    section=frame;
+    await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+    assert.equal(buttons[5].getAttribute("aria-current"),"location","clicked destination survives intermediate scroll frames");
+    assert.ok(viewport.scrollTop>0,"destination remains visible");
+  }
+  section=4;
+  document.getBoundingClientRect=()=>({top:-2000,bottom:window.innerHeight});
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+  assert.equal(buttons[5].getAttribute("aria-current"),"location","last chapter wins at document bottom even below threshold");
+  headings[5].scrollIntoView=()=>window.dispatchEvent(new Event("scroll"));
+  await act(async()=>{click(buttons[5]);await flush();});
+  assert.equal(buttons[5].getAttribute("aria-current"),"location");
+  section=0;document.getBoundingClientRect=()=>({top:-100,bottom:2000});
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();click(buttons[5]);await flush();});
+  section=2;
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+  assert.equal(buttons[5].getAttribute("aria-current"),"location");
+  await act(async()=>{window.dispatchEvent(new Event("wheel"));await flush();});
+  assert.equal(buttons[2].getAttribute("aria-current"),"location","user interruption resumes tracking immediately");
+  section=2;document.getBoundingClientRect=()=>({top:-100,bottom:2000});
+  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
+  assert.equal(buttons[2].getAttribute("aria-current"),"location","scrolling up resumes chapter tracking");
   await act(async()=>{location.hash="#stations";window.dispatchEvent(new HashChangeEvent("hashchange"));await flush();});
   assert.equal(container.querySelector(".model-guide-contents"),null);
  }finally{await act(async()=>root.unmount());container.remove();}
 });
-

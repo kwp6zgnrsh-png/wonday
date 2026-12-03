@@ -44,6 +44,9 @@ beforeEach(() => {
     .always("GET", DETAIL_URL(1), () => json(200, postingDetail(1)))
     .always("GET", CSRF_URL, () => json(200, CSRF))
     .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
+    // 2026-12-03 서버 찜 연결: 근로자 화면이 찜 건수·상태를 조회한다(farm-favorites-api.md). 모의 응답만 추가하고 기존 기대는 유지한다.
+    .always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }))
+    .always("GET", "/api/farm/me/favorites/status?postingIds=1", () => json(200, { items: [1].map(id => ({ jobPostingId: id, available: true, favorite: false, version: 0, favoritedAt: null, updatedAt: null })) }))
     .always("GET", SUMMARY_URL, () => json(200, { totalCount: total }))
     .always("GET", LIST(), () => json(200, page([item(1), item(2)])));
 });

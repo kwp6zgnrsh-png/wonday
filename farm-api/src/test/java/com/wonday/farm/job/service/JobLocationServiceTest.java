@@ -158,7 +158,7 @@ class JobLocationServiceTest {
 		@DisplayName("기존 일정·시간대 검증이 좌표 검증보다 먼저 실행된다 (시간대 오류와 좌표 오류가 함께 있으면 INVALID_TIME_ZONE)")
 		void existingValidationRunsFirst() {
 			var request = new CreateJobPostingRequest("제목", "내용", "C", "W", "주소", new BigDecimal("91"), new BigDecimal("1"),
-				"Asia/Seoul", 2, 120000L, List.of(JobPostingFixtures.defaultSchedule()), "OPEN_FIELD_HARVEST");
+				"Asia/Seoul", 2, 120000L, List.of(JobPostingFixtures.defaultSchedule()), "OPEN_FIELD_HARVEST", "43", "43130");
 
 			assertThatThrownBy(() -> service.create(EMPLOYER_ID, request))
 				.isInstanceOfSatisfying(JobPostingException.class, error -> assertThat(error.code()).isEqualTo("INVALID_TIME_ZONE"));
@@ -199,7 +199,7 @@ class JobLocationServiceTest {
 	private static CreateJobPostingRequest request(String latitude, String longitude) {
 		return new CreateJobPostingRequest("사과 수확 근로자 모집", "사과 수확과 운반 작업입니다.", "TEST-CROP", "TEST-WORK",
 			"충청북도 충주시 예시농장", latitude == null ? null : new BigDecimal(latitude),
-			longitude == null ? null : new BigDecimal(longitude), "GMT+9", 2, 120000L, List.of(JobPostingFixtures.defaultSchedule()), "OPEN_FIELD_HARVEST");
+			longitude == null ? null : new BigDecimal(longitude), "GMT+9", 2, 120000L, List.of(JobPostingFixtures.defaultSchedule()), "OPEN_FIELD_HARVEST", "43", "43130");
 	}
 
 	private static Member member(long id, MemberRole role) {

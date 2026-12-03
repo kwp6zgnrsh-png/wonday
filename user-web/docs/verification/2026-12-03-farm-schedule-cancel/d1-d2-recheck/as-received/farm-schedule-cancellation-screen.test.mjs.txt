@@ -1,0 +1,126 @@
+// FarmScheduleCancellationPanel.tsx(이 날짜 모집 취소 버튼·확인창·결과) 화면 단위 테스트(검증자 작성, 2026-12-03).
+// React/jsdom + 모의 fetch. 날짜 두 개의 취소 패널과 모집 마감 패널을 함께 그리고 busy를 합친다. 실제 브라우저·서버는 검증하지 않는다.
+import assert from "node:assert/strict";
+import { after, afterEach, beforeEach, describe, test } from "node:test";
+import { CSRF, EMPLOYER, WORKER, byText, click, deferred, flush, installDom, installFetch, json, lateIgnoringAbort, viteServer } from "./farm-login-support.mjs";
+import { installApplyTimers } from "./farm-apply-support.mjs";
+import { captureConsole } from "./farm-signup-support.mjs";
+import * as closing from "./farm-recruitment-close-support.mjs";
+import { AS_OF, CANCEL_TIMEOUT, CANCEL_URL, CSRF_URL, DATE, ME_URL, MINE_URL, POSTING, S1, S2, TITLE, flow, gone, mine, posting, posts, receipt, row, row2 } from "./farm-schedule-cancellation-support.mjs";
+installDom();
+const React = await import("react");
+const { createRoot } = await import("react-dom/client");
+const { act, createElement: h } = React;
+const vite = await viteServer();
+after(() => vite.close());
+const { default: Panel } = await vite.ssrLoadModule("/src/domains/farm/components/FarmScheduleCancellationPanel.tsx");
+const { useFarmScheduleCancellation } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmScheduleCancellation.ts");
+const { default: ClosePanel } = await vite.ssrLoadModule("/src/domains/farm/components/FarmRecruitmentClosePanel.tsx");
+const { useFarmRecruitmentClose } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmRecruitmentClose.ts");
+const { farmEmployerModalOwners: owners } = await vite.ssrLoadModule("/src/domains/farm/model/farmEmployerModalOwners.ts");
+const ID = EMPLOYER.id, TRIGGER = "이 날짜 모집 취소", RETRY = "같은 요청으로 모집 취소 결과 확인", LATEST = "최신 모집 상태 확인";
+let fx, clock, logs, root, container, session, visibility, changed, view, loading, extraBusy;
+function Harness({ memberId, data, sourceLoading, otherBusy }) {
+  const cancel = useFarmScheduleCancellation(memberId), close = useFarmRecruitmentClose(memberId);
+  if (memberId === null) return null;
+  const busy = !!(cancel.busy || close.busy || otherBusy);
+  return h("main", null, h("button", { id: "outside" }, "바깥"), data.posting.schedules.map(r => h("div", { key: r.workScheduleId, "data-s": r.workScheduleId },
+    h("div", { className: "cancel" }, h(Panel, { memberId, postingId: POSTING, scheduleId: r.workScheduleId, snapshot: { posting: data.posting, schedule: r, asOf: data.asOf }, sourceLoading, actions: { ...cancel, busy }, onChanged: () => { changed++; } })),
+    h("div", { className: "close" }, h(ClosePanel, { memberId, postingId: POSTING, scheduleId: r.workScheduleId, title: TITLE, status: r.status, actions: { ...close, busy }, onChanged: () => {}, onCheckSession: () => {} })))));
+}
+const settle = async (n = 16) => { await act(async () => { await flush(n); }); };
+async function render(memberId = ID) { if (!root) { container = document.createElement("div"); document.body.append(container); root = createRoot(container); } await act(async () => { root.render(h(Harness, { memberId, data: view, sourceLoading: loading, otherBusy: extraBusy })); }); await settle(); }
+const press = async el => { assert.ok(el, "누를 요소"); await act(async () => { click(el); }); await settle(); };
+const cell = (s = S1) => container.querySelector(`[data-s="${s}"]`);
+const panel = (s = S1) => cell(s)?.querySelector(".farm-schedule-cancellation");
+const text = (s = S1) => panel(s)?.textContent ?? "";
+const button = (label, s = S1) => panel(s) && byText(panel(s), "button", label);
+const closeButton = (s = S1) => byText(cell(s).querySelector(".close"), "button", "모집 마감");
+const dialog = () => container.querySelector("[role=dialog]");
+const serve = v => fx.on("GET", MINE_URL, v?.jobPostings ? json(200, v) : v);
+async function open(v = mine(), s = S1) { serve(v); await press(button(TRIGGER, s)); }
+async function opened() { await render(); await open(); assert.ok(dialog(), text()); }
+const confirm = () => press(byText(dialog(), "button", "모집 취소 확정"));
+const onPost = (r, s = S1) => fx.on("POST", CANCEL_URL(s), r);
+async function key(k, shiftKey = false) { await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key: k, shiftKey, bubbles: true, cancelable: true })); }); await settle(3); }
+async function windowEvent(n) { await act(async () => { window.dispatchEvent(new window.Event(n)); }); await settle(); }
+async function visible(v = "visible") { visibility = v; await act(async () => { document.dispatchEvent(new window.Event("visibilitychange")); }); await settle(); }
+const waitPost = async n => { for (let i = 0; i < 30 && posts(fx).length < n; i++) await settle(2); assert.equal(posts(fx).length, n); };
+async function refreshStart() { loading = true; await render(); }
+async function refreshEnd(rows, asOf = "2026-12-10T00:01:00Z") { loading = false; view = { posting: posting(rows), asOf }; await render(); }
+async function inflight(late = false) { await opened(); const d = late ? lateIgnoringAbort() : deferred(); onPost(d.promise); await confirm(); await waitPost(1); return d; }
+async function unknown() { await opened(); onPost(new TypeError("x")); await confirm(); assert.match(text(), /미확정/); }
+async function succeed() { await opened(); onPost(json(200, receipt())); await confirm(); }
+beforeEach(() => {
+  fx = installFetch(); clock = installApplyTimers([CANCEL_TIMEOUT, 15000]); logs = captureConsole(); session = () => json(200, EMPLOYER); visibility = "visible";
+  changed = 0; view = { posting: posting(), asOf: AS_OF }; loading = false; extraBusy = false; localStorage.clear(); sessionStorage.clear();
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+  fx.always("GET", ME_URL, () => session()).always("GET", CSRF_URL, () => json(200, CSRF));
+});
+afterEach(async () => {
+  if (root) { await act(async () => root.unmount()); root = null; container.remove(); }
+  clock.restore(); logs.restore(); delete document.visibilityState;
+  assert.deepEqual(fx.unexpected, []); assert.deepEqual(logs.lines.filter(l => l.startsWith("error")), []);
+  assert.equal(localStorage.length + sessionStorage.length, 0); assert.equal(location.href, "http://localhost:5173/");
+  assert.ok(!document.querySelector("[inert]"), "inert 잔존 없음"); assert.ok(!owners.has(document), "모달 소유권 잔존 없음");
+});
+
+describe("진입과 확인창", () => {
+  test("진입만으로 요청 없음, 날짜마다 버튼", async () => { await render(); assert.equal(fx.calls.length, 0); assert.ok(button(TRIGGER) && button(TRIGGER, S2)); });
+  test("최신 조회가 끝나야 확인창, 날짜·시간·시간대·인원, 조회만으로 CSRF·POST 없음", async () => { await render(); const d = deferred(); serve(d.promise); await press(button(TRIGGER)); assert.ok(!dialog()); assert.match(text(), /확인하고 있어요/); d.resolve(json(200, mine([row({ applicantCount: 5, pendingCount: 4 }), row2()]))); await settle(); const t = dialog().textContent; for (const x of [TITLE, DATE, "08:00", "17:00", "Asia/Seoul", "지원자 5명", "지원 대기 4명", "확정 근무 0명"]) assert.ok(t.includes(x), x + " / " + t); assert.deepEqual(flow(fx), ["me", "mine", "me"]); });
+  for (const [l, r, asOf, re] of [["시작", {}, "2026-12-19T23:00:00Z", /이미 시작/], ["확정 근무", { confirmedCount: 1 }, AS_OF, /확정 근무/], ["이미 취소", { status: "REMOVED", recruiting: false }, AS_OF, /이미 모집 취소/], ["시작 시각 누락", { plannedStartAt: null }, AS_OF, /시작 시각/]]) test(l + " → 버튼 잠금·이유", async () => { view = { posting: posting([row(r), row2()]), asOf }; await render(); assert.ok(button(TRIGGER).disabled); assert.match(text(), re); });
+  for (const [l, v, re] of [["시작", mine(undefined, "2026-12-19T23:00:00Z"), /이미 시작/], ["확정 근무", mine([row({ confirmedCount: 1 }), row2()]), /확정 근무/]]) test("최신 조회에서 " + l + " → 확인창 없음, 부모 재조회, POST 없음", async () => { await render(); await open(v); assert.ok(!dialog()); assert.match(text(), re); assert.equal(changed, 1); assert.equal(posts(fx).length, 0); });
+  test("최신 조회에서 이미 취소 → 현재 상태만 안내, 성공 영수증 없음", async () => { await render(); await open(mine([gone(), row2()])); assert.ok(!dialog()); assert.match(text(), /현재 모집 취소 상태/); assert.doesNotMatch(text(), /마지막으로 확인한/); assert.equal(changed, 1); });
+  test("조회 500 → 오류·다시 시도 가능, 소유권 해제", async () => { await render(); await open(json(500, {})); assert.ok(!dialog()); assert.match(text(), /HTTP 500/); await open(); assert.ok(dialog()); });
+  test("단말 시계와 무관", async () => { const real = Date.now; try { Date.now = () => Date.parse("2030-01-01T00:00:00Z"); await render(); assert.ok(!button(TRIGGER).disabled); } finally { Date.now = real; } });
+  for (const how of ["재조회 중", "다른 작업 중"]) test(how + " 버튼 잠금", async () => { if (how === "재조회 중") loading = true; else extraBusy = true; await render(); assert.ok(button(TRIGGER).disabled); });
+  test("돌아가기 → POST 없음", async () => { await opened(); await press(byText(dialog(), "button", "돌아가기")); assert.ok(!dialog()); assert.equal(posts(fx).length, 0); });
+  test("이중 클릭 → 조회 1회, 확정 이중 클릭 → POST 1회", async () => { await render(); serve(mine()); await act(async () => { const b = button(TRIGGER); click(b); click(b); }); await settle(); assert.equal(fx.calls.filter(c => c.url === MINE_URL).length, 1); const d = deferred(); onPost(d.promise); await act(async () => { const b = byText(dialog(), "button", "모집 취소 확정"); click(b); click(b); }); await waitPost(1); d.resolve(json(200, receipt())); await settle(); assert.equal(posts(fx).length, 1); });
+});
+
+describe("결과", () => {
+  test("성공 → 창 닫힘, 해당 날짜에만 결과, 부모 재조회, 최신 조회의 버전 전송, 포커스 복원", async () => { await render(); await open(mine([row({ termsVersion: 7 }), row2()])); onPost(json(200, receipt({ termsVersion: 7 }))); await confirm(); assert.equal(posts(fx)[0].init.body, '{"expectedTermsVersion":7}'); assert.ok(!dialog()); assert.match(text(), /마지막으로 확인한 모집 취소 결과/); assert.match(text(), /한국 시간/); assert.doesNotMatch(text(S2), /마지막으로/); assert.equal(changed, 1); assert.ok(panel().contains(document.activeElement)); });
+  test("cancelledAt null 안내", async () => { await opened(); onPost(json(200, receipt({ cancelledAt: null }))); await confirm(); assert.match(text(), /시각이 없어요/); });
+  test("성공 뒤 재조회 → 같은 패널·결과 유지, 옮긴 포커스를 뺏지 않음", async () => { await succeed(); const same = panel(); await act(async () => document.getElementById("outside").focus()); await refreshStart(); await refreshEnd([gone(), row2()]); assert.ok(panel() === same); assert.match(text(), /마지막으로 확인한/); assert.ok(document.activeElement.id === "outside"); assert.ok(button(TRIGGER).disabled); });
+  test("성공 뒤 다시 확인 실패 → 성공 유지", async () => { await succeed(); onPost(json(503, {})); await press(button("모집 취소 결과 다시 확인")); assert.match(text(), /마지막으로 확인한/); assert.ok(!button(RETRY), "미확정 잠금 없음"); assert.ok(button("모집 취소 결과 다시 확인")); });
+  test("409 → 이유 표시, 다시 최신 조회·확인 뒤 새 버전으로만 전송", async () => { await opened(); onPost(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await confirm(); assert.ok(!dialog()); assert.match(text(), /조건이 변경/); assert.equal(posts(fx).length, 1); await open(mine([row({ termsVersion: 4 }), row2()])); assert.equal(posts(fx).length, 1); onPost(json(200, receipt({ termsVersion: 4 }))); await confirm(); assert.equal(posts(fx)[1].init.body, '{"expectedTermsVersion":4}'); });
+  test("다른 날짜 저장 중 이 날짜와 모집 마감 잠금, 끝나면 해제", async () => { const d = await inflight(); await press(byText(dialog(), "button", "확인창 닫기")); assert.ok(button(TRIGGER, S2).disabled && closeButton(S2).disabled); d.resolve(json(200, receipt())); await settle(); assert.ok(!button(TRIGGER, S2).disabled && !closeButton(S2).disabled); });
+});
+
+describe("미확정", () => {
+  test("새 취소 잠금, 재확인 전처리 실패 → 유지 → 성공, 본문 동일", async () => { await unknown(); assert.ok(button(TRIGGER).disabled); fx.on("GET", CSRF_URL, json(500, {})); await press(button(RETRY)); assert.match(text(), /미확정이에요/); assert.equal(posts(fx).length, 1); onPost(json(200, receipt())); await press(button(RETRY)); assert.equal(posts(fx)[1].init.body, posts(fx)[0].init.body); assert.match(text(), /마지막으로 확인한/); assert.doesNotMatch(text(), /미확정이에요/); });
+  test("최신 조회 REMOVED → 현재 상태만, 부모 재조회, 영수증·POST 없음", async () => { await unknown(); serve(mine([gone(), row2()])); await press(button(LATEST)); assert.match(text(), /현재 모집 취소 상태/); assert.doesNotMatch(text(), /미확정이에요|마지막으로 확인한/); assert.equal(changed, 1); assert.equal(posts(fx).length, 1); assert.ok(button(TRIGGER).disabled); });
+  for (const [l, v] of [["OPEN", () => mine()], ["500", () => json(500, {})]]) test("최신 조회 " + l + " → 미확정 유지, POST 없음", async () => { await unknown(); serve(v()); await press(button(LATEST)); assert.match(text(), /미확정이에요/); assert.equal(posts(fx).length, 1); });
+  test("[회귀 D-1·D-2] 미확정인데 잠긴 버튼을 누르라고 안내하지 않음", async () => { await unknown(); serve(mine()); await press(button(LATEST)); assert.ok(button(TRIGGER).disabled); assert.doesNotMatch(text(), /버튼을 눌러 확인창에서 다시 확정/); });
+  test("[회귀 D-1·D-2] 최신 조회 뒤 재확인이 성공하면 '진행하려면 버튼을 눌러' 안내가 남지 않음", async () => { await unknown(); serve(mine()); await press(button(LATEST)); onPost(json(200, receipt())); await press(button(RETRY)); assert.match(text(), /마지막으로 확인한/); assert.doesNotMatch(text(), /모집 취소를 진행하려면/); });
+  for (const [st, code] of [[404, "WORK_SCHEDULE_NOT_FOUND"], [409, "SCHEDULE_ALREADY_CONFIRMED"]]) test("재확인 " + st + " → 해제, 최신 조회·새 확인창으로 복구", async () => { await unknown(); onPost(json(st, { code })); await press(button(RETRY)); assert.doesNotMatch(text(), /미확정이에요/); await open(); assert.ok(dialog()); assert.equal(posts(fx).length, 2); onPost(json(200, receipt())); await confirm(); assert.match(text(), /마지막으로 확인한/); });
+  test("[회귀 D-1·D-2] 409 뒤 최신 일정을 확인하면 이전 409 오류가 계속 남지 않음", async () => { await opened(); onPost(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await confirm(); serve(mine([row({ termsVersion: 4 }), row2()])); await press(button(LATEST)); assert.match(text(), /최신 일정을 확인했어요/); assert.doesNotMatch(text(), /HTTP 409/); });
+});
+
+describe("준비 조회·부모 재조회·소유권", () => {
+  async function prepare() { await render(); const d = lateIgnoringAbort(); serve(d.promise); await press(button(TRIGGER)); assert.ok(owners.has(document)); return d; }
+  const usable = async () => { assert.ok(!dialog()); assert.ok(!owners.has(document)); await open(); assert.ok(dialog()); };
+  test("준비 중 재조회 시작 → 즉시 소유권 해제, 늦은 응답 무시", async () => { const d = await prepare(); await refreshStart(); assert.ok(!owners.has(document)); d.resolve(json(200, mine())); await settle(); assert.ok(!dialog()); await refreshEnd(); await usable(); });
+  test("재조회가 먼저 끝나고 준비가 늦음 → 창 없음", async () => { const d = await prepare(); await refreshEnd(); d.resolve(json(200, mine())); await settle(); await usable(); });
+  test("부모에서 이미 취소됨으로 바뀜 → 늦은 준비가 창을 열지 않음", async () => { const d = await prepare(); await refreshEnd([gone(), row2()]); d.resolve(json(200, mine())); await settle(); assert.ok(!dialog()); assert.ok(button(TRIGGER).disabled); });
+  test("새 준비를 시작한 뒤 옛 응답 → 새 소유권 유지", async () => { const d1 = await prepare(); await refreshEnd(); const d2 = deferred(); serve(d2.promise); await press(button(TRIGGER)); d1.resolve(json(200, mine())); await settle(); assert.ok(owners.has(document)); assert.ok(!dialog()); d2.resolve(json(200, mine())); await settle(); assert.ok(dialog()); });
+  test("무효화 뒤 다른 창이 소유 → 옛 응답이 지우지 않음", async () => { const d = await prepare(); await refreshEnd(); const token = {}; owners.set(document, token); d.resolve(json(200, mine())); await settle(); assert.ok(owners.get(document) === token); assert.ok(!dialog()); owners.delete(document); });
+  for (const ev of ["visible", "pageshow", "focus", "blur"]) test("준비 중 " + ev + " → 소유권 해제, 늦은 응답 무시, 다시 열림", async () => { const d = await prepare(); if (ev === "visible") await visible(); else await windowEvent(ev); assert.ok(!owners.has(document)); if (ev === "blur") await windowEvent("focus"); d.resolve(json(200, mine())); await settle(); await usable(); });
+  for (const st of [401, 403]) test("준비 조회 " + st + " → 창 없음, 로그인 확인 뒤 다시 열림", async () => { const d = await prepare(); d.resolve(json(st, {})); await settle(); await press(button("로그인 상태 확인")); await usable(); });
+  test("준비 중 다른 날짜·모집 마감 창을 열 수 없음", async () => { const d = await prepare(); const n = fx.calls.length; for (const b of [button(TRIGGER, S2), closeButton(S2)]) if (!b.disabled) await press(b); assert.equal(fx.calls.length, n); d.resolve(json(200, mine())); await settle(); assert.equal(container.querySelectorAll("[role=dialog]").length, 1); });
+  test("모집 마감 창이 열려 있으면 준비 없음", async () => { await render(); fx.on("GET", closing.PREVIEW_URL(), json(200, closing.previewBody())); await press(closeButton()); assert.ok(dialog()); const n = fx.calls.length; await press(button(TRIGGER)); assert.equal(fx.calls.length, n); });
+  test("확인창에서 재조회 → 창 닫힘, POST 없음, 다시 확인해야 함", async () => { await opened(); await refreshStart(); assert.ok(!dialog()); await refreshEnd(); assert.equal(posts(fx).length, 0); await open(); assert.ok(dialog()); });
+  for (const [l, r, re] of [["성공", () => json(200, receipt()), /마지막으로 확인한/], ["409", () => json(409, { code: "SCHEDULE_ALREADY_STARTED" }), /시작/], ["503", () => json(503, {}), /미확정이에요/]]) test("저장 중 재조회 → POST·패널 유지, 늦은 " + l + " 표시, 창 재등장 없음", async () => { const d = await inflight(), same = panel(); await refreshStart(); await refreshEnd(); assert.ok(!posts(fx)[0].signal.aborted); d.resolve(r()); await settle(); assert.ok(panel() === same); assert.match(text(), re); assert.ok(!dialog()); assert.equal(posts(fx).length, 1); });
+});
+
+describe("창 접근성과 세션", () => {
+  test("배경 inert, Tab·Shift+Tab 순환, 바깥 포커스 차단, Escape·포커스 복원", async () => { await opened(); assert.ok(document.getElementById("outside").hasAttribute("inert")); const list = [...dialog().querySelectorAll("button:not(:disabled)")]; assert.ok(document.activeElement === list[0]); await key("Tab", true); assert.ok(document.activeElement === list.at(-1)); await key("Tab"); assert.ok(document.activeElement === list[0]); await act(async () => document.getElementById("outside").focus()); assert.ok(dialog().contains(document.activeElement)); await key("Escape"); assert.ok(!dialog()); assert.ok(!document.querySelector("[inert]")); assert.ok(document.activeElement === button(TRIGGER)); assert.equal(posts(fx).length, 0); });
+  test("배경 클릭으로 닫기, 안쪽 클릭은 유지", async () => { await opened(); await press(dialog().querySelector("h3")); assert.ok(dialog()); await press(container.querySelector(".modal-shade")); assert.ok(!dialog()); });
+  for (const how of ["닫기 버튼", "Escape"]) test("저장 중 " + how + " → POST 유지, 성공 표시", async () => { const d = await inflight(); if (how === "Escape") await key("Escape"); else await press(byText(dialog(), "button", "확인창 닫기")); assert.ok(!dialog()); assert.ok(!posts(fx)[0].signal.aborted); d.resolve(json(200, receipt())); await settle(); assert.match(text(), /마지막으로 확인한/); assert.equal(changed, 1); });
+  for (const ev of ["focus", "pageshow", "visible"]) test("저장 중 " + ev + " 확인 → POST·패널 유지, 확인 중 숨김, 뒤에 성공", async () => { const d = await inflight(), same = panel(), g = deferred(); session = () => g.promise; if (ev === "visible") await visible(); else await windowEvent(ev); assert.ok(!dialog()); assert.ok(!posts(fx)[0].signal.aborted); session = () => json(200, EMPLOYER); g.resolve(json(200, EMPLOYER)); await settle(); d.resolve(json(200, receipt())); await settle(); assert.ok(panel() === same); assert.match(text(), /마지막으로 확인한/); assert.ok(!dialog()); assert.equal(posts(fx).length, 1); });
+  for (const ev of ["focus", "blur", "pageshow", "visible"]) test("확인창이 열린 채 " + ev + " → 복귀 뒤 창·POST 없음", async () => { await opened(); if (ev === "visible") await visible(); else await windowEvent(ev); if (ev === "blur") await windowEvent("focus"); assert.ok(!dialog()); assert.equal(posts(fx).length, 0); });
+  for (const ev of ["blur", "pagehide", "hidden"]) test("저장 중 " + ev + " → 중단, 늦은 성공 무시, 복귀 뒤 미확정", async () => { const d = await inflight(true); if (ev === "hidden") await visible("hidden"); else await windowEvent(ev); assert.ok(posts(fx)[0].signal.aborted); d.resolve(json(200, receipt())); await settle(); if (ev === "hidden") await visible(); else await windowEvent(ev === "pagehide" ? "pageshow" : "focus"); assert.match(text(), /미확정이에요/); assert.doesNotMatch(text(), /마지막으로 확인한/); assert.ok(!dialog()); });
+  for (const [l, r] of [["500", () => json(500, {})], ["로그아웃", () => json(401, {})], ["근로자", () => json(200, { ...WORKER, id: ID })]]) test("이전 성공 뒤 세션 확인 " + l + " → 숨김, 로그인 확인으로 복구, POST 없음", async () => { await succeed(); session = r; await windowEvent("focus"); assert.doesNotMatch(text(), /마지막으로 확인한/); session = () => json(200, EMPLOYER); await press(button("로그인 상태 확인")); assert.match(text(), /마지막으로 확인한/); assert.ok(!dialog()); assert.equal(posts(fx).length, 1); });
+  for (const st of [401, 403]) test(`POST ${st} 인증 실패 → 숨김, 복구 뒤 창·POST 없음`, async () => { await opened(); onPost(json(st, st === 403 ? { code: "EMPLOYER_ROLE_REQUIRED" } : {})); await confirm(); assert.ok(!dialog()); await press(button("로그인 상태 확인")); assert.ok(!dialog()); assert.equal(posts(fx).length, 1); assert.ok(!button(TRIGGER).disabled); });
+  test("저장 중 언마운트 → 중단", async () => { await inflight(true); await act(async () => root.unmount()); root = null; container.remove(); assert.ok(posts(fx)[0].signal.aborted); });
+});

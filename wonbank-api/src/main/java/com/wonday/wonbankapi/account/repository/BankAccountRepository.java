@@ -35,6 +35,8 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, Long> 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<BankAccount> findForGrantByAccountRefAndCustomerId(String accountRef, Long customerId);
 
+	List<AccountRefView> findByIdIn(List<Long> accountIds);
+
 	List<AccountRefView> findByCustomerIdAndIdIn(Long customerId, List<Long> accountIds);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -50,6 +52,15 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, Long> 
 	Optional<TransferTarget> findTargetByBankCodeAndAccountNumberHmac(String bankCode, String accountNumberHmac);
 
 	Optional<TransferTarget> findTargetByAccountRefAndCustomerId(String accountRef, Long customerId);
+
+	Optional<FundingTarget> findFundingTargetByAccountRef(String accountRef);
+
+	interface FundingTarget {
+
+		Long getId();
+
+		Long getCustomerId();
+	}
 
 	interface TransferTarget {
 		Long getId();

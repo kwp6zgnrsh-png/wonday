@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="작업군 수정 요청" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:22.732Z" hostname="DESKTOP-AREU9S4" time="0.034">
+  <properties/>
+  <testcase name="작업군 누락 → workGroupId 위반" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.005"/>
+  <testcase name="일정 ID·버전 누락·0·음수 → 해당 요소 필드 위반" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.004"/>
+  <testcase name="expectedSchedules 누락·null·빈 목록·null 요소 → expectedSchedules 위반" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="정상 본문: 작업군과 전체 일정 ID·버전을 그대로 읽고 위반 없음" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.002"/>
+  <testcase name="workGroupId=&quot;null&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="workGroupId=&quot;\&quot;\&quot;&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="workGroupId=&quot;\&quot; \&quot;&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="workGroupId=&quot;\&quot;facility_harvest\&quot;&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="workGroupId=&quot;\&quot; FACILITY_HARVEST\&quot;&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="workGroupId=&quot;\&quot;UNKNOWN\&quot;&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="workGroupId=&quot;7&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="workGroupId=&quot;true&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.0"/>
+  <testcase name="workGroupId=&quot;[\&quot;FACILITY_HARVEST\&quot;]&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.0"/>
+  <testcase name="workGroupId=&quot;{}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.0"/>
+  <testcase name="item=&quot;{\&quot;workScheduleId\&quot;:\&quot;11\&quot;,\&quot;termsVersion\&quot;:1}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.0"/>
+  <testcase name="item=&quot;{\&quot;workScheduleId\&quot;:11.5,\&quot;termsVersion\&quot;:1}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.0"/>
+  <testcase name="item=&quot;{\&quot;workScheduleId\&quot;:true,\&quot;termsVersion\&quot;:1}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.0"/>
+  <testcase name="item=&quot;{\&quot;workScheduleId\&quot;:11,\&quot;termsVersion\&quot;:\&quot;1\&quot;}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.0"/>
+  <testcase name="item=&quot;{\&quot;workScheduleId\&quot;:11,\&quot;termsVersion\&quot;:1.0}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="item=&quot;{\&quot;workScheduleId\&quot;:11,\&quot;termsVersion\&quot;:2147483648}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <testcase name="item=&quot;{\&quot;workScheduleId\&quot;:9223372036854775808,\&quot;termsVersion\&quot;:1}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Update" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

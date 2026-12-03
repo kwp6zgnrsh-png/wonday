@@ -364,6 +364,22 @@ test("승인 스냅샷이 없는 과거 승인 건은 지급표 금액이 달라
   assert.ok(byText(container,"button","모의 지급 진행").disabled);assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
 });
 
+test("연간 잔여 한도가 작은 경우 차감된 승인 금액과 지급표 원래 금액을 함께 확인",async()=>{
+  const review={ready:true,approved:false,blockedReason:null,assessmentId:7,targetIndex:"R1",score:90,payoutBandId:8,amount:50390,ruleVersion:"payout-v1",scheduledAmount:99610,annualLimit:150000,annualRemaining:50390};
+  fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,review}));
+  fx.always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test-csrf"}));
+  fx.on("POST","/api/insurance/admin/claims/101/approve",call=>{
+    assert.equal(JSON.parse(call.init.body).expectedAmount,50390);
+    fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,claim:{...CLAIM,status:"APPROVED"},review:{...review,ready:false,approved:true,blockedReason:"ALREADY_APPROVED"}}));
+    return empty(204);
+  });
+  await mount("claims/101");await press("button","승인 검토");
+  assert.match($("dialog").textContent,/연간 잔여 한도 적용 금액/);assert.match($("dialog").textContent,/지급표 산정액 99,610원/);
+  assert.match($("dialog").textContent,/승인 전 잔여 한도 50,390원/);
+  await act(async()=>{setInput($("dialog textarea"),"잔여 한도 확인");click($("dialog input[type=checkbox]"));});
+  await press("dialog button","접수 승인 확정");assert.ok(!$("dialog"));assert.equal(fx.calls.filter(c=>c.method==="POST").length,1);
+});
+
 test("지급표 미등록은 승인 비활성 사유로 표시하고 보류는 가능",async()=>{
   fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,review:{ready:false,approved:false,blockedReason:"PAYOUT_TABLE_MISSING",assessmentId:null,targetIndex:null,score:null,payoutBandId:null,amount:null,ruleVersion:null}}));
   await mount("claims/101");assert.match($(".review-decision").textContent,/지급표가 아직 등록되지/);

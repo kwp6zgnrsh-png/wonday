@@ -19,3 +19,7 @@
 /worker/docs/step06/*.md text eol=lf
 /worker/code/step06/README.md text eol=lf
 /worker/docs/api/** text eol=lf
+
+# Recorded unified diffs retain context-marker whitespace; keep the original evidence.
+/user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/before/diff.patch -whitespace
+/user-web/docs/verification/2026-12-03-farm-job-favorites/unit-test/evidence/existing-tests.diff -whitespace

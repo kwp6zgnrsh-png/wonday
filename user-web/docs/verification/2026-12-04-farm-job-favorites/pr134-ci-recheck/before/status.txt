@@ -1,0 +1,5 @@
+ M user-web/tests/farm-favorites-app.test.mjs
+ M user-web/tests/farm-job-server-search-app.test.mjs
+ M user-web/tests/farm-selection-app.test.mjs
+ M user-web/tests/insurance-auth-app.test.mjs
+?? user-web/docs/verification/2026-12-04-farm-job-favorites/pr134-ci-test-fixtures/FIX_NOTES.md

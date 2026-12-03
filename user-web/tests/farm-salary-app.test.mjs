@@ -40,13 +40,13 @@ async function requestSalaryAccountFromBanking() {
   const shadow = $(".won-banking-screen").shadowRoot;
   assert.ok(shadow);
   await press(byText(shadow, ".login-link", "자동 로그인"));
-  await act(async () => { clock.fire(1800); }); await settle();
+  await act(async () => { clock.fire(2400); }); await settle();
   await press(byText(shadow, ".bank-group-carousel button", "꿀머니"));
   await press(shadow.querySelector('[aria-label="우리은행 급여 계좌 등록하기"]'));
 }
 
 beforeEach(() => {
-  localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([1400, 1800]); member = WORKER; reads = [];
+  localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([1400, 2400]); member = WORKER; reads = [];
   // 기존 체험 계좌 키를 읽는지 확인하려고 getItem 호출 키를 기록한다.
   // jsdom Storage는 인스턴스 속성 대입을 저장 항목으로 처리하므로 프로토타입 메서드를 감싼다.
   originalGetItem = window.Storage.prototype.getItem;
@@ -204,6 +204,24 @@ test("MY는 지원 내역을 중복 표시하지 않고 지원한 일자리 클�
   assert.equal(byText(container, ".bottom-nav button", "내 근무").getAttribute("aria-current"), "page");
 });
 
+
+test("이력서 저장 후 폼이 접히고 다시 수정하면 저장한 내용 유지", async () => {
+  fx.always("GET", SALARY_URL, () => json(200, none(0)));
+  await mount(); await openFarm(); await nav("MY");
+  await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
+  await act(async () => {
+    setInput($('textarea[name="summary"]'), "저장한 자기소개");
+    setInput($('textarea[name="experience"]'), "수확 경험");
+    $('input[name="vehicleOwnership"][value="예"]').checked = true;
+    $('form[aria-label="이력서·경력"]').dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+  });
+  await settle();
+  assert.equal($('form[aria-label="이력서·경력"]'), null);
+  await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
+  assert.equal($('textarea[name="summary"]').value, "저장한 자기소개");
+  assert.equal($('textarea[name="experience"]').value, "수확 경험");
+  assert.equal($('input[name="vehicleOwnership"][value="예"]').checked, true);
+});
 
 test("MY와 홈 탭을 다시 누르면 선택한 하위 화면과 보기 방식을 초기화한다", async () => {
   fx.always("GET", SALARY_URL, () => json(200, none(0)));

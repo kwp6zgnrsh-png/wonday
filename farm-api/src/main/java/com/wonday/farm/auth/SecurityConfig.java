@@ -95,7 +95,10 @@ public class SecurityConfig {
 					// 보험 가입 상태는 근로자 본인 세션으로만 확인하며 서비스 토큰을 공개하지 않는다.
 					.requestMatchers(HttpMethod.GET, "/api/me/insurance-status").hasRole("WORKER")
 					// 급여 계좌는 근로자 본인만 관리한다. 쓰기 요청의 기존 CSRF 검사는 유지한다.
-					.requestMatchers(HttpMethod.GET, "/api/me/salary-account").hasRole("WORKER")
+					.requestMatchers(HttpMethod.GET, "/api/me/favorites", "/api/me/favorites/*").hasRole("WORKER")
+                    .requestMatchers(HttpMethod.PUT, "/api/me/favorites/*").hasRole("WORKER")
+                    .requestMatchers(HttpMethod.DELETE, "/api/me/favorites/*").hasRole("WORKER")
+                    .requestMatchers(HttpMethod.GET, "/api/me/salary-account").hasRole("WORKER")
 					.requestMatchers(HttpMethod.PUT, "/api/me/salary-account").hasRole("WORKER")
 					.requestMatchers(HttpMethod.DELETE, "/api/me/salary-account").hasRole("WORKER")
 					// 근무 완료는 고용주 세션과 기존 CSRF 검사를 함께 사용한다.
@@ -107,6 +110,9 @@ public class SecurityConfig {
 					.requestMatchers(HttpMethod.POST, "/api/job-postings").hasRole("EMPLOYER")
 					.requestMatchers(HttpMethod.GET, "/api/job-postings/mine").hasRole("EMPLOYER")
                     .requestMatchers(HttpMethod.GET, "/api/job-postings/options").hasRole("EMPLOYER")
+                    .requestMatchers(HttpMethod.GET, "/api/job-search/options").hasAnyRole("WORKER", "EMPLOYER")
+                    .requestMatchers(HttpMethod.GET, "/api/job-postings/*/search-region").hasRole("EMPLOYER")
+                    .requestMatchers(HttpMethod.PUT, "/api/job-postings/*/search-region").hasRole("EMPLOYER")
                     // 새 선정과 조건 재확인은 기존 농업 세션·CSRF 보호를 그대로 사용한다.
                     .requestMatchers(HttpMethod.POST, "/api/job-postings/*/schedules/*/applications/*/selection").hasRole("EMPLOYER")
                     .requestMatchers(HttpMethod.POST, "/api/me/applications/*/condition-confirmation", "/api/me/applications/*/withdrawal").hasRole("WORKER")

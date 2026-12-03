@@ -244,3 +244,27 @@ describe("연락처", () => {
     assert.equal((await rejection(read())).sessionChanged, true);
   });
 });
+
+describe("PR #133 지원 취소 필터 응답 계약", () => {
+  test("WITHDRAWN은 NOT_SELECTED + WORKER_WITHDRAWN을 수용", async () => {
+    me(EMPLOYER, EMPLOYER);
+    fx.on("GET", LIST_URL({ status: "WITHDRAWN" }), json(200, page([item(1, { status: "NOT_SELECTED", workStatus: "NOT_SELECTED", canViewContact: false, notSelectedReasonCode: "WORKER_WITHDRAWN" })])));
+    const result = await list("WITHDRAWN");
+    assert.equal(result.items.length, 1);
+    assert.equal(result.items[0].status, "NOT_SELECTED");
+    assert.equal(result.items[0].notSelectedReasonCode, "WORKER_WITHDRAWN");
+    assert.deepEqual(fx.pending(), []);
+  });
+  for (const reason of [null, "RECRUITMENT_CLOSED"]) test("WITHDRAWN 일반 미선정 거절 " + reason, async () => {
+    me(EMPLOYER, EMPLOYER);
+    fx.on("GET", LIST_URL({ status: "WITHDRAWN" }), json(200, page([item(1, { status: "NOT_SELECTED", workStatus: "NOT_SELECTED", canViewContact: false, notSelectedReasonCode: reason })])));
+    const error = await rejection(list("WITHDRAWN"));
+    assert.ok(error instanceof FarmApplicantError);
+    assert.match(error.message, INVALID);
+  });
+  test("WORKER_WITHDRAWN 사유만 있고 NOT_SELECTED가 아니면 거절", async () => {
+    me(EMPLOYER, EMPLOYER);
+    fx.on("GET", LIST_URL({ status: "WITHDRAWN" }), json(200, page([item(1, { notSelectedReasonCode: "WORKER_WITHDRAWN" })])));
+    assert.ok(await rejection(list("WITHDRAWN")) instanceof FarmApplicantError);
+  });
+});

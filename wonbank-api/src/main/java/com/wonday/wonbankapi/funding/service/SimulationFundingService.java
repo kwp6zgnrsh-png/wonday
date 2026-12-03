@@ -6,9 +6,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Objects;
-import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,9 +21,11 @@ import com.wonday.wonbankapi.idempotency.dto.IdempotencyResponse;
 import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
 import com.wonday.wonbankapi.idempotency.service.IdempotencyService;
 
+import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
+@RequiredArgsConstructor
 public class SimulationFundingService {
 
 	public static final String OPERATION = "MOCK_FUNDING";
@@ -36,20 +36,9 @@ public class SimulationFundingService {
 	private final IdempotencyService idempotencyService;
 	private final SimulationFundingProcessor processor;
 	private final ObjectMapper objectMapper;
-	private final String targetAccountRef;
-
-	public SimulationFundingService(BankCustomerRepository customers, IdempotencyService idempotencyService,
-		SimulationFundingProcessor processor, ObjectMapper objectMapper,
-		@Value("${wonbank.one-won.source-account-ref:}") String targetAccountRef) {
-		this.customers = customers;
-		this.idempotencyService = idempotencyService;
-		this.processor = processor;
-		this.objectMapper = objectMapper;
-		this.targetAccountRef = normalizeConfiguredRef(targetAccountRef);
-	}
 
 	public IdempotencyResponse fund(Long administratorId, SimulationFundingRequest request) {
-		// 저장된 응답을 재조회하는 요청도 현재 관리자 권한을 확인한다.
+		// 기존 성공 응답 재조회도 현재 관리자 권한을 확인한다.
 		requireAdministrator(administratorId);
 
 		Objects.requireNonNull(request, "모의 자금 공급 요청이 필요합니다.");
@@ -58,10 +47,10 @@ public class SimulationFundingService {
 
 		return idempotencyService.execute(ClientService.WONBANK, OPERATION, request.fundingRef(), fingerprint,
 			requestId -> {
+				// 새로운 요청일 때만 대상 계좌를 검증하고 충전한다.
 				SimulationFundingResponse response = processor.process(request);
 
-				// 직렬화도 트랜잭션 안에서 수행한다.
-				// 실패하면 잔액·거래·원장·멱등성 기록이 함께 롤백된다.
+				// 직렬화 실패도 전달하여 전체 거래를 롤백한다.
 				String payload = objectMapper.writeValueAsString(response);
 
 				return new IdempotencyResponse(HttpStatus.OK.value(), payload);
@@ -85,11 +74,12 @@ public class SimulationFundingService {
 	private String calculateFingerprint(SimulationFundingRequest request) {
 		MessageDigest digest = sha256();
 
+		// 기존 v1의 필드 순서와 인코딩을 유지한다.
 		updateField(digest, FINGERPRINT_VERSION);
 		updateField(digest, ClientService.WONBANK.name());
 		updateField(digest, OPERATION);
 		updateField(digest, request.fundingRef());
-		updateField(digest, targetAccountRef);
+		updateField(digest, request.accountRef());
 		updateField(digest, Long.toString(request.amount()));
 		updateField(digest, "KRW");
 
@@ -110,24 +100,6 @@ public class SimulationFundingService {
 			return MessageDigest.getInstance("SHA-256");
 		} catch (NoSuchAlgorithmException exception) {
 			throw new IllegalStateException("SHA-256을 사용할 수 없습니다.", exception);
-		}
-	}
-
-	private static String normalizeConfiguredRef(String value) {
-		if (value == null || value.isBlank()) {
-			return "";
-		}
-
-		try {
-			String canonical = UUID.fromString(value).toString();
-
-			if (!canonical.equalsIgnoreCase(value)) {
-				throw new IllegalArgumentException();
-			}
-
-			return canonical;
-		} catch (IllegalArgumentException exception) {
-			throw new IllegalStateException("WONBANK_ONE_WON_SOURCE_ACCOUNT_REF는 UUID 형식이어야 합니다.", exception);
 		}
 	}
 }

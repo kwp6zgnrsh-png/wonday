@@ -11,9 +11,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.wonbankapi.admin.api.AdminInsurerAccountApi;
+import com.wonday.wonbankapi.admin.api.AdminInsurerOperatingAccountApi;
 import com.wonday.wonbankapi.insurer.exception.InsurerAccountConflictException;
 
-@RestControllerAdvice(assignableTypes = AdminInsurerAccountApi.class)
+@RestControllerAdvice(assignableTypes = {AdminInsurerAccountApi.class, AdminInsurerOperatingAccountApi.class})
 public class AdminInsurerAccountErrorHandler {
 
 	@ExceptionHandler(ResponseStatusException.class)
@@ -21,6 +22,7 @@ public class AdminInsurerAccountErrorHandler {
 		String code = switch (exception.getStatusCode().value()) {
 			case 401 -> "UNAUTHORIZED";
 			case 403 -> "ACCESS_DENIED";
+			case 404 -> "RESOURCE_NOT_FOUND";
 			default -> "REQUEST_FAILED";
 		};
 

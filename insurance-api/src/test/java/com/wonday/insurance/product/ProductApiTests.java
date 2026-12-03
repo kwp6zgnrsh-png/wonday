@@ -1,5 +1,7 @@
 package com.wonday.insurance.product;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -27,6 +29,8 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -44,6 +48,9 @@ class ProductApiTests {
 
 	@Autowired
 	private Clock clock;
+
+	@Autowired
+	private ProductEnrollmentCatalog enrollment;
 
 	@BeforeEach
 	void resetTime() {
@@ -218,6 +225,57 @@ class ProductApiTests {
 		} finally {
 			TimeZone.setDefault(original);
 		}
+	}
+
+	@Test
+	void aDocumentRevisionRetainsItsFiniteSalesEndForReadsAndEnrollment() throws Exception {
+		InsuranceProduct product = product("ACTIVE");
+		ProductVersion source = version(product, 1, NOW.minusDays(2), NOW);
+		ProductVersion revised = version(product, 2, NOW, NOW.plusDays(1));
+		ReflectionTestUtils.setField(revised, "premiumTerms", "{\"amount\":5000,\"salesPriorityVersion\":1}");
+		flush();
+
+		assertSale(product, source, NOW.minusNanos(1000));
+		assertSale(product, revised, NOW);
+		assertSale(product, revised, NOW.plusDays(1).minusNanos(1000));
+		when(clock.instant()).thenReturn(NOW.plusDays(1).toInstant(ZoneOffset.UTC));
+		mvc.perform(get("/api/products")).andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(get("/api/products/{id}", product.getId())).andExpect(status().isNotFound());
+		assertUnavailable(revised, NOW.plusDays(1));
+	}
+
+	@Test
+	void scheduledReleaseWinsOverAHigherDocumentRevisionAndFallbackIsPreserved() throws Exception {
+		InsuranceProduct product = product("ACTIVE");
+		version(product, 1, NOW.minusDays(2), NOW);
+		ProductVersion scheduled = version(product, 2, NOW.plusDays(1), NOW.plusDays(2));
+		ProductVersion revised = version(product, 3, NOW, NOW.plusDays(3));
+		ReflectionTestUtils.setField(revised, "premiumTerms", "{\"amount\":5000,\"salesPriorityVersion\":1}");
+		flush();
+
+		assertSale(product, revised, NOW);
+		assertSale(product, revised, NOW.plusDays(1).minusNanos(1000));
+		assertUnavailable(scheduled, NOW.plusDays(1).minusNanos(1000));
+		assertSale(product, scheduled, NOW.plusDays(1));
+		assertUnavailable(revised, NOW.plusDays(1));
+		assertSale(product, scheduled, NOW.plusDays(2).minusNanos(1000));
+		assertSale(product, revised, NOW.plusDays(2));
+		assertUnavailable(scheduled, NOW.plusDays(2));
+	}
+
+	private void assertSale(InsuranceProduct product, ProductVersion selected, LocalDateTime at) throws Exception {
+		when(clock.instant()).thenReturn(at.toInstant(ZoneOffset.UTC));
+		mvc.perform(get("/api/products")).andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].productVersionId").value(selected.getId().intValue()));
+		mvc.perform(get("/api/products/{id}", product.getId())).andExpect(status().isOk())
+			.andExpect(jsonPath("$.product.productVersionId").value(selected.getId().intValue()));
+		assertThat(enrollment.requireAvailable(selected.getId(), at).versionId()).isEqualTo(selected.getId());
+	}
+
+	private void assertUnavailable(ProductVersion version, LocalDateTime at) {
+		assertThatThrownBy(() -> enrollment.requireAvailable(version.getId(), at))
+			.isInstanceOfSatisfying(ResponseStatusException.class,
+				error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
 	}
 
 	private InsuranceProduct product(String status) {

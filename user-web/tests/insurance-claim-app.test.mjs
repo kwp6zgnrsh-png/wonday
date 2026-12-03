@@ -131,6 +131,7 @@ test("조회 세션 만료 시 로그인 확인으로 이동하고 다른 회원
   csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
   setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
   await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
+  assert.ok($(".insurance-home")); await history();
   assert.match($(".insurance-claim-list").textContent, /접수된 청구가 없어요/);
 });
 

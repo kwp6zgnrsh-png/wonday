@@ -126,7 +126,9 @@ export async function getMyApplications(memberId: number, status: ApplicationFil
   if (from !== null) { query.set("fromDate", from); query.set("toDate", to!); }
   if (cursor !== null) query.set("cursor", cursor);
   const result = page(await request("?" + query, memberId, signal), true);
-  if (result.items.length > limit || result.items.some(row => status !== "ALL" && row.displayStatus !== status ||
+  if (result.items.length > limit || result.items.some(row => status !== "ALL" && (status === "WITHDRAWN"
+        ? row.applicationStatus !== "NOT_SELECTED" || row.displayStatus !== "NOT_SELECTED" || row.notSelectedReasonCode !== "WORKER_WITHDRAWN"
+        : row.displayStatus !== status) ||
       from !== null && (row.cardSummary.workDate === null || row.cardSummary.workDate < from || row.cardSummary.workDate > to!))) invalid();
   return result;
 }

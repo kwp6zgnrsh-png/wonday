@@ -1,0 +1,65 @@
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/job/api/WorkerJobPostingApi.java
+ M farm-api/src/main/java/com/wonday/farm/job/dto/CreateJobPostingRequest.java
+ M farm-api/src/main/java/com/wonday/farm/job/entity/JobPosting.java
+ M farm-api/src/main/java/com/wonday/farm/job/repository/JobPostingRepository.java
+ M farm-api/src/main/java/com/wonday/farm/job/service/JobPostingService.java
+ M farm-api/src/main/java/com/wonday/farm/job/service/WorkerJobPostingQueryService.java
+ M farm-api/src/test/java/com/wonday/farm/demo/cancelall/DemoWorkCancellationAllFixtureServiceTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/api/JobLocationApiTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/dto/CreateJobPostingRequestValidationTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/dto/JobLocationRequestTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/JobLocationServiceTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/JobPostingWorkGroupServiceTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/testsupport/JobPostingFixtures.java
+ M farm-api/src/test/java/com/wonday/farm/job/testsupport/JobPostingRequests.java
+ M farm-api/src/test/java/com/wonday/farm/job/validation/WorkLocationTinyExponentTest.java
+ M farm-api/src/test/java/com/wonday/farm/work/service/WorkGroupOnlyContractTest.java
+ M user-web/README.md
+ M user-web/src/app/App.tsx
+ M user-web/src/domains/farm/api/farmJobApi.ts
+ M user-web/src/domains/farm/api/farmJobCreateApi.ts
+ M user-web/src/domains/farm/components/FarmDiscovery.tsx
+ M user-web/src/domains/farm/components/FarmEmployerPostingDetail.tsx
+ M user-web/src/domains/farm/components/FarmJobCreate.tsx
+ M user-web/src/domains/farm/hooks/useFarmJobQuery.ts
+ M user-web/src/domains/farm/model/farmJobCreateModel.ts
+ M user-web/src/domains/farm/styles/Farm.css
+ M user-web/tests/farm-job-create-app.test.mjs
+ M user-web/tests/farm-job-create-model.test.mjs
+ M user-web/tests/farm-job-create-support.mjs
+ M user-web/tests/farm-job-list-app.test.mjs
+ M user-web/tests/farm-job-screens.test.mjs
+ M user-web/tests/farm-login-support.mjs
+?? farm-api/scripts/build-reviewed-search-region-sql.mjs
+?? farm-api/src/main/java/com/wonday/farm/job/api/JobSearchOptionsApi.java
+?? farm-api/src/main/java/com/wonday/farm/job/api/PostingRegionApi.java
+?? farm-api/src/main/java/com/wonday/farm/job/exception/PostingRegionErrorHandler.java
+?? farm-api/src/main/java/com/wonday/farm/job/service/JobPostingSearch.java
+?? farm-api/src/main/java/com/wonday/farm/reference/SearchRegionCatalog.java
+?? farm-api/src/main/resources/db/migration/V18__add_job_search_region.sql
+?? farm-api/src/main/resources/reference/search-regions-source.md
+?? farm-api/src/main/resources/reference/search-regions.csv
+?? farm-api/src/test/java/com/wonday/farm/job/api/PostingRegionApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/api/WorkerJobPostingSearchApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchPolicyTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchRulesTest.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/WorkerJobPostingSearchServiceTest.java
+?? farm-api/src/test/java/com/wonday/farm/reference/SearchRegionCatalogTest.java
+?? user-web/docs/farm-job-server-search-api.md
+?? user-web/src/domains/farm/api/farmJobSearchApi.ts
+?? user-web/src/domains/farm/components/FarmCreateSearchRegion.tsx
+?? user-web/src/domains/farm/components/FarmPostingRegionPanel.tsx
+?? user-web/src/domains/farm/components/FarmSearchRegionFields.tsx
+?? user-web/src/domains/farm/components/FarmServerSearchControls.tsx
+?? user-web/src/domains/farm/hooks/useFarmPostingRegion.ts
+?? user-web/src/domains/farm/hooks/useFarmSearchOptions.ts
+?? user-web/src/domains/farm/model/farmServerSearch.ts
+?? user-web/tests/farm-job-server-search-api.test.mjs
+?? user-web/tests/farm-job-server-search-app.test.mjs
+?? user-web/tests/farm-job-server-search-batch-tool.test.mjs
+?? user-web/tests/farm-job-server-search-hook.test.mjs
+?? user-web/tests/farm-job-server-search-model.test.mjs
+?? user-web/tests/farm-job-server-search-screen.test.mjs
+?? user-web/tests/farm-job-server-search-support.mjs

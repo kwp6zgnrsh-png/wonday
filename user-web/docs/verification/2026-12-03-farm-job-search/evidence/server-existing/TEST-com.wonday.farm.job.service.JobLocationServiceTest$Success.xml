@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="정상 등록" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:22.895Z" hostname="DESKTOP-AREU9S4" time="0.023">
+  <properties/>
+  <testcase name="(&quot;37.12345678&quot;, &quot;127.12345678&quot;) → (&quot;37.123457&quot;, &quot;127.123457&quot;)" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.002"/>
+  <testcase name="(&quot;-37.1234565&quot;, &quot;-127.1234565&quot;) → (&quot;-37.123457&quot;, &quot;-127.123457&quot;)" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.001"/>
+  <testcase name="(&quot;89.9999999&quot;, &quot;179.9999999&quot;) → (&quot;90.000000&quot;, &quot;180.000000&quot;)" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.001"/>
+  <testcase name="(&quot;0&quot;, &quot;0&quot;) → (&quot;0.000000&quot;, &quot;0.000000&quot;)" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.002"/>
+  <testcase name="(&quot;-90&quot;, &quot;-180&quot;) → (&quot;-90.000000&quot;, &quot;-180.000000&quot;)" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.001"/>
+  <testcase name="(&quot;12.5&quot;, &quot;120&quot;) → (&quot;12.500000&quot;, &quot;120.000000&quot;)" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.002"/>
+  <testcase name="요청의 원본 BigDecimal은 저장 과정에서 바뀌지 않는다" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.001"/>
+  <testcase name="Repository에 전달된 공고에 주소와 HALF_UP 6자리 좌표가 함께 담긴다 (위도·경도 순서 유지)" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.001"/>
+  <testcase name="소유자는 세션 회원(DB 조회 결과)이고, 공고 저장 후 같은 공고로 일정을 저장한다. 응답은 기존 ID 계약 그대로다" classname="com.wonday.farm.job.service.JobLocationServiceTest$Success" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

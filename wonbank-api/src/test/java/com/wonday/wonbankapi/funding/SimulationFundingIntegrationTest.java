@@ -16,12 +16,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -42,6 +44,7 @@ import org.testcontainers.mysql.MySQLContainer;
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
 import com.wonday.wonbankapi.account.entity.BankAccount;
+import com.wonday.wonbankapi.account.entity.BankAccount.AccountType;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerRole;
@@ -70,6 +73,10 @@ class SimulationFundingIntegrationTest {
 
 	private static final String ACCOUNT_REF = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 
+	private static final String OPERATING_ACCOUNT_REF = "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff";
+
+	private static final String CUSTOMER_ACCOUNT_REF = "cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa";
+
 	private static final String FUNDING_REF = "11111111-2222-4333-8444-555555555555";
 
 	private static final String OTHER_FUNDING_REF = "22222222-3333-4444-8555-666666666666";
@@ -87,12 +94,16 @@ class SimulationFundingIntegrationTest {
 		properties.add("wonbank.account.encryption-key", () -> TestFixtures.key(11));
 		properties.add("wonbank.account.hmac-key", () -> TestFixtures.key(12));
 		properties.add("wonbank.account.initialize-existing-key", () -> false);
+		properties.add("wonbank.account.bank-code", () -> "020");
 
 		properties.add("wonbank.customer-identity.encryption-key", () -> TestFixtures.key(21));
 		properties.add("wonbank.customer-identity.hmac-key", () -> TestFixtures.key(22));
 
 		properties.add("wonbank.one-won.code-hmac-key", () -> TestFixtures.key(31));
-		properties.add("wonbank.one-won.source-account-ref", () -> ACCOUNT_REF);
+
+		// 충전은 인증 출금 계좌 설정 없이도 가능해야 한다.
+		properties.add("wonbank.one-won.source-account-ref", () -> "");
+		properties.add("wonbank.insurer.operating-account-ref", () -> "");
 
 		properties.add("wonbank.member-link.farm-service-token", () -> "");
 		properties.add("wonbank.member-link.insurance-service-token", () -> "");
@@ -124,10 +135,12 @@ class SimulationFundingIntegrationTest {
 
 	private Long administratorId;
 	private Long accountId;
+	private Long operatingAccountId;
+	private Long customerAccountId;
 
 	@BeforeEach
 	void setUp() {
-		// 전용 테스트 DB에서 외래 키 의존 순서대로 정리한다.
+		// 이 클래스 전용 테스트 DB만 정리한다.
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -139,21 +152,42 @@ class SimulationFundingIntegrationTest {
 		ReflectionTestUtils.setField(administrator, "customerRole", CustomerRole.ADMIN);
 
 		administratorId = customers.saveAndFlush(administrator).getId();
-		customers.saveAndFlush(customer(USER_LOGIN));
 
-		BankCustomer insurer = BankCustomer.createCorporateCustomer("insurer01", passwordEncoder.encode(PASSWORD),
-			"테스트 보험사", "0212345678", TestFixtures.nowUtc());
+		BankCustomer user = customers.saveAndFlush(customer(USER_LOGIN));
 
-		insurer = customers.saveAndFlush(insurer);
+		BankCustomer insurer = customers.saveAndFlush(
+			BankCustomer.createCorporateCustomer("insurer01", passwordEncoder.encode(PASSWORD), "테스트 보험사", "0212345678",
+				TestFixtures.nowUtc()));
 
-		String number = "1005123456789";
+		String verificationNumber = "1005123456789";
 
-		BankAccount account = BankAccount.openInsurerVerificationAccount(insurer, "020", crypto.encrypt("020", number),
-			crypto.fingerprint("020", number), "6789", TestFixtures.nowUtc());
+		BankAccount verification = BankAccount.openInsurerVerificationAccount(insurer, "020",
+			crypto.encrypt("020", verificationNumber), crypto.fingerprint("020", verificationNumber), "6789",
+			TestFixtures.nowUtc());
 
-		ReflectionTestUtils.setField(account, "accountRef", ACCOUNT_REF);
+		ReflectionTestUtils.setField(verification, "accountRef", ACCOUNT_REF);
 
-		accountId = accounts.saveAndFlush(account).getId();
+		accountId = accounts.saveAndFlush(verification).getId();
+
+		String operatingNumber = "1005987654321";
+
+		BankAccount operating = BankAccount.openInsurerOperatingAccount(insurer, "020",
+			crypto.encrypt("020", operatingNumber), crypto.fingerprint("020", operatingNumber), "4321",
+			TestFixtures.nowUtc());
+
+		ReflectionTestUtils.setField(operating, "accountRef", OPERATING_ACCOUNT_REF);
+
+		operatingAccountId = accounts.saveAndFlush(operating).getId();
+
+		String customerNumber = "1002123456789";
+
+		BankAccount personal = BankAccount.openCustomerAccount(user.getId(), "020",
+			crypto.encrypt("020", customerNumber), crypto.fingerprint("020", customerNumber), "6789",
+			TestFixtures.nowUtc());
+
+		ReflectionTestUtils.setField(personal, "accountRef", CUSTOMER_ACCOUNT_REF);
+
+		customerAccountId = accounts.saveAndFlush(personal).getId();
 	}
 
 	@Test
@@ -180,6 +214,7 @@ class SimulationFundingIntegrationTest {
 		assertThat(transaction.getSourceAccountId()).isNull();
 		assertThat(transaction.getDestinationAccountId()).isEqualTo(accountId);
 		assertThat(transaction.getAmount()).isEqualTo(10_000L);
+
 		assertThat(readString(result, "$.transactionRef")).isEqualTo(transaction.getTransactionRef());
 
 		List<BankEntry> ledger = entries.findByTransactionIdOrderByEntryNoAsc(transaction.getId());
@@ -197,9 +232,48 @@ class SimulationFundingIntegrationTest {
 		OffsetDateTime completedAt = OffsetDateTime.parse(readString(result, "$.completedAt"));
 
 		assertThat(completedAt.getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+
 		assertThat(completedAt.toInstant()).isEqualTo(transaction.getCompletedAt().toInstant(ZoneOffset.UTC));
 
 		assertThat(requests.findAll().getFirst().isCompleted()).isTrue();
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = AccountType.class, names = {"CUSTOMER", "INSURER_VERIFICATION", "INSURER_OPERATING"})
+	@DisplayName("개인·인증 전용·보험사 공용 계좌 중 요청한 계좌만 충전한다")
+	void fundsRequestedAccount(AccountType type) throws Exception {
+		AuthState auth = login(ADMIN_LOGIN);
+
+		String targetRef = switch (type) {
+			case CUSTOMER -> CUSTOMER_ACCOUNT_REF;
+			case INSURER_VERIFICATION -> ACCOUNT_REF;
+			case INSURER_OPERATING -> OPERATING_ACCOUNT_REF;
+			default -> throw new IllegalArgumentException(type.name());
+		};
+
+		Long targetId = switch (type) {
+			case CUSTOMER -> customerAccountId;
+			case INSURER_VERIFICATION -> accountId;
+			case INSURER_OPERATING -> operatingAccountId;
+			default -> throw new IllegalArgumentException(type.name());
+		};
+
+		mockMvc.perform(authorizedPost(auth, body(FUNDING_REF, targetRef, 10_000L)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.accountRef").value(targetRef))
+			.andExpect(jsonPath("$.amount").value(10000));
+
+		assertBalances(type == AccountType.INSURER_VERIFICATION ? 10_000L : 0L,
+			type == AccountType.INSURER_OPERATING ? 10_000L : 0L, type == AccountType.CUSTOMER ? 10_000L : 0L, 1L);
+
+		BankTransaction transaction = transactions.findAll().getFirst();
+
+		assertThat(transaction.getDestinationAccountId()).isEqualTo(targetId);
+
+		BankEntry entry = entries.findByTransactionIdOrderByEntryNoAsc(transaction.getId()).getFirst();
+
+		assertThat(entry.getAccountId()).isEqualTo(targetId);
+		assertThat(entry.getAmountSigned()).isEqualTo(10_000L);
 	}
 
 	@Test
@@ -231,6 +305,20 @@ class SimulationFundingIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("같은 공급 참조값으로 대상 계좌를 바꾸면 409를 반환한다")
+	void changedAccountIsConflict() throws Exception {
+		AuthState auth = login(ADMIN_LOGIN);
+
+		mockMvc.perform(fund(auth, FUNDING_REF, 10_000L)).andExpect(status().isOk());
+
+		mockMvc.perform(authorizedPost(auth, body(FUNDING_REF, CUSTOMER_ACCOUNT_REF, 10_000L)))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("MOCK_FUNDING_CONFLICT"));
+
+		assertState(10_000L, 1L);
+	}
+
+	@Test
 	@DisplayName("동일한 동시 요청은 한 번만 충전하고 같은 거래를 반환한다")
 	void concurrentSameRequestCreditsOnce() throws Exception {
 		AuthState auth = login(ADMIN_LOGIN);
@@ -251,6 +339,7 @@ class SimulationFundingIntegrationTest {
 	@Test
 	@DisplayName("서로 다른 공급 건이 동시에 들어오면 두 금액을 모두 반영한다")
 	void concurrentDifferentRequestsPreserveBothCredits() throws Exception {
+
 		AuthState auth = login(ADMIN_LOGIN);
 
 		List<MvcResult> results = concurrently(() -> mockMvc.perform(fund(auth, FUNDING_REF, 10_000L)).andReturn(),
@@ -334,6 +423,7 @@ class SimulationFundingIntegrationTest {
 		BankCustomer administrator = customers.findById(administratorId).orElseThrow();
 
 		ReflectionTestUtils.setField(administrator, "customerRole", CustomerRole.CUSTOMER);
+
 		customers.saveAndFlush(administrator);
 
 		mockMvc.perform(fund(auth, FUNDING_REF, 10_000L))
@@ -344,20 +434,8 @@ class SimulationFundingIntegrationTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"{}", """
-		{"fundingRef": "invalid", "amount": 10000}
-		""", """
-		{
-		  "fundingRef": "11111111-2222-4333-8444-555555555555",
-		  "amount": 0
-		}
-		""", """
-		{
-		  "fundingRef": "11111111-2222-4333-8444-555555555555",
-		  "amount": -1
-		}
-		"""})
-	@DisplayName("잘못된 요청은 400을 반환하고 충전하지 않는다")
+	@MethodSource("invalidRequests")
+	@DisplayName("잘못된 참조값·대상 계좌·금액은 400으로 거절한다")
 	void invalidRequestDoesNotWrite(String request) throws Exception {
 		AuthState auth = login(ADMIN_LOGIN);
 
@@ -394,9 +472,17 @@ class SimulationFundingIntegrationTest {
 	}
 
 	private void assertState(long expectedBalance, long expectedCount) {
-		BankAccount account = accounts.findById(accountId).orElseThrow();
+		assertBalances(expectedBalance, 0L, 0L, expectedCount);
+	}
 
-		assertThat(account.getBalance()).isEqualTo(expectedBalance);
+	private void assertBalances(long verificationBalance, long operatingBalance, long personalBalance,
+		long expectedCount) {
+		assertThat(accounts.findById(accountId).orElseThrow().getBalance()).isEqualTo(verificationBalance);
+
+		assertThat(accounts.findById(operatingAccountId).orElseThrow().getBalance()).isEqualTo(operatingBalance);
+
+		assertThat(accounts.findById(customerAccountId).orElseThrow().getBalance()).isEqualTo(personalBalance);
+
 		assertThat(transactions.count()).isEqualTo(expectedCount);
 		assertThat(entries.count()).isEqualTo(expectedCount);
 		assertThat(requests.count()).isEqualTo(expectedCount);
@@ -413,13 +499,28 @@ class SimulationFundingIntegrationTest {
 			.content(request);
 	}
 
-	private String body(String fundingRef, long amount) {
+	private static String body(String fundingRef, long amount) {
+		return body(fundingRef, ACCOUNT_REF, amount);
+	}
+
+	private static String body(String fundingRef, String accountRef, long amount) {
 		return """
 			{
 			  "fundingRef": "%s",
+			  "accountRef": "%s",
 			  "amount": %d
 			}
-			""".formatted(fundingRef, amount);
+			""".formatted(fundingRef, accountRef, amount);
+	}
+
+	private static Stream<String> invalidRequests() {
+		return Stream.of("{}", """
+				{
+				  "fundingRef": "11111111-2222-4333-8444-555555555555",
+				  "amount": 10000
+				}
+				""", body("invalid", ACCOUNT_REF, 10_000L), body(FUNDING_REF, "invalid", 10_000L),
+			body(FUNDING_REF, ACCOUNT_REF, 0L), body(FUNDING_REF, ACCOUNT_REF, -1L));
 	}
 
 	private AuthState login(String loginId) throws Exception {
@@ -465,6 +566,7 @@ class SimulationFundingIntegrationTest {
 	private List<MvcResult> concurrently(Callable<MvcResult> firstAction, Callable<MvcResult> secondAction) throws
 		Exception {
 		ExecutorService executor = Executors.newFixedThreadPool(2);
+
 		CountDownLatch ready = new CountDownLatch(2);
 		CountDownLatch start = new CountDownLatch(1);
 

@@ -70,6 +70,8 @@ async function fillValid({ confirmPin = true } = {}) {
   fake.reply([PLACE]); await settle();
   await press(byText(container, ".farm-location-results button", ADDRESS));
   if (confirmPin) await press(byText(container, "button", "이 위치로 확정"));
+  await choose("districtCode", "41500");
+  await press(field("searchRegionConfirmed"));
   const days = workdays().slice(-2);
   for (const day of days) await press(day);
   return days.map(d => d.getAttribute("aria-label").slice(0, 10));
@@ -80,7 +82,8 @@ beforeEach(() => {
   fx = installFetch(); clock = installApplyTimers([CREATE_TIMEOUT, OPTIONS_TIMEOUT]); member = EMPLOYER;
   fx.always("GET", ME_URL, () => member ? json(200, member) : json(401, {}))
     .always("GET", MINE_URL, () => json(200, mineBody([])))
-    .always("GET", OPTIONS_URL, () => json(200, OPTIONS));
+    .always("GET", OPTIONS_URL, () => json(200, OPTIONS))
+    .always("GET", "/api/farm/job-search/options", () => json(200, { crops: OPTIONS.crops, districts: [{ provinceCode: "41", code: "41500", provinceName: "경기도", name: "이천시" }] }));
   fake = fakeKakao(); window.kakao = { maps: fake.maps };
   scripts = []; realAppend = document.head.append;
   document.head.append = function (...nodes) {
@@ -156,6 +159,8 @@ describe("정상 등록", () => {
     assert.deepEqual(body, {
       title: "[가상] 사과 수확", description: "사과 수확과 선별 작업\n\n[필요 경력]\n경력 필요\n\n[복리후생·교통 안내]\n이천역 집결, 왕복 차량",
       // 갱신(2026-12-01): 이전 기대 본문에 workTypeCode: "0058"이 있었다. 새 계약은 작업형태를 보내지 않는다(본문 전체 일치 검사는 유지).
+      // 갱신(2026-12-03 서버 검색): 화면에서 고르고 확인한 검색 지역이 본문에 들어간다(본문 전체 일치 검사는 유지).
+      provinceCode: "41", districtCode: "41500",
       cropCode: "FT01010100010100", workGroupId: "OPEN_FIELD_HARVEST", workLocation: ADDRESS,
       latitude: 37.1311111, longitude: 127.5977777, timeZone: "GMT+9", headcount: 2, dailyWage: 120000,
       schedules: dates.map(d => ({ workDate: d, plannedStartAt: d + "T08:00:00", plannedEndAt: d + "T17:00:00", breakStartAt: d + "T12:00:00", breakEndAt: d + "T13:00:00" })),

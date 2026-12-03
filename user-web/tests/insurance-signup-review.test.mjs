@@ -31,19 +31,34 @@ for (const action of ["번호 변경", "인증번호 재요청"]) test(`인증 �
   await act(async()=>box.querySelector("form").requestSubmit()); assert.equal(posted,1);
 });
 
-test("초안 일부 체크 후 페이지 이동·접기에도 제출 차단, 선택 E 항목은 별도로 전송", async () => {
-  const payloads=[];
-  await mount(h(InsuranceSignup,{auth:{status:"anonymous",operation:null,error:null,signup:async value=>{payloads.push(value);return false;}},onSuccess:()=>{}}));
-  await completeSignup();
-  await act(async()=>click(box.querySelector(".platform-privacy-consent > .check-row input")));
-  await press("다음 →"); await act(async()=>click(box.querySelector(".privacy-consent-sections article .check-row input")));
-  await press("다음 →"); await press("개인정보 처리 동의서 자세히 보기");
-  await act(async()=>box.querySelector("form").requestSubmit()); assert.equal(payloads.length,0); assert.match(box.textContent,/필수 확인/);
-  await press("개인정보 처리 동의서 자세히 보기");
-  await act(async()=>click(box.querySelector(".privacy-consent-sections article .check-row input"))); await press("다음 →");
-  await act(async()=>click(box.querySelector(".privacy-consent-sections article .check-row input"))); await press("다음 →"); await press("다음 →");
-  const optional=box.querySelectorAll(".privacy-consent-sections article .check-row input");assert.equal(optional.length,2);
-  await act(async()=>click(optional[0]));await act(async()=>box.querySelector("form").requestSubmit());
-  assert.equal(payloads.length,1);assert.equal(payloads[0].platformConsentDraft.items["5-0"],true);assert.notEqual(payloads[0].platformConsentDraft.items["5-1"],true);
+for (const closeBy of ["닫기", "Escape"]) test(`미완료 초안을 ${closeBy}로 닫으면 가입 정보를 유지하고 초안 없이 가입한다`, async () => {
+ const payloads=[];const host=document.createElement('main');host.className='phone';document.body.append(host);
+ try {
+  await mount(h(InsuranceSignup,{auth:{status:'anonymous',operation:null,error:null,signup:async value=>{payloads.push(value);return false;}},onSuccess:()=>{}}));
+  host.append(box);await completeSignup();
+  const name=box.querySelector('[name=name]').value;
+  await act(async()=>click(box.querySelector('.platform-privacy-consent > .check-row input')));
+  await act(async()=>click(host.querySelector('.consent-choice-box input')));
+  await act(async()=>{
+   if(closeBy==='닫기') click(host.querySelector('[aria-label="동의서 닫기"]'));
+   else host.querySelector('[role=dialog]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  });
+  assert.equal(box.querySelector('.platform-privacy-consent > .check-row input').checked,false);
+  assert.equal(box.querySelector('[name=name]').value,name);
+  await act(async()=>box.querySelector('form').requestSubmit());
+  assert.equal(payloads.length,1);assert.equal(payloads[0].platformConsentDraft,undefined);
+ }finally{box?.parentElement===host&&document.body.append(box);host.remove();}
 });
 
+test("완료한 초안의 항목별 선택만 가입 요청에 포함한다", async () => {
+ const payloads=[];const host=document.createElement('main');host.className='phone';document.body.append(host);
+ try{
+  await mount(h(InsuranceSignup,{auth:{status:'anonymous',operation:null,error:null,signup:async value=>{payloads.push(value);return false;}},onSuccess:()=>{}}));
+  host.append(box);await completeSignup();
+  await act(async()=>click(box.querySelector('.platform-privacy-consent > .check-row input')));
+  assert.equal(JSON.parse(box.querySelector('[name=platformConsentDraft]').value).enabled,false);
+  for(const input of host.querySelectorAll('.consent-choice-box input')){const label=input.getAttribute('aria-label');if((/^[ABC]\./.test(label)&&label.endsWith(' 동의함'))||(label.includes('[선택]')&&label.endsWith(label.startsWith('E-1')?' 동의함':'동의하지 않음')))await act(async()=>click(input));}
+  await act(async()=>click(host.querySelector('.consent-document-viewer footer button')));await act(async()=>box.querySelector('form').requestSubmit());
+  assert.equal(payloads.length,1);assert.equal(payloads[0].platformConsentDraft.items['5-0'],true);assert.equal(payloads[0].platformConsentDraft.items['5-1'],false);
+ }finally{box?.parentElement===host&&document.body.append(box);host.remove();}
+});
