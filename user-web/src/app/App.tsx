@@ -1314,6 +1314,7 @@ function App() {
                               }}
                               resume={farmResume} onSaveResume={(value) => {
                                 setFarmResume(value);
+                                setFarmProfilePage("지원한 일자리");
                                 notify("이력서를 저장했어요.");
                               }}
                               onBrowse={() => openFarmList()} />}

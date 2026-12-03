@@ -205,6 +205,24 @@ test("MY는 지원 내역을 중복 표시하지 않고 지원한 일자리 클�
 });
 
 
+test("이력서 저장 후 폼이 접히고 다시 수정하면 저장한 내용 유지", async () => {
+  fx.always("GET", SALARY_URL, () => json(200, none(0)));
+  await mount(); await openFarm(); await nav("MY");
+  await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
+  await act(async () => {
+    setInput($('textarea[name="summary"]'), "저장한 자기소개");
+    setInput($('textarea[name="experience"]'), "수확 경험");
+    $('input[name="vehicleOwnership"][value="예"]').checked = true;
+    $('form[aria-label="이력서·경력"]').dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+  });
+  await settle();
+  assert.equal($('form[aria-label="이력서·경력"]'), null);
+  await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
+  assert.equal($('textarea[name="summary"]').value, "저장한 자기소개");
+  assert.equal($('textarea[name="experience"]').value, "수확 경험");
+  assert.equal($('input[name="vehicleOwnership"][value="예"]').checked, true);
+});
+
 test("MY와 홈 탭을 다시 누르면 선택한 하위 화면과 보기 방식을 초기화한다", async () => {
   fx.always("GET", SALARY_URL, () => json(200, none(0)));
   await mount(); await openFarm(); await nav("MY");
