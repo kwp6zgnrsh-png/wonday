@@ -14,7 +14,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmApplication } = await vite.ssrLoadModule("/src/useFarmApplication.ts");
+const { useFarmApplication } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmApplication.ts");
 
 let fx, clock, root, container, hook, logs, member;
 function Harness({ memberId, postingId }) { hook = useFarmApplication(memberId, postingId); return null; }

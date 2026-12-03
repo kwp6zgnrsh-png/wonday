@@ -4,8 +4,8 @@ import { deferred, empty, html, installFetch, installTimers, json, stalledBody, 
 import { CLAIM, CLAIMS, CLAIM_DETAIL } from "./insurance-claim-fixtures.mjs";
 
 const vite = await viteServer(); after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/insuranceClaimApi.ts");
-const view = await vite.ssrLoadModule("/src/insuranceClaimPresentation.ts");
+const api = await vite.ssrLoadModule("/src/domains/insurance/api/insuranceClaimApi.ts");
+const view = await vite.ssrLoadModule("/src/domains/insurance/model/insuranceClaimPresentation.ts");
 let fx, timers;
 beforeEach(() => { fx = installFetch(); timers = installTimers(); }); afterEach(() => timers.restore());
 

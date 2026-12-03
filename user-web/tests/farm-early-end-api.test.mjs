@@ -9,7 +9,7 @@ import { ACTUAL, ASSIGNMENT, CSRF_URL, EARLY_END_TIMEOUT, EARLY_END_URL, ME_URL,
 
 const vite = await viteServer();
 after(() => vite.close());
-const { FarmEarlyEndError, recordFarmEarlyEnd, normalizeEarlyEndDetail, prepareEarlyEnd } = await vite.ssrLoadModule("/src/farmEarlyEndApi.ts");
+const { FarmEarlyEndError, recordFarmEarlyEnd, normalizeEarlyEndDetail, prepareEarlyEnd } = await vite.ssrLoadModule("/src/domains/farm/api/farmEarlyEndApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, session;

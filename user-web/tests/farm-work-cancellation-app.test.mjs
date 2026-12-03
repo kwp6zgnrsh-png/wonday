@@ -16,8 +16,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 const P1 = () => empPosting(1, { title: "[가상] 사과 수확", schedules: [empSchedule(11, "2026-12-20", { applicantCount: 2, pendingCount: 1, confirmedCount: 1 })] });

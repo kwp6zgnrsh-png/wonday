@@ -7,7 +7,7 @@ import { ADDRESS, OPTIONS, WORK_GROUPS, formData } from "./farm-job-create-suppo
 
 const vite = await viteServer();
 after(() => vite.close());
-const { postingDraft, postingWorkGroups, validPostingDate } = await vite.ssrLoadModule("/src/farmJobCreateModel.ts");
+const { postingDraft, postingWorkGroups, validPostingDate } = await vite.ssrLoadModule("/src/domains/farm/model/farmJobCreateModel.ts");
 
 const build = (overrides, remove) => postingDraft(formData(overrides, remove), OPTIONS);
 const rejects = (overrides, pattern, remove) => assert.throws(() => build(overrides, remove), pattern);
@@ -174,7 +174,7 @@ describe("근무일·시각", () => {
 
 describe("PR #76: 등록·상세 지도의 좌표 범위 일치", () => {
   test("허용 범위 경계의 저장 좌표를 상세에서도 그대로 사용", async () => {
-    const {getWorkplaceMap}=await vite.ssrLoadModule("/src/farmMapLocation.ts");
+    const {getWorkplaceMap}=await vite.ssrLoadModule("/src/domains/farm/model/farmMapLocation.ts");
     for(const [latitude,longitude] of [[36.8,126.25],[38.4,128],[37.2,127.5]]) {
       const draft=build({latitude:String(latitude),longitude:String(longitude)});
       const map=getWorkplaceMap(draft.workLocation,{latitude:draft.latitude,longitude:draft.longitude});

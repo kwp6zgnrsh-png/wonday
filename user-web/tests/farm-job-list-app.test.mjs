@@ -13,8 +13,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 
 // 기존 브라우저 시연 공고 제목(App.tsx의 초기 모의 공고). 실제 조회 모드에서 대체 표시되면 안 된다.
 const LOCAL_TITLES = ["햇살 아래, 사과 수확 함께해요", "싱그러운 딸기 농장의 하루", "우리 밭에 새싹을 심는 일"];

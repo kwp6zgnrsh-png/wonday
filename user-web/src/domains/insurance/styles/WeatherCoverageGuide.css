@@ -1,0 +1,26 @@
+.phone .coverage-guide-viewer { z-index: 100; }
+.phone .coverage-guide-viewer > header { flex-shrink: 0; justify-content: flex-end; padding: 4px 16px; }
+.coverage-guide-viewer .consent-document-toolbar { flex-shrink: 0; }
+.coverage-guide-viewer .consent-document-toolbar output { min-width: 38px; text-align: center; }
+.coverage-guide-viewer .consent-document-scroll { scrollbar-gutter: stable; padding: 10px; }
+.coverage-guide-paper { min-width: 0; padding-inline: 14px; }
+.coverage-guide-viewer > footer { flex-shrink: 0; }
+.phone .coverage-guide-paper h1 { margin: 0; font-size: 1.45em; line-height: 1.5; letter-spacing: -.03em; }
+.phone .coverage-guide-paper .coverage-guide-subtitle { margin: 6px 0 24px; color: #58758c; }
+.coverage-guide-paper section + section { border-top: 1px solid #dbe6ef; margin-top: 30px; padding-top: 6px; }
+.phone .coverage-guide-paper h2 { margin: 22px 0 14px; font-size: 1.2em; line-height: 1.55; }
+.phone .coverage-guide-paper h3 { margin: 26px 0 12px; font-size: 1.05em; line-height: 1.6; }
+.phone .coverage-guide-paper p { margin: 12px 0; line-height: 1.85; }
+.coverage-guide-paper li + li { margin-top: 8px; }
+.coverage-guide-table { width: 100%; min-width: 0; margin: 16px 0; }
+.coverage-guide-table:focus-visible, .coverage-guide-viewer .consent-document-scroll:focus-visible { outline: 2px solid #087bc6; outline-offset: -2px; }
+.coverage-guide-paper .coverage-guide-table table { width: 100%; min-width: 0; table-layout: fixed; }
+.coverage-guide-table caption { text-align: left; padding: 0 0 8px; color: #163e63; font-weight: 700; }
+.phone .coverage-guide-paper .coverage-guide-table :is(th,td) { padding: 9px 5px; font-size: .9em; line-height: 1.65; word-break: normal; overflow-wrap: anywhere; text-align: center; vertical-align: middle; }
+.phone .coverage-guide-paper .coverage-guide-table-wide :is(th,td) { padding-inline: 4px; font-size: .85em; }
+.coverage-guide-table-wide tr > :first-child { width: 16%; }
+.coverage-guide-work-group > span, .coverage-guide-range-line { display: block; }
+.coverage-guide-example-line { display: block; }
+.coverage-guide-work-group > span { white-space: nowrap; }
+.coverage-guide-table tbody th { background: #f8fbfe; font-weight: 500; }
+.phone .coverage-guide-paper .coverage-guide-notice { padding: 14px; background: #eff7ff; border: 1px solid #c4ddf2; border-radius: 10px; color: #163e63; }

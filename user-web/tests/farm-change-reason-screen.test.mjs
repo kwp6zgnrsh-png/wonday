@@ -13,8 +13,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmChangeReason } = await vite.ssrLoadModule("/src/useFarmChangeReason.ts");
-const { default: Panel } = await vite.ssrLoadModule("/src/FarmChangeReasonPanel.tsx");
+const { useFarmChangeReason } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmChangeReason.ts");
+const { default: Panel } = await vite.ssrLoadModule("/src/domains/farm/components/FarmChangeReasonPanel.tsx");
 
 let fx, clock, logs, root, container, session, visibility, changed, checks, blocked, actionsRef;
 const onChanged = () => { changed++; }, onCheckSession = () => { checks++; }, onSessionBlocked = e => { blocked.push(e); };

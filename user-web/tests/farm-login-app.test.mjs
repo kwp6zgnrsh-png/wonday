@@ -11,8 +11,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 
 let fx, clock, root, container;
 const settle = async (n = 10) => { await act(async () => { await flush(n); }); };
@@ -160,7 +160,7 @@ describe("서버 회원 연결", () => {
   });
 
   test("고용주 공고 소유자 ID는 서버 회원 ID: farmer.demo 데모 공고로 대체하지 않음", async () => {
-    const { employerJobs } = await vite.ssrLoadModule("/src/farmEmployerJobs.ts");
+    const { employerJobs } = await vite.ssrLoadModule("/src/domains/farm/model/farmEmployerJobs.ts");
     const jobs = [{ id: "a", demoPosting: true }, { id: "b", employerId: String(EMPLOYER.id) }, { id: "c", employerId: "farmer.demo" }];
     assert.deepEqual(employerJobs(jobs, String(EMPLOYER.id)).map(j => j.id), ["b"]);
     assert.deepEqual(employerJobs(jobs, "").map(j => j.id), []);

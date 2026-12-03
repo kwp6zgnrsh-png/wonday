@@ -10,7 +10,7 @@ import { INS_URL, INS_TIMEOUT, STATUSES } from "./farm-insurance-support.mjs";
 installDom();
 const vite = await viteServer();
 after(() => vite.close());
-const { FarmInsuranceStatusError, getFarmInsuranceStatus } = await vite.ssrLoadModule("/src/farmInsuranceStatusApi.ts");
+const { FarmInsuranceStatusError, getFarmInsuranceStatus } = await vite.ssrLoadModule("/src/domains/farm/api/farmInsuranceStatusApi.ts");
 
 let fx, clock;
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([INS_TIMEOUT, 15000]); });

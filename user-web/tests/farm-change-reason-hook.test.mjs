@@ -13,7 +13,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { useFarmChangeReason, changeReasonKey } = await vite.ssrLoadModule("/src/useFarmChangeReason.ts");
+const { useFarmChangeReason, changeReasonKey } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmChangeReason.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, root, container, hook, session, visibility;
@@ -369,7 +369,7 @@ describe("인증·정보 숨김·수명", () => {
   test("block(key, error) → 진행 중 저장 중단·숨김", async () => {
     await ready(); const late = lateIgnoringAbort(); fx.on("PUT", PUT_URL(), late.promise);
     const [p] = await begin(body()); await waitFor(() => putCalls(fx).length === 1);
-    await act(async () => { hook.block(KEY(), new (await vite.ssrLoadModule("/src/farmChangeReasonApi.ts")).FarmChangeReasonError("x", 401, null, false, true)); }); await settle();
+    await act(async () => { hook.block(KEY(), new (await vite.ssrLoadModule("/src/domains/farm/api/farmChangeReasonApi.ts")).FarmChangeReasonError("x", 401, null, false, true)); }); await settle();
     late.resolve(json(200, saved())); await settle(); assert.equal(await p, null);
     assert.equal(entry().blocked, true); assert.equal(entry().unresolved, true);
   });

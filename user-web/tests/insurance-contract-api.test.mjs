@@ -4,7 +4,7 @@ import { CSRF, deferred, empty, html, installFetch, installTimers, json, stalled
 import { CONTRACT, ENROLLMENT } from "./insurance-contract-fixtures.mjs";
 
 const vite = await viteServer(); after(() => vite.close());
-const api = await vite.ssrLoadModule("/src/insuranceContractApi.ts");
+const api = await vite.ssrLoadModule("/src/domains/insurance/api/insuranceContractApi.ts");
 let fx, timers;
 beforeEach(() => { fx = installFetch(); timers = installTimers(); }); afterEach(() => timers.restore());
 const csrf = () => fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF));

@@ -12,7 +12,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: FarmSignup } = await vite.ssrLoadModule("/src/FarmSignup.tsx");
+const { default: FarmSignup } = await vite.ssrLoadModule("/src/domains/farm/components/FarmSignup.tsx");
 
 const SIGNUP = "/api/farm/auth/signup";
 let fx, clock, intervals, out, root, container, ui, registered, cancelled;

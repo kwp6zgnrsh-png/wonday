@@ -16,11 +16,11 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: FarmApplicants } = await vite.ssrLoadModule("/src/FarmApplicants.tsx");
-const { useFarmWorkCompletion } = await vite.ssrLoadModule("/src/useFarmWorkCompletion.ts");
-const { useFarmWorkCancellation } = await vite.ssrLoadModule("/src/useFarmWorkCancellation.ts");
-const { useFarmEarlyEnd } = await vite.ssrLoadModule("/src/useFarmEarlyEnd.ts");
-const { useFarmSelection } = await vite.ssrLoadModule("/src/useFarmSelection.ts");
+const { default: FarmApplicants } = await vite.ssrLoadModule("/src/domains/farm/components/FarmApplicants.tsx");
+const { useFarmWorkCompletion } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmWorkCompletion.ts");
+const { useFarmWorkCancellation } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmWorkCancellation.ts");
+const { useFarmEarlyEnd } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmEarlyEnd.ts");
+const { useFarmSelection } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmSelection.ts");
 
 let fx, clock, logs, root, container, session, visibility, checks, changed, detailBody, completion;
 function Harness({ memberId }) {

@@ -11,7 +11,7 @@ import { ASSIGNMENT, CHANGE_TIMEOUT, CSRF_URL, GET_URL, ME_URL, PUT_URL, body, b
 const vite = await viteServer();
 after(() => vite.close());
 const { FarmChangeReasonError, changeInstant, getWorkChange, isChangeVersion, normalizeChangeDetail, prepareChangeReason, sameChangeReason, updateWorkChangeReason }
-  = await vite.ssrLoadModule("/src/farmChangeReasonApi.ts");
+  = await vite.ssrLoadModule("/src/domains/farm/api/farmChangeReasonApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, logs, session;

@@ -7,8 +7,8 @@ import { CONTRACT, ENROLLMENT } from "./insurance-contract-fixtures.mjs";
 
 installDom(); const React = await import("react"); const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React; const vite = await viteServer(); after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 let fx, timers, root, container;
 const $ = selector => container.querySelector(selector);
 const settle = async () => { await act(async () => { await flush(10); }); };
@@ -65,8 +65,19 @@ afterEach(async () => { if (root) { await act(async () => root.unmount()); root 
 test("MY는 브라우저 모의 계약 대신 서버 목록을 표시하고 빈 목록·오류를 구분", async () => {
   localStorage.setItem("onday-policies-v2", JSON.stringify([{ name: "옛 모의 가입", from: "2026-01-01", to: "2099-01-01" }]));
   await mount(); assert.match($(".insurance-contract-list").textContent, /서버에 등록된 보험 계약이 없어요/);
+  assert.ok($(".insurance-contract-list.card .insurance-contract-heading .insurance-contract-count"));
+  assert.match($(".insurance-contract-empty [role=status]").textContent, /서버에 등록된 보험 계약이 없어요/);
+  assert.ok($(".insurance-contract-heading button[aria-label='내 계약 다시 조회']"));
+  assert.match($(".insurance-account-card").textContent, /계좌 등록 기능을 준비 중/);
+  assert.equal($(".insurance-account-card button"), null);
+  assert.equal(fx.calls.some(call => call.url === "/api/insurance/member/account"), false);
   assert.ok(!$(".insurance-contract-list").textContent.includes("옛 모의 가입"));
-  fx.on("GET", "/api/insurance/contracts", html(200)); await press(".bottom-nav button", "상품"); await press(".bottom-nav button", "MY");
+  fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT]));
+  await act(async () => click($(".insurance-contract-heading button[aria-label='내 계약 다시 조회']"))); await settle();
+  assert.match($(".insurance-contract-count").textContent, /계약 1건/);
+  assert.ok($(".insurance-contract-list").textContent.includes(CONTRACT.productName));
+  fx.on("GET", "/api/insurance/contracts", html(200));
+  await press("button", "내 계약 다시 조회");
   assert.ok($(".insurance-contract-list [role=alert]"));
   fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT])); await press("button", "내 계약 다시 조회");
   assert.match($(".insurance-contract-list").textContent, /계약 1건/);

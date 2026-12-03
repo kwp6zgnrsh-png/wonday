@@ -15,7 +15,7 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: FarmApplicants } = await vite.ssrLoadModule("/src/FarmApplicants.tsx");
+const { default: FarmApplicants } = await vite.ssrLoadModule("/src/domains/farm/components/FarmApplicants.tsx");
 
 const ME_URL = "/api/farm/auth/me";
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };

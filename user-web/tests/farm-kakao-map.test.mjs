@@ -15,14 +15,14 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer({ VITE_KAKAO_MAP_JAVASCRIPT_KEY: FAKE_KEY });
 after(() => vite.close());
-const { default: FarmWorkplacePicker } = await vite.ssrLoadModule("/src/FarmWorkplacePicker.tsx");
+const { default: FarmWorkplacePicker } = await vite.ssrLoadModule("/src/domains/farm/components/FarmWorkplacePicker.tsx");
 
 const SDK = "https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey=" + FAKE_KEY;
 const TIMEOUT = 15000;
 let fx, clock, logs, scripts, realAppend, geo, observers;
 // 모듈 안의 로딩 상태(loading)를 테스트마다 새로 시작하려고 쿼리를 바꿔 별도 인스턴스로 불러온다.
 let version = 0;
-const freshLoader = async () => (await vite.ssrLoadModule("/src/farmKakaoMap.ts?verifier=" + ++version)).loadKakaoMaps;
+const freshLoader = async () => (await vite.ssrLoadModule("/src/domains/farm/model/farmKakaoMap.ts?verifier=" + ++version)).loadKakaoMaps;
 async function rejection(promise) { try { await promise; } catch (error) { return error; } assert.fail("거절되어야 함"); }
 
 beforeEach(() => {
@@ -376,7 +376,7 @@ describe("지도 키 미설정", () => {
     delete window.kakao;
     const keyless = await viteServer(); // VITE_* 값을 모두 지운 별도 서버(키 없음)
     try {
-      const { default: KeylessPicker } = await keyless.ssrLoadModule("/src/FarmWorkplacePicker.tsx");
+      const { default: KeylessPicker } = await keyless.ssrLoadModule("/src/domains/farm/components/FarmWorkplacePicker.tsx");
       container = document.createElement("div"); document.body.append(container); root = createRoot(container);
       await act(async () => { root.render(h("form", null, h(KeylessPicker, { address: ADDRESS, disabled: false }))); });
       await settle();

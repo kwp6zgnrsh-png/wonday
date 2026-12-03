@@ -6,8 +6,8 @@ import { ELIGIBLE, OTHER_BANK, NO_ACCOUNT, UNAVAILABLE } from "./insurance-salar
 
 installDom(); const React = await import("react"); const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React; const vite = await viteServer(); after(() => vite.close());
-const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
-const { agriworkName } = await vite.ssrLoadModule("/src/agriworkBrand.ts");
+const { default: App } = await vite.ssrLoadModule("/src/app/App.tsx");
+const { agriworkName } = await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 let fx, timers, root, container;
 const route = "/api/insurance/rewards/salary-account/checks";
 const $ = selector => container.querySelector(selector);

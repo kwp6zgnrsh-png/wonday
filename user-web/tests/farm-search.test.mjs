@@ -4,9 +4,9 @@ import { createServer } from "vite";
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false } });
 after(() => vite.close());
-const { searchFarmJobs, emptyFarmFilters, normalizeFarmFilters, normalizeFarmSearchFilters, updateFarmSearchSelection, farmScheduleError } = await vite.ssrLoadModule("/src/farmSearch.ts");
-const { getCropOptions, jobCropGroup } = await vite.ssrLoadModule("/src/farmCropCatalog.ts");
-const { addRegionalDemoJobs, normalizeRegionalDemoJob } = await vite.ssrLoadModule("/src/farmRegionalJobs.ts");
+const { searchFarmJobs, emptyFarmFilters, normalizeFarmFilters, normalizeFarmSearchFilters, updateFarmSearchSelection, farmScheduleError } = await vite.ssrLoadModule("/src/domains/farm/model/farmSearch.ts");
+const { getCropOptions, jobCropGroup } = await vite.ssrLoadModule("/src/domains/farm/model/farmCropCatalog.ts");
+const { addRegionalDemoJobs, normalizeRegionalDemoJob } = await vite.ssrLoadModule("/src/domains/farm/model/farmRegionalJobs.ts");
 
 const common = {
   wage: 120000, count: 2, dates: ["2026-11-30"], start: "08:00", end: "17:00", rest: "12:00–13:00", description: "농작업",

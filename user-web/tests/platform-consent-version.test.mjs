@@ -8,9 +8,9 @@ const React = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer(); after(() => vite.close());
-const { default: Consent } = await vite.ssrLoadModule("/src/PlatformPrivacyConsent.tsx");
-const { default: Summary } = await vite.ssrLoadModule("/src/InsuranceConsentDraftSummary.tsx");
-const { platformDraftVersion, readPlatformDraft } = await vite.ssrLoadModule("/src/platformConsentDraft.ts");
+const { default: Consent } = await vite.ssrLoadModule("/src/domains/insurance/components/PlatformPrivacyConsent.tsx");
+const { default: Summary } = await vite.ssrLoadModule("/src/domains/insurance/components/InsuranceConsentDraftSummary.tsx");
+const { platformDraftVersion, readPlatformDraft } = await vite.ssrLoadModule("/src/domains/insurance/model/platformConsentDraft.ts");
 let root, box;
 async function mount(component) {
   box = document.createElement("form"); document.body.append(box); root = createRoot(box);
@@ -20,7 +20,7 @@ afterEach(async () => { if (root) { await act(async () => root.unmount()); root 
 
 test("개정 본문과 실제 숨김 입력은 새 v3 문서 버전을 사용한다", async () => {
   assert.equal(platformDraftVersion, "farm-platform-v3-draft");
-  const sections = JSON.parse(readFileSync(new URL("../src/platformConsentSections.json", import.meta.url), "utf8"));
+  const sections = JSON.parse(readFileSync(new URL("../src/domains/insurance/model/platformConsentSections.json", import.meta.url), "utf8"));
   assert.ok(sections.some(section => section.html.includes(platformDraftVersion)));
   assert.ok(!sections.some(section => section.html.includes("farm-platform-v2-draft")));
   await mount(h(Consent));

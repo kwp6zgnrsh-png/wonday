@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { byText, click, flush, installDom, installFetch, json, CSRF, viteServer } from "./farm-login-support.mjs";
 installDom();const React=await import("react");const {createRoot}=await import("react-dom/client");const {act,createElement:h}=React;
-const vite=await viteServer();after(()=>vite.close());const {default:ClaimDocuments}=await vite.ssrLoadModule("/src/ClaimDocuments.tsx");
+const vite=await viteServer();after(()=>vite.close());const {default:ClaimDocuments}=await vite.ssrLoadModule("/src/domains/insurance/components/ClaimDocuments.tsx");
 test("저장은 완료됐으나 응답을 잃어도 재시도는 같은 제출 키를 사용한다",async()=>{
  const fx=installFetch();let rows=[];
  fx.always("GET","/api/insurance/claims/10/documents",()=>json(200,rows)).always("GET","/api/insurance/auth/csrf",()=>json(200,CSRF))

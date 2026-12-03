@@ -16,8 +16,8 @@ const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer();
 after(() => vite.close());
-const { default: FarmApplicationHistory } = await vite.ssrLoadModule("/src/FarmApplicationHistory.tsx");
-const { useFarmConditionConfirmation } = await vite.ssrLoadModule("/src/useFarmConditionConfirmation.ts");
+const { default: FarmApplicationHistory } = await vite.ssrLoadModule("/src/domains/farm/components/FarmApplicationHistory.tsx");
+const { useFarmConditionConfirmation } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmConditionConfirmation.ts");
 
 const OTHER = { ...WORKER, id: 1002, name: "다른 가상 근로자" };
 let fx, clock, logs, root, container, session, visibility, checks, generation;

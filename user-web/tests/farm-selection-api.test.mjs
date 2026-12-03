@@ -8,7 +8,7 @@ import { CSRF_URL, ME_URL, REQUEST, SELECT_TIMEOUT, SELECT_URL, flow, headerOf, 
 
 const vite = await viteServer();
 after(() => vite.close());
-const { selectFarmApplicant, FarmSelectionError } = await vite.ssrLoadModule("/src/farmSelectionApi.ts");
+const { selectFarmApplicant, FarmSelectionError } = await vite.ssrLoadModule("/src/domains/farm/api/farmSelectionApi.ts");
 
 const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock, me;

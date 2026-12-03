@@ -7,7 +7,7 @@ const React = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React;
 const vite = await viteServer(); after(() => vite.close());
-const { InsuranceSignup } = await vite.ssrLoadModule("/src/InsuranceAuth.tsx");
+const { InsuranceSignup } = await vite.ssrLoadModule("/src/domains/insurance/components/InsuranceAuth.tsx");
 
 let root, box;
 const settle = async () => { await act(async () => { await flush(10); }); };
