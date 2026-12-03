@@ -82,7 +82,8 @@ function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate }: P
     </section>
   </>;
   return <DashboardLayout className="admin-live-dashboard" cards={cards}
-    toolbar={<div className="live-dashboard-toolbar"><p>조회 시각: {claimTime(data.generatedAt)}</p><div><button className="workspace-link" onClick={() => onNavigate("customers")}>고객 목록 보기</button><button className="workspace-link" onClick={() => onNavigate("claims")}>접수 목록 보기</button><button className="secondary small" onClick={refresh}><Icon name="refresh" size={15} /> 대시보드 새로고침</button></div></div>}
+    toolbar={<div className="live-dashboard-toolbar"><p>조회 시각: {claimTime(data.generatedAt)}</p><button className="secondary small dashboard-heading-refresh" onClick={refresh}><Icon name="refresh" size={15}/> 대시보드 새로고침</button></div>}
+
     heading={<div className="customer-list-heading"><div className="customer-list-title"><h2>최근 고객 접수</h2><span>{shown.length}건</span></div><button className="workspace-link" onClick={() => onNavigate("claims")}>전체 접수 보기 <Icon name="arrow" size={16} /></button></div>}
     filters={<div className="customer-filters" aria-label="최근 접수 상태 필터">{[["all", "전체 접수"], ["REVIEWING", "심사 중"], ["APPROVED", "지급 대기"], ["PAID", "지급 완료"], ["REJECTED", "미지급"]].map(([status, label]) => <button key={status} className={filter === status ? "active" : ""} aria-pressed={filter === status} onClick={() => changeFilter(status)}>{label}<span>{data.recentClaims.filter(claim => status === "all" || claim.status === status).length}</span></button>)}</div>}
     list={<div className="dashboard-customers live-recent-claims"><label className="dashboard-search"><Icon name="search" size={18} /><input aria-label="고객 또는 접수번호 검색" placeholder="고객 이름, 접수번호 검색" value={search} onChange={event => { setSearch(event.target.value); setSelectedId(null); }} /></label>

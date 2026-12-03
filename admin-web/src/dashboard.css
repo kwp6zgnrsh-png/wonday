@@ -392,3 +392,7 @@
   .admin-live-dashboard .live-contract-summary { grid-column: 1 / -1; }
 }
 .admin-live-dashboard .review-progress span:nth-child(5) { background: #e2e7ef; }
+
+.dashboard-shell .main-content { position:relative; }
+.dashboard-shell .dashboard-heading-refresh { position:absolute; top:28px; right:28px; }
+@media(max-width:700px) { .dashboard-shell .dashboard-heading-refresh { top:24px; right:18px; font-size:12px; } }

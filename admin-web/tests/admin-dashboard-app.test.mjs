@@ -59,9 +59,9 @@ test("최근 접수 선택 상세의 고객·계약·접수 링크는 실제 서
   assert.equal(location.hash, "#claims/101"); assert.match($(".review-selected-content").textContent, /테스트 근로자/);
 });
 test("전체 고객·계약·접수 링크는 실제 목록으로 이동", async () => {
-  await mount(); await press("button", "고객 목록 보기"); assert.equal(location.hash, "#customers"); assert.ok($(".workflow-layout"));
+  await mount(); await press("button", "보험 고객"); assert.equal(location.hash, "#customers"); assert.ok($(".workflow-layout"));
   await go("#dashboard"); await press("button", "계약 목록 보기"); assert.equal(location.hash, "#contracts"); assert.ok($(".contract-sheet"));
-  await go("#dashboard"); await press("button", "접수 목록 보기"); assert.equal(location.hash, "#claims"); assert.match($(".review-selection-workspace").textContent, /테스트 근로자/); assert.ok(!$(".review-selection-workspace [role=alert]"));
+  await go("#dashboard"); await press("button", "전체 접수 보기"); assert.equal(location.hash, "#claims"); assert.match($(".review-selection-workspace").textContent, /테스트 근로자/); assert.ok(!$(".review-selection-workspace [role=alert]"));
 });
 test("7일·14일 변경은 서버 기간과 날짜 표를 함께 바꾸고 이전 요청을 취소", async () => {
   const reply = deferred(); reply.promise.ignoreAbort = true; fx.on("GET", "/api/insurance/admin/dashboard?days=7", reply.promise); await mount();

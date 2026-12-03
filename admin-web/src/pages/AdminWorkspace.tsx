@@ -120,8 +120,7 @@ function Records(props: Props & { adminId: number; onDenied: Denied }) {
   const selectionMessage=props.selected===null ? undefined : selection.loading ? <section className="panel" role="status">상세 근거를 불러오는 중이에요.</section> : selection.error ? <QueryError error={selection.error} retry={refreshSelection}/> : undefined;
   return <>{query.status === "error" && <QueryError error={query.error} retry={query.refresh}/>}<RecordView {...props} records={query.data?.items ?? []} weatherFilters={view} weatherStationCode={stationCode} onWeatherFiltersChange={changeWeather} listLoading={query.status === "loading"} selection={selection.value} selectionMessage={selectionMessage} onNotice={message=>setNotice({id:props.selected,message})} refresh={()=>{refreshSelection();query.refresh();}}/>
   {notice?.id===props.selected && notice.message && <p role="status">{notice.message}</p>}
-  {query.status === "ready" && <div className="table-footer"><span>불러온 {props.page === "contracts" ? "계약" : props.page === "customers" ? "고객" : props.page === "weather" ? "수집 작업" : "접수"} {query.data.items.length}건 · 검색·상태 필터는 불러온 목록 기준</span>
-    <button className="secondary small" onClick={()=>{refreshSelection();query.refresh();}}>새로고침</button>
+  {query.status === "ready" && (query.moreError || query.data.hasMore) && <div className="table-footer">
     {query.moreError && <p role="alert">{query.moreError.message}</p>}
     {query.data.hasMore && <button className="secondary" disabled={query.loadingMore} onClick={()=>{void query.more();}}>{query.loadingMore ? "불러오는 중…" : query.moreError ? "다음 페이지 다시 조회" : "더 불러오기"}</button>}
   </div>}</>;

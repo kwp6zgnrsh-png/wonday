@@ -1175,3 +1175,25 @@
 .review-rejection-history li { margin:12px 0; }
 .review-rejection-history time { display:block; margin-top:4px; color:#7b8fae; font-size:12px; }
 .review-rejection-history p { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+
+.contract-rejection-toggle { display:inline-block; text-align:left; }
+.contract-rejection-toggle summary { display:flex; align-items:center; justify-content:center; gap:4px; cursor:pointer; list-style:none; border-radius:20px; }
+.contract-rejection-toggle summary::-webkit-details-marker { display:none; }
+.contract-rejection-toggle summary > svg { color:#8394ae; transition:transform .18s; }
+.contract-rejection-toggle[open] summary > svg { transform:rotate(90deg); }
+.contract-rejection-toggle summary:hover { background:#edf3ff; }
+.contract-rejection-toggle summary:focus-visible { outline:2px solid #4778ed; outline-offset:3px; }
+.contract-rejection-message { min-width:200px; max-width:280px; margin-top:10px; padding:14px; border:1px solid #dce6f8; border-radius:12px; background:#f5f8ff; color:#45618a; white-space:normal; overflow-wrap:anywhere; font-size:12px; line-height:1.7; }
+.contract-rejection-message p { margin:6px 0 0; white-space:pre-wrap; }
+
+
+.admin-shell .sidebar .nav-label { margin-top:20px; margin-bottom:16px; }
+@media(min-width:1101px) {
+  .admin-shell .main-content { box-sizing:border-box; padding-bottom:16px; min-height:100dvh; }
+  .management-shell .main-content:has(> .review-selection-workspace),
+  .management-shell .contract-page:has(.contract-sheet) { height:100dvh; padding-bottom:16px; }
+  .operations-design.contract-page:has(.contract-sheet) { height:100dvh; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding-bottom:16px; }
+  .operations-design.contract-page > .contract-sheet { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .operations-design.contract-page .contract-sheet-scroll { flex:1; min-height:0; max-height:none; }
+}
