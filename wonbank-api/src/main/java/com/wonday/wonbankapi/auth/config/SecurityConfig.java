@@ -59,6 +59,8 @@ public class SecurityConfig {
 				.hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/simulation-fundings")
 				.hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/admin/insurers/operating-accounts")
+				.hasRole("ADMIN")
 				.anyRequest()
 				.denyAll())
 			.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))

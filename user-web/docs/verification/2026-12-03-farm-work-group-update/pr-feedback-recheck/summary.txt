@@ -1,0 +1,5 @@
+요청 명령 종료 0
+received-api 통과 173 실패 0 취소 0 건너뜀 0 종료 0
+received-app 통과 46 실패 0 취소 0 건너뜀 0 종료 0
+extended-api 통과 183 실패 0 취소 0 건너뜀 0 종료 0
+extended-app 통과 54 실패 0 취소 0 건너뜀 0 종료 0

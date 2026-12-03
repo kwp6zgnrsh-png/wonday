@@ -28,7 +28,7 @@ try {
   const selected=claims.items.find(row=>row.item.stage==="REVIEWING");assert.ok(selected,"반려 저장 검증 대상");
   const before=await api.loadSelection("claims",selected.id,signal);assert.ok(before.item.source.work.agreedWorkGroupId);assert.ok(before.item.source.weatherStation);
   const reason="로컬 실제 연결 검증: 취소 확인서 보완 필요";
-  await api.rejectAdminClaim(selected.id,reason,admin.id,signal);
+  await api.rejectAdminClaim(selected.id,reason,admin.id,signal,before.item.source.claim.updatedAt);
   const after=await api.loadSelection("claims",selected.id,signal);assert.equal(after.item.stage,"REJECTED");assert.ok(after.item.history.some(entry=>entry.reason===reason));
   const persisted=await api.loadSelection("claims",selected.id,signal);assert.equal(persisted.item.stage,"REJECTED");
   const summary=await dashboard.getAdminDashboard(7,signal);assert.equal(summary.customerCount,10);assert.equal(summary.contracts.total,9);assert.equal(summary.claims.total,8);

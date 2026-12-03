@@ -36,11 +36,15 @@ async function mapLimited<T, R>(items: T[], load: (item: T) => Promise<R>): Prom
 }
 export function caseFromServer(summary: ClaimSummary, detail?: ClaimDetail, history: ClaimHistory[] = []): ReviewCase {
   const work = detail?.work, event = detail?.intakeSource;
-  const known = ["REVIEWING", "APPROVED", "REJECTED", "PAID"].includes(summary.status);
-  const actionLabels: Record<string,string> = { AUTO_RECEIVED: "자동 접수", REJECT: "반려", APPROVE: "승인", PAY: "모의 지급 완료", PAID: "모의 지급 완료" };
+  const known = ["REVIEWING", "ON_HOLD", "APPROVED", "REJECTED", "PAID"].includes(summary.status);
+  const actionLabels: Record<string,string> = { AUTO_RECEIVED: "자동 접수", REJECT: "반려", HOLD: "보류", RESUME: "심사 재개", APPROVE: "승인", PAY: "모의 지급 완료", PAID: "모의 지급 완료" };
+  const hasAmount = ["APPROVED", "PAID"].includes(summary.status) ? detail?.review?.approved === true
+    : ["REVIEWING", "ON_HOLD"].includes(summary.status) && detail?.review?.ready === true;
   return { serverRecord: true, serverStatus: summary.status, stage: (known ? summary.status : "UNKNOWN") as CaseStage,
-    // 현재 조회 계약에는 모델 점수·지급 금액·지급 시각이 없다. 고정 값이나 상태 변경 시각으로 대신하지 않는다.
-    assessment: null, paidAt: null, source: detail,
+    // 완료 상태는 저장된 승인 스냅샷만 사용한다. 현재 지급표 미리보기를 과거 승인액으로 표시하지 않는다.
+    assessment: hasAmount && detail?.review && detail.review.targetIndex && detail.review.score !== null && detail.review.amount !== null
+      ? {score:detail.review.score, model:detail.review.targetIndex, amount:detail.review.amount} : null,
+    review: detail?.review, paidAt: null, source: detail,
     history: [...history].reverse().map(entry => ({ action: actionLabels[entry.action] ?? entry.action, at: entry.createdAt, reason: entry.reason ?? "등록된 사유 없음", actor: entry.actorId === null ? "시스템" : `관리자 #${entry.actorId}` })),
     claim: { id: summary.id, memberId: summary.memberId, memberName: summary.memberName, contractId: summary.contractId,
       assignmentId: summary.assignmentId, productName: summary.productName, status: summary.status, openedAt: summary.openedAt,
@@ -137,9 +141,10 @@ export async function loadWeatherEvidence(job: WeatherJob, signal: AbortSignal):
   ]);
   return result;
 }
-export async function rejectAdminClaim(id: number, reason: string, adminId: number, signal: AbortSignal) {
+export async function rejectAdminClaim(id: number, reason: string, adminId: number, signal: AbortSignal, expectedUpdatedAt: string | undefined) {
   if (!Number.isSafeInteger(id) || id <= 0) throw new AdminApiError("접수 번호를 확인해 주세요.", 400, "INVALID_CLAIM_ID");
   const text = reason.trim(); if (!text || text.length > 1000) throw new AdminApiError("반려 사유를 1~1000자로 입력해 주세요.", 400);
+  if (!expectedUpdatedAt || !Number.isFinite(Date.parse(expectedUpdatedAt))) throw new AdminApiError("접수 상세를 다시 조회해 주세요.", 400);
   if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요.", 403);
   const csrf = await adminRequest("auth/csrf", value => {
     const data = value as Record<string, unknown>;
@@ -147,5 +152,26 @@ export async function rejectAdminClaim(id: number, reason: string, adminId: numb
     return { "X-CSRF-TOKEN": data.token };
   }, signal);
   if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요.", 403);
-  await adminRequest(`admin/claims/${id}/reject`, () => undefined, signal, {}, { method: "POST", headers: { ...csrf, "Content-Type": "application/json" }, body: JSON.stringify({ reason: text }), successStatus: 204 });
+  await adminRequest(`admin/claims/${id}/reject`, () => undefined, signal, {}, { method: "POST", headers: { ...csrf, "Content-Type": "application/json" }, body: JSON.stringify({ reason: text, expectedUpdatedAt }), successStatus: 204 });
+}
+
+export async function reviewAdminClaim(item: ReviewCase, action: "HOLD" | "RESUME" | "APPROVE", reason: string, adminId: number, signal: AbortSignal) {
+  const id = item.claim.id, text = reason.trim(), expectedUpdatedAt = item.source?.claim.updatedAt;
+  if (!Number.isSafeInteger(id) || id <= 0 || !text || text.length > 1000 || !expectedUpdatedAt || !Number.isFinite(Date.parse(expectedUpdatedAt))) throw new AdminApiError("접수 상세와 처리 사유를 확인해 주세요.", 400);
+  const body: Record<string, unknown> = {reason:text, expectedUpdatedAt};
+  if (action === "APPROVE") {
+    const result = item.review;
+    if (!result?.ready || !result.assessmentId || !result.payoutBandId || !result.amount || !result.ruleVersion) throw new AdminApiError("점수와 지급표가 준비되지 않았어요.", 409);
+    Object.assign(body, {assessmentId:result.assessmentId,payoutBandId:result.payoutBandId,expectedAmount:result.amount,expectedRuleVersion:result.ruleVersion});
+  }
+  if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요.", 403);
+  const csrf = await adminRequest("auth/csrf", value => {
+    const data = value as Record<string,unknown>;
+    if (!data || data.headerName !== "X-CSRF-TOKEN" || typeof data.token !== "string" || !data.token || data.token.length > 2048 || /[\r\n]/.test(data.token)) throw new AdminApiError("접속 정보를 다시 확인해 주세요.");
+    return {"X-CSRF-TOKEN":data.token};
+  }, signal);
+  if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요.", 403);
+  await adminRequest(`admin/claims/${id}/${action.toLowerCase()}`, () => undefined, signal, {}, {
+    method:"POST",headers:{...csrf,"Content-Type":"application/json"},body:JSON.stringify(body),successStatus:204,
+  });
 }

@@ -38,6 +38,7 @@ import { useFarmPostingList } from "../domains/farm/hooks/useFarmJobQuery";
 import { postingCard } from "../domains/farm/model/farmJobPresentation";
 import FarmPostingDetail from "../domains/farm/components/FarmPostingDetail";
 import { FarmPostingQueryNotice, FarmPostingQueryPages } from "../domains/farm/components/FarmPostingQueryState";
+import { useFarmWorkGroupUpdate } from "../domains/farm/hooks/useFarmWorkGroupUpdate";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./App.css";
@@ -311,21 +312,24 @@ function App() {
   const farmRecruitmentClose = useFarmRecruitmentClose(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmEarlyEnd = useFarmEarlyEnd(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmScheduleUpdate = useFarmScheduleUpdate(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
+  const farmWorkGroupUpdate = useFarmWorkGroupUpdate(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCompletion = useFarmWorkCompletion(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancellation = useFarmWorkCancellation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
   const farmWorkCancelAll = useFarmWorkCancelAll(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null);
 
   const restoreCancelAllSession = farmWorkCancelAll.restoreVerifiedSession;
   const restoreScheduleSession = farmScheduleUpdate.restoreVerifiedSession;
+  const restoreWorkGroupSession = farmWorkGroupUpdate.restoreVerifiedSession;
   const restoreCompletionSession = farmWorkCompletion.restoreVerifiedSession;
   // 인증 훅이 /me·로그인으로 새로 검증한 회원만 전달한다. 쓰기 오류만으로는 실행하지 않는다.
   useEffect(() => {
     if (farmMember?.role === "EMPLOYER" && !farmAuth.operation) {
       restoreCancelAllSession(farmMember);
       restoreScheduleSession(farmMember);
+      restoreWorkGroupSession(farmMember);
       restoreCompletionSession(farmMember);
     }
-  }, [farmMember, farmAuth.operation, restoreCancelAllSession, restoreScheduleSession, restoreCompletionSession]);
+  }, [farmMember, farmAuth.operation, restoreCancelAllSession, restoreScheduleSession, restoreWorkGroupSession, restoreCompletionSession]);
   const insuranceAuth = useInsuranceAuth(handleInsuranceAuthenticated);
   const [insuranceSignupLoginId,setInsuranceSignupLoginId]=useState("");
   const insLogin = insuranceAuth.status === "authenticated" && insuranceAuth.member?.role === "WORKER";
@@ -1064,7 +1068,7 @@ function App() {
                         )}
                       </>
                     ) : detail ? (isEmployer && farmMember ? (
-                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} scheduleUpdateActions={farmScheduleUpdate} completionActions={farmWorkCompletion} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
+                      <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} scheduleUpdateActions={farmScheduleUpdate} workGroupUpdateActions={farmWorkGroupUpdate} completionActions={farmWorkCompletion} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
                         onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}

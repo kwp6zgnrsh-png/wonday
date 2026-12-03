@@ -303,7 +303,8 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
   );
 }
 
-export function FarmJobOverview({ job, openDays, favorite, onFavoriteChange, collapsible = false, conditionsOnly = false }: {
+export function FarmJobOverview({ job, openDays, favorite, onFavoriteChange, collapsible = false, conditionsOnly = false, showTask = true }: {
+  showTask?: boolean;
   conditionsOnly?: boolean;
   collapsible?: boolean;
   job: FarmJob;
@@ -340,7 +341,7 @@ export function FarmJobOverview({ job, openDays, favorite, onFavoriteChange, col
             ))}
           </dl>
         </div>
-        {!conditionsOnly && <div className="farm-task-card">
+        {!conditionsOnly && showTask && <div className="farm-task-card">
           <h3><FarmIcon name="sprout" />이런 일을 해요</h3>
           <div className="farm-task-tags"><span>{job.crop}</span><span>{job.type}</span></div>
           <p>{job.description || "자세한 작업 내용은 고용주에게 확인해 주세요."}</p>

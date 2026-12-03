@@ -10,6 +10,8 @@ import type { FarmSelection } from "../hooks/useFarmSelection";
 import type { FarmChangeReason } from "../hooks/useFarmChangeReason";
 import type { FarmScheduleUpdate } from "../hooks/useFarmScheduleUpdate";
 import FarmScheduleUpdatePanel from "./FarmScheduleUpdatePanel";
+import FarmWorkGroupUpdatePanel from "./FarmWorkGroupUpdatePanel";
+import type { FarmWorkGroupUpdate } from "../hooks/useFarmWorkGroupUpdate";
 import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
@@ -29,8 +31,9 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, workGroupUpdateActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
   scheduleUpdateActions?: FarmScheduleUpdate;
+  workGroupUpdateActions?: FarmWorkGroupUpdate;
   completionActions?: FarmWorkCompletion;
   changeReasonActions?: FarmChangeReason;
   selectionActions?: FarmSelection;
@@ -44,6 +47,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
   const actionSessionError = [
     scheduleUpdateActions?.sessionError,
+    workGroupUpdateActions?.sessionError,
     completionActions?.sessionError,
     earlyEndActions?.sessionError,
     workCancellationActions?.sessionError,
@@ -54,6 +58,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   const actionBusy = !!(
     recruitmentCloseActions?.busy ||
     scheduleUpdateActions?.busy ||
+    workGroupUpdateActions?.busy ||
     completionActions?.busy ||
     earlyEndActions?.busy ||
     workCancellationActions?.busy ||
@@ -83,7 +88,9 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
         <h3>날짜별 모집 현황</h3>
         <p className="farm-query-caption">지원자 {posting.applicantCount}명 · 지원 대기 {posting.pendingCount}명. 공고 안에서 같은 사람은 한 명으로 집계해요.</p>
         <p className="fine">모집 중은 조회 시각에 아직 시작하지 않은 모집 열림 날짜예요. 정원이 차도 표시해요.</p>
-        <p className="fine">작업군: {workGroupName(posting.workGroupId)}</p>
+        {workGroupUpdateActions && query.data ? <FarmWorkGroupUpdatePanel key={"work-group:" + memberId + ":" + postingId} memberId={memberId} postingId={postingId}
+          snapshot={{ posting, asOf: query.data.asOf }} sourceLoading={query.loading} actions={{ ...workGroupUpdateActions, busy:actionBusy }} onChanged={query.refresh} />
+          : <p className="fine">작업군: {workGroupName(posting.workGroupId)}</p>}
         {!posting.schedules.length && <p className="farm-empty">등록된 근무일이 없어요.</p>}
         {posting.schedules.map(row => <section className="farm-employer-schedule" key={row.workScheduleId} aria-label={row.workDate + " 모집 현황"}>
           <h4>{row.workDate.replaceAll("-", ".")} <span className="badge">{row.recruiting ? "모집 중" : names[row.status]}</span></h4>

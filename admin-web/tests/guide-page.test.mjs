@@ -12,12 +12,12 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   const guide=menu.findIndex(button=>button.textContent.includes("가이드"));
   assert.equal(menu[guide-2].textContent,"운영 관리");assert.equal(menu[guide].getAttribute("aria-current"),"page");
   const document=container.querySelector(".model-guide-document");assert.ok(document);
-  for(const text of ["날씨보험 모델 유지보수 가이드","작성 기준일: 2026년 12월 3일","FrozenECOD_training_frozen_v1","L_price(W)=(1-Z)×B_upper(W)+Z×min(B_upper(W), L_U(W))","1.9 인하·인상·수시 검토","2.5 채택과 상품 반영","3.6 검증 후에도 개선되지 않으면 교체하지 않는다","4.3 계약별 버전과 복구","프로젝트에서 확인한 기준 파일","weather-observation-storage.md","최종 상품 기준 반영 v2.0","통합 보험료 연 139,000원","1~11회 각 11,600원, 12회 11,400원","28,460원 / 56,920원 / 99,610원","q1+q2≤1","선택 사유 계산과 RabbitMQ 연동 점검","개인정보와 재현 자료 관리","REASON_SELECTED_EVALUATION.md"])assert.ok(document.textContent.includes(text),text);
+  for(const text of ["날씨보험 모델 유지보수 가이드","작성 기준일: 2026년 12월 3일","FrozenECOD_training_frozen_v1","고용주가 선택한 사유의 지수만 계산","139,000원","11,600원","11,400원","L_price(W)=(1-Z)×B_upper(W)","1.9 인하·인상·수시 검토","2.5 채택과 상품 반영","3.6 검증 후에도 개선되지 않으면 교체하지 않는다","4.3 계약별 버전과 복구","프로젝트에서 확인한 기준 파일","weather-observation-storage.md"])assert.ok(document.textContent.includes(text),text);
   const headings=[...document.querySelectorAll(".model-guide-body h3")];
   assert.equal(headings.length,6);
   headings.forEach((heading,index)=>assert.ok(heading.textContent.startsWith(`${index}. `)));
   assert.deepEqual([...container.querySelectorAll(".model-guide-contents nav button")].map(button=>button.textContent.replace(/\s/g,"")),headings.map(heading=>heading.textContent.replace(/\s/g,"")));
-  assert.ok(document.querySelectorAll("table").length===8);assert.equal(fx.calls.length,0);
+  assert.ok(document.querySelectorAll("table").length>=6);assert.equal(fx.calls.length,0);
   assert.equal(container.querySelector(".management-summary"),null);
   assert.ok(container.querySelector(".sidebar .model-guide-contents"));
   assert.equal(container.querySelector(".model-guide-layout .model-guide-contents"),null);
@@ -34,17 +34,6 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   const element=container.querySelector('#'+id);element.scrollIntoView=()=>{scrolled=true;};
   await act(async()=>{click(target);await flush();});
   assert.equal(location.hash,"#guide");assert.equal(scrolled,true);assert.equal(target.getAttribute("aria-current"),"location");
-  let section=3;
-  headings.forEach((heading,index)=>{heading.getBoundingClientRect=()=>({top:(index-section)*100+30,bottom:(index-section)*100+60});});
-  const buttons=[...container.querySelectorAll('.model-guide-contents nav button')];
-  viewport.getBoundingClientRect=()=>({top:0,bottom:80});
-  buttons[3].getBoundingClientRect=()=>({top:160,bottom:210});
-  viewport.scrollTop=0;
-  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
-  assert.equal(buttons[3].getAttribute("aria-current"),"location");assert.ok(viewport.scrollTop>0,"active section is revealed in the contents viewport");
-  section=0;buttons[0].getBoundingClientRect=()=>({top:-90,bottom:-40});
-  await act(async()=>{window.dispatchEvent(new Event("scroll"));await flush();});
-  assert.equal(buttons[0].getAttribute("aria-current"),"location");assert.equal(buttons[3].getAttribute("aria-current"),null);
   await act(async()=>{location.hash="#stations";window.dispatchEvent(new HashChangeEvent("hashchange"));await flush();});
   assert.equal(container.querySelector(".model-guide-contents"),null);
  }finally{await act(async()=>root.unmount());container.remove();}

@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.wonbankapi.account.entity.BankAccount;
 import com.wonday.wonbankapi.account.entity.BankAccount.AccountStatus;
+import com.wonday.wonbankapi.account.entity.BankAccount.AccountType;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
 import com.wonday.wonbankapi.accountgrant.dto.AccountGrantRequest;
 import com.wonday.wonbankapi.accountgrant.dto.AccountGrantResponse;
@@ -26,6 +27,7 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
+import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -35,7 +37,9 @@ import lombok.RequiredArgsConstructor;
 public class AccountGrantService {
 
 	private static final String CONSENT_VERSION = "v1";
+
 	private static final LocalDateTime MYSQL_DATETIME_MIN = LocalDateTime.of(1000, 1, 1, 0, 0);
+
 	private static final LocalDateTime MYSQL_DATETIME_MAX = LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999_999_000);
 
 	private final BankCustomerRepository customers;
@@ -46,9 +50,7 @@ public class AccountGrantService {
 
 	@Transactional
 	public AccountGrantResponse create(Long customerId, AccountGrantRequest request) {
-		if (request.scope() != Scope.ACCOUNT_VERIFY) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "현재는 계좌 확인 동의만 지원합니다.");
-		}
+		validateSupportedScope(request.scope());
 
 		if (!CONSENT_VERSION.equals(request.consentVersion())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "동의 버전을 확인해 주세요.");
@@ -68,14 +70,14 @@ public class AccountGrantService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "철회된 회원 연결입니다.");
 		}
 
+		validateServiceScope(link.getServiceCode(), request.scope());
+
 		String accountRef = UUID.fromString(request.accountRef()).toString();
 
 		BankAccount account = accounts.findForGrantByAccountRefAndCustomerId(accountRef, customerId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "본인의 계좌를 찾을 수 없습니다."));
 
-		if (account.getStatus() != AccountStatus.ACTIVE) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "활성 계좌에만 동의할 수 있습니다.");
-		}
+		validateAccount(account, request.scope());
 
 		LocalDateTime nowUtc = OffsetDateTime.now(clock)
 			.withOffsetSameInstant(ZoneOffset.UTC)
@@ -99,6 +101,40 @@ public class AccountGrantService {
 		AccountAccessGrant saved = grants.saveAndFlush(grant);
 
 		return AccountGrantResponse.from(saved, account.getAccountRef());
+	}
+
+	private void validateSupportedScope(Scope scope) {
+		if (scope != Scope.ACCOUNT_VERIFY && scope != Scope.PREMIUM_PAYMENT && scope != Scope.PAYOUT_RECEIVE
+			&& scope != Scope.SALARY_PAYMENT && scope != Scope.SALARY_RECEIVE) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지원하지 않는 동의 목적입니다.");
+		}
+	}
+
+	private void validateServiceScope(ServiceCode serviceCode, Scope scope) {
+		boolean allowed = switch (scope) {
+			case ACCOUNT_VERIFY -> serviceCode == ServiceCode.FARM || serviceCode == ServiceCode.INSURANCE;
+
+			case PREMIUM_PAYMENT, PAYOUT_RECEIVE -> serviceCode == ServiceCode.INSURANCE;
+
+			case SALARY_PAYMENT, SALARY_RECEIVE -> serviceCode == ServiceCode.FARM;
+
+			default -> false;
+		};
+
+		if (!allowed) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "해당 회원 연결에 허용되지 않는 동의 목적입니다.");
+		}
+	}
+
+	private void validateAccount(BankAccount account, Scope scope) {
+		if (account.getStatus() != AccountStatus.ACTIVE) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "활성 계좌에만 동의할 수 있습니다.");
+		}
+
+		if (scope != Scope.ACCOUNT_VERIFY && (account.getAccountType() != AccountType.CUSTOMER || !"KRW".equals(
+			account.getCurrency()))) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "금융거래 동의는 개인용 원화 계좌에만 생성할 수 있습니다.");
+		}
 	}
 
 	private LocalDateTime normalizeExpiresAt(OffsetDateTime value) {

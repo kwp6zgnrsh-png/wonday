@@ -44,7 +44,8 @@ class MemberLinkServiceTokenFilterTest {
 			assertThat(authentication.getPrincipal()).isEqualTo(new MemberLinkServicePrincipal(serviceCode));
 			assertThat(authentication.getCredentials()).isNull();
 			assertThat(authentication.getAuthorities()).extracting(GrantedAuthority::getAuthority)
-				.containsExactly("MEMBER_LINK_SERVICE");
+				.containsExactlyInAnyOrder("MEMBER_LINK_SERVICE",
+					serviceCode == ServiceCode.INSURANCE ? "INSURANCE_SERVICE" : "FARM_SERVICE");
 		});
 		assertThat(response.getStatus()).isEqualTo(200);
 		assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
@@ -94,24 +95,26 @@ class MemberLinkServiceTokenFilterTest {
 		filter.doFilter(request("Bearer " + FARM_TOKEN), farmResponse,
 			(incoming, outgoing) -> fail("설정되지 않은 농업 서버를 인증하면 안 된다"));
 		assertThat(farmResponse.getStatus()).isEqualTo(401);
-		filter.doFilter(request("Bearer " + INSURANCE_TOKEN), new MockHttpServletResponse(), (incoming, outgoing) ->
-			assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
-				.isEqualTo(new MemberLinkServicePrincipal(ServiceCode.INSURANCE)));
+		filter.doFilter(request("Bearer " + INSURANCE_TOKEN), new MockHttpServletResponse(),
+			(incoming, outgoing) -> assertThat(
+				SecurityContextHolder.getContext().getAuthentication().getPrincipal()).isEqualTo(
+				new MemberLinkServicePrincipal(ServiceCode.INSURANCE)));
 	}
 
 	@Test
 	@DisplayName("농업과 보험에 같은 토큰을 설정하면 구성을 거부한다")
 	void rejectsSameTokenForBothServices() {
-		assertThatThrownBy(() -> new MemberLinkServiceTokenFilter(FARM_TOKEN, FARM_TOKEN))
-			.isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> new MemberLinkServiceTokenFilter(FARM_TOKEN, FARM_TOKEN)).isInstanceOf(
+			IllegalStateException.class);
 	}
 
 	@Test
 	@DisplayName("하위 처리에서 예외가 발생해도 서버 인증 컨텍스트를 정리한다")
 	void clearsContextWhenDownstreamFails() {
 		assertThatThrownBy(() -> filter().doFilter(request("Bearer " + FARM_TOKEN), new MockHttpServletResponse(),
-			(incoming, outgoing) -> { throw new ServletException("테스트 오류"); }))
-			.isInstanceOf(ServletException.class);
+			(incoming, outgoing) -> {
+				throw new ServletException("테스트 오류");
+			})).isInstanceOf(ServletException.class);
 		assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
 	}
 
