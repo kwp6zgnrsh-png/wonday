@@ -22,13 +22,13 @@ test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차�
   assert.ok(container.querySelector(".sidebar .model-guide-contents"));
   assert.equal(container.querySelector(".model-guide-layout .model-guide-contents"),null);
   const viewport=container.querySelector(".guide-contents-viewport");
-  Object.defineProperty(viewport,"clientHeight",{value:100});Object.defineProperty(viewport,"scrollHeight",{value:600});
-  const positions=[];viewport.scrollTo=options=>{positions.push(options.top);viewport.scrollTop=Math.min(500,options.top);viewport.dispatchEvent(new Event("scroll"));};
+  Object.defineProperty(viewport,"clientHeight",{get:()=>container.querySelector('[aria-label="목차 위로 이동"]').style.visibility==="visible"?80:100});Object.defineProperty(viewport,"scrollHeight",{value:600});
+  const positions=[];viewport.scrollTo=options=>{positions.push(options.top);viewport.scrollTop=Math.min(viewport.scrollHeight-viewport.clientHeight,options.top);viewport.dispatchEvent(new Event("scroll"));};
   await act(async()=>{viewport.dispatchEvent(new Event("scroll"));await flush();});
   const down=container.querySelector('[aria-label="목차 아래로 이동"]');const up=container.querySelector('[aria-label="목차 위로 이동"]');
   assert.equal(down.style.visibility,"visible");assert.equal(up.style.visibility,"hidden");
-  await act(async()=>{click(down);await flush();});assert.deepEqual(positions,[600]);assert.equal(up.style.visibility,"visible");assert.equal(down.style.visibility,"hidden");
-  await act(async()=>{click(up);await flush();});assert.deepEqual(positions,[600,0]);assert.equal(up.style.visibility,"hidden");
+  await act(async()=>{click(down);await flush();});assert.equal(positions.at(-1),600);assert.equal(viewport.scrollTop+viewport.clientHeight,viewport.scrollHeight);assert.equal(up.style.visibility,"visible");assert.equal(down.style.visibility,"hidden");
+  await act(async()=>{click(up);await flush();});assert.equal(positions.at(-1),0);assert.equal(up.style.visibility,"hidden");
   const target=container.querySelectorAll('.model-guide-contents nav button')[1];let scrolled=false;
   const id=[...container.querySelectorAll('.model-guide-body h3')][1].id;
   const element=container.querySelector('#'+id);element.scrollIntoView=()=>{scrolled=true;};
