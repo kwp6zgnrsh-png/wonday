@@ -1,0 +1,2 @@
+# Preserve compressed evaluation artifacts byte-for-byte across platforms.
+*.gz binary
