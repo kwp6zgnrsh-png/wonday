@@ -6,7 +6,7 @@ import FarmIcon from "./FarmIcon";
 import { isFarmJobSessionError } from "../api/farmJobApi";
 import type { FarmPostingSchedule } from "../api/farmJobApi";
 import type { FarmApplyResult } from "../api/farmApplyApi";
-import { breakTime, detailCard, recruitmentName, timeRange, unavailableMessage, workGroupName } from "../model/farmJobPresentation";
+import { breakTime, detailCard, recruitmentName, timeRange, unavailableMessage } from "../model/farmJobPresentation";
 import { useFarmPostingDetail } from "../hooks/useFarmJobQuery";
 import { useFarmApplication } from "../hooks/useFarmApplication";
 
@@ -74,12 +74,9 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
       </button>
     </div>}
     {posting && <>
-      <FarmJobOverview job={detailCard(posting)} openDays={openDates.length} favorite={favorite} onFavoriteChange={onFavoriteChange} />
-      <p className="farm-query-notice">작업군 · {workGroupName(posting.workGroupId)}</p>
-      <section className="farm-detail-dates" aria-labelledby="farm-server-dates">
+      <FarmJobOverview job={detailCard(posting)} openDays={openDates.length} favorite={favorite} onFavoriteChange={onFavoriteChange} showTask={false} />
+      <section className="farm-detail-dates farm-posting-apply-panel" aria-labelledby="farm-server-dates">
         <h3 id="farm-server-dates">근무일과 지원 가능 여부</h3>
-        <p className="farm-query-caption">시간대: {posting.timeZone} · 날짜별 근무시간을 확인해 주세요.</p>
-        <button type="button" className="secondary" onClick={review} disabled={pending || application.phase === "uncertain" || sessionError}>최신 일정 다시 조회</button>
         {!posting.schedules.length && <p className="farm-empty">등록된 근무일이 없어요.</p>}
         {posting.schedules.map(row => {
           const key = keyOf(row);
@@ -95,8 +92,8 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
             </span>
           </button>;
         })}
-        <p className="farm-query-caption" role="status">
-          {selectedCount ? selectedCount + "개 날짜 선택 · " : ""}한 번에 최대 100개 날짜에 지원할 수 있어요. 지원 후 고용주의 선정을 기다려 주세요.
+        <p className="farm-query-caption" role="status" hidden={!selectedCount}>
+          {selectedCount ? selectedCount + "개 날짜 선택" : ""}
         </p>
         <div className="farm-apply-footer farm-server-apply">
           <button type="button" className="primary" onClick={() => { void submit(); }}

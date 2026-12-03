@@ -168,8 +168,8 @@ describe("FarmPostingDetail 상세 화면", () => {
     assert.match(rows[0], /근무 09:00–17:00 · 12:00–13:00/);
     assert.match(rows[0], /확정 1명 · 남은 자리 2명/);
     assert.match(rows[1], /근무 10:00–15:00 · 휴게 없음/);
-    assert.match(container.textContent, /시간대: GMT\+9/);
-    assert.match(container.textContent, /작업군 · 노지 수확/);
+    assert.ok(!container.textContent.includes("시간대:"));
+    assert.ok(!container.textContent.includes("작업군 ·"));
     assert.deepEqual(nonGet(fx), []);
   });
 
@@ -224,7 +224,7 @@ describe("FarmPostingDetail 상세 화면", () => {
       [5, "정원 충족"], [5, "확정 3명 · 남은 자리 0명"], [6, "이미 지원한 날짜"], [7, "이미 확정된 날짜"], [8, "현재 지원할 수 없어요."]])
       assert.ok(texts[i].includes(word), `${i}: ${word} / ${texts[i]}`);
     assert.ok(!texts[8].includes("SOMETHING_NEW"), "알 수 없는 코드 원문 미노출");
-    assert.match(container.textContent, /작업군 · 미등록/);
+    assert.ok(!container.textContent.includes("작업군 ·"));
     await press(rows[1]);
     assert.equal(rows[1].getAttribute("aria-pressed"), "false");
   });
@@ -241,7 +241,7 @@ describe("FarmPostingDetail 상세 화면", () => {
     assert.equal(dateRows()[0].getAttribute("aria-pressed"), "true");
     const status = container.querySelector(".farm-detail-dates [role=status]").textContent;
     assert.match(status, /1개 날짜 선택/);
-    assert.match(status, /최대 100개/);
+    assert.ok(!container.textContent.includes("선정을 기다려 주세요"));
     assert.equal(submit().disabled, false);
     assert.match(submit().textContent, /1개 날짜에 지원하기/);
     assert.ok(!/지원 완료|접수 완료|지원했어요|지원되었/.test(container.textContent));
@@ -251,28 +251,19 @@ describe("FarmPostingDetail 상세 화면", () => {
     assert.equal(localStorage.getItem("onday-works-v2"), null);
   });
 
-  test("'최신 일정 다시 조회'는 실제 재요청, 조건 버전이 바뀌면 이전 선택은 유효하지 않음", async () => {
-    meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7)))
-      .on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: [detailSchedule(71, "2026-12-07", { termsVersion: 2 }), detail(7).schedules[1]] })));
+  test("지원공고는 근무 조건·날짜 카드를 유지하고 불필요한 안내를 제거", async () => {
+    meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7)));
     await mountDetail();
-    await press(dateRows()[0]);
-    assert.match(container.textContent, /1개 날짜 선택/);
-    await press(button("최신 일정 다시 조회"));
-    assert.equal(jobCalls(fx).length, 2);
-    assert.equal(dateRows()[0].getAttribute("aria-pressed"), "false");
-    assert.ok(!container.textContent.includes("개 날짜 선택"));
+    assert.equal(container.querySelector(".farm-task-card"), null);
+    assert.ok(!container.textContent.includes("날짜별 근무시간을 확인해 주세요"));
+    assert.equal(button("최신 일정 다시 조회"), undefined);
+    assert.match(container.querySelector(".farm-condition-grid").textContent, /하루 모집.*필요 경력/s);
+    assert.ok(!container.textContent.includes("작업군 ·"));
+    const heading = container.querySelector("#farm-server-dates");
+    assert.equal(heading.textContent, "근무일과 지원 가능 여부");
+    assert.equal(heading.nextElementSibling, dateRows()[0]);
+    assert.equal(dateRows().length, 2);
   });
-
-  test("재조회에서 선택 날짜가 지원 불가로 바뀌면 선택 수에서 제외", async () => {
-    meAlways(fx).on("GET", DETAIL_URL(7), json(200, detail(7)))
-      .on("GET", DETAIL_URL(7), json(200, detail(7, { schedules: [detailSchedule(71, "2026-12-07", { canApply: false, unavailableReason: "CAPACITY_FULL", remainingSlots: 0, confirmedCount: 3 }), detail(7).schedules[1]] })));
-    await mountDetail();
-    await press(dateRows()[0]);
-    await press(button("최신 일정 다시 조회"));
-    assert.equal(dateRows()[0].disabled, true);
-    assert.ok(!container.textContent.includes("개 날짜 선택"));
-  });
-
   test("404 → 안내와 '공고 다시 조회'(재요청), 성공 시 상세 표시", async () => {
     meAlways(fx).on("GET", DETAIL_URL(7), json(404, {})).on("GET", DETAIL_URL(7), json(200, detail(7)));
     await mountDetail();
@@ -402,7 +393,7 @@ describe("FarmPostingDetail 지원 접수 (APP-02)", () => {
     assert.equal(receipt(), null);
     assert.ok(dateRows().every(r => r.disabled), "날짜 변경 차단");
     assert.equal(submitButton().disabled, true, "새 지원 차단");
-    assert.equal(button("최신 일정 다시 조회").disabled, true);
+    assert.equal(button("최신 일정 다시 조회"), undefined);
     assert.ok(!container.textContent.includes("SERVER-RAW-MESSAGE"));
     assert.equal(detailGets(), 1, "미확정에서 상세 재조회 없음");
     await press(dateRows()[0]);
@@ -531,7 +522,7 @@ describe("FarmPostingDetail 지원 접수 (APP-02)", () => {
       assert.ok(button("같은 요청으로 접수 확인"));
       assert.ok(dateRows().every(row => row.disabled));
       assert.equal(submitButton().disabled, true);
-      assert.equal(button("최신 일정 다시 조회").disabled, true);
+      assert.equal(button("최신 일정 다시 조회"), undefined);
       assert.equal(byText(resultArea(), "button", "최신 조건 확인하고 다시 선택"), undefined);
       fx.on("POST", APPLY_URL(7), receiptFor(7, 200));
       await press(button("같은 요청으로 접수 확인"));
