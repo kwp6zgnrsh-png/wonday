@@ -71,3 +71,11 @@
 @keyframes guide-arrow-nudge { 0%,100% { transform:translateY(-1px); } 50% { transform:translateY(2px); } }
 @keyframes guide-arrow-nudge-up { 0%,100% { transform:translateY(1px); } 50% { transform:translateY(-2px); } }
 @media(prefers-reduced-motion:reduce) { .sidebar .model-guide-contents > .guide-scroll-arrow svg { animation:none; } }
+
+.sidebar .model-guide-contents nav { gap:2px; }
+.sidebar .model-guide-contents nav button { min-height:32px; padding-top:6px; padding-bottom:6px; line-height:1.55; }
+
+.sidebar .model-guide-contents .guide-contents-viewport > nav { display:flex; flex-direction:column; justify-content:flex-start; gap:4px; height:auto; align-content:start; }
+.sidebar .model-guide-contents .guide-contents-viewport > nav > button { flex:0 0 auto; margin:0; min-height:0; padding-top:5px; padding-bottom:5px; }
+
+.sidebar .model-guide-contents > .guide-scroll-arrow:first-child[style*='hidden'] { display:none; }

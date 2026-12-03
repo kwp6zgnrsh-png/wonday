@@ -6,7 +6,8 @@ export type Page =
   | "payments"
   | "weather"
   | "stations"
-  | "guide";
+  | "guide"
+  | "activity";
 export type Tone = "blue" | "green" | "amber" | "red" | "neutral";
 export type Preparation =
   "CHECKING" | "READY" | "MISSING_WEATHER" | "MISSING_COORDINATES" | "MISSING_VALUES";

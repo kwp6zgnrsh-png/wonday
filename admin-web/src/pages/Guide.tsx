@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import source from "../content/model-maintenance-guide.md?raw";
 import "./Guide.css";
@@ -54,6 +54,7 @@ const contents = blocks.flatMap((block,index)=>block.kind === "heading" && block
 
 export function GuideContents({ active, onSelect }: { active: string; onSelect: (id: string) => void }) {
   const viewport = useRef<HTMLDivElement>(null);
+  const destination = useRef<number | null>(null);
 
   const [edges, setEdges] = useState({ up: false, down: false });
   function refreshEdges() {
@@ -68,9 +69,16 @@ export function GuideContents({ active, onSelect }: { active: string; onSelect: 
     window.addEventListener("resize", refreshEdges); refreshEdges();
     return () => { observer?.disconnect(); window.removeEventListener("resize", refreshEdges); };
   }, []);
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    if (!node || destination.current === null) return;
+    // Arrow visibility can resize the viewport; apply the final edge after layout.
+    node.scrollTo({top:destination.current < 0 ? 0 : node.scrollHeight,behavior:"instant"});
+    destination.current = null;
+  }, [edges.up,edges.down]);
   function arrow(direction: number, visible: boolean) {
     return <button type="button" className="guide-scroll-arrow" style={{visibility:visible ? "visible" : "hidden"}} aria-label={direction < 0 ? "목차 위로 이동" : "목차 아래로 이동"} aria-controls="guide-contents-list"
-      onClick={()=>{const node = viewport.current; if (node) node.scrollTo({top:direction < 0 ? 0 : node.scrollHeight,behavior:"smooth"});}}>
+      onClick={()=>{const node = viewport.current; if (node) { destination.current=direction; node.scrollTo({top:direction < 0 ? 0 : node.scrollHeight,behavior:"instant"}); refreshEdges(); }}}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={direction < 0 ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"}/></svg>
     </button>;
   }
