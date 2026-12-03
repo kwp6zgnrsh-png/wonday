@@ -132,3 +132,27 @@
 @media (prefers-reduced-motion: reduce) {
   .won-reference-home .bank-scroll-hint { animation: none; }
 }
+/* Highlight the transfer history entry point and make the balance actionable. */
+.won-reference-home .bank-transfer-history-shortcut{animation:bank-transfer-highlight 2.6s ease-in-out infinite}
+.won-reference-home .bank-transfer-history-shortcut:hover{animation:none;background:#2188f5;color:#fff}
+.bank-transfer-history-shortcut:focus-visible,.bank-balance-history:focus-visible{outline:2px solid #0873d9;outline-offset:3px}
+.won-reference-home .bank-money .bank-balance-history{flex:1;align-self:stretch;text-align:left;border:0;border-radius:6px;padding:7px 0;background:transparent;cursor:pointer}
+@keyframes bank-transfer-highlight{0%,100%{background-color:#edf6ff;color:#0786e8;border-color:#d4e9ff;box-shadow:0 0 0 #2487ed00}45%,60%{background-color:#2188f5;color:#fff;border-color:#2188f5;box-shadow:0 3px 13px #2487ed55}}
+@media(prefers-reduced-motion:reduce){.won-reference-home .bank-transfer-history-shortcut{animation:none;background:#2188f5;color:#fff}}
+
+/* Keep the account balance close to its account number. */
+.won-reference-home .bank-money{padding-top:2px;padding-bottom:10px}
+.won-reference-home .bank-money .bank-balance-history{padding:4px 0}
+.won-reference-home .bank-money strong{font-weight:600}
+
+/* Bottom navigation artwork follows the banking home reference. */
+.bank-bottom-nav .bank-nav-icon{width:28px;height:28px;flex-shrink:0}
+.bank-bottom-nav button{gap:4px;font-size:12px;color:#4b5258}
+.bank-bottom-nav .active{color:#4388f4}
+.bank-bottom-nav .active .bank-nav-icon{fill:none;stroke:currentColor;border-radius:0;background:none}
+.bank-bottom-nav .active .bank-nav-house{fill:currentColor;stroke:currentColor}
+.bank-bottom-nav .active .bank-nav-home-dot{fill:#fff}
+
+.bank-recommend button>.bank-recommend-icon{width:48px;height:48px;overflow:hidden;background:#fff;border-radius:50%;flex-shrink:0}.bank-recommend-icon img{display:block;width:100%;height:100%;object-fit:contain}
+
+.bank-header-actions{gap:14px;align-items:center}.bank-header-actions button{width:25px;height:28px}.bank-header-actions .bank-header-icon{display:block;width:26px;height:26px;overflow:visible}.bank-header-actions .bank-menu-invite .bank-header-icon{width:26px;height:26px}.bank-header-actions>button>i{display:none}

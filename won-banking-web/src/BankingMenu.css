@@ -35,3 +35,15 @@
   0%, 100% { background: #edf6ff; box-shadow: none; }
   50% { background: #a9d5ff; box-shadow: none; }
 }
+/* Keep the honey and insurance highlights on the same blue and slower cadence. */
+.bank-menu-page .bank-menu-featured>button:nth-child(2){animation:bank-honey-card-pulse 3.8s ease-in-out infinite}
+.bank-menu-section>div>.bank-menu-insurance{animation-duration:3.8s}
+@keyframes bank-honey-card-pulse{
+  0%,100%{background:#edf5fe;color:#1775c9;box-shadow:none}
+  45%,60%{background:#1287ef;color:#fff;box-shadow:none}
+}
+.bank-menu-page .bank-menu-featured>button:nth-child(2) strong,.bank-menu-page .bank-menu-featured>button:nth-child(2) p{color:inherit}
+@media(prefers-reduced-motion:reduce){.bank-menu-page .bank-menu-featured>button:nth-child(2){animation:none;background:#1287ef;color:#fff}}
+
+/* Let the title inherit the card's animated color instead of its older pulse. */
+.bank-menu-page .bank-menu-featured>button:nth-child(2) strong{animation:none;color:inherit}
