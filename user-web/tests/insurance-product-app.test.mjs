@@ -52,7 +52,7 @@ test("비로그인 상태에서 서버 상품 수·이름·설명·금액을 표
   await press("button", "상품 목록 다시 불러오기");
   const text = $(".insurance-products").textContent;
   for (const value of [PRODUCT.name, PRODUCT.description, "5,000원", "1 / 1"]) assert.ok(text.includes(value));
-  assert.ok(!text.includes("9,900")); assert.ok(!text.includes("30일")); assert.ok(!text.includes("월 5,000"));
+  assert.ok(!text.includes("9,900")); assert.ok(!text.includes("30일")); assert.ok(text.includes("월 5,000원"));
   assert.equal($('button[aria-label="다음 상품"]').disabled, true);
   assert.equal(fx.calls.filter(call => call.method !== "GET").length, 0);
 });

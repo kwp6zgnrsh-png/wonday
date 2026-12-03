@@ -2,6 +2,7 @@ import { getInsuranceContracts } from "./insuranceContractApi";
 import type { InsuranceContract } from "./insuranceContractApi";
 import { useInsuranceContractQuery } from "./useInsuranceContractQuery";
 import { contractTime } from "./insuranceContractPresentation";
+import "./InsuranceContractList.css";
 
 const labels: Record<string, string> = { ACTIVE: "보장 중", PENDING: "보장 시작 예정", EXPIRED: "보장 종료", CANCELLED: "취소", TERMINATED: "해지" };
 function InsuranceContractCard({ contract }: { contract: InsuranceContract }) {
@@ -15,17 +16,19 @@ function InsuranceContractCard({ contract }: { contract: InsuranceContract }) {
 }
 export default function InsuranceContractList({ onSessionCheck, onSessionExpired }: { onSessionCheck: () => void; onSessionExpired?: () => void }) {
   const query = useInsuranceContractQuery(getInsuranceContracts, onSessionExpired);
-  return <section className="insurance-contract-list" aria-label="내 보험 계약">
-    <h2>계약 현황</h2>
+  return <section className="insurance-contract-list card" aria-label="내 보험 계약">
+    <header className="insurance-contract-heading">
+      <h3>계약 현황</h3>
+      {query.status === "ready" && <span className="insurance-contract-count">계약 {query.data.length}건</span>}
+    </header>
     {query.status === "loading" ? <p role="status">내 계약을 불러오는 중이에요.</p> : query.status === "error" ? <>
       <p role="alert" className="farm-auth-error">{query.error}</p>
       <button className="secondary" onClick={query.refresh}>내 계약 다시 조회</button>
       <button className="text-button" onClick={onSessionCheck}>보험 로그인 다시 확인</button>
     </> : <>
-      <p>계약 {query.data.length}건</p>
-      {!query.data.length && <p role="status">서버에 등록된 보험 계약이 없어요.</p>}
+      {!query.data.length && <div className="insurance-contract-empty insurance-notice"><p role="status">서버에 등록된 보험 계약이 없어요.</p></div>}
       {query.data.map(contract => <InsuranceContractCard key={contract.id} contract={contract} />)}
-      <button className="text-button" onClick={query.refresh}>내 계약 다시 조회</button>
+      {query.data.length > 0 && <button className="text-button" onClick={query.refresh}>내 계약 다시 조회</button>}
     </>}
   </section>;
 }

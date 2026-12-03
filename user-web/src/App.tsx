@@ -1,3 +1,4 @@
+import InsuranceAccountCard from "./InsuranceAccountCard";
 import InsuranceConsentDraftSummary from "./InsuranceConsentDraftSummary";
 import FarmJobCreate from "./FarmJobCreate";
 import { useFarmJobCreation } from "./useFarmJobCreation";
@@ -419,6 +420,7 @@ function App() {
     if (tabScrollRequest) screenRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [tabScrollRequest]);
   const farmScreenHistory = useRef<FarmScreenState[]>([]);
+  const insuranceScreenHistory = useRef<string[]>([]);
   const expireInsuranceSession = insuranceAuth.expireSession;
   const handleInsuranceSessionExpired = useCallback(() => {
     expireInsuranceSession();
@@ -479,6 +481,10 @@ function App() {
     toastTimer.current = window.setTimeout(() => setToast(""), 2600);
   }
   function nav(t: string, rememberFarmScreen = true) {
+    if (app === "insurance" && rememberFarmScreen && t !== tab) {
+      insuranceScreenHistory.current.push(tab);
+      if (insuranceScreenHistory.current.length > 40) insuranceScreenHistory.current.shift();
+    }
     if (rememberFarmScreen && app === "farm" && farmLogin &&
       ["홈", "일자리", "내 공고", "공고 등록", "이력서 알림", "내 근무", "마이페이지"].includes(t) &&
       (t !== tab || detail || work)) {
@@ -500,6 +506,10 @@ function App() {
     setFarmProfilePage("지원한 일자리");
     setClaimView("guide");
     setClaimCategory("기후");
+  }
+  function goInsuranceBack() {
+    if (tab === "보험금 청구" && claimView !== "guide") { setClaimView("guide"); return; }
+    nav(insuranceScreenHistory.current.pop() ?? "홈", false);
   }
   function openClaimHistory(status = "전체") {
     nav("보험금 청구");
@@ -545,6 +555,7 @@ function App() {
 
   function open(a: string) {
     farmScreenHistory.current = [];
+    insuranceScreenHistory.current = [];
     setModal("");
     setApp(a);
     nav("홈", false);
@@ -916,7 +927,8 @@ function App() {
                 </div>
               </header>
             ) : (
-            <header className="app-header">
+            <header className={`app-header${app === "insurance" && tab !== "홈" ? " insurance-header-with-back" : ""}`}>
+              {app === "insurance" && tab !== "홈" && <button type="button" className="insurance-header-back" aria-label="뒤로 가기" onClick={goInsuranceBack}><FarmIcon name="chevronLeft" /><span>뒤로</span></button>}
               <button className="app-brand" onClick={() => nav("홈")}>
                 {app === "farm" ? <img className="farm-wordmark" src={agriworkLogo} width={196} height={24} alt={agriworkName} /> :
                   <><Mark purple /><span className="insurer-wordmark">WON데이보험</span></>}
@@ -1404,14 +1416,21 @@ function App() {
                       )}
                       {insuranceAuth.member && <InsuranceContractList key={insuranceAuth.member.id} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />}
                       <div className="insurance-settings">
- {insuranceAuth.member && <InsuranceConsentDraftSummary key={`consent-draft:${insuranceAuth.member.id}`} />}
-                        <button className="list-link" onClick={() => nav("보험료 납입")}>
-                          <span aria-hidden="true">₩</span>
-                          <b>보험료 납입</b>
-                          <span aria-hidden="true">›</span>
-                        </button>
-                        {insuranceAuth.member && <InsurancePlatformLink key={`${insuranceAuth.member.id}:${platformLinkRevision}`} member={insuranceAuth.member}
-                          onStatus={handlePlatformLinkStatus} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />}
+                        {insuranceAuth.member && <InsuranceAccountCard key={`account:${insuranceAuth.member.id}`} onSessionCheck={handlePlatformSessionCheck} />}
+                        {insuranceAuth.member && <InsuranceConsentDraftSummary key={`consent-draft:${insuranceAuth.member.id}`} />}
+                        <section className="insurance-my-action-card card" aria-label="보험료 납입">
+                          <h3>보험료 납입</h3>
+                          <button type="button" className="primary" onClick={() => nav("보험료 납입")}>보험료 납입하기</button>
+                        </section>
+                        {insuranceAuth.member && <section className="insurance-my-action-card card" aria-label={`${agriworkName} 연동`}>
+                          <h3>{agriworkName} 연동</h3>
+                          <p>본인 확인 후 농업 계정의 확정 근무·근무 조건·취소 기록을 보험 가입과 보상 심사에 사용해요.</p>
+                          <details className="insurance-my-platform-details">
+                            <summary className="primary">플랫폼 연동하기</summary>
+                            <InsurancePlatformLink key={`${insuranceAuth.member.id}:${platformLinkRevision}`} member={insuranceAuth.member} hideTitle
+                              onStatus={handlePlatformLinkStatus} onSessionCheck={handlePlatformSessionCheck} onSessionExpired={handleInsuranceSessionExpired} />
+                          </details>
+                        </section>}
                         {insuranceAuth.member && <InsuranceSalaryReward key={insuranceAuth.member.id}
                           link={platformLink?.memberId === insuranceAuth.member.id ? platformLink.status : null}
                           onSessionCheck={handlePlatformSessionCheck} onRefreshLink={handleRewardLinkRefresh} onSessionExpired={handleInsuranceSessionExpired} />}
@@ -1447,7 +1466,6 @@ function App() {
                   {tab === "보험금 청구" && claimView === "history" && (
                     <>
                       <div className="insurance-page-intro claim-intro"><h2>청구현황</h2></div>
-                      <button className="back claim-guide-back" onClick={() => nav("보험금 청구")}>← 사고 유형 안내</button>
                       <InsuranceClaimList key={`${insuranceAuth.member?.id}:${serverClaimId ?? "list"}`} initialSelectedId={serverClaimId} query={claimQuery} filter={filter}
                         onFilter={setFilter} onSessionCheck={handlePlatformSessionCheck} />
                     </>

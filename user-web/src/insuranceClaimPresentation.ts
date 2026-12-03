@@ -8,7 +8,7 @@ export function claimGroup(status: string) {
   if (status === "REJECTED") return "미지급";
   return "상태 확인 필요";
 }
-export const claimFilters = ["전체", "진행 중", "지급 완료", "미지급", "상태 확인 필요"] as const;
+export const claimFilters = ["전체", "진행 중", "지급 완료", "미지급"] as const;
 export const inProgressClaimCount = (claims: readonly InsuranceClaim[]) => claims.filter(claim => claimGroup(claim.status) === "진행 중").length;
 export const unknownClaimCount = (claims: readonly InsuranceClaim[]) => claims.filter(claim => claimGroup(claim.status) === "상태 확인 필요").length;
 export const claimSource = (source: string) => source === "AUTO" ? "자동 접수" : source === "MANUAL" ? "수동 접수" : "접수 경로 확인 필요";

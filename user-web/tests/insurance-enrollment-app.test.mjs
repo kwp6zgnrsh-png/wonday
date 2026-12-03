@@ -66,7 +66,7 @@ test("MY는 브라우저 모의 계약 대신 서버 목록을 표시하고 빈 
   localStorage.setItem("onday-policies-v2", JSON.stringify([{ name: "옛 모의 가입", from: "2026-01-01", to: "2099-01-01" }]));
   await mount(); assert.match($(".insurance-contract-list").textContent, /서버에 등록된 보험 계약이 없어요/);
   assert.ok(!$(".insurance-contract-list").textContent.includes("옛 모의 가입"));
-  fx.on("GET", "/api/insurance/contracts", html(200)); await press("button", "내 계약 다시 조회");
+  fx.on("GET", "/api/insurance/contracts", html(200)); await press(".bottom-nav button", "상품"); await press(".bottom-nav button", "MY");
   assert.ok($(".insurance-contract-list [role=alert]"));
   fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT])); await press("button", "내 계약 다시 조회");
   assert.match($(".insurance-contract-list").textContent, /계약 1건/);

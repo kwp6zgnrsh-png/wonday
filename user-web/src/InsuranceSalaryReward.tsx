@@ -27,9 +27,9 @@ function RewardCheck({ onSessionCheck, onRefreshLink, onSessionExpired }: { onSe
         <dt>확인 시각</dt><dd>{contractTime(reward.data.checkedAt)}</dd></dl>
       <p className="fine">표시된 확인 시각 기준의 결과예요.</p>
     </div>}
-    {sessionError ? <button className="secondary" onClick={onSessionCheck}>보험 로그인 다시 확인</button> :
-      linkError ? <button className="secondary" onClick={onRefreshLink}>농업 연동 다시 확인</button> :
-      <button className="secondary" disabled={reward.status === "checking"} onClick={() => { void reward.check(); }}>
+    {sessionError ? <button type="button" className="primary" onClick={onSessionCheck}>보험 로그인 다시 확인</button> :
+      linkError ? <button type="button" className="primary" onClick={onRefreshLink}>농업 연동 확인</button> :
+      <button type="button" className="primary" disabled={reward.status === "checking"} onClick={() => { void reward.check(); }}>
         {reward.status === "checking" ? "확인 중…" : reward.error?.outcomeUnknown ? "요청 결과 다시 확인" : reward.status === "idle" ? "리워드 대상 확인" : "리워드 대상 다시 확인"}
       </button>}
   </>;
@@ -37,11 +37,11 @@ function RewardCheck({ onSessionCheck, onRefreshLink, onSessionExpired }: { onSe
 export default function InsuranceSalaryReward({ link, onSessionCheck, onRefreshLink, onSessionExpired }: {
   link: PlatformLinkStatus | null; onSessionCheck: () => void; onRefreshLink: () => void; onSessionExpired?: () => void;
 }) {
-  return <section className="insurance-salary-reward card" aria-label="급여계좌 리워드 대상 확인">
-    <h3>급여계좌 리워드 대상 확인</h3>
+  return <section className="insurance-salary-reward insurance-my-action-card card" aria-label="급여계좌 연동">
+    <h3>급여계좌 연동</h3>
+    <p className="fine">대상 여부만 확인하며, 혜택 내용은 추후 안내돼요.</p>
     {link?.linked ? <RewardCheck key={`${link.consentVersion}:${link.consentedAt}`} onSessionCheck={onSessionCheck} onRefreshLink={onRefreshLink} onSessionExpired={onSessionExpired} /> :
       <><p role="status">{link ? "농업 계정을 먼저 연동해 주세요." : "농업 계정 연동 상태를 먼저 확인해 주세요."}</p>
-        <button className="text-button" onClick={onRefreshLink}>농업 연동 다시 확인</button></>}
-    <p className="fine">대상 여부만 확인하며, 혜택 내용은 추후 안내돼요.</p>
+        <button type="button" className="primary" onClick={onRefreshLink}>농업 연동 확인</button></>}
   </section>;
 }

@@ -16,25 +16,29 @@ export default function InsuranceClaimList({ query, filter, onFilter, onSessionC
   const claims = filter === "전체" ? query.data : query.data.filter(claim => claimGroup(claim.status) === filter);
   return <section className="insurance-claim-list" aria-label="내 보상 내역">
     <section className="card claim-status-panel" aria-label="청구 현황">
-    <h3>청구 현황</h3>
+    <div className="claim-status-toolbar">
     <div className="chips claim-filters" aria-label="청구 상태 필터">
       {claimFilters.map(status => <button key={status} aria-pressed={filter === status} className={filter === status ? "active" : ""}
         onClick={() => { setSelectedId(null); onFilter(status); }}>{status}</button>)}
     </div>
-    <button className="secondary" onClick={() => { setSelectedId(null); query.refresh(); }}>새로고침</button>
-    <p className="fine">{query.data.length ? `접수된 보상 ${query.data.length}건` : "접수된 청구가 없어요."}</p>
+    <button type="button" className="claim-refresh-button" aria-label="청구 목록 새로고침" title="새로고침" onClick={() => { setSelectedId(null); query.refresh(); }}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8S7.58 20 12 20c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+      </svg>
+    </button>
+    </div>
+    <p className={query.data.length ? "fine" : "insurance-notice claim-empty-message"}>{query.data.length ? `접수된 보상 ${query.data.length}건` : "접수된 청구가 없어요."}</p>
     </section>
     {!query.data.length ? null :
-      !claims.length ? <p role="status">이 상태의 보상 내역이 없어요.</p> : claims.map(claim => <article className="claim-record" key={claim.id}>
+      !claims.length ? <p className="insurance-notice" role="status">이 상태의 보상 내역이 없어요.</p> : claims.map(claim => <article className="claim-record" key={claim.id}>
         <button className="claim-record-summary" aria-expanded={selectedId === claim.id} aria-controls={`claim-detail-${claim.id}`}
           onClick={() => setSelectedId(selectedId === claim.id ? null : claim.id)}>
           <span className="claim-record-copy"><span className="claim-record-status">{claimStatus(claim.status)}</span>
             <strong>{claim.productName}</strong><small>접수 {claim.id} · 근무 {claim.assignmentId} · {claimSource(claim.openedVia)}</small>
             <small>{contractTime(claim.openedAt)}</small></span><span aria-hidden="true">{selectedId === claim.id ? "⌃" : "⌄"}</span>
         </button>
-        {selectedId === claim.id && <div id={`claim-detail-${claim.id}`}><InsuranceClaimDetail key={claim.id} claimId={claim.id}
+        {(selectedId === claim.id || filter === "미지급") && <div id={`claim-detail-${claim.id}`}><InsuranceClaimDetail key={claim.id} claimId={claim.id} reasonOnly={selectedId !== claim.id}
           onSessionCheck={onSessionCheck} onRefreshList={query.refresh} /></div>}
       </article>)}
-    <button className="text-button" onClick={() => { setSelectedId(null); query.refresh(); }}>보상 목록 다시 조회</button>
   </section>;
 }

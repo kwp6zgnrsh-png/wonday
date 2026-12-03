@@ -1,6 +1,41 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import sections from "./platformConsentSections.json";
 import { platformDraftVersion } from "./platformConsentDraft";
+
+export function ConsentDocument({ onClose, host, onRead, onAgree }: { onClose: () => void; host: HTMLElement; onRead?: () => void; onAgree?: () => void }) {
+ const [zoom,setZoom]=useState(100);
+ const [read,setRead]=useState(false);
+ const [warning,setWarning]=useState(false);
+ const requestClose=()=>{ if(onAgree&&!read){setWarning(true);return;} onClose(); };
+ const dialog=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const previous=document.activeElement as HTMLElement|null;
+  dialog.current?.focus();
+  return ()=>previous?.focus();
+ },[]);
+ return createPortal(<div ref={dialog} className="consent-document-viewer" role="dialog" aria-modal="true" aria-label="도농인력중개플랫폼 연계 동의 약관" tabIndex={-1} onKeyDown={event=>{
+  if(event.key==="Escape"){event.stopPropagation();requestClose();}
+  if(event.key==="Tab"){
+   const nodes=dialog.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+   if(!nodes?.length)return;
+   if(event.shiftKey && (document.activeElement===nodes[0]||document.activeElement===dialog.current)){event.preventDefault();nodes[nodes.length-1].focus();}
+   else if(!event.shiftKey&&document.activeElement===nodes[nodes.length-1]){event.preventDefault();nodes[0].focus();}
+  }
+ }}>
+  <header><div><small>개인정보 동의서</small><h2>도농인력중개플랫폼 연계 동의 약관</h2></div><button type="button" aria-label="동의서 닫기" onClick={requestClose}>×</button></header>
+  <div className="consent-document-toolbar"><span>전체 문서</span><div><button type="button" aria-label="문서 축소" disabled={zoom===100} onClick={()=>setZoom(value=>value-10)}>−</button><output aria-live="polite">{zoom}%</output><button type="button" aria-label="문서 확대" disabled={zoom===150} onClick={()=>setZoom(value=>value+10)}>＋</button></div></div>
+  <div className="consent-document-scroll" tabIndex={0} aria-label="약관 전체 문서" onScroll={event=>{
+   const area=event.currentTarget;
+   if(area.clientHeight>0 && area.scrollHeight-area.scrollTop-area.clientHeight<=2) {setRead(true);onRead?.();}
+  }}><div className="consent-document-paper" style={{fontSize:14*zoom/100}}>{sections.map(section=><article key={section.title} dangerouslySetInnerHTML={{__html:section.html}} />)}</div></div>
+  <footer><button type="button" className="primary" onClick={()=>{if(onAgree){if(!read){setWarning(true);return;}onAgree();}else onClose();}}>{onAgree ? "동의하고 돌아가기" : "확인하고 돌아가기"}</button></footer>
+  {warning&&<div className="consent-read-warning" role="alertdialog" aria-modal="true" aria-label="약관 확인 안내" onKeyDown={event=>event.stopPropagation()}>
+   <div><p>끝까지 아래로 스크롤해야 동의할 수 있어요.</p><button type="button" className="primary" autoFocus onClick={()=>setWarning(false)}>계속 읽기</button><button type="button" className="text-button" onClick={onClose}>동의하지 않고 돌아가기</button></div>
+  </div>}
+ </div>,host);
+}
+
 export default function PlatformPrivacyConsent({ foreign = false }: { foreign?: boolean }) {
  const [showGuide,setShowGuide]=useState(false);
  const [page,setPage]=useState(0);

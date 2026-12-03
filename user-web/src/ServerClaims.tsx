@@ -70,8 +70,8 @@ function ClaimsWorkspace({ notifications = false, selectedId, onOpen, onRefresh,
     {error && <p role="alert">{error}</p>}
     <button className="secondary" onClick={onRefresh}>새로고침</button>
     {!error && !claims && <p role="status">조회 중…</p>}
-    {!error && claims?.length === 0 && <p>접수된 청구가 없어요.</p>}
-    {!error && notifications && claims?.filter(claim => claim.status === "REJECTED").length === 0 && <p>새 청구 알림이 없어요.</p>}
+    {!error && claims?.length === 0 && <p className="insurance-notice">접수된 청구가 없어요.</p>}
+    {!error && notifications && claims?.filter(claim => claim.status === "REJECTED").length === 0 && <p className="insurance-notice">새 청구 알림이 없어요.</p>}
     {!error && claims?.filter(claim => !notifications || claim.status === "REJECTED").map(claim => notifications ? <article key={claim.id}>
       <h4>{claim.productName} 청구가 반려되었어요</h4>
       <p>접수 #{claim.id} · {reasons[claim.id]}</p>

@@ -39,7 +39,7 @@ export default function InsuranceProducts({ onSelect }: { onSelect: (product: In
   </section>;
   const products = query.data;
   if (!products.length) return <section className="insurance-products" aria-label="보험 상품"><h2>보험 상품</h2>
-    <p role="status">현재 판매 중인 보험 상품이 없어요.</p></section>;
+    <p className="insurance-notice" role="status">현재 판매 중인 보험 상품이 없어요.</p></section>;
   return (
     <section className="insurance-products" aria-labelledby="insurance-products-title">
       <div className="product-heading">
@@ -85,11 +85,8 @@ export default function InsuranceProducts({ onSelect }: { onSelect: (product: In
                 <span className="product-symbol" aria-hidden="true">{index ? "✦" : "✳"}</span>
               </div>
               <h3>{product.name}</h3>
-              {product.description && <p>{product.description}</p>}
-              <dl>
-                <dt>보험료</dt><dd>{productPremium(product.premiumTerms)}</dd>
-                <dt>보장 내용</dt><dd>상세 약관에서 확인</dd>
-              </dl>
+              {product.description && <p className="product-description">{product.description}</p>}
+              <p className="product-premium-amount">월 {productPremium(product.premiumTerms)}</p>
               <button className="primary" onClick={() => onSelect(product)}>
                 상품 자세히 보기 <span aria-hidden="true">↗</span>
               </button>

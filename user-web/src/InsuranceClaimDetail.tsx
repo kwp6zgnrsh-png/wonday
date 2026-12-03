@@ -6,8 +6,8 @@ import { contractTime } from "./insuranceContractPresentation";
 import { useInsuranceContractQuery } from "./useInsuranceContractQuery";
 
 const reasons: Record<string, string> = { WEATHER: "기상", FARM_CIRCUMSTANCES: "농장 사정", OTHER: "기타" };
-export default function InsuranceClaimDetail({ claimId, onSessionCheck, onRefreshList }: {
-  claimId: number; onSessionCheck: () => void; onRefreshList: () => void;
+export default function InsuranceClaimDetail({ claimId, onSessionCheck, onRefreshList, reasonOnly = false }: {
+  claimId: number; onSessionCheck: () => void; onRefreshList: () => void; reasonOnly?: boolean;
 }) {
   const load = useCallback((signal: AbortSignal) => getInsuranceClaim(claimId, signal), [claimId]);
   const query = useInsuranceContractQuery(load);
@@ -18,6 +18,10 @@ export default function InsuranceClaimDetail({ claimId, onSessionCheck, onRefres
     <button className="text-button" onClick={onSessionCheck}>보험 로그인 다시 확인</button>
   </div>;
   const { claim, intakeSource: source, work, weatherStation: station } = query.data;
+  if (reasonOnly) return <section className="claim-record-detail claim-decision is-rejected" aria-label={`보상 ${claim.id} 반려 사유`}>
+    <h4>반려 사유</h4>
+    <p>{claim.status === "REJECTED" ? query.data.rejectionReason?.trim() || "등록된 반려 사유가 없어요." : "청구 상태가 변경됐어요. 목록을 새로고침해 주세요."}</p>
+  </section>;
   return <section className="claim-record-detail" aria-label={`보상 ${claim.id} 상세`}>
     <h3>{claimStatus(claim.status)}</h3>
     <section className={`claim-decision ${claim.status === "REJECTED" ? "is-rejected" : ""}`} aria-label="승인·반려 여부 확인">

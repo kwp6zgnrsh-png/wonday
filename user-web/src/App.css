@@ -2098,3 +2098,64 @@ html { scrollbar-gutter: stable; }
   font-size: 13px;
   line-height: 1.6;
 }
+
+/* Shared insurance notices, MY actions and product pricing. */
+.insurance .product-track .product .product-description { margin-top: 12px; line-height: 1.9; }
+.insurance .product-track .product .product-premium-amount { margin: 18px 0 20px; font-size: calc(26px * var(--font-scale, 1)); font-weight: 800; line-height: 1.3; color: #0067aa; text-align: left; }
+.claim-status-toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
+.insurance .phone .insurance-notice { margin: 0; padding: 18px 14px; background: #f3f8fc; border: 1px solid #dce8f1; border-radius: 12px; color: #58758c; font-size: calc(15px * var(--font-scale, 1)); line-height: 1.65; text-align: center; }
+.insurance .phone .insurance-notice > p { margin: 0; color: inherit; font-size: inherit; line-height: inherit; }
+.claim-status-toolbar .claim-filters { flex: 1; min-width: 0; gap: 4px; margin: 0; }
+.claim-status-toolbar .claim-filters button { padding-inline: 10px; }
+.insurance .claim-refresh-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; min-height: 40px; padding: 4px; border: 0; background: transparent; color: #0067aa; }
+.insurance .app-header.insurance-header-with-back { flex-wrap: wrap; height: auto; min-height: 64px; }
+.insurance-header-back { display: flex; align-items: center; gap: 4px; flex: 0 0 100%; min-height: 36px; padding: 4px 0; background: transparent; border: 0; color: #0067aa; font-size: 14px; font-weight: 600; text-align: left; }
+.insurance-header-back svg { width: 20px; height: 20px; }
+.insurance-my-action-card { width: 100%; }
+.insurance-my-action-card > h3 { margin-top: 0; }
+.insurance-my-action-card .primary { width: 100%; text-align: center; }
+.insurance .insurance-settings .primary { background: var(--brand); color: #fff; text-align: center; justify-content: center; }
+.insurance .insurance-settings .primary span { color: inherit; }
+.insurance-my-platform-details > summary { cursor: pointer; list-style: none; }
+.insurance-my-platform-details > summary::-webkit-details-marker { display: none; }
+.insurance-my-platform-details > summary:focus-visible { outline: 2px solid #0067aa; outline-offset: 3px; }
+.phone .consent-document-viewer { position: absolute; inset: 48px 0 0; z-index: 100; display: flex; flex-direction: column; min-height: 0; background: #edf2f7; color: #163e63; outline: none; }
+.phone .consent-document-viewer > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; background: #fff; border-bottom: 1px solid #d7e3ee; }
+.phone .consent-document-viewer h2 { margin: 3px 0 0; font-size: 17px; line-height: 1.4; }
+.phone .consent-document-viewer header button { padding: 8px; background: transparent; color: #163e63; font-size: 28px; border: 0; }
+.consent-document-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; font-size: 12px; background: #fff; }
+.consent-document-toolbar > div { display: flex; align-items: center; gap: 10px; }
+.consent-document-toolbar button { padding: 5px 9px; border: 1px solid #c4ddf2; border-radius: 6px; background: #f0f7ff; color: #163e63; }
+.consent-document-scroll { overflow: auto; flex: 1; min-height: 0; padding: 12px; overscroll-behavior: contain; }
+.consent-document-paper { padding: 20px 16px; background: #fff; box-shadow: 0 2px 8px #123f6910; overflow-wrap: anywhere; line-height: 1.8; }
+.phone .consent-document-paper :is(p,li,td,th) { font-size: inherit; color: #34485c; }
+.phone .consent-document-paper h2 { font-size: 1.25em; margin: 24px 0 12px; }
+.consent-document-paper article:first-child h2 { margin-top: 0; }
+.consent-document-paper .table-wrap { overflow-x: auto; }
+.consent-document-paper table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.consent-document-paper :is(th,td) { border: 1px solid #d5e3ef; padding: 8px; vertical-align: top; }
+.consent-document-paper th { background: #eff7ff; }
+.consent-document-paper ul, .consent-document-paper ol { padding-left: 20px; }
+.phone .consent-document-viewer > footer { padding: 12px 16px 22px; background: #fff; border-top: 1px solid #d7e3ee; }
+.phone .consent-document-viewer footer button { width: 100%; justify-content: center; margin: 0; text-align: center; }
+.consent-read-warning { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 24px; background: #102a4366; }
+.consent-read-warning > div { width: 100%; padding: 24px 20px; border-radius: 20px; background: #fff; text-align: center; }
+.consent-read-warning p { margin: 0 0 20px; line-height: 1.65; }
+.consent-read-warning button { width: 100%; justify-content: center; text-align: center; }
+
+.consent-inline-choices { margin-top: 14px; }
+.insurance .weather-heading select { min-height: 34px; max-width: 100%; margin: 0; padding: 4px 6px 4px 12px; line-height: 1.2; text-align: center; text-align-last: center; }
+@supports (appearance: base-select) {
+  .insurance .weather-heading select { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .insurance .weather-heading select::picker-icon { content: ""; display: block; flex: 0 0 8px; width: 8px; height: 6.928px; margin: 0; align-self: center; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+}
+
+.insurance-account-fields { min-width: 0; padding: 16px; border: 1px solid #c4ddf2; border-radius: 14px; display: grid; gap: 20px; margin: 0; }
+.insurance-account-fields legend { padding: 0 6px; font-size: 14px; font-weight: 700; }
+.insurance-account-fields label { display: grid; gap: 8px; font-size: 14px; font-weight: 600; margin: 0; }
+.insurance-account-fields :is(input,select) { margin: 0; width: 100%; }
+.insurance-account-card { width: 100%; }
+.insurance-account-card h3 { margin-top: 0; }
+.insurance .insurance-account-card .insurance-account-summary { color: #0067aa; white-space: nowrap; overflow-x: auto; }
+.insurance-account-editor > button { margin-top: 16px; width: 100%; text-align: center; }
+.insurance-account-reward button.text-button { display: inline; width: auto; padding: 0; margin: 0; color: #086fb4; font: inherit; font-weight: 700; text-decoration: underline; }
