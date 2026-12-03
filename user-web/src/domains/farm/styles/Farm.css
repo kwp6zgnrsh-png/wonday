@@ -1858,3 +1858,9 @@
 .farm-work-group-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .farm-work-group-update p { overflow-wrap: anywhere; }
 .farm-work-group-update .sheet form, .farm-work-group-update .sheet label { display: grid; gap: 10px; }
+
+/* 날짜별 모집 취소: 기존 날짜 카드와 확인창 배치를 유지한다. */
+.farm-schedule-cancellation { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e3d6d1; min-width: 0; }
+.farm-ui .farm-schedule-cancellation-trigger { color: #913b32; border: 1px solid #b94c40; background: #fff8f5; }
+.farm-ui .farm-schedule-cancellation-confirm { background: #9a3f34; }
+.farm-schedule-cancellation p { overflow-wrap: anywhere; }

@@ -11,6 +11,8 @@ import type { FarmChangeReason } from "../hooks/useFarmChangeReason";
 import type { FarmScheduleUpdate } from "../hooks/useFarmScheduleUpdate";
 import FarmScheduleUpdatePanel from "./FarmScheduleUpdatePanel";
 import FarmWorkGroupUpdatePanel from "./FarmWorkGroupUpdatePanel";
+import FarmScheduleCancellationPanel from "./FarmScheduleCancellationPanel";
+import type { FarmScheduleCancellation } from "../hooks/useFarmScheduleCancellation";
 import type { FarmWorkGroupUpdate } from "../hooks/useFarmWorkGroupUpdate";
 import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
@@ -31,8 +33,9 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, workGroupUpdateActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, workGroupUpdateActions, scheduleCancellationActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
   scheduleUpdateActions?: FarmScheduleUpdate;
+  scheduleCancellationActions?: FarmScheduleCancellation;
   workGroupUpdateActions?: FarmWorkGroupUpdate;
   completionActions?: FarmWorkCompletion;
   changeReasonActions?: FarmChangeReason;
@@ -47,6 +50,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
   const actionSessionError = [
     scheduleUpdateActions?.sessionError,
+    scheduleCancellationActions?.sessionError,
     workGroupUpdateActions?.sessionError,
     completionActions?.sessionError,
     earlyEndActions?.sessionError,
@@ -58,6 +62,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   const actionBusy = !!(
     recruitmentCloseActions?.busy ||
     scheduleUpdateActions?.busy ||
+    scheduleCancellationActions?.busy ||
     workGroupUpdateActions?.busy ||
     completionActions?.busy ||
     earlyEndActions?.busy ||
@@ -103,6 +108,9 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
             snapshot={{ postingId, timeZone: posting.timeZone, asOf: query.data.asOf, schedule: row }} actions={{...scheduleUpdateActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
           <button type="button" className="secondary" onClick={() => setSelection({ postingId, scheduleId: row.workScheduleId, workDate: row.workDate, title: posting.title })}>이 날짜 지원자 조회</button>
           {recruitmentCloseActions && <FarmRecruitmentClosePanel key={memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={{...recruitmentCloseActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
+          {scheduleCancellationActions && query.data && <FarmScheduleCancellationPanel key={"schedule-cancel:" + memberId + ":" + postingId + ":" + row.workScheduleId}
+            memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} snapshot={{ posting, schedule: row, asOf: query.data.asOf }}
+            sourceLoading={query.loading} actions={{ ...scheduleCancellationActions, busy: actionBusy }} onChanged={query.refresh} />}
           {workCancelAllActions && <FarmWorkCancelAllPanel key={"cancel-all:" + memberId + ":" + postingId + ":" + row.workScheduleId} memberId={memberId} postingId={postingId} scheduleId={row.workScheduleId} title={posting.title} status={row.status} actions={{...workCancelAllActions, busy:actionBusy}} onChanged={query.refresh} onCheckSession={onCheckSession} />}
         </section>)}
         <p className="fine">날짜별 지원자 조회에서 명단·상세·연락처를 확인하세요. 모집 마감은 확정 근무를 유지하고, 날짜 전체 취소는 확정 근무까지 취소해요.</p>

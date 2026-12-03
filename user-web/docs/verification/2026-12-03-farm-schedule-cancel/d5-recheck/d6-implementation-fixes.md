@@ -1,0 +1,1 @@
+재검증에서 D-5 해결을 확인했고 새 D-6은 화면 3개·App 1개 실패로 보고됐다. 최신 조회 시작 때 기존 observation을 지우지 않고 유효한 성공 응답을 받았을 때만 교체한다. 실패 시 직전 확정자 차단·버튼 잠금과 별도 오류를 함께 유지한다. 새 유효 응답·부모 갱신·계정 차단·이탈의 기존 동작과 요청 수명을 유지한다. 재현 4개를 기대값 변경 없이 회귀로 전환했다. 테스트는 실행하지 않았다. 다음 검증은 farm-schedule-cancellation-screen.test.mjs 및 farm-schedule-cancellation-app.test.mjs 두 파일이다.

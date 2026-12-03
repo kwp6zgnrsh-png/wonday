@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { after, afterEach, beforeEach, test } from "node:test";
+import { CSRF, EMPLOYER, installFetch, json, viteServer } from "./farm-login-support.mjs";
+
+const vite = await viteServer();
+after(() => vite.close());
+const api = await vite.ssrLoadModule("/src/domains/farm/api/farmScheduleCancellationApi.ts");
+const request = { postingId: 1, scheduleId: 11, expectedTermsVersion: 3 };
+const url = "/api/farm/job-postings/1/schedules/11/cancel";
+const result = { jobPostingId: 1, workScheduleId: 11, workDate: "2026-12-20", status: "REMOVED", termsVersion: 3, cancelledAt: "2026-12-03T00:00:00.123456Z" };
+let fx;
+beforeEach(() => {
+  fx = installFetch();
+  fx.always("GET", "/api/farm/auth/me", () => json(200, EMPLOYER))
+    .always("GET", "/api/farm/auth/csrf", () => json(200, CSRF));
+});
+afterEach(() => { assert.deepEqual(fx.unexpected, []); });
+const send = input => api.cancelFarmSchedule(EMPLOYER.id, input ?? request);
+test("CSRF·전후 세션 확인, 본문은 조건 버전만 전송", async () => {
+  fx.on("POST", url, json(200, result));
+  assert.deepEqual(await send(), result);
+  assert.deepEqual(fx.calls.map(c => c.method + " " + c.url), [
+    "GET /api/farm/auth/me", "GET /api/farm/auth/csrf", "GET /api/farm/auth/me", "POST " + url, "GET /api/farm/auth/me",
+  ]);
+  const post = fx.calls.find(c => c.method === "POST");
+  assert.deepEqual(JSON.parse(post.init.body), { expectedTermsVersion: 3 });
+  assert.equal(post.init.headers[CSRF.headerName], CSRF.token);
+});
+test("동일 재요청은 최초 버전 본문을 다시 보내고 동일 취소 결과를 수용", async () => {
+  fx.on("POST", url, json(200, result)).on("POST", url, json(200, result));
+  assert.deepEqual(await send(), await send());
+  const posts = fx.calls.filter(c => c.method === "POST");
+  assert.equal(posts.length, 2); assert.equal(posts[0].init.body, posts[1].init.body);
+});
+test("다른 세션이 더 최신 버전에서 취소한 결과와 기존 null 시각을 수용", async () => {
+  const value = { ...result, workDate: "2026-12-21", termsVersion: 4, cancelledAt: null };
+  fx.on("POST", url, json(200, value));
+  assert.deepEqual(await send(), value);
+});
+for (const patch of [{ workScheduleId: 12 }, { status: "OPEN" }, { termsVersion: 2 }, { cancelledAt: "invalid" }]) {
+  test("잘못된 성공 응답은 미확정: " + JSON.stringify(patch), async () => {
+    fx.on("POST", url, json(200, { ...result, ...patch }));
+    await assert.rejects(send(), e => e.outcomeUnknown && e.requestSent);
+  });
+}
+test("409는 확정 거절로 분류하고 자동 재전송하지 않음", async () => {
+  fx.on("POST", url, json(409, { code: "SCHEDULE_VERSION_CONFLICT" }));
+  await assert.rejects(send(), e => e.status === 409 && !e.outcomeUnknown && e.code === "SCHEDULE_VERSION_CONFLICT");
+  assert.equal(fx.calls.filter(c => c.method === "POST").length, 1);
+});
+test("POST 통신 오류는 미확정", async () => {
+  fx.on("POST", url, new TypeError("lost"));
+  await assert.rejects(send(), e => e.outcomeUnknown && e.requestSent);
+});
+test("최종 /me에서 다른 고용주면 성공 결과를 반환하지 않음", async () => {
+  fx.on("GET", "/api/farm/auth/me", json(200, EMPLOYER))
+    .on("GET", "/api/farm/auth/me", json(200, EMPLOYER))
+    .on("GET", "/api/farm/auth/me", json(200, { ...EMPLOYER, id: EMPLOYER.id + 1 }))
+    .on("POST", url, json(200, result));
+  await assert.rejects(send(), e => e.sessionChanged && e.requestSent && e.outcomeUnknown);
+});
+test("잘못된 조건 버전은 요청을 보내지 않음", async () => {
+  await assert.rejects(send({ ...request, expectedTermsVersion: 0 }));
+  assert.equal(fx.calls.length, 0);
+});
