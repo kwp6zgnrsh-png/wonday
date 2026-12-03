@@ -79,3 +79,6 @@
 .sidebar .model-guide-contents .guide-contents-viewport > nav > button { flex:0 0 auto; margin:0; min-height:0; padding-top:5px; padding-bottom:5px; }
 
 .sidebar .model-guide-contents > .guide-scroll-arrow:first-child[style*='hidden'] { display:none; }
+
+/* Major headings already provide the section divider. */
+.model-guide-body hr:has(+ h3) { display:none; }

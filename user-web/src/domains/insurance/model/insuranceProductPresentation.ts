@@ -30,5 +30,27 @@ export function productWorkGroups(value: ProductJson): string {
 export function productPremiumLabel(terms: ProductJson): string {
   const amount = productPremium(terms);
   const monthly = terms && typeof terms === "object" && !Array.isArray(terms) && (terms.paymentPeriod === "P1M" || terms.billingPeriod === "MONTHLY");
+  const annual = terms && typeof terms === "object" && !Array.isArray(terms) && terms.billingPeriod === "ANNUAL";
+  if (annual && /^\d/.test(amount)) return "연 " + amount;
   return monthly && /^\d/.test(amount) ? "월 " + amount : amount;
+}
+
+export function productInstallments(terms: ProductJson): string | null {
+  if (!terms || typeof terms !== "object" || Array.isArray(terms) || terms.currency !== "KRW" || terms.billingPeriod !== "ANNUAL" ||
+      typeof terms.amount !== "number" || !Number.isSafeInteger(terms.amount) || terms.amount <= 0) return null;
+  const schedule = terms.installments;
+  if (!schedule || typeof schedule !== "object" || Array.isArray(schedule) || schedule.interval !== "P1M") return null;
+  const { count, regularCount, regularAmount, finalAmount } = schedule;
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 2 || count > 120 || regularCount !== count - 1 ||
+      typeof regularAmount !== "number" || !Number.isSafeInteger(regularAmount) || regularAmount <= 0 ||
+      typeof finalAmount !== "number" || !Number.isSafeInteger(finalAmount) || finalAmount <= 0 ||
+      regularAmount * (count - 1) + finalAmount !== terms.amount) return null;
+  return `${count}회 분납 · 1~${count - 1}회 각 ${regularAmount.toLocaleString("ko-KR")}원 · ${count}회차 ${finalAmount.toLocaleString("ko-KR")}원`;
+}
+
+export function productAnnualLimit(rules: ProductJson): string | null {
+  if (!rules || typeof rules !== "object" || Array.isArray(rules) || rules.currency !== "KRW") return null;
+  const amount = rules.annualAmountLimit;
+  return typeof amount === "number" && Number.isSafeInteger(amount) && amount > 0
+    ? "연간 누적 보험금 최대 " + amount.toLocaleString("ko-KR") + "원" : null;
 }

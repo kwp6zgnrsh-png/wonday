@@ -386,6 +386,22 @@ class ContractApiTests {
 	}
 
 	@Test
+	void confirmedProductTermsAndUnpaidEnrollmentStartAtTheSameAcceptanceTime() throws Exception {
+		var config=json.readTree(java.nio.file.Files.readString(java.nio.file.Path.of("docs/annual-project-product.json")));
+		String terms=config.get("termsText").asString();
+		assertThat(terms).contains("가입 완료 시각부터 즉시 보장이 시작", "최초 보험료 수령을 보장 개시 조건으로 사용하지 않습니다",
+			"자동 송금·앱 수동청구·문의 접수는 현재 제공하지 않습니다", "‘보험금 청구’ 메뉴");
+		assertThat(terms).doesNotContain("제1회 보험료 수령 시각 중 늦은 때", "하루 1회 배치로 자동 접수·심사·지급");
+		setVersionCoverage("{\"coveragePeriod\":\"P1Y\"}",terms);
+		Account account=account();
+		mvc.perform(post("/api/contracts").session(account.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(payload(true,true)))
+			.andExpect(status().isCreated()).andExpect(jsonPath("$.acceptedAt").value("2026-02-10T00:00:00+09:00"))
+			.andExpect(jsonPath("$.coverageFrom").value("2026-02-10T00:00:00+09:00"))
+			.andExpect(jsonPath("$.coverageTo").value("2027-02-10T00:00:00+09:00"))
+			.andExpect(jsonPath("$.termsText").value(terms));
+	}
+
+	@Test
 	void leapDayEnrollmentEndsOnLastDayOfNextFebruary() throws Exception {
 		Account account = account();
 		when(clock.instant()).thenReturn(Instant.parse("2028-02-28T15:00:00Z"));
