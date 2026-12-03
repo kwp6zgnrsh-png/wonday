@@ -178,6 +178,9 @@ class FlywayMigrationTests {
                 assertThat(rows.getTimestamp("applied_at").toLocalDateTime()).isEqualTo(java.time.LocalDateTime.parse("2026-12-01T00:00:00"));
                 assertThat(rows.getInt("application_round")).isEqualTo(1);
                 assertThat(rows.getObject("recruitment_closure_id")).isNull();
+            }
+        }
+    }
 
     private static void assertEmptyFavorites(Connection connection) throws SQLException {
         for (String table : List.of("worker_job_favorite", "worker_job_favorite_receipt")) {
