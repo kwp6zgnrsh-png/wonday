@@ -1,0 +1,28 @@
+{
+  "version": "public_labor_area_proxy_2024_v1",
+  "extracted_crop_count": 28,
+  "labor_url": "https://www.nongsaro.go.kr/portal/ps/pst/pstb/pstbc/mngmtDtaDtl.ps?menuId=PS03213&nttSn=842",
+  "labor_download_url": "https://www.nongsaro.go.kr/portal/bsFileDownload.do?atchmnflGroupEsntlCode=BS000000045358&atchmnflSn=0",
+  "area_url": "https://www.mafra.go.kr/bbs/home/789/592919/download.do",
+  "labor_sha256": "0bd85164ad387228e7034deb502f3f436a05336e1cf2c30326a5257fb3dff6ab",
+  "area_sha256": "5515cd8740056a0d62eeb8ae6663c8c9253adf550b158da8f0642a9e5c98ee74",
+  "extracted_csv_sha256": "d95a45733b98e662c91b7ae860f78d9415f26aec1c3fb4a25db95e390e40a46d",
+  "denominator": "Hired hours times crop area, within mapped crops and covered tasks only; NOT all Korean agricultural worker-days",
+  "exclusions": [
+    "rice, soybeans, garlic, onions and field peppers: outside the RDA national 51-crop labor table",
+    "fresh corn vs grain corn: missing separate compatible area",
+    "radish and highland cabbage: area categories aggregate multiple growing seasons",
+    "field green onions and shallots: separate areas unavailable in selected yearbook table",
+    "tomato subtypes and hydroponic strawberries: use representative profiles, not duplicate acreage",
+    "eggplant, paprika, chives, melon, grape by facility, citrus by facility, sweet persimmon, kiwi, blueberry, rose, omija: compatible separate areas not joined",
+    "ginseng: four-year cycle excluded",
+    "pruning, thinning, packing, transport separate from harvest, and other noncovered work: excluded"
+  ],
+  "limitations": [
+    "Source work hours are rounded to 0.1h; a printed zero is not proof of no work.",
+    "Disease/pest control is a broad proxy for pesticide spraying; nonchemical controls cannot be separated.",
+    "Some staple harvest rows include transportation.",
+    "Working hours are converted to exposure shares assuming equal day lengths across groups.",
+    "No empirical monthly timing, location, weather cancellation or reason distribution is inferred."
+  ]
+}
