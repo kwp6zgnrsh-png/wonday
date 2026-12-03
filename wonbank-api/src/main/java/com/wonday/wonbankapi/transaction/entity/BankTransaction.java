@@ -458,7 +458,7 @@ public class BankTransaction {
 
 		return transaction;
 	}
-	
+
 	private void requireUnfinished() {
 		if (status != Status.REQUESTED && status != Status.PROCESSING) {
 			throw new IllegalStateException("이미 종료된 거래입니다.");
