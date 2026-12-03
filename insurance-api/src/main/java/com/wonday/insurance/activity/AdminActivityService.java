@@ -2,6 +2,7 @@ package com.wonday.insurance.activity;
 
 import com.wonday.insurance.api.ApiTime;
 import com.wonday.insurance.member.MemberAccessService;
+import com.wonday.insurance.member.WeatherBatchAccountService;
 import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -26,8 +27,9 @@ import org.springframework.web.server.ResponseStatusException;
 public class AdminActivityService {
     private final MemberAccessService members;
     private final NamedParameterJdbcTemplate jdbc;
-    public AdminActivityService(MemberAccessService members, JdbcTemplate jdbc) {
-        this.members = members; this.jdbc = new NamedParameterJdbcTemplate(jdbc);
+    private final WeatherBatchAccountService batchActor;
+    public AdminActivityService(MemberAccessService members, JdbcTemplate jdbc, WeatherBatchAccountService batchActor) {
+        this.members = members; this.jdbc = new NamedParameterJdbcTemplate(jdbc); this.batchActor = batchActor;
     }
     public record Entry(String id, String scope, long sourceId, OffsetDateTime occurredAt,
         OffsetDateTime finishedAt, Long actorId, String actorName, String action, long targetId,
@@ -57,7 +59,7 @@ public class AdminActivityService {
         """;
 
     public Page list(long adminId, String scope, Long targetId, Long actorId, String fromDate, String toDate, String rawCursor, int limit) {
-        members.requireAdmin(adminId); // Recheck current database role even with an existing session.
+        members.requirePrivateAdmin(adminId); // Public project sessions must not link real staff to operational records.
         if (!List.of("ALL","CLAIM","WEATHER").contains(scope) || limit<1 || limit>100 ||
                 targetId != null && targetId<=0 || actorId != null && actorId<=0) throw invalid();
         LocalDate from = date(fromDate), to = date(toDate);
@@ -74,14 +76,17 @@ public class AdminActivityService {
             parameters.put("at",cursor.at()); parameters.put("cursorKind",cursor.kind()); parameters.put("cursorId",cursor.id());
         }
         sql.append(" order by occurred_at desc, kind asc, source_id desc limit :count"); parameters.put("count",limit+1);
-        var rows = jdbc.query(sql.toString(), parameters, (rs,index) -> entry(rs));
+        Long systemId = batchActor.existingId();
+        var rows = jdbc.query(sql.toString(), parameters, (rs,index) -> entry(rs, systemId));
         boolean more = rows.size()>limit; List<Entry> items = List.copyOf(rows.subList(0,Math.min(limit,rows.size())));
         return new Page(items,more,more?encode(items.getLast()):null);
     }
-    private static Entry entry(ResultSet rs) throws SQLException {
+    private static Entry entry(ResultSet rs, Long systemId) throws SQLException {
         String scope=rs.getInt("kind")==0?"CLAIM":"WEATHER"; long id=rs.getLong("source_id");
+        Long actorId = nullableLong(rs,"actor_id");
+        boolean system = scope.equals("WEATHER") && systemId != null && systemId.equals(actorId);
         return new Entry(scope+":"+id,scope,id,ApiTime.fromUtc(rs.getObject("occurred_at",LocalDateTime.class)),
-            ApiTime.fromUtc(rs.getObject("finished_at",LocalDateTime.class)), nullableLong(rs,"actor_id"),rs.getString("actor_name"),
+            ApiTime.fromUtc(rs.getObject("finished_at",LocalDateTime.class)), system ? null : actorId,system ? "시스템" : rs.getString("actor_name"),
             rs.getString("action"),rs.getLong("target_id"),nullableLong(rs,"contract_id"),rs.getString("target_label"),
             rs.getString("from_status"),rs.getString("to_status"),rs.getString("reason"),rs.getString("outcome"));
     }

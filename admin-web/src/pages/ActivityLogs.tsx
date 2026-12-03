@@ -19,7 +19,7 @@ function Results({filters,onDenied,navigate}:{filters:ActivityFilters;onDenied:(
   const load=useCallback((signal:AbortSignal)=>getActivityLogs(filters,cursor,signal),[filters,cursor]);
   const query=useAdminQuery(load,onDenied);
   if(query.status==="loading")return <section className="panel" role="status">활동 로그를 불러오는 중이에요.</section>;
-  if(query.status==="error")return <section className="panel"><p role="alert">{query.error.message}</p><button className="secondary" onClick={query.refresh}>다시 조회</button></section>;
+  if(query.status==="error")return <section className="panel"><p role="alert">{query.error.message}</p><button className="secondary" onClick={query.refresh}>다시 조회</button>{cursors.length>1&&<nav className="activity-pagination" aria-label="활동 로그 페이지"><button className="secondary" onClick={()=>setCursors(previous=>previous.slice(0,-1))}>이전</button><span>{cursors.length}페이지 조회 실패</span></nav>}</section>;
   return <section className="panel activity-results" aria-label="활동 로그 목록"><div className="activity-results-heading"><h2>활동 기록 <small>{query.data.items.length}건</small></h2><button className="secondary small" onClick={query.refresh}>로그 새로고침</button></div>
     {!query.data.items.length?<Empty title="조회된 활동 로그가 없어요" description="조회 조건을 바꾸거나 작업 처리 후 다시 확인해 주세요."/>:<div className="table-scroll"><table><thead><tr>{["처리 시각 · GMT+9","구분 / 작업","담당자","대상","상태 변경","사유 / 결과"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{query.data.items.map(row=><tr key={row.id}>
       <td><time dateTime={row.occurredAt}>{claimTime(row.occurredAt)}</time>{row.finishedAt&&<small>완료 {claimTime(row.finishedAt)}</small>}</td>
@@ -41,11 +41,11 @@ export default function ActivityLogs({navigate}:Props){
   function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();const data=new FormData(event.currentTarget);setFilters({scope:String(data.get("scope")) as ActivityFilters["scope"],targetId:String(data.get("targetId")??"").trim(),actorId:String(data.get("actorId")??"").trim(),fromDate:String(data.get("fromDate")??""),toDate:String(data.get("toDate")??"")});setRevision(value=>value+1);}
   if(access.status==="loading")return <section className="panel" role="status">관리자 접근 상태를 확인하고 있어요.</section>;
   if(access.status==="error"||denied)return <section className="panel admin-access-error"><p role="alert">{denied?.message??access.error?.message}</p><button className="secondary" onClick={()=>{setDenied(null);access.refresh();}}>접근 상태 다시 확인</button></section>;
-  return <div className="activity-log-page"><form className="panel activity-filters" aria-label="활동 로그 조회 조건" onSubmit={submit}>
-    <label>구분<select name="scope" defaultValue="ALL"><option value="ALL">전체</option><option value="CLAIM">접수 처리</option><option value="WEATHER">기상 수집</option></select></label>
-    <label>시작일<input name="fromDate" type="date"/></label><label>종료일<input name="toDate" type="date"/></label>
-    <label>대상 번호<input name="targetId" inputMode="numeric" pattern="[1-9][0-9]*" placeholder="접수 또는 수집 작업 번호"/></label>
-    <label>담당자 번호<input name="actorId" inputMode="numeric" pattern="[1-9][0-9]*" placeholder="전체 담당자"/></label>
-    <button className="primary">조회</button><button className="secondary" type="reset" onClick={()=>{setFilters(defaults);setRevision(value=>value+1);}}>초기화</button>
+  return <div className="activity-log-page"><form key={revision} className="panel activity-filters" aria-label="활동 로그 조회 조건" onSubmit={submit}>
+    <label>구분<select name="scope" defaultValue={filters.scope}><option value="ALL">전체</option><option value="CLAIM">접수 처리</option><option value="WEATHER">기상 수집</option></select></label>
+    <label>시작일<input name="fromDate" type="date" defaultValue={filters.fromDate}/></label><label>종료일<input name="toDate" type="date" defaultValue={filters.toDate}/></label>
+    <label>대상 번호<input name="targetId" defaultValue={filters.targetId} inputMode="numeric" pattern="[1-9][0-9]*" placeholder="접수 또는 수집 작업 번호"/></label>
+    <label>담당자 번호<input name="actorId" defaultValue={filters.actorId} inputMode="numeric" pattern="[1-9][0-9]*" placeholder="전체 담당자"/></label>
+    <button className="primary">조회</button><button className="secondary" type="button" onClick={()=>{setFilters(defaults);setRevision(value=>value+1);}}>초기화</button>
   </form><Results key={access.data.id+":"+revision} filters={filters} onDenied={onDenied} navigate={navigate}/></div>;
 }
