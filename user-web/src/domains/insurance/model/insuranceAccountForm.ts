@@ -1,4 +1,4 @@
-export type InsuranceAccountInput = { bankCode: string; accountNumber: string; accountHolderName: string };
+type InsuranceAccountInput = { bankCode: string; accountNumber: string; accountHolderName: string };
 
 export function readInsuranceAccount(form: HTMLFormElement): InsuranceAccountInput {
   const data = new FormData(form);

@@ -11,12 +11,13 @@ export type PremiumPaymentDetailsValue = {
   account: string;
   wallet: string;
   walletVerified: boolean;
+  autoDebitConsent?: boolean;
 };
 export const emptyPaymentDetails: PremiumPaymentDetailsValue = {
   cardCompany: "", installment: "일시불", bank: "", account: "", wallet: "", walletVerified: false,
 };
 export function paymentDetailsReady(method: PaymentMethod | undefined, details: PremiumPaymentDetailsValue) {
-  if (method === "카드 결제") return paymentCardCompanies.includes(details.cardCompany) && ["일시불", "2개월", "3개월"].includes(details.installment);
+  if (method === "자동이체") return paymentBanks.includes(details.bank) && ["salary", "savings"].includes(details.account) && details.autoDebitConsent === true;
   if (method === "계좌이체") return paymentBanks.includes(details.bank) && ["salary", "savings"].includes(details.account);
   if (method === "간편결제") return paymentWallets.includes(details.wallet) && details.walletVerified;
   return false;

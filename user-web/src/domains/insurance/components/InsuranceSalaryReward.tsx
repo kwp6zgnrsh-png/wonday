@@ -41,7 +41,7 @@ export default function InsuranceSalaryReward({ link, onSessionCheck, onRefreshL
     <h3>급여계좌 연동</h3>
     <p className="fine">대상 여부만 확인하며, 혜택 내용은 추후 안내돼요.</p>
     {link?.linked ? <RewardCheck key={`${link.consentVersion}:${link.consentedAt}`} onSessionCheck={onSessionCheck} onRefreshLink={onRefreshLink} onSessionExpired={onSessionExpired} /> :
-      <><p role="status">{link ? "농업 계정을 먼저 연동해 주세요." : "농업 계정 연동 상태를 먼저 확인해 주세요."}</p>
+      <><p role="status">상단에서 <strong className="salary-link-emphasis">{link ? "농업 계정을" : "농업 계정 연동 상태를"}</strong> {link ? "먼저 연동해 주세요." : "먼저 확인해 주세요."}</p>
         <button type="button" className="primary" onClick={onRefreshLink}>농업 연동 확인</button></>}
   </section>;
 }
