@@ -1,0 +1,2 @@
+farm-schedule-update-hook exit=0 tests 98 pass 98 fail 0 cancelled 0 skipped 0 todo 0
+farm-schedule-update-screen exit=0 tests 91 pass 91 fail 0 cancelled 0 skipped 0 todo 0

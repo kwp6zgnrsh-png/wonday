@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$TermsVersion" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:58:59.580Z" hostname="DESKTOP-AREU9S4" time="1.115">
+  <properties/>
+  <testcase name="secondEditorWithStaleVersionIsRejectedThenSucceedsWithLatestVersion()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$TermsVersion" time="0.06"/>
+  <testcase name="realChangeAtMaxVersionIsExhausted()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$TermsVersion" time="0.04"/>
+  <testcase name="sameConditionsWithCurrentVersionSucceedWithoutNewVersionOrHistory()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$TermsVersion" time="0.021"/>
+  <testcase name="sameConditionsAtMaxVersionReturnNormally()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$TermsVersion" time="0.027"/>
+  <testcase name="expected=1" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$TermsVersion" time="0.102"/>
+  <testcase name="expected=3" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$TermsVersion" time="0.015"/>
+  <testcase name="sameConditionsWithStaleVersionIsStillAConflict()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$TermsVersion" time="0.014"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

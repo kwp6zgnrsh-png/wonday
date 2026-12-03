@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-02T23:56:31.476Z" hostname="DESKTOP-AREU9S4" time="0.076">
+  <properties/>
+  <testcase name="firstRealUpdateSavesBaselineThenUpdated()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.001"/>
+  <testcase name="baselineAndUpdatedShareTheObservedUtcTimeTruncatedToMicros()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.053"/>
+  <testcase name="snapshotCopiesScheduleLinkAndPostingCommonTerms()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.002"/>
+  <testcase name="existingRevisionForCurrentVersionMeansOnlyUpdatedIsAdded()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.002"/>
+  <testcase name="earlierSnapshotsDoNotChangeWhenTheScheduleChangesAgain()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.002"/>
+  <testcase name="consecutiveUpdatesAddOneBaselineAndOneUpdatedPerChange()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.003"/>
+  <testcase name="checksBaselineExistenceForTheCurrentVersionBeforeChanging()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.001"/>
+  <testcase name="baselineSaveFailureStopsBeforeChangingTheSchedule()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.002"/>
+  <testcase name="updatedSaveFailureIsNotReportedAsSuccess()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.002"/>
+  <testcase name="recordedTimeFollowsTheClock()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$History" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

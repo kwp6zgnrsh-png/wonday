@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" tests="26" skipped="0" failures="1" errors="0" timestamp="2026-12-02T23:56:31.407Z" hostname="DESKTOP-AREU9S4" time="0.069">
+  <properties/>
+  <testcase name="timeZone=&quot;null&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="timeZone=&quot;&quot;&quot;&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="timeZone=&quot;&quot; &quot;&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="timeZone=&quot;&quot;Seoul&quot;&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="timeZone=&quot;&quot;GMT+99&quot;&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="yearsOutsideTheSupportedRangeAreInvalidLocalTime()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="subMicrosecondPrecisionIsInvalidLocalTime()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="missingBreakEndIsInvalidOnBreakEndAt()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="breakEndingAfterWorkIsInvalidOnBreakEndAt()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="keepingTheSameDateIsNotADuplicate()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="breakEnd=&quot;2026-12-02T12:00&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="breakEnd=&quot;2026-12-02T11:00&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="breakMayCoverTheWholeShift()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="microsecondPrecisionIsPreserved()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="workDateDifferentFromStartDateIsInvalidWorkTimeOnWorkDate()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="validationFailureSavesNoHistory()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="duplicateDateInSamePostingIs400OnWorkDate()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="missingBreakStartIsInvalidOnBreakStartAt()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="timeZone=&quot;Asia/Seoul&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.003"/>
+  <testcase name="timeZone=&quot;GMT+09:00&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="timeZone=&quot;UTC&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="supportedYearRangeIs1000Through9999()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.008">
+    <failure message="com.wonday.farm.job.exception.WorkScheduleUpdateException: 변경 후 시작 시각은 서버 현재 시각보다 미래여야 합니다." type="com.wonday.farm.job.exception.WorkScheduleUpdateException">com.wonday.farm.job.exception.WorkScheduleUpdateException: 변경 후 시작 시각은 서버 현재 시각보다 미래여야 합니다.
+	at com.wonday.farm.job.service.WorkScheduleUpdateService.conflict(WorkScheduleUpdateService.java:126)
+	at com.wonday.farm.job.service.WorkScheduleUpdateService.update(WorkScheduleUpdateService.java:88)
+	at com.wonday.farm.job.service.WorkScheduleUpdateServiceTest.update(WorkScheduleUpdateServiceTest.java:716)
+	at com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation.supportedYearRangeIs1000Through9999(WorkScheduleUpdateServiceTest.java:463)
+</failure>
+  </testcase>
+  <testcase name="breakStartingBeforeWorkIsInvalidOnBreakStartAt()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="duplicateLookupExcludesTheScheduleItself()" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <testcase name="end=&quot;2026-12-02T09:00&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.001"/>
+  <testcase name="end=&quot;2026-12-02T08:59:59.999999&quot;" classname="com.wonday.farm.job.service.WorkScheduleUpdateServiceTest$DateWorkAndBreakValidation" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

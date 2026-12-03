@@ -1835,3 +1835,10 @@
 .farm-work-cancel-all .sheet label { display: grid; gap: 8px; }
 .farm-work-cancel-all .sheet textarea { min-height: 100px; resize: vertical; }
 .farm-work-cancel-all li { overflow-wrap: anywhere; }
+
+/* 날짜별 일정 수정: 기존 모집 현황 카드와 확인창 스타일을 유지한다. */
+.farm-schedule-update { margin: 12px 0; min-width: 0; }
+.farm-schedule-update-fields { border: 0; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+.farm-schedule-update-fields label { display: grid; gap: 6px; }
+.farm-schedule-update-summary { border: 1px solid #dce7dc; border-radius: 12px; padding: 12px; margin: 10px 0; }
+.farm-schedule-update p { overflow-wrap: anywhere; }
