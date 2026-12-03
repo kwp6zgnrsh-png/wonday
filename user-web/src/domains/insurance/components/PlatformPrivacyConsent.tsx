@@ -19,7 +19,7 @@ export function ConsentDocument({ onClose, host, onRead, onAgree, document: cons
  return createPortal(<div ref={dialog} className="consent-document-viewer" role="dialog" aria-modal="true" aria-label="도농인력중개플랫폼 연계 동의 약관" tabIndex={-1} onKeyDown={event=>{
   if(event.key==="Escape"){event.stopPropagation();requestClose();}
   if(event.key==="Tab"){
-   const nodes=dialog.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+   const nodes=dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]');
    if(!nodes?.length)return;
    if(event.shiftKey && (document.activeElement===nodes[0]||document.activeElement===dialog.current)){event.preventDefault();nodes[nodes.length-1].focus();}
    else if(!event.shiftKey&&document.activeElement===nodes[nodes.length-1]){event.preventDefault();nodes[0].focus();}
