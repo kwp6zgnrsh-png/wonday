@@ -1,0 +1,13 @@
+43f7aecd99a2ee13bfbfd28c96b174b932e0df86
+codex/farm-work-completion
+staged 0
+3b044546c0931ecd33e8b942860f13549ebdd7efdb61a6216a44da93f19cccd6
+ M user-web/docs/farm-work-completion-api.md
+ M user-web/src/FarmApplicantCompletion.tsx
+ M user-web/src/FarmApplicants.tsx
+ M user-web/src/useFarmApplicants.ts
+ M user-web/src/useFarmWorkCompletion.ts
+ M user-web/tests/farm-work-completion-app.test.mjs
+ M user-web/tests/farm-work-completion-hook.test.mjs
+ M user-web/tests/farm-work-completion-screen.test.mjs
+?? user-web/docs/verification/2026-12-02-farm-work-completion/pr-feedback-recheck/

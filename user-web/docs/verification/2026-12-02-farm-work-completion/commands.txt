@@ -1,0 +1,36 @@
+개인별 근무 완료 프런트 연결 단위 검증: 검증자 실행 명령(2026-12-02, Git Bash, 작업 폴더 user-web)
+
+환경
+  작업 폴더: C:\Users\HCB\.codex\worktrees\farm-change-reason\wonday (브랜치 codex/farm-work-completion, 폴더 이름과 브랜치 이름이 다름)
+  대상 HEAD: 525d6470dda24c70ec4b5e722a208c3b613e5b77 + 미커밋 구현(preserve-before.txt)
+  export FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-change-reason/wonday/user-web/.vite/farm-work-completion (worktree 내부 전용 경로)
+  node·node_modules = 기존 설치(읽기만, 설치·업데이트 없음). 버전은 env.txt
+
+1. 보존 상태(전): branch / HEAD / upstream / 스테이징 / index sha256 / status -uall / diff --stat → preserve-before.txt
+   src-hashes-before.txt, tests-hashes-before.txt
+2. 코드 검토: docs/farm-work-completion-api.md, farm-api/docs/work-completion-api.md
+   신규 src 3개(farmWorkCompletionApi.ts, useFarmWorkCompletion.ts, FarmApplicantCompletion.tsx), git diff -- src/ (연결 변경 6개)
+3. 신규 테스트 작성(검증자)
+   tests/farm-work-completion-support.mjs(공용 픽스처, 단독 실행 안 됨)
+   tests/farm-work-completion-api.test.mjs / -hook / -screen / -app
+   초안 확인: node --test --test-timeout=60000 tests/<파일>  (파일별, 순차)
+   테스트 작성 문제 수정 내역은 OBSERVATIONS.md O-4, O-6
+   결함 의심 지점 확인: 임시 탐색 테스트를 돌린 뒤 정식 재현 테스트(D-1)로 바꾸고 임시 테스트는 지웠다
+   진단 스크립트(검증자 임시 디렉터리, worktree 밖): 상세 파서·취소 상세 렌더링 확인용. 저장소에 남기지 않음
+4. 최종 실행: bash docs/verification/2026-12-02-farm-work-completion/run-script.sh
+   신규 4파일 + 영향받는 기존 11파일을 파일별 단독 순차 실행 → per-file/<파일>.txt, per-file/summary.txt
+   같은 15파일을 묶음으로 --test-concurrency=1 실행 → bundle-output.txt, bundle-meta.txt
+5. 정적 검사
+   node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit --incremental false → tsc-output.txt
+   node node_modules/eslint/bin/eslint.js --no-cache (변경 src 9개 + 신규 테스트 5개) → eslint-output.txt
+   git diff --check → git-diff-check.txt
+6. 보존 상태(후): preserve-after.txt, src-hashes-after.txt(cmp), tests-hashes-after.txt(신규 5파일만 추가)
+
+기존 테스트 선정 이유
+  farm-applicants-screen/-app, farm-selection-screen/-app: FarmApplicants.tsx 변경(완료 패널 추가, changeBusy·세션 오류 합산)
+  farm-work-cancellation-screen/-app, farm-early-end-screen/-app: 두 패널이 공통 모달 소유권(farmEmployerModalOwners)을 쓰도록 바뀜
+  farm-employer-app: App.tsx·FarmEmployerPostingDetail.tsx 변경(완료 훅 생성·세션 복구 효과·busy 합산)
+  farm-work-cancel-all-app, farm-recruitment-close-app: 같은 공통 모달 소유권을 쓰고, App의 세션 복구 효과가 바뀜(전체 취소 복구와 같은 효과로 묶임)
+
+실행하지 않은 것: 위 15파일 외 테스트, 전체 npm test, HTTP 통합 테스트, E2E, 실제 서버·DB·외부 API,
+다른 worktree 접근, 의존성 설치·업데이트, 커밋·푸시·병합·스테이징, 운영 코드 수정

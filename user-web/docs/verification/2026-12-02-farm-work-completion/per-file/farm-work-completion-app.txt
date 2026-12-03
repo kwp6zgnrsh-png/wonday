@@ -1,0 +1,55 @@
+▶ 연결·성공
+  ✔ 지원자 상세 진입만으로 POST·CSRF 없음, 확정 → 본문 없는 POST 1회 → 같은 상세에 결과, 상세·명단·내 공고 재조회 (189.8477ms)
+  ✔ 성공 직후 상세·공고 재조회 지연 중 같은 패널·결과·포커스 유지 (110.0901ms)
+  ✔ 성공 뒤 날짜 목록으로 나갔다 재진입 → 결과 유지, 새 완료 버튼 없음, POST 없음 (108.2227ms)
+  ✔ POST 전송 중 날짜 목록으로 나가면 요청 중단 → 재진입 시 미확정·같은 근무 재확인만 → 재확인 200 (84.5655ms)
+  ✔ 새로고침(App 재마운트) 뒤 서버 completedAt 표시, 기존 완료 결과 확인은 확인창 없이 POST 1회 (51.6849ms)
+✔ 연결·성공 (545.9406ms)
+▶ 재인증 복구(App 인증 훅 경로)
+  ✔ 이전 성공 → 재확인 POST 401 → 공고 상세 숨김 → '로그인 상태 확인'(같은 고용주)만으로 결과 복구, 추가 POST·focus 없음 (111.0384ms)
+  ✔ 이전 성공 → 재확인 POST 403 역할 → 공고 상세 숨김 → '로그인 상태 확인'(같은 고용주)만으로 결과 복구, 추가 POST·focus 없음 (92.2101ms)
+  ✔ 메모리 이력 없는 완료 상세 → 첫 확인 POST 401 → '로그인 상태 확인' → 저장된 완료 일시·확인 버튼 복구, 추가 POST 없음 (85.3325ms)
+  ✔ 새 완료 첫 POST 401 → 재인증 뒤 자동 재전송 없음, 새 확인창으로만 다시 진행 (83.4478ms)
+✔ 재인증 복구(App 인증 훅 경로) (372.4166ms)
+▶ 계정·역할·focus
+  ✔ focus 한 번에 /me만(훅별), 완료 POST·CSRF 없음 (45.4381ms)
+  ✔ 미확정 상태에서 focus /me 500 → 완료 패널만 차단(기록 숨김), 지원자 상세·선정 경로 유지, 다음 200 뒤 미확정 그대로·자동 POST 없음 (58.8823ms)
+  ✔ focus 세션 확인 대기 중 완료 패널만 숨김, 지원자 상세 유지 → 200 뒤 결과 복구 (65.9735ms)
+  ✔ 성공 뒤 focus other → 지원자 개인정보·결과 숨김, 다음 blur·500으로 해제 안 됨, 같은 고용주 확인 뒤에만 복구 (102.0334ms)
+  ✔ 성공 뒤 focus worker → 지원자 개인정보·결과 숨김, 다음 blur·500으로 해제 안 됨, 같은 고용주 확인 뒤에만 복구 (92.926ms)
+  ✔ 성공 뒤 focus logout → 지원자 개인정보·결과 숨김, 다음 blur·500으로 해제 안 됨, 같은 고용주 확인 뒤에만 복구 (93.9682ms)
+  ✔ 성공 뒤 focus 403 → 지원자 개인정보·결과 숨김, 다음 blur·500으로 해제 안 됨, 같은 고용주 확인 뒤에만 복구 (87.2915ms)
+  ✔ 다른 고용주로 '로그인 상태 확인' → 원래 고용주의 결과·지원자 정보 없음 (74.3373ms)
+✔ 계정·역할·focus (621.329ms)
+▶ 결함 재현 D-1(App, 검증자, 운영 코드 미수정)
+  ✖ D-1: POST 대기 + 상세 재조회 대기 중 blur 없는 focus(/me 대기) → 전송된 POST 신호가 유지돼야 함 (52.6813ms)
+✖ 결함 재현 D-1(App, 검증자, 운영 코드 미수정) (53.2789ms)
+ℹ tests 18
+ℹ suites 4
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3808.8845
+
+✖ failing tests:
+
+test at tests\farm-work-completion-app.test.mjs:222:3
+✖ D-1: POST 대기 + 상세 재조회 대기 중 blur 없는 focus(/me 대기) → 전송된 POST 신호가 유지돼야 함 (52.6813ms)
+  AssertionError [ERR_ASSERTION]: focus 세션 확인 대기만으로 전송된 완료 POST를 중단하지 않아야 함
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///C:/Users/HCB/.codex/worktrees/farm-change-reason/wonday/user-web/tests/farm-work-completion-app.test.mjs:231:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

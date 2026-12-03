@@ -5,11 +5,11 @@ import { FarmWorkCancellationError, normalizeCancellationDetail, prepareWorkCanc
 import type { CancellationReason, CancellationWeather, CancellationScope } from "./farmWorkCancellationApi";
 import { workCancellationKey } from "./useFarmWorkCancellation";
 import type { FarmWorkCancellation } from "./useFarmWorkCancellation";
+import { farmEmployerModalOwners as modalOwners } from "./farmEmployerModalOwners";
 
 const reasonNames: Record<string, string> = { WEATHER: "기상", FARM_CIRCUMSTANCES: "농장 사정", OTHER: "기타" };
 const weatherNames: Record<string, string> = { RAIN: "비", WIND: "강풍", HEAT: "폭염", OTHER: "기타" };
 const at = (value: string | null) => value ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "기록 확인 필요";
-const modalOwners = new WeakMap<Document, object>();
 type Confirmation = Readonly<CancellationScope & { name: string; workDate: string | null; start: string | null; end: string | null; dailyWage: number | null }>;
 
 export default function FarmApplicantCancellation({ memberId, postingId, scheduleId, applicationId, applicant, actions, onChanged, onCheckSession }: {
