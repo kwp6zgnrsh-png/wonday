@@ -59,6 +59,7 @@ export async function getPostingOptions(memberId: number, signal?: AbortSignal):
 function snapshot(request: PostingDraft): PostingDraft {
   if (!object(request) || !nonempty(request.title) || request.title.length > 200 || !nonempty(request.description) || new TextEncoder().encode(request.description).length > 65535 ||
       !nonempty(request.cropCode) || request.cropCode.length > 40 ||
+      !/^\d{2}$/.test(request.provinceCode) || !/^\d{5}$/.test(request.districtCode) || !request.districtCode.startsWith(request.provinceCode) ||
       !postingWorkGroups.some(x => x[0] === request.workGroupId) || !nonempty(request.workLocation) || request.workLocation.length > 500 || request.timeZone !== "GMT+9" ||
       typeof request.latitude !== "number" || !Number.isFinite(request.latitude) || Math.abs(request.latitude) > 90 || typeof request.longitude !== "number" || !Number.isFinite(request.longitude) || Math.abs(request.longitude) > 180 ||
       !positive(request.headcount) || request.headcount > 2147483647 || !positive(request.dailyWage) || !Array.isArray(request.schedules) || !request.schedules.length) invalid(400);
@@ -73,6 +74,7 @@ function snapshot(request: PostingDraft): PostingDraft {
   });
   if (new Set(rows.map(x => x.workDate)).size !== rows.length) invalid(400);
   return { title: request.title, description: request.description, cropCode: request.cropCode, workGroupId: request.workGroupId,
+    provinceCode: request.provinceCode, districtCode: request.districtCode,
     workLocation: request.workLocation, latitude: request.latitude, longitude: request.longitude, timeZone: "GMT+9", headcount: request.headcount, dailyWage: request.dailyWage, schedules: rows };
 }
 function receipt(value: unknown, request: PostingDraft, memberId: number): PostingReceipt {

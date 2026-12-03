@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.exception.JobPostingErrorHandlerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:22.766Z" hostname="DESKTOP-AREU9S4" time="0.006">
+  <properties/>
+  <testcase name="accessDeniedFromServiceIsEmployerRoleRequired()" classname="com.wonday.farm.job.exception.JobPostingErrorHandlerTest" time="0.0"/>
+  <testcase name="scheduleErrorKeepsCodeMessageAndField()" classname="com.wonday.farm.job.exception.JobPostingErrorHandlerTest" time="0.003"/>
+  <testcase name="exceptionTypeHandledByForbiddenIsAccessDenied()" classname="com.wonday.farm.job.exception.JobPostingErrorHandlerTest" time="0.001"/>
+  <testcase name="unreadableJsonHasNoField()" classname="com.wonday.farm.job.exception.JobPostingErrorHandlerTest" time="0.0"/>
+  <testcase name="beanValidationErrorReportsFirstFieldAsInvalidJobPosting()" classname="com.wonday.farm.job.exception.JobPostingErrorHandlerTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="3. 시작 시각과 시간대 경계" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.393Z" hostname="DESKTOP-AREU9S4" time="0.067">
+  <properties/>
+  <testcase name="기존 공고의 유효한 다른 시간대는 GMT+9로 바꾸지 않고 그 시간대로 판정한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.003"/>
+  <testcase name="시작 시각 누락·DST 누락·DST 중복이면 SCHEDULE_START_TIME_UNAVAILABLE이고 목록에서는 제외한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.008"/>
+  <testcase name="timeZone=&quot;null&quot;" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.003"/>
+  <testcase name="timeZone=&quot;&quot;&quot;&quot;" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.002"/>
+  <testcase name="timeZone=&quot;&quot; &quot;&quot;" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.002"/>
+  <testcase name="timeZone=&quot;&quot;Seoul&quot;&quot;" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.002"/>
+  <testcase name="timeZone=&quot;&quot;GMT+99&quot;&quot;" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.003"/>
+  <testcase name="timeZone=&quot;&quot;Mars/Olympus&quot;&quot;" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.003"/>
+  <testcase name="한 요청에서는 서버 시각을 한 번만 읽어 모든 날짜에 같은 기준을 쓴다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.007"/>
+  <testcase name="GMT+9 09:00은 UTC 00:00이다. UTC 08:59는 이미 시작 후, 전날 UTC 23:59는 시작 전이다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.003"/>
+  <testcase name="마이크로초가 있는 시작 시각도 1마이크로초 차이까지 정확히 비교한다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.001"/>
+  <testcase name="시작과 정확히 같거나 이후면 SCHEDULE_STARTED이고 목록에서 제외된다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.002"/>
+  <testcase name="JVM 기본 시간대가 바뀌어도 판정 결과가 같다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.002"/>
+  <testcase name="해석 불가 날짜가 있어도 같은 공고의 정상 날짜는 목록에 남는다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.002"/>
+  <testcase name="시작 1나노초 전에는 지원 가능하고 목록에 포함된다" classname="com.wonday.farm.job.service.WorkerJobPostingQueryServiceTest$StartTimeAndZone" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

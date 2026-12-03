@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.api.JobPostingReadContractMvcTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:21.403Z" hostname="DESKTOP-AREU9S4" time="0.275">
+  <properties/>
+  <testcase name="workerListLegacyKeepsBothPostingsAndEveryOtherFieldVersionTwoKeepsNull()" classname="com.wonday.farm.job.api.JobPostingReadContractMvcTest" time="0.045"/>
+  <testcase name="errorResponsesAndOtherApisAreNotTransformed()" classname="com.wonday.farm.job.api.JobPostingReadContractMvcTest" time="0.014"/>
+  <testcase name="employerMineLegacyKeepsSummaryAndSchedulesVersionTwoKeepsNull()" classname="com.wonday.farm.job.api.JobPostingReadContractMvcTest" time="0.015"/>
+  <testcase name="workerDetailLegacyAndVersionTwo()" classname="com.wonday.farm.job.api.JobPostingReadContractMvcTest" time="0.008"/>
+  <testcase name="workerDetailKeepsServerBeforeStartInLegacyAndVersionTwo()" classname="com.wonday.farm.job.api.JobPostingReadContractMvcTest" time="0.013"/>
+  <testcase name="unknownVersionUsesLegacyContract()" classname="com.wonday.farm.job.api.JobPostingReadContractMvcTest" time="0.012"/>
+  <system-out><![CDATA[16:33:21.508 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.508 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.508 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.585 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.585 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.585 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.608 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.608 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.608 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.631 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.631 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.632 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.645 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.645 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.645 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+16:33:21.664 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+16:33:21.664 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+16:33:21.664 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

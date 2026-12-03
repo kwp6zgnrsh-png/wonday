@@ -40,13 +40,13 @@ async function requestSalaryAccountFromBanking() {
   const shadow = $(".won-banking-screen").shadowRoot;
   assert.ok(shadow);
   await press(byText(shadow, ".login-link", "자동 로그인"));
-  await act(async () => { clock.fire(1800); }); await settle();
+  await act(async () => { clock.fire(2400); }); await settle();
   await press(byText(shadow, ".bank-group-carousel button", "꿀머니"));
   await press(shadow.querySelector('[aria-label="우리은행 급여 계좌 등록하기"]'));
 }
 
 beforeEach(() => {
-  localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([1400, 1800]); member = WORKER; reads = [];
+  localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([1400, 2400]); member = WORKER; reads = [];
   // 기존 체험 계좌 키를 읽는지 확인하려고 getItem 호출 키를 기록한다.
   // jsdom Storage는 인스턴스 속성 대입을 저장 항목으로 처리하므로 프로토타입 메서드를 감싼다.
   originalGetItem = window.Storage.prototype.getItem;

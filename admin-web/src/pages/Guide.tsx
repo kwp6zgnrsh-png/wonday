@@ -116,6 +116,14 @@ export function GuideContents({ active, onSelect }: { active: string; onSelect: 
 
 export default function Guide({ onTop, onSectionChange }: { onTop: () => void; onSectionChange: (id: string) => void }) {
   useEffect(() => {
+    let target: string | null = null;
+    function navigate(event: Event) { target = (event as CustomEvent<string>).detail; }
+    function cancel(event: Event) {
+      if (event.target instanceof Element && event.target.closest(".model-guide-contents")) return;
+      if (event instanceof window.KeyboardEvent && !["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," ","Escape"].includes(event.key)) return;
+      target = null; updateSection();
+    }
+    function finish(event: Event) { if (event.target instanceof Element && event.target.closest(".model-guide-contents")) return; target = null; updateSection(); }
     function updateSection(event?: Event) {
       const article = document.querySelector<HTMLElement>(".model-guide-document");
       if (!article) return;
@@ -131,13 +139,28 @@ export default function Guide({ onTop, onSectionChange }: { onTop: () => void; o
       }
       // A short last section cannot always reach the heading threshold before scrolling stops.
       if (bounds.top < 0 && bounds.bottom <= bottom + 1) current = contents[contents.length - 1].id;
+      if (target) {
+        if (current !== target) return;
+        target = null;
+      }
       onSectionChange(current);
     }
     // Capture also covers a scrollable content container without scrolling the sidebar itself.
     window.addEventListener("scroll", updateSection, {capture:true, passive:true});
     window.addEventListener("resize", updateSection);
+    window.addEventListener("guide:navigate", navigate);
+    window.addEventListener("scrollend", finish);
+    window.addEventListener("wheel", cancel, {passive:true});
+    window.addEventListener("touchstart", cancel, {passive:true});
+    window.addEventListener("pointerdown", cancel);
+    window.addEventListener("keydown", cancel);
     updateSection();
-    return () => { window.removeEventListener("scroll", updateSection, true); window.removeEventListener("resize", updateSection); };
+    return () => {
+      window.removeEventListener("scroll", updateSection, true); window.removeEventListener("resize", updateSection);
+      window.removeEventListener("guide:navigate", navigate); window.removeEventListener("scrollend", finish);
+      window.removeEventListener("wheel", cancel); window.removeEventListener("touchstart", cancel);
+      window.removeEventListener("pointerdown", cancel); window.removeEventListener("keydown", cancel);
+    };
   }, [onSectionChange]);
   return <div className="model-guide-layout">
     <article className="model-guide-document" aria-label={title}>

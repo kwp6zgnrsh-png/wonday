@@ -79,6 +79,7 @@ export default function App() {
   const [guideSection,setGuideSection] = useState("guide-intro");
   function jumpGuide(id:string) {
     setGuideSection(id);
+    window.dispatchEvent(new window.CustomEvent("guide:navigate", {detail:id}));
     const element=document.getElementById(id);
     element?.scrollIntoView({behavior:"smooth",block:"start"});
     element?.focus({preventScroll:true});

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="버전 확인 목록" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.711Z" hostname="DESKTOP-AREU9S4" time="0.006">
+  <properties/>
+  <testcase name="빈 목록·null 목록·null 요소·ID/버전 null·0·음수·중복 ID → 400 INVALID_EXPECTED_SCHEDULES(expectedSchedules)" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Versions" time="0.002"/>
+  <testcase name="일정 누락·추가(다른 일정 ID)·버전 불일치는 전체 409 SCHEDULE_VERSION_CONFLICT, 변경 없음" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Versions" time="0.001"/>
+  <testcase name="모집 취소 날짜를 확인 목록에서 빼면 409 (공고 전체 일정 기준)" classname="com.wonday.farm.job.service.WorkGroupUpdateServiceTest$Versions" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -47,7 +47,7 @@ class JobLocationApiTest {
 	private static final String TEMPLATE = """
 		{"title":"사과 수확 근로자 모집","description":"사과 수확과 운반 작업입니다.","cropCode":"TEST-CROP",
 		 "workTypeCode":"TEST-WORK","workGroupId":"OPEN_FIELD_HARVEST","workLocation":"충청북도 충주시 예시농장",%s"timeZone":"GMT+9",
-		 "headcount":2,"dailyWage":120000,
+		 "headcount":2,"dailyWage":120000,"provinceCode":"43","districtCode":"43130",
 		 "schedules":[{"workDate":"2026-11-30","plannedStartAt":"2026-11-30T08:00:00",
 		   "plannedEndAt":"2026-11-30T16:00:00","breakStartAt":null,"breakEndAt":null}]}""";
 

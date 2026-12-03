@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.JobPostingQueryServiceTest$FieldMapping" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.411Z" hostname="DESKTOP-AREU9S4" time="0.024">
+  <properties/>
+  <testcase name="nullBreaksAreReturnedAsNull()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$FieldMapping" time="0.001"/>
+  <testcase name="storedStatusAndTermsVersionAreReturnedAsIs()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$FieldMapping" time="0.004"/>
+  <testcase name="everyPostingAndScheduleFieldIsMappedFromStoredValues()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$FieldMapping" time="0.002"/>
+  <testcase name="codesAreReturnedWithoutTranslation()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$FieldMapping" time="0.001"/>
+  <testcase name="legacyPostingWithNullTimeZoneKeepsNull()" classname="com.wonday.farm.job.service.JobPostingQueryServiceTest$FieldMapping" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

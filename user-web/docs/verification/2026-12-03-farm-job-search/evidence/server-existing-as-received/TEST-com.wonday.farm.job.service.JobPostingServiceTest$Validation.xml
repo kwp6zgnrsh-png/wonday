@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.JobPostingServiceTest$Validation" tests="39" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.465Z" hostname="DESKTOP-AREU9S4" time="0.056">
+  <properties/>
+  <testcase name="timeZone=[&quot;Asia/Seoul&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;+09:00&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;GMT+09:00&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;GMT+09&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.0"/>
+  <testcase name="timeZone=[&quot;UTC&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;UTC+9&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;Z&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.0"/>
+  <testcase name="timeZone=[&quot;ROK&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;Etc/GMT-9&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;America/New_York&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;gmt+9&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;GMT +9&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;GMT+9 &quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot; GMT+9&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="timeZone=[&quot;GMT+9\n&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.0"/>
+  <testcase name="timeZone=[&quot;GMT＋9&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.0"/>
+  <testcase name="timeZone=[&quot;GMT+10&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.0"/>
+  <testcase name="timeZone=[&quot;Mars/Olympus&quot;]" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="breakEndBeforeStart()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="invalidLaterScheduleStopsWholeRequestBeforeSaving()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="breakEndEqualToStart()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="descriptionOver65535Utf8Bytes()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="endBeforeStart()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.002"/>
+  <testcase name="reversedBreakOutsideWorkReportsOrderErrorOnBreakEnd()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="breakEndsAfterWork()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="breakEntirelyAfterWorkPointsToBreakEnd()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="breakStartsBeforeWork()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="subMicrosecondBreakEnd()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="breakEntirelyBeforeWorkPointsToBreakStart()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="breakEndMissing()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="subMicrosecondPrecision()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.002"/>
+  <testcase name="duplicateWorkDateReportsSecondOccurrence()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="workDateDifferentFromStartDate()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="subMicrosecondBreakStart()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="endEqualToStart()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.0"/>
+  <testcase name="breakStartMissing()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.0"/>
+  <testcase name="yearBelowMysqlDatetimeRange()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.0"/>
+  <testcase name="timeZoneIsCheckedBeforeOtherScheduleErrors()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <testcase name="yearAboveMysqlDatetimeRange()" classname="com.wonday.farm.job.service.JobPostingServiceTest$Validation" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

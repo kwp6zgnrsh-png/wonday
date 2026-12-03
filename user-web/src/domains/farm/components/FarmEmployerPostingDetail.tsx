@@ -11,6 +11,8 @@ import type { FarmChangeReason } from "../hooks/useFarmChangeReason";
 import type { FarmScheduleUpdate } from "../hooks/useFarmScheduleUpdate";
 import FarmScheduleUpdatePanel from "./FarmScheduleUpdatePanel";
 import FarmWorkGroupUpdatePanel from "./FarmWorkGroupUpdatePanel";
+import FarmPostingRegionPanel from "./FarmPostingRegionPanel";
+import type { FarmPostingRegion } from "../hooks/useFarmPostingRegion";
 import type { FarmWorkGroupUpdate } from "../hooks/useFarmWorkGroupUpdate";
 import FarmApplicants from "./FarmApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
@@ -31,9 +33,10 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, workGroupUpdateActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, workGroupUpdateActions, postingRegionActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
   scheduleUpdateActions?: FarmScheduleUpdate;
   workGroupUpdateActions?: FarmWorkGroupUpdate;
+  postingRegionActions?: FarmPostingRegion;
   completionActions?: FarmWorkCompletion;
   changeReasonActions?: FarmChangeReason;
   selectionActions?: FarmSelection;
@@ -48,6 +51,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   const actionSessionError = [
     scheduleUpdateActions?.sessionError,
     workGroupUpdateActions?.sessionError,
+    postingRegionActions?.sessionError,
     completionActions?.sessionError,
     earlyEndActions?.sessionError,
     workCancellationActions?.sessionError,
@@ -59,6 +63,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     recruitmentCloseActions?.busy ||
     scheduleUpdateActions?.busy ||
     workGroupUpdateActions?.busy ||
+    postingRegionActions?.busy ||
     completionActions?.busy ||
     earlyEndActions?.busy ||
     workCancellationActions?.busy ||
@@ -84,6 +89,8 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
       <button type="button" className="secondary" onClick={onBack}>내 공고로 돌아가기</button></div>}
     {posting && <>
       <FarmJobOverview job={employerPostingCard(posting, String(memberId))} openDays={posting.schedules.filter(x => x.recruiting).length} collapsible />
+      {postingRegionActions && <FarmPostingRegionPanel key={"region:" + memberId + ":" + postingId} memberId={memberId} postingId={postingId}
+        sourceLoading={query.loading} sourceToken={posting} actions={{ ...postingRegionActions, busy: actionBusy }} onChanged={query.refresh} />}
       <section className="farm-detail-dates" aria-label="날짜별 모집 현황">
         <h3>날짜별 모집 현황</h3>
         <p className="farm-query-caption">지원자 {posting.applicantCount}명 · 지원 대기 {posting.pendingCount}명. 공고 안에서 같은 사람은 한 명으로 집계해요.</p>

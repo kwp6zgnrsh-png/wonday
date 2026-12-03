@@ -70,6 +70,7 @@ test("MY는 브라우저 모의 계약 대신 서버 목록을 표시하고 빈 
   assert.ok($(".insurance-contract-list.card .insurance-contract-heading .insurance-contract-count"));
   assert.match($(".insurance-contract-empty [role=status]").textContent, /서버에 등록된 보험 계약이 없어요/);
   assert.ok($(".insurance-contract-heading button[aria-label='내 계약 다시 조회']"));
+  await press(".insurance-my-menu button", "MY 계좌");
   assert.match($(".insurance-account-card").textContent, /계좌 등록 기능을 준비 중/);
   assert.equal($(".insurance-account-card button"), null);
   assert.equal(fx.calls.some(call => call.url === "/api/insurance/member/account"), false);
@@ -206,7 +207,7 @@ for (const status of [404, 503]) {
     setInput($('.insurance-server-login [name=loginId]'), "worker");
     setInput($('.insurance-server-login [name=password]'), "sample-password");
     await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
-    assert.ok($(".insurance-contract-list"), "재로그인 후 MY 화면으로 복귀");
+    assert.ok($(".insurance-home"), "재로그인 후 홈 화면으로 이동");
   });
 
   test(`최종 단계 상품 ${status} 뒤 연동 200이면 상품 오류·재조회 안내를 유지`, async () => {
@@ -282,6 +283,7 @@ test("다른 보험 회원 로그인 때 이전 회원의 계약 목록과 로�
   csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, id: 9091 }));
   setInput($('.insurance-server-login [name=loginId]'), "other-worker"); setInput($('.insurance-server-login [name=password]'), "sample-password");
   await act(async () => $(".insurance-server-login form").requestSubmit()); await settle();
+  assert.ok($(".insurance-home")); await press(".bottom-nav button", "MY");
   assert.match($(".insurance-contract-list").textContent, /서버에 등록된 보험 계약이 없어요/);
   assert.ok(!$(".insurance-contract-list").textContent.includes(CONTRACT.productName));
   await press(".bottom-nav button", "홈"); assert.equal($(".home-insurance-counts button strong").textContent, "0건");

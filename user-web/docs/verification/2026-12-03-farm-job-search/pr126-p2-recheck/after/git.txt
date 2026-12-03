@@ -1,0 +1,4 @@
+codex/farm-job-search
+45ea74161ebea1e372cb785da72fa9555694a483
+staged 0
+708759b2c178f4f3c3c70faa85fb8c573380c3688d6984ba893fa0fc4cf14392 *C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday1/index

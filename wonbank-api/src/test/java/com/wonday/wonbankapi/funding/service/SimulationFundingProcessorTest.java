@@ -6,14 +6,18 @@ import static org.mockito.Mockito.*;
 
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -24,8 +28,9 @@ import com.wonday.wonbankapi.account.entity.BankAccount;
 import com.wonday.wonbankapi.account.entity.BankAccount.AccountStatus;
 import com.wonday.wonbankapi.account.entity.BankAccount.AccountType;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
-import com.wonday.wonbankapi.account.repository.BankAccountRepository.TransferTarget;
+import com.wonday.wonbankapi.account.repository.BankAccountRepository.FundingTarget;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
+import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerRole;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
@@ -40,6 +45,9 @@ import com.wonday.wonbankapi.transaction.entity.BankTransaction.TransactionType;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 @ExtendWith(MockitoExtension.class)
 @DisplayName("모의 자금 공급 처리 서비스 단위 테스트")
 class SimulationFundingProcessorTest {
@@ -52,7 +60,8 @@ class SimulationFundingProcessorTest {
 	private static final Long OWNER_ID = 1L;
 	private static final Long TRANSACTION_ID = 501L;
 
-	private static final SimulationFundingRequest REQUEST = new SimulationFundingRequest(FUNDING_REF, 10_000L);
+	private static final SimulationFundingRequest REQUEST = new SimulationFundingRequest(FUNDING_REF, ACCOUNT_REF,
+		10_000L);
 
 	@Mock
 	private BankAccountRepository accounts;
@@ -66,13 +75,17 @@ class SimulationFundingProcessorTest {
 	@Mock
 	private BankEntryRepository entries;
 
+	@Mock
+	private EntityManager entityManager;
+
 	private SimulationFundingProcessor processor;
 	private BankCustomer owner;
 	private BankAccount account;
 
 	@BeforeEach
 	void setUp() {
-		processor = processorWithTarget(ACCOUNT_REF);
+		processor = new SimulationFundingProcessor(accounts, customers, transactions, entries, TestFixtures.CLOCK,
+			entityManager, "020");
 
 		owner = TestFixtures.customer(OWNER_ID, CustomerStatus.ACTIVE, CustomerType.CORPORATE);
 
@@ -87,7 +100,7 @@ class SimulationFundingProcessorTest {
 	}
 
 	@Test
-	@DisplayName("공급 금액만큼 잔액을 늘리고 성공 거래와 입금 원장 한 건을 저장한다")
+	@DisplayName("충전 금액만큼 잔액을 늘리고 성공 거래와 입금 원장 한 건을 저장한다")
 	void fundsAccountAndRecordsCreditEntry() {
 		account.credit(100L);
 		prepareNewFunding();
@@ -96,7 +109,6 @@ class SimulationFundingProcessorTest {
 			BankTransaction transaction = invocation.getArgument(0);
 
 			if (transaction.getId() == null) {
-				// 최초 거래 저장은 잔액 증가 전에 실행되어야 한다.
 				assertThat(account.getBalance()).isEqualTo(100L);
 				assertThat(transaction.getStatus()).isEqualTo(Status.REQUESTED);
 
@@ -116,7 +128,9 @@ class SimulationFundingProcessorTest {
 		assertThat(response.accountRef()).isEqualTo(ACCOUNT_REF);
 		assertThat(response.amount()).isEqualTo(10_000L);
 		assertThat(response.currency()).isEqualTo("KRW");
+
 		assertThat(response.completedAt().getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+
 		assertThat(response.completedAt().toInstant()).isEqualTo(TestFixtures.nowUtc().toInstant(ZoneOffset.UTC));
 
 		ArgumentCaptor<BankTransaction> transactionCaptor = ArgumentCaptor.forClass(BankTransaction.class);
@@ -132,6 +146,7 @@ class SimulationFundingProcessorTest {
 		assertThat(saved.getBusinessReference()).isEqualTo(FUNDING_REF);
 		assertThat(saved.getAmount()).isEqualTo(10_000L);
 		assertThat(saved.getStatus()).isEqualTo(Status.SUCCEEDED);
+
 		assertThat(response.transactionRef()).isEqualTo(saved.getTransactionRef());
 
 		ArgumentCaptor<BankEntry> entryCaptor = ArgumentCaptor.forClass(BankEntry.class);
@@ -149,13 +164,218 @@ class SimulationFundingProcessorTest {
 	}
 
 	@Test
-	@DisplayName("동일 공급 건이 이미 성공했으면 기존 결과만 반환한다")
+	@DisplayName("고객을 잠그고 상태를 새로 읽은 뒤 계좌를 잠근다")
+	void refreshesLockedCustomerBeforeAccountLock() {
+		prepareNewFunding();
+		assignTransactionIdOnSave();
+
+		processor.process(REQUEST);
+
+		InOrder order = inOrder(accounts, customers, entityManager, transactions);
+
+		order.verify(accounts).findFundingTargetByAccountRef(ACCOUNT_REF);
+
+		order.verify(customers).findForAccountGrantById(OWNER_ID);
+
+		order.verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
+
+		order.verify(accounts).findForBalanceChangeById(ACCOUNT_ID);
+
+		order.verify(transactions)
+			.findByClientServiceAndTransactionTypeAndBusinessReference(ClientService.WONBANK,
+				TransactionType.MOCK_FUNDING, FUNDING_REF);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = CustomerStatus.class, names = {"SUSPENDED", "CLOSED"})
+	@DisplayName("새로 읽은 본인 고객 상태가 정지·탈퇴이면 충전하지 않는다")
+	void rejectsInactiveStatusLoadedByRefresh(CustomerStatus status) {
+		ReflectionTestUtils.setField(owner, "customerType", CustomerType.INDIVIDUAL);
+		ReflectionTestUtils.setField(owner, "customerRole", CustomerRole.ADMIN);
+		ReflectionTestUtils.setField(account, "accountType", AccountType.CUSTOMER);
+
+		prepareNewFunding();
+
+		assertThat(owner.getStatus()).isEqualTo(CustomerStatus.ACTIVE);
+
+		// DB에서 새 상태를 읽어 엔티티에 반영하는 상황을 재현한다.
+		doAnswer(invocation -> {
+			ReflectionTestUtils.setField(owner, "status", status);
+			return null;
+		}).when(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
+
+		assertRejectedWithoutWrites(503);
+
+		assertThat(owner.getStatus()).isEqualTo(status);
+
+		verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = AccountType.class, names = {"CUSTOMER", "INSURER_VERIFICATION", "INSURER_OPERATING"})
+	@DisplayName("개인 계좌와 보험사 인증·공용 계좌에 자금을 공급한다")
+	void fundsSupportedAccountTypes(AccountType type) {
+		ReflectionTestUtils.setField(account, "accountType", type);
+
+		CustomerType ownerType = type == AccountType.CUSTOMER ? CustomerType.INDIVIDUAL : CustomerType.CORPORATE;
+
+		ReflectionTestUtils.setField(owner, "customerType", ownerType);
+
+		prepareNewFunding();
+		assignTransactionIdOnSave();
+
+		SimulationFundingResponse response = processor.process(REQUEST);
+
+		assertThat(account.getBalance()).isEqualTo(10_000L);
+		assertThat(response.accountRef()).isEqualTo(ACCOUNT_REF);
+		assertThat(response.amount()).isEqualTo(10_000L);
+
+		verify(entries).saveAndFlush(any(BankEntry.class));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = AccountType.class, names = {"CUSTOMER", "INSURER_VERIFICATION",
+		"INSURER_OPERATING"}, mode = EnumSource.Mode.EXCLUDE)
+	@DisplayName("허용하지 않은 유형의 계좌에는 자금을 공급하지 않는다")
+	void rejectsUnsupportedAccountType(AccountType type) {
+		ReflectionTestUtils.setField(account, "accountType", type);
+
+		prepareNewFunding();
+
+		assertRejectedWithoutWrites(503);
+	}
+
+	@ParameterizedTest
+	@MethodSource("invalidOwnerTypes")
+	@DisplayName("계좌 유형에 맞지 않는 소유자 유형은 거절한다")
+	void rejectsMismatchedOwnerType(AccountType accountType, CustomerType customerType) {
+		ReflectionTestUtils.setField(account, "accountType", accountType);
+		ReflectionTestUtils.setField(owner, "customerType", customerType);
+
+		prepareNewFunding();
+
+		assertRejectedWithoutWrites(503);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = AccountStatus.class, names = {"SUSPENDED", "CLOSED"})
+	@DisplayName("정지 또는 해지된 계좌에는 자금을 공급하지 않는다")
+	void rejectsInactiveAccount(AccountStatus status) {
+		ReflectionTestUtils.setField(account, "status", status);
+
+		prepareNewFunding();
+
+		assertRejectedWithoutWrites(503);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = CustomerStatus.class, names = {"SUSPENDED", "CLOSED"})
+	@DisplayName("정지 또는 탈퇴한 고객의 계좌에는 자금을 공급하지 않는다")
+	void rejectsInactiveOwner(CustomerStatus status) {
+		ReflectionTestUtils.setField(owner, "status", status);
+
+		prepareNewFunding();
+
+		assertRejectedWithoutWrites(503);
+	}
+
+	@Test
+	@DisplayName("다른 은행 코드의 계좌에는 자금을 공급하지 않는다")
+	void rejectsDifferentBankCode() {
+		ReflectionTestUtils.setField(account, "bankCode", "004");
+
+		prepareNewFunding();
+
+		assertRejectedWithoutWrites(503);
+	}
+
+	@Test
+	@DisplayName("원화 계좌가 아니면 자금을 공급하지 않는다")
+	void rejectsNonKrwAccount() {
+		ReflectionTestUtils.setField(account, "currency", "USD");
+
+		prepareNewFunding();
+
+		assertRejectedWithoutWrites(503);
+	}
+
+	@Test
+	@DisplayName("요청한 계좌를 찾지 못하면 고객 조회 전에 거절한다")
+	void rejectsMissingTargetAccount() {
+		when(accounts.findFundingTargetByAccountRef(ACCOUNT_REF)).thenReturn(Optional.empty());
+
+		assertHttpStatus(() -> processor.process(REQUEST), 503);
+
+		verifyNoInteractions(customers, entityManager, transactions, entries);
+	}
+
+	@Test
+	@DisplayName("잠금 조회에서 고객이 사라졌으면 계좌를 잠그지 않는다")
+	void rejectsMissingOwner() {
+		FundingTarget target = mock(FundingTarget.class);
+
+		when(target.getCustomerId()).thenReturn(OWNER_ID);
+
+		when(accounts.findFundingTargetByAccountRef(ACCOUNT_REF)).thenReturn(Optional.of(target));
+
+		when(customers.findForAccountGrantById(OWNER_ID)).thenReturn(Optional.empty());
+
+		assertHttpStatus(() -> processor.process(REQUEST), 503);
+
+		verify(accounts, never()).findForBalanceChangeById(anyLong());
+
+		verifyNoInteractions(entityManager, transactions, entries);
+	}
+
+	@Test
+	@DisplayName("잠금 조회에서 계좌가 사라졌으면 거래를 시작하지 않는다")
+	void rejectsMissingAccountDuringLock() {
+		stubTargetProjection();
+
+		when(customers.findForAccountGrantById(OWNER_ID)).thenReturn(Optional.of(owner));
+
+		when(accounts.findForBalanceChangeById(ACCOUNT_ID)).thenReturn(Optional.empty());
+
+		assertHttpStatus(() -> processor.process(REQUEST), 503);
+
+		verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
+
+		verifyNoInteractions(transactions, entries);
+	}
+
+	@Test
+	@DisplayName("잠근 계좌의 소유자가 조회한 고객과 다르면 거절한다")
+	void rejectsChangedAccountOwner() {
+		prepareTarget();
+
+		ReflectionTestUtils.setField(account, "customerId", 2L);
+
+		assertRejectedWithoutWrites(503);
+
+		verifyNoInteractions(transactions);
+	}
+
+	@Test
+	@DisplayName("잠근 계좌의 참조값이 요청과 다르면 거절한다")
+	void rejectsDifferentAccountReference() {
+		prepareTarget();
+
+		ReflectionTestUtils.setField(account, "accountRef", "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff");
+
+		assertRejectedWithoutWrites(503);
+
+		verifyNoInteractions(transactions);
+	}
+
+	@Test
+	@DisplayName("같은 공급 건이 이미 성공했으면 잔액 변경 없이 기존 결과를 반환한다")
 	void replaysSucceededFundingWithoutChangingBalance() {
 		prepareTarget();
 
 		account.credit(300L);
 
 		BankTransaction existing = existingTransaction(ACCOUNT_ID, 10_000L);
+
 		existing.succeed(TestFixtures.nowUtc());
 
 		stubExisting(Optional.of(existing));
@@ -167,7 +387,8 @@ class SimulationFundingProcessorTest {
 		assertThat(account.getBalance()).isEqualTo(300L);
 
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
-		verifyNoInteractions(entries, customers);
+
+		verifyNoInteractions(entries);
 	}
 
 	@Test
@@ -176,6 +397,7 @@ class SimulationFundingProcessorTest {
 		prepareTarget();
 
 		BankTransaction existing = existingTransaction(ACCOUNT_ID, 20_000L);
+
 		existing.succeed(TestFixtures.nowUtc());
 
 		stubExisting(Optional.of(existing));
@@ -189,6 +411,7 @@ class SimulationFundingProcessorTest {
 		prepareTarget();
 
 		BankTransaction existing = existingTransaction(102L, 10_000L);
+
 		existing.succeed(TestFixtures.nowUtc());
 
 		stubExisting(Optional.of(existing));
@@ -206,7 +429,7 @@ class SimulationFundingProcessorTest {
 
 		switch (status) {
 			case REQUESTED -> {
-				// 생성 직후 상태 유지.
+				// 생성 직후 상태를 유지한다.
 			}
 			case PROCESSING -> existing.markProcessing();
 			case FAILED -> existing.fail("TEST_FAILURE", TestFixtures.nowUtc());
@@ -219,117 +442,20 @@ class SimulationFundingProcessorTest {
 	}
 
 	@Test
-	@DisplayName("충전 계좌 설정이 없으면 저장소 호출 전에 503으로 거절한다")
-	void rejectsMissingConfiguration() {
-		SimulationFundingProcessor unconfigured = processorWithTarget("");
-
-		assertHttpStatus(() -> unconfigured.process(REQUEST), 503);
-
-		verifyNoInteractions(accounts, customers, transactions, entries);
-	}
-
-	@Test
-	@DisplayName("설정된 충전 계좌를 찾지 못하면 503으로 거절한다")
-	void rejectsMissingTargetAccount() {
-		when(accounts.findTargetByAccountRef(ACCOUNT_REF)).thenReturn(Optional.empty());
-
-		assertHttpStatus(() -> processor.process(REQUEST), 503);
-
-		verifyNoInteractions(customers, transactions, entries);
-	}
-
-	@Test
-	@DisplayName("계좌 잠금 조회에서 대상이 사라졌으면 503으로 거절한다")
-	void rejectsMissingAccountDuringLock() {
-		stubTargetProjection();
-
-		when(accounts.findForBalanceChangeById(ACCOUNT_ID)).thenReturn(Optional.empty());
-
-		assertHttpStatus(() -> processor.process(REQUEST), 503);
-
-		verifyNoInteractions(customers, transactions, entries);
-	}
-
-	@ParameterizedTest
-	@EnumSource(value = AccountType.class, names = {"INSURER_VERIFICATION"}, mode = EnumSource.Mode.EXCLUDE)
-	@DisplayName("인증 전용 계좌가 아니면 자금을 공급하지 않는다")
-	void rejectsUnsupportedAccountType(AccountType type) {
-		prepareTarget();
-		stubExisting(Optional.empty());
-
-		ReflectionTestUtils.setField(account, "accountType", type);
-
-		assertRejectedWithoutWrites(503);
-	}
-
-	@ParameterizedTest
-	@EnumSource(value = AccountStatus.class, names = {"SUSPENDED", "CLOSED"})
-	@DisplayName("정지 또는 해지된 계좌에는 자금을 공급하지 않는다")
-	void rejectsInactiveAccount(AccountStatus status) {
-		prepareTarget();
-		stubExisting(Optional.empty());
-
-		ReflectionTestUtils.setField(account, "status", status);
-
-		assertRejectedWithoutWrites(503);
-	}
-
-	@Test
-	@DisplayName("원화 계좌가 아니면 자금을 공급하지 않는다")
-	void rejectsNonKrwAccount() {
-		prepareTarget();
-		stubExisting(Optional.empty());
-
-		ReflectionTestUtils.setField(account, "currency", "USD");
-
-		assertRejectedWithoutWrites(503);
-	}
-
-	@Test
-	@DisplayName("계좌 소유자가 없으면 자금을 공급하지 않는다")
-	void rejectsMissingOwner() {
-		prepareTarget();
-		stubExisting(Optional.empty());
-
-		when(customers.findById(OWNER_ID)).thenReturn(Optional.empty());
-
-		assertRejectedWithoutWrites(503);
-	}
-
-	@ParameterizedTest
-	@EnumSource(value = CustomerType.class, names = {"INDIVIDUAL", "SYSTEM"})
-	@DisplayName("법인 고객 소유 계좌가 아니면 자금을 공급하지 않는다")
-	void rejectsNonCorporateOwner(CustomerType type) {
-		prepareNewFunding();
-
-		ReflectionTestUtils.setField(owner, "customerType", type);
-
-		assertRejectedWithoutWrites(503);
-	}
-
-	@ParameterizedTest
-	@EnumSource(value = CustomerStatus.class, names = {"SUSPENDED", "CLOSED"})
-	@DisplayName("계좌 소유자가 정지 또는 탈퇴 상태면 자금을 공급하지 않는다")
-	void rejectsInactiveOwner(CustomerStatus status) {
-		prepareNewFunding();
-
-		ReflectionTestUtils.setField(owner, "status", status);
-
-		assertRejectedWithoutWrites(503);
-	}
-
-	@Test
 	@DisplayName("잔액 한도를 초과하면 잔액과 거래를 변경하지 않는다")
 	void rejectsBalanceOverflow() {
 		prepareNewFunding();
 
 		account.credit(Long.MAX_VALUE - 9_999L);
+
 		long previousBalance = account.getBalance();
 
 		assertHttpStatus(() -> processor.process(REQUEST), 409);
 
 		assertThat(account.getBalance()).isEqualTo(previousBalance);
+
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
+
 		verifyNoInteractions(entries);
 	}
 
@@ -349,7 +475,7 @@ class SimulationFundingProcessorTest {
 	}
 
 	@Test
-	@DisplayName("입금 원장 저장 실패는 호출부로 전달한다")
+	@DisplayName("입금 원장 저장 실패를 트랜잭션 호출부로 전달한다")
 	void propagatesEntrySaveFailure() {
 		prepareNewFunding();
 		assignTransactionIdOnSave();
@@ -363,35 +489,31 @@ class SimulationFundingProcessorTest {
 		verify(transactions, times(2)).saveAndFlush(any(BankTransaction.class));
 	}
 
-	private SimulationFundingProcessor processorWithTarget(String accountRef) {
-		return new SimulationFundingProcessor(accounts, customers, transactions, entries, TestFixtures.CLOCK,
-			accountRef);
-	}
-
 	private void stubTargetProjection() {
-		TransferTarget target = mock(TransferTarget.class);
+		FundingTarget target = mock(FundingTarget.class);
 
 		when(target.getId()).thenReturn(ACCOUNT_ID);
+		when(target.getCustomerId()).thenReturn(OWNER_ID);
 
-		when(accounts.findTargetByAccountRef(ACCOUNT_REF)).thenReturn(Optional.of(target));
+		when(accounts.findFundingTargetByAccountRef(ACCOUNT_REF)).thenReturn(Optional.of(target));
 	}
 
 	private void prepareTarget() {
 		stubTargetProjection();
 
-		when(accounts.findForBalanceChangeById(ACCOUNT_ID)).thenReturn(Optional.of(account));
-	}
+		when(customers.findForAccountGrantById(OWNER_ID)).thenReturn(Optional.of(owner));
 
-	private void stubExisting(Optional<BankTransaction> existing) {
-		when(transactions.findByClientServiceAndTransactionTypeAndBusinessReference(ClientService.WONBANK,
-			TransactionType.MOCK_FUNDING, FUNDING_REF)).thenReturn(existing);
+		when(accounts.findForBalanceChangeById(ACCOUNT_ID)).thenReturn(Optional.of(account));
 	}
 
 	private void prepareNewFunding() {
 		prepareTarget();
 		stubExisting(Optional.empty());
+	}
 
-		when(customers.findById(OWNER_ID)).thenReturn(Optional.of(owner));
+	private void stubExisting(Optional<BankTransaction> existing) {
+		when(transactions.findByClientServiceAndTransactionTypeAndBusinessReference(ClientService.WONBANK,
+			TransactionType.MOCK_FUNDING, FUNDING_REF)).thenReturn(existing);
 	}
 
 	private BankTransaction existingTransaction(Long destinationAccountId, long amount) {
@@ -428,5 +550,14 @@ class SimulationFundingProcessorTest {
 	private void assertHttpStatus(Runnable action, int expectedStatus) {
 		assertThatThrownBy(action::run).isInstanceOfSatisfying(ResponseStatusException.class,
 			exception -> assertThat(exception.getStatusCode().value()).isEqualTo(expectedStatus));
+	}
+
+	private static Stream<Arguments> invalidOwnerTypes() {
+		return Stream.of(Arguments.of(AccountType.CUSTOMER, CustomerType.CORPORATE),
+			Arguments.of(AccountType.CUSTOMER, CustomerType.SYSTEM),
+			Arguments.of(AccountType.INSURER_VERIFICATION, CustomerType.INDIVIDUAL),
+			Arguments.of(AccountType.INSURER_VERIFICATION, CustomerType.SYSTEM),
+			Arguments.of(AccountType.INSURER_OPERATING, CustomerType.INDIVIDUAL),
+			Arguments.of(AccountType.INSURER_OPERATING, CustomerType.SYSTEM));
 	}
 }

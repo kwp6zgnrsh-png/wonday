@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="공고 등록 workGroupId" tests="22" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:37.098Z" hostname="DESKTOP-AREU9S4" time="0.061">
+  <properties/>
+  <testcase name="누락·null은 null로 읽히고 workGroupId 위반" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.018"/>
+  <testcase name="[&quot;&quot;]" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.002"/>
+  <testcase name="[&quot; &quot;]" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.002"/>
+  <testcase name="[&quot;open_field_harvest&quot;]" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="[&quot; OPEN_FIELD_HARVEST&quot;]" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="[&quot;OPEN_FIELD_HARVEST &quot;]" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="[&quot;UNKNOWN&quot;]" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.002"/>
+  <testcase name="[&quot;OPEN_FIELD&quot;]" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="&quot;OPEN_FIELD_HARVEST&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.002"/>
+  <testcase name="&quot;OPEN_FIELD_TRANSPLANTING&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="&quot;OPEN_FIELD_PESTICIDE_SPRAYING&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="&quot;FACILITY_HARVEST&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="&quot;FACILITY_TRANSPLANTING&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="&quot;FACILITY_PESTICIDE_SPRAYING&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.002"/>
+  <testcase name="workGroupId=&quot;1&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="workGroupId=&quot;0&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="workGroupId=&quot;1.5&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="workGroupId=&quot;true&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="workGroupId=&quot;false&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="workGroupId=&quot;[\&quot;OPEN_FIELD_HARVEST\&quot;]&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="workGroupId=&quot;{}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.001"/>
+  <testcase name="workGroupId=&quot;{\&quot;id\&quot;:\&quot;OPEN_FIELD_HARVEST\&quot;}&quot;" classname="com.wonday.farm.job.dto.WorkGroupRequestJsonTest$Create" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

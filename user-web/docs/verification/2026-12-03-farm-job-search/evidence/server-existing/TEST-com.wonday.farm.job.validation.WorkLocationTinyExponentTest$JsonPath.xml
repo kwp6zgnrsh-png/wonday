@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="4. JSON 입력 경로: 실제 StrictCoordinateDeserializer → Bean Validation → JobPosting 생성자" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:33:23.657Z" hostname="DESKTOP-AREU9S4" time="0.022">
+  <properties/>
+  <testcase name="&quot;0.00000049999999999999999999&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.003"/>
+  <testcase name="&quot;-0.00000049999999999999999999&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.0"/>
+  <testcase name="0E-10000000 JSON도 0.000000 (누락으로 취급하지 않음)" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.007"/>
+  <testcase name="극소 지수 JSON 숫자를 원본 그대로 읽고(scale 1천만) 엔티티에서 0.000000으로 빠르게 정규화한다" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.002"/>
+  <testcase name="&quot;0.000000499999999999&quot; → &quot;0.000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="&quot;-0.000000499999999999&quot; → &quot;0.000000&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.0"/>
+  <testcase name="&quot;0.0000005&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="&quot;-0.0000005&quot; → &quot;-0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="&quot;0.000000500000000001&quot; → &quot;0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.001"/>
+  <testcase name="&quot;-0.000000500000000001&quot; → &quot;-0.000001&quot;" classname="com.wonday.farm.job.validation.WorkLocationTinyExponentTest$JsonPath" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

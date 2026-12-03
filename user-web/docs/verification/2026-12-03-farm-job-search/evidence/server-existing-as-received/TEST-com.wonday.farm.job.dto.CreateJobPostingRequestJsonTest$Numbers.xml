@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" tests="28" skipped="0" failures="0" errors="0" timestamp="2026-12-03T07:31:36.773Z" hostname="DESKTOP-AREU9S4" time="0.031">
+  <properties/>
+  <testcase name="headcount=&quot;1.5&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;2.0&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;\&quot;2\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.001"/>
+  <testcase name="headcount=&quot;\&quot;two\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;1e1&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;2E0&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;true&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.001"/>
+  <testcase name="headcount=&quot;false&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;[2]&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;{}&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.001"/>
+  <testcase name="headcount=&quot;{\&quot;v\&quot;:2}&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.001"/>
+  <testcase name="headcount=&quot;2147483648&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;-2147483649&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="headcount=&quot;\&quot;\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="plainJsonIntegersAreRead()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.001"/>
+  <testcase name="nullZeroAndNegativeAreReadAndLeftToBeanValidation()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.002"/>
+  <testcase name="integerAndLongLimitsAreRead()" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.001"/>
+  <testcase name="dailyWage=&quot;120000.9&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;120000.0&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;\&quot;120000\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;1.2e5&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;1E5&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;true&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;[120000]&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;{}&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;9223372036854775808&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;-9223372036854775809&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <testcase name="dailyWage=&quot;\&quot;\&quot;&quot;" classname="com.wonday.farm.job.dto.CreateJobPostingRequestJsonTest$Numbers" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
