@@ -46,7 +46,7 @@ function ReviewDialog({ item, action, adminId, onDenied, close, saved }: { item:
   async function confirm(reason: string) {
     if (pending.current) return;
     const controller = new AbortController(); pending.current = controller; setBusy(true); setError("");
-    try { if (action === "REJECT") await rejectAdminClaim(item.claim.id, reason, adminId, controller.signal);
+    try { if (action === "REJECT") await rejectAdminClaim(item.claim.id, reason, adminId, controller.signal, item.source?.claim.updatedAt);
       else await reviewAdminClaim(item, action, reason, adminId, controller.signal);
       if (!controller.signal.aborted) saved(); }
     catch (failure) {

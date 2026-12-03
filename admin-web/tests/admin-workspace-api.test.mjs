@@ -32,22 +32,37 @@ test("서버 REJECT 이력은 반려 표시로 변환하고 실제 처리 시각
 test("반려는 확인한 관리자·CSRF·사유와 원래 ID로 POST하며 204만 성공",async()=>{
   fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
   fx.on("POST","/api/insurance/admin/claims/101/reject",empty(204));
-  await api.rejectAdminClaim(101,"  근거 확인  ",ADMIN.id,new AbortController().signal);
-  const call=fx.calls.at(-1);assert.deepEqual(JSON.parse(call.init.body),{reason:"근거 확인"});assert.equal(call.init.headers["X-CSRF-TOKEN"],"test");
+  await api.rejectAdminClaim(101,"  근거 확인  ",ADMIN.id,new AbortController().signal,CLAIM.updatedAt);
+  const call=fx.calls.at(-1);assert.deepEqual(JSON.parse(call.init.body),{reason:"근거 확인",expectedUpdatedAt:CLAIM.updatedAt});assert.equal(call.init.headers["X-CSRF-TOKEN"],"test");
   fx.on("POST","/api/insurance/admin/claims/101/reject",json(200,{}));
-  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal));
+  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal,CLAIM.updatedAt));
 });
 test("관리자가 바뀌거나 CSRF가 잘못되면 반려 POST를 보내지 않음",async()=>{
   fx.on("GET","/api/insurance/auth/me",json(200,{...ADMIN,id:ADMIN.id+1}));
-  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal),error=>error.status===403);
+  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal,CLAIM.updatedAt),error=>error.status===403);
   fx.on("GET","/api/insurance/auth/me",json(200,ADMIN)).on("GET","/api/insurance/auth/csrf",json(200,{headerName:"bad",token:"test"}));
-  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal));assert.ok(fx.calls.every(call=>call.method==="GET"));
+  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal,CLAIM.updatedAt));assert.ok(fx.calls.every(call=>call.method==="GET"));
 });
 test("반려의 지연 JSON 권한 오류도 본문보다 HTTP 상태를 우선",async()=>{
   fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
-  for(const status of [401,403]){fx.on("POST","/api/insurance/admin/claims/101/reject",call=>stalledJson(status,call.signal));await assert.rejects(api.rejectAdminClaim(101,"확인",ADMIN.id,new AbortController().signal),error=>error.status===status);}
+  for(const status of [401,403]){fx.on("POST","/api/insurance/admin/claims/101/reject",call=>stalledJson(status,call.signal));await assert.rejects(api.rejectAdminClaim(101,"확인",ADMIN.id,new AbortController().signal,CLAIM.updatedAt),error=>error.status===status);}
 });
 
+
+test("상세 갱신 토큰이 없으면 반려 요청을 보내지 않음",async()=>{
+  await assert.rejects(api.rejectAdminClaim(101,"근거 확인",ADMIN.id,new AbortController().signal,undefined),e=>e.status===400);
+  assert.equal(fx.calls.length,0);
+});
+
+test("완료 접수는 현재 지급표 미리보기를 승인 금액으로 사용하지 않음",()=>{
+  for(const status of ["APPROVED","PAID"]){
+    const claim={...CLAIM,status};
+    const review={ready:true,approved:false,blockedReason:null,assessmentId:7,targetIndex:"R1",score:90,payoutBandId:8,amount:99610,ruleVersion:"payout-v1"};
+    assert.equal(api.caseFromServer(claim,{...DETAIL,claim,review}).assessment,null);
+    assert.equal(api.caseFromServer(claim,{...DETAIL,claim,review:{...review,amount:56920,ruleVersion:"payout-v2"}}).assessment,null);
+    assert.equal(api.caseFromServer(claim,{...DETAIL,claim,review:{...review,ready:false,approved:true}}).assessment.amount,99610);
+  }
+});
 
 test("보류·재개는 원래 접수의 서버 갱신 시각·관리자·CSRF와 사유를 전송",async()=>{
   fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
@@ -66,7 +81,7 @@ test("승인은 서버 지급표로 확인한 결과 ID와 예상 금액만 보�
   fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test"}));
   fx.on("POST","/api/insurance/admin/claims/101/approve",empty(204));
   await api.reviewAdminClaim(item,"APPROVE","근거",ADMIN.id,new AbortController().signal);
-  assert.deepEqual(JSON.parse(fx.calls.at(-1).init.body),{reason:"근거",expectedUpdatedAt:CLAIM.updatedAt,assessmentId:7,payoutBandId:8,expectedAmount:99610});
+  assert.deepEqual(JSON.parse(fx.calls.at(-1).init.body),{reason:"근거",expectedUpdatedAt:CLAIM.updatedAt,assessmentId:7,payoutBandId:8,expectedAmount:99610,expectedRuleVersion:"payout-v1"});
   const count=fx.calls.length;
   await assert.rejects(api.reviewAdminClaim(api.caseFromServer(CLAIM,DETAIL,[]),"APPROVE","근거",ADMIN.id,new AbortController().signal),e=>e.status===409);
   assert.equal(fx.calls.length,count);

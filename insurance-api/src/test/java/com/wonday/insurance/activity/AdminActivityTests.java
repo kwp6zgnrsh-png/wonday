@@ -36,8 +36,9 @@ class AdminActivityTests {
 
     @Test void persistedRejectionIsVisibleToAnotherAdminAndReloadWithoutBrowserState() throws Exception {
         long claim=claim();
+        String updatedAt=jdbc.queryForObject("select updated_at from claim_case where id=?",java.time.LocalDateTime.class,claim).atOffset(java.time.ZoneOffset.UTC).toString();
         mvc.perform(post("/api/admin/claims/"+claim+"/reject").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-            .content("{\"reason\":\"취소 확인서 보완 필요\"}")).andExpect(status().isNoContent());
+            .content("{\"reason\":\"취소 확인서 보완 필요\",\"expectedUpdatedAt\":\""+updatedAt+"\"}")).andExpect(status().isNoContent());
         var other=account("ADMIN"); long before=jdbc.queryForObject("select count(*) from claim_history",Long.class);
         for(var account:List.of(admin,other)) mvc.perform(get(PATH).session(account.session()).param("scope","CLAIM").param("targetId",String.valueOf(claim)))
             .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))

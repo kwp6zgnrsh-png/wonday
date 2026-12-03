@@ -128,7 +128,7 @@ test("반려 확정은 CSRF·원래 접수 ID로 한 번 전송한 뒤 서버 �
   const reply=deferred();fx.on("POST","/api/insurance/admin/claims/101/reject",reply.promise);
   await act(async()=>{setInput($("dialog textarea"),"근무 근거 확인");click($("dialog input[type=checkbox]"));});
   await press("dialog button","접수 반려 확정");assert.equal(fx.calls.filter(call=>call.method==="POST").length,1);
-  const call=fx.calls.find(call=>call.method==="POST");assert.deepEqual(JSON.parse(call.init.body),{reason:"근무 근거 확인"});
+  const call=fx.calls.find(call=>call.method==="POST");assert.deepEqual(JSON.parse(call.init.body),{reason:"근무 근거 확인",expectedUpdatedAt:CLAIM.updatedAt});
   assert.equal(call.init.headers["X-CSRF-TOKEN"],"test-csrf");assert.ok(byText(container,"dialog button","저장 중").disabled);
   fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,claim:{...CLAIM,status:"REJECTED"}}));
   reply.resolve(empty(204));await settle();assert.ok(!$("dialog"));assert.match(container.textContent,/반려/);
@@ -316,6 +316,54 @@ test("승인 가능 점수·지급표 금액 표시 후 승인하고 지급은 �
   assert.ok(!$("dialog"));assert.match(container.textContent,/승인.*지급 대기/);assert.ok(!byText(container,"button","승인 검토"));
   assert.equal(fx.calls.filter(c=>c.method==="POST").length,1);assert.ok(!fx.calls.some(c=>/\/pay$/.test(c.url)));
 });
+test("기존 반려 확인 창은 이전 토큰을 보내고 409에서는 상태를 바꾸지 않음",async()=>{
+  fx.always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test-csrf"}));
+  await mount("claims/101");await press("button","반려 검토");
+  const resumed={...CLAIM,updatedAt:"2026-12-02T09:00:00+09:00"};
+  fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,claim:resumed}));
+  fx.always("GET","/api/insurance/admin/claims/101/history?limit=20",()=>json(200,page([
+    {...HISTORY,id:203,action:"RESUME",fromStatus:"ON_HOLD",toStatus:"REVIEWING",reason:"자료 재확인 완료"},
+    {...HISTORY,id:202,action:"HOLD",fromStatus:"REVIEWING",toStatus:"ON_HOLD",reason:"확인 보류"},HISTORY])));
+  fx.on("POST","/api/insurance/admin/claims/101/reject",call=>{
+    assert.equal(JSON.parse(call.init.body).expectedUpdatedAt,CLAIM.updatedAt);
+    return json(409,{code:"CLAIM_STATE_CHANGED"});
+  });
+  await act(async()=>{setInput($("dialog textarea"),"이전 상세에서 판단");click($("dialog input[type=checkbox]"));});
+  await press("dialog button","접수 반려 확정");
+  assert.match($("dialog [role=alert]").textContent,/변경됐어요/);
+  assert.ok(byText(container,"dialog button","접수 반려 확정").disabled);
+  await press("dialog button","취소");await go("#claims");await go("#claims/101");
+  assert.match($(".review-rejection-history").textContent,/자료 재확인 완료/);
+  assert.ok(byText(container,"button","반려 검토"));assert.equal(fx.calls.filter(c=>c.method==="POST").length,1);
+});
+
+test("승인 확인은 상세에서 본 정책 버전을 유지하고 변경 응답에는 승인 완료로 표시하지 않음",async()=>{
+  const review={ready:true,approved:false,blockedReason:null,assessmentId:7,targetIndex:"R1",score:90,payoutBandId:8,amount:99610,ruleVersion:"payout-v1"};
+  fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,review}));
+  fx.always("GET","/api/insurance/auth/csrf",()=>json(200,{headerName:"X-CSRF-TOKEN",token:"test-csrf"}));
+  await mount("claims/101");await press("button","승인 검토");
+  fx.on("POST","/api/insurance/admin/claims/101/approve",call=>{
+    const body=JSON.parse(call.init.body);assert.equal(body.expectedRuleVersion,"payout-v1");assert.equal(body.expectedAmount,99610);
+    return json(409,{code:"APPROVAL_RESULT_CHANGED"});
+  });
+  await act(async()=>{setInput($("dialog textarea"),"정책 확인");click($("dialog input[type=checkbox]"));});
+  await press("dialog button","접수 승인 확정");assert.match($("dialog [role=alert]").textContent,/변경됐어요/);
+  assert.ok(byText(container,"dialog button","접수 승인 확정").disabled);assert.equal(fx.calls.filter(c=>c.method==="POST").length,1);
+});
+
+test("승인 스냅샷이 없는 과거 승인 건은 지급표 금액이 달라져도 승인 금액 미확인",async()=>{
+  const claim={...CLAIM,status:"APPROVED"};
+  const review={ready:true,approved:false,blockedReason:null,assessmentId:7,targetIndex:"R1",score:90,payoutBandId:8,amount:99610,ruleVersion:"payout-v1"};
+  fx.always("GET","/api/insurance/admin/claims?limit=20",()=>json(200,page([claim])));
+  fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,claim,review}));
+  await mount("payments/101");assert.equal($(".payment-amount-box strong").textContent,"미확인");
+  assert.ok(!$(".payment-amount-box").textContent.includes("99,610"));
+  fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,claim,review:{...review,amount:56920,ruleVersion:"payout-v2"}}));
+  await go("#claims");await go("#payments/101");
+  assert.equal($(".payment-amount-box strong").textContent,"미확인");assert.ok(!$(".payment-amount-box").textContent.includes("56,920"));
+  assert.ok(byText(container,"button","모의 지급 진행").disabled);assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
+});
+
 test("지급표 미등록은 승인 비활성 사유로 표시하고 보류는 가능",async()=>{
   fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,review:{ready:false,approved:false,blockedReason:"PAYOUT_TABLE_MISSING",assessmentId:null,targetIndex:null,score:null,payoutBandId:null,amount:null,ruleVersion:null}}));
   await mount("claims/101");assert.match($(".review-decision").textContent,/지급표가 아직 등록되지/);

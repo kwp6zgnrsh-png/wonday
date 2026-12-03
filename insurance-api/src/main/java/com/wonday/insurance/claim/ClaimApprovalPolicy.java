@@ -22,7 +22,7 @@ class ClaimApprovalPolicy {
         return new Decision(false, reason, null, null, null, null, null, null, false);
     }
 
-    Decision preview(long id) {
+    Decision preview(long id, String status) {
         var approved = jdbc.queryForList("select decision_snapshot from claim_approval where claim_case_id=?", id);
         if (!approved.isEmpty()) {
             var saved = json.readTree(approved.getFirst().get("decision_snapshot").toString());
@@ -31,6 +31,8 @@ class ClaimApprovalPolicy {
                 saved.get("payoutBandId").longValue(), saved.get("amount").longValue(),
                 saved.get("ruleVersion").asString(), true);
         }
+        if (List.of("APPROVED", "PAID").contains(status)) return blocked("APPROVAL_RECORD_MISSING");
+        if (!List.of("REVIEWING", "ON_HOLD").contains(status)) return blocked("CLAIM_NOT_REVIEWING");
         return evaluate(id, false);
     }
 

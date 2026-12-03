@@ -413,7 +413,7 @@ function PaymentDetail({item, navigate, act}: {item: ReviewCase; navigate: Navig
     <section className="panel payment-information">
       <header className="payment-detail-top"><h3>지급 상세</h3><button className="payment-history-button" onClick={()=>navigate("customers",item.claim.memberId)}>고객 이력에서 확인</button></header>
       <div className="detail-content">
-        <div className="payment-amount-box"><div><span>승인 금액</span><strong>{item.assessment ? money(item.assessment.amount) : "확인 대기"}</strong></div><div className="payment-amount-action"><button className="payment-evidence-button" onClick={()=>navigate("claims",item.claim.id)}>심사 근거 보기</button>{item.stage === "APPROVED" ? <><button className="primary payment-execute-button" disabled={item.serverRecord} title="지급 기능은 준비 중입니다." onClick={()=>act(item,"PAY")}>모의 지급 진행</button></> : <Notice tone="green">모의 지급이 완료되어 다시 지급할 수 없습니다.</Notice>}</div></div>
+        <div className="payment-amount-box"><div><span>승인 금액</span><strong>{item.assessment ? money(item.assessment.amount) : "미확인"}</strong></div><div className="payment-amount-action"><button className="payment-evidence-button" onClick={()=>navigate("claims",item.claim.id)}>심사 근거 보기</button>{item.stage === "APPROVED" ? <><button className="primary payment-execute-button" disabled={item.serverRecord} title="지급 기능은 준비 중입니다." onClick={()=>act(item,"PAY")}>모의 지급 진행</button></> : <Notice tone="green">모의 지급이 완료되어 다시 지급할 수 없습니다.</Notice>}</div></div>
         <Facts items={[["고객",item.claim.memberName],["계약번호", "#"+item.claim.contractId],["지급 방식","모의 지급 · 실제 계좌 사용 안 함"],["지급 시각",item.paidAt ? dateTime(item.paidAt) : item.serverRecord ? "미확인" : "지급 전"]]}/>
 
 

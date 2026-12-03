@@ -63,7 +63,7 @@ class ClaimCase {
 		if (!REVIEWING.equals(status)) throw new AdminClaimQueryException(org.springframework.http.HttpStatus.CONFLICT,
 			"CLAIM_NOT_REVIEWING", "Only reviewing claims can be rejected");
 		status = REJECTED;
-		updatedAt = now;
+		updatedAt = now.isAfter(updatedAt) ? now : updatedAt.plusNanos(1000);
 	}
 
 	void reviewTransition(String expectedStatus, String nextStatus, LocalDateTime now) {

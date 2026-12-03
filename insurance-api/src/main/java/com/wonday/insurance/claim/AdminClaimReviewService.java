@@ -23,7 +23,7 @@ class AdminClaimReviewService {
 
 	@Transactional
 	public void approve(long adminId, String rawId, String reason, OffsetDateTime expectedUpdatedAt,
-			long assessmentId, long payoutBandId, long expectedAmount) {
+			long assessmentId, long payoutBandId, long expectedAmount, String expectedRuleVersion) {
 		members.lockAdmin(adminId);
 		long id = AdminClaimQueryService.id(rawId);
 		var claim = claims.lockById(id).orElseThrow(AdminClaimQueryException::notFound);
@@ -32,7 +32,8 @@ class AdminClaimReviewService {
 			throw new AdminClaimQueryException(HttpStatus.CONFLICT, "CLAIM_STATE_CHANGED", "Claim has changed; reload the claim");
 		var decision = approval.evaluate(id, true);
 		if (!decision.ready()) throw new AdminClaimQueryException(HttpStatus.CONFLICT, decision.blockedReason(), "Approval prerequisites are not ready");
-		if (decision.assessmentId()!=assessmentId || decision.payoutBandId()!=payoutBandId || decision.amount()!=expectedAmount)
+		if (decision.assessmentId()!=assessmentId || decision.payoutBandId()!=payoutBandId || decision.amount()!=expectedAmount
+				|| !decision.ruleVersion().equals(expectedRuleVersion))
 			throw new AdminClaimQueryException(HttpStatus.CONFLICT, "APPROVAL_RESULT_CHANGED", "Score or payout table has changed; reload the claim");
 		var now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
 		claim.reviewTransition(ClaimCase.REVIEWING, ClaimCase.APPROVED, now);

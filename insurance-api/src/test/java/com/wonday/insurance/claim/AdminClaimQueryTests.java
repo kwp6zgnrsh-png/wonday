@@ -156,7 +156,7 @@ class AdminClaimQueryTests {
 	@Test void adminRejectionIsRecordedOnceAndVisibleToTheClaimOwner() throws Exception {
 		var claim = claim(one, "REVIEWING");
 		String reject = ROOT + "/" + claim.id() + "/reject";
-		String body = json.writeValueAsString(Map.of("reason", "  보장 범위를 벗어난 취소입니다.  "));
+		String body = json.writeValueAsString(Map.of("reason", "  보장 범위를 벗어난 취소입니다.  ", "expectedUpdatedAt", updated(claim)));
 		mvc.perform(post(reject).session(admin.session()).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isForbidden());
 		mvc.perform(post(reject).session(one.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
@@ -166,7 +166,7 @@ class AdminClaimQueryTests {
 		mvc.perform(post(reject).session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isNoContent());
 		mvc.perform(post(reject).session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
-			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLAIM_NOT_REVIEWING"));
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLAIM_STATE_CHANGED"));
 		mvc.perform(get(ROOT + "/" + claim.id() + "/history").session(admin.session()))
 			.andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
 			.andExpect(jsonPath("$.items[0].action").value("REJECT"))
@@ -383,7 +383,8 @@ class AdminClaimQueryTests {
     }
     private String approvalBody(Fixture f,long assessment,long band,long amount) throws Exception {
         return json.writeValueAsString(Map.of("reason","산정 근거 확인","expectedUpdatedAt",updated(f),
-            "assessmentId",assessment,"payoutBandId",band,"expectedAmount",amount));
+            "assessmentId",assessment,"payoutBandId",band,"expectedAmount",amount,
+            "expectedRuleVersion",jdbc.queryForObject("select rule_version from claim_payout_band where id=?",String.class,band)));
     }
     @Test void approvalNeedsPersistedCalculatedScoreAndRegisteredUnambiguousPayoutTable() throws Exception {
         var f=claim(one,"REVIEWING");
@@ -437,6 +438,55 @@ class AdminClaimQueryTests {
         mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.blockedReason").value("MODEL_QUALITY_PENDING"));
         mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(approvalBody(f,a,b,99610))).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from claim_approval",Long.class)).isZero();
+    }
+
+    @Test void rejectionFromBeforeHoldAndResumeCannotChangeTheRestoredReviewingClaim() throws Exception {
+        var f=claim(one,"REVIEWING");var otherAdmin=account("다른 관리자",true);
+        String stale=reviewBody(f);
+        mvc.perform(post(ROOT+"/"+f.id()+"/reject").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"reason\":\"토큰 없는 요청\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(ROOT+"/"+f.id()+"/hold").session(otherAdmin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(reviewBody(f))).andExpect(status().isNoContent());
+        mvc.perform(post(ROOT+"/"+f.id()+"/resume").session(otherAdmin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(reviewBody(f))).andExpect(status().isNoContent());
+        var before=jdbc.queryForMap("select * from claim_case where id=?",f.id());
+        var events=jdbc.queryForList("select * from claim_history where claim_case_id=? order by id",f.id());
+        mvc.perform(post(ROOT+"/"+f.id()+"/reject").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(stale)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLAIM_STATE_CHANGED"));
+        assertThat(jdbc.queryForMap("select * from claim_case where id=?",f.id())).isEqualTo(before);
+        assertThat(jdbc.queryForList("select * from claim_history where claim_case_id=? order by id",f.id())).isEqualTo(events);
+        mvc.perform(post(ROOT+"/"+f.id()+"/reject").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(reviewBody(f))).andExpect(status().isNoContent());
+    }
+
+    @Test void changingOnlyThePayoutPolicyVersionInvalidatesTheApprovalConfirmation() throws Exception {
+        var f=claim(one,"REVIEWING");long a=assessment(f,1,"R1","90","CALCULATED"),b=band("R1",0,100,99610);
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.ruleVersion").value("payout-test-v1"));
+        String body=approvalBody(f,a,b,99610);
+        jdbc.update("update claim_payout_band set rule_version='payout-test-v2' where id=?",b);
+        var before=jdbc.queryForMap("select * from claim_case where id=?",f.id());
+        var events=jdbc.queryForList("select * from claim_history where claim_case_id=? order by id",f.id());
+        mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(body)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPROVAL_RESULT_CHANGED"));
+        assertThat(jdbc.queryForObject("select count(*) from claim_approval",Long.class)).isZero();
+        assertThat(jdbc.queryForMap("select * from claim_case where id=?",f.id())).isEqualTo(before);
+        assertThat(jdbc.queryForList("select * from claim_history where claim_case_id=? order by id",f.id())).isEqualTo(events);
+        mvc.perform(post(ROOT+"/"+f.id()+"/approve").session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(approvalBody(f,a,b,99610))).andExpect(status().isNoContent());
+        mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(jsonPath("$.review.ruleVersion").value("payout-test-v2"));
+    }
+
+    @ParameterizedTest @ValueSource(strings={"APPROVED","PAID"})
+    void completedClaimsWithoutApprovalSnapshotsNeverUseTheCurrentPayoutTable(String state) throws Exception {
+        var f=claim(one,state);assessment(f,1,"R1","90","CALCULATED");long b=band("R1",0,100,99610);
+        for(long amount:List.of(99610L,56920L)) {
+            jdbc.update("update claim_payout_band set amount_krw=? where id=?",amount,b);
+            mvc.perform(get(ROOT+"/"+f.id()).session(admin.session())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.claim.status").value(state)).andExpect(jsonPath("$.review.ready").value(false))
+                .andExpect(jsonPath("$.review.approved").value(false)).andExpect(jsonPath("$.review.amount").isEmpty())
+                .andExpect(jsonPath("$.review.blockedReason").value("APPROVAL_RECORD_MISSING"));
+        }
         assertThat(jdbc.queryForObject("select count(*) from claim_approval",Long.class)).isZero();
     }
 
