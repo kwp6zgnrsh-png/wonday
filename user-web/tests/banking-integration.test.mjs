@@ -115,3 +115,163 @@ test('automatic login shows WON splash then opens banking home', async () => {
     assert.equal(shadow.querySelector('.transaction-manage').hasAttribute('aria-disabled'),false);
   } finally {await React.act(async()=>root.unmount());host.remove();globalThis.IntersectionObserver=originalObserver;}
 });
+
+for (const language of ['English', '한국어']) {
+  test(`global registration keeps SMS verification and loading separate in ${language}`, async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const settle = () => React.act(async () => { await flush(10); });
+    const press = async button => {
+      assert.ok(button);
+      await React.act(async () => { click(button); await flush(10); });
+    };
+    try {
+      await React.act(async () => {
+        root.render(React.createElement(BankingScreen, { global: true, initialHoney: false }));
+        await flush(10);
+      });
+      const shadow = host.firstElementChild.shadowRoot;
+      await press(shadow.querySelector('.global-footer .global-primary'));
+      await press([...shadow.querySelectorAll('.global-languages button')].find(button => button.textContent.endsWith(language)));
+      if (language === 'English') {
+        assert.equal(shadow.querySelector('.global-welcome-subtitle br')?.previousSibling.textContent, 'Start a convenient financial');
+        assert.equal(shadow.querySelector('.global-login span br')?.previousSibling.textContent, 'You are already a member');
+      }
+      await press(shadow.querySelector('.global-auto-preview button'));
+      for (let step = 0; step < 5 && !shadow.querySelector('.global-demo-sms'); step++) {
+        await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 1100)); await flush(10); });
+      }
+      const sms = shadow.querySelector('.global-demo-sms');
+      assert.ok(sms, 'auto-fill must stop at SMS verification in both languages');
+      assert.equal(shadow.querySelector('.global-home'), null);
+      const [request, verify] = sms.querySelectorAll('button');
+      let scrolled = false;
+      sms.scrollIntoView = options => { scrolled = options.block === 'end'; };
+      await press(request);
+      const input = sms.querySelector('input');
+      assert.equal(input.hidden, false);
+      assert.equal(verify.hidden, false);
+      assert.equal(shadow.activeElement, input);
+      assert.equal(scrolled, true);
+      input.value = '000000';
+      await press(verify);
+      assert.equal(shadow.querySelector('.global-verification-loading'), null);
+      input.value = '123456';
+      await press(verify);
+      assert.ok(shadow.querySelector('.global-verification-loading .won-splash-symbol'));
+      assert.equal(shadow.querySelector('.global-verification-spinner'), null);
+      assert.equal(shadow.querySelector('.global-demo-sms'), null);
+      assert.equal(shadow.querySelector('.global-checks'), null);
+      assert.equal(shadow.querySelector('.global-footer'), null);
+      await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 2500)); await flush(10); });
+      assert.ok(shadow.querySelector('.global-home'));
+      assert.equal(shadow.querySelector('.global-verification-loading'), null);
+      await press(shadow.querySelector('.global-inquiry-link'));
+      assert.equal(shadow.querySelector('.transaction-history h1').textContent, language === 'English' ? 'Transactions' : '거래내역조회');
+      await settle();
+    } finally {
+      await React.act(async () => root.unmount());
+      host.remove();
+    }
+  });
+}
+
+test('global automatic login uses the WON splash and reveals the home after completion', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  let farmOpened = 0;
+  const press = async button => React.act(async () => { click(button); await flush(10); });
+  try {
+    await React.act(async () => {
+      root.render(React.createElement(BankingScreen, { global: true, initialHoney: false, onOpenFarm: () => farmOpened++ }));
+      await flush(10);
+    });
+    const shadow = host.firstElementChild.shadowRoot;
+    await press(shadow.querySelector('.global-footer .global-primary'));
+    await press([...shadow.querySelectorAll('.global-languages button')].find(button => button.textContent.endsWith('English')));
+    await press(shadow.querySelector('.global-login button'));
+    assert.ok(shadow.querySelector('.won-login-splash'));
+    assert.equal(shadow.querySelector('.global-registration').style.display, 'none');
+    assert.equal(shadow.querySelector('.global-face-scan'), null);
+    await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 2500)); await flush(10); });
+    assert.equal(shadow.querySelector('.won-login-splash'), null);
+    assert.ok(shadow.querySelector('.global-home'));
+    assert.equal(shadow.querySelector('.global-home').style.display, '');
+    await press(shadow.querySelector('.global-bottom-menu-invite'));
+    await press(shadow.querySelector('.global-job-info-link'));
+    const chooseRegion = async (label, value) => {
+      const select = shadow.querySelector(`[aria-label="${label}"]`);
+      await React.act(async () => {
+        select.value = value;
+        select.dispatchEvent(new window.Event('change', { bubbles: true }));
+        await flush(10);
+      });
+    };
+    const provinceLabel = 'Select province / city';
+    const districtLabel = 'Select city / district';
+    const results = () => [...shadow.querySelectorAll('.won-job-listing h2')].map(node => node.textContent);
+    await press(shadow.querySelector('.won-job-region summary'));
+    const provinceNames = [...shadow.querySelector(`[aria-label="${provinceLabel}"]`).options].map(option => option.textContent);
+    for (const name of ['서울특별시', '부산광역시', '세종특별자치시', '제주특별자치도', '전남광주통합특별시']) {
+      assert.ok(provinceNames.includes(name), `project region catalog includes ${name}`);
+    }
+    assert.equal(shadow.querySelector(`[aria-label="${districtLabel}"]`).disabled, true);
+    await chooseRegion(provinceLabel, '11');
+    assert.equal(shadow.querySelector(`[aria-label="${districtLabel}"]`).disabled, false);
+    assert.ok(shadow.querySelector(`[aria-label="${districtLabel}"]`).options.length > 25);
+    await chooseRegion(districtLabel, '11560');
+    assert.equal(results().length, 2);
+    assert.equal(shadow.querySelector('.won-job-region').open, false);
+    assert.equal(shadow.activeElement, shadow.querySelector('.won-job-region summary'));
+    await press(shadow.querySelector('[data-provider="wanted"]'));
+    assert.equal(shadow.querySelector(`[aria-label="${districtLabel}"]`).value, '11560');
+    await press(shadow.querySelector('.won-job-region summary'));
+    await chooseRegion(provinceLabel, '41');
+    assert.equal(shadow.querySelector(`[aria-label="${districtLabel}"]`).value, '');
+    assert.equal(results().length, 0);
+    await press(shadow.querySelector('[data-provider="all"]'));
+    await chooseRegion(districtLabel, '41210');
+    assert.deepEqual(results(), ['Cook (entry-level or experienced)']);
+    await press(shadow.querySelector('.won-job-region summary'));
+    await chooseRegion(provinceLabel, '44');
+    await chooseRegion(districtLabel, '44130');
+    assert.equal(results().length, 1, 'city selection includes its constituent districts');
+    await press(shadow.querySelector('.won-job-region summary'));
+    await chooseRegion(provinceLabel, '43');
+    await chooseRegion(districtLabel, '43150');
+    assert.equal(results().length, 1, 'multi-region listings match each listed province');
+    await press(shadow.querySelector('.won-job-region summary'));
+    await chooseRegion(provinceLabel, '');
+    assert.equal(results().length, 8);
+    await press(shadow.querySelector('.won-job-region summary'));
+    await press(shadow.querySelector('[data-provider="incruit"]'));
+    assert.equal(shadow.querySelector('.won-job-filters').dataset.filterCount, '4');
+    const education = shadow.querySelector('.won-job-filter summary[aria-label="Education"]');
+    await press(education);
+    const educationPicker = education.closest('details');
+    assert.equal(educationPicker.open, true);
+    assert.ok(educationPicker.querySelectorAll('.won-job-filter-options button').length >= 8);
+    await press([...educationPicker.querySelectorAll('button')].find(button => button.textContent === 'No requirement'));
+    assert.equal(educationPicker.open, false);
+    assert.equal(results().length, 1);
+    assert.match(shadow.querySelector('.won-job-listing').href, /incruit/);
+    await press(shadow.querySelector('.won-job-region summary'));
+    await press(shadow.querySelector('[data-provider="saramin"]'));
+    assert.equal(shadow.querySelector('.won-job-region').open, false);
+    const rolePicker = shadow.querySelector('.won-job-filter summary[aria-label="Role"]').closest('details');
+    await press(rolePicker.querySelector('summary'));
+    assert.ok(rolePicker.querySelectorAll('button').length >= 16);
+    await press(shadow.querySelector('[data-provider="agriwork"]'));
+    assert.equal(shadow.querySelectorAll('.won-job-filters details[open]').length, 0);
+    const farmButton = shadow.querySelector('.won-job-source-links button');
+    assert.ok(farmButton);
+    assert.equal(shadow.querySelector('.won-job-source-links a[href*="agriwork.kr"]'), null);
+    await press(farmButton);
+    assert.equal(farmOpened, 1, 'Agriwork opens the internal farm app');
+  } finally {
+    await React.act(async () => root.unmount());
+    host.remove();
+  }
+});

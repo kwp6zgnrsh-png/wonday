@@ -1,3 +1,4 @@
+import BankCategoryIcon from '../../user-web/src/domains/banking/BankCategoryIcon'
 import BankMenuArtwork from './BankMenuArtwork'
 import wooriSymbol from './assets/woori-financial-symbol.ico'
 import { useRef, useState } from 'react'
@@ -5,11 +6,6 @@ import './BankingMenu.css'
 
 import { groups } from './bankingMenuGroups'
 
-
-function MenuIcon({kind}:{kind:string}) {
-  const paths:Record<string,string>={check:'m6 12 4 4 8-8M12 2l3 2 4 1 1 4 2 3-2 3-1 4-4 1-3 2-3-2-4-1-1-4-2-3 2-3 1-4 4-1z',transfer:'M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4',account:'M3 6h18v13H3zM3 10h18M6 15h4',globe:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2q-8 10 0 20 8-10 0-20',bill:'M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8',card:'M5 3h14v18H5zM9 6v4',gift:'M3 8h18v5H3zM5 13v8h14v-8M12 8v13M12 8C3 8 7 0 12 8c5-8 9 0 0 0',heart:'M12 20 3 11C-1 3 9 1 12 7c3-6 13-4 9 4z',document:'M5 3h10l4 4v14H5zM8 11h8M8 15h6M15 3v5h4',bank:'m2 8 10-6 10 6zM5 10v9m7-9v9m7-9v9M2 22h20',help:'M8 8a4 4 0 1 1 6 3l-2 2v2M12 19h.01'}
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]||paths.document}/></svg>
-}
 
 export default function BankingMenu({name,onClose,onLogout,onSelect}:{name:string;onClose:()=>void;onLogout:()=>void;onSelect:(title:string)=>void}) {
   const [query,setQuery]=useState(''),[expanded,setExpanded]=useState(false),[active,setActive]=useState<string>(groups[0][0]),[recent,setRecent]=useState(['마이데이터관리'])
@@ -25,7 +21,7 @@ export default function BankingMenu({name,onClose,onLogout,onSelect}:{name:strin
     </div>
     <div className="bank-menu-content" ref={scroller} onScroll={()=>{const root=scroller.current;if(!root)return;let current:string=groups[0][0];for(const [title] of groups){const el=sections.current[title];if(el&&el.offsetTop-root.offsetTop-root.scrollTop<=32)current=title}if(current!==active){setActive(current);pills.current[current]?.scrollIntoView({block:'nearest',inline:'center'})}}}>
       {!query&&<section className="bank-menu-intro"><div className="bank-menu-recent-heading"><span>최근/즐겨찾기</span><button onClick={()=>setNotice('최근/즐겨찾기')}>더보기 ›</button></div><div className={`bank-menu-recent ${recent.length === 0 ? 'is-empty' : ''}`}>{recent.map(item=><div key={item}><button onClick={()=>select(item)}>☆ {item}</button><button aria-label={`${item} 최근 항목 삭제`} onClick={()=>setRecent(recent.filter(x=>x!==item))}>×</button></div>)}</div><div className="bank-menu-shortcuts">{[['security','인증/보안'],['certificate','증명서/서류'],['exchange','환전주머니'],['advisor','전담직원']].map(([icon,title])=><button key={title} onClick={()=>select(title)}><BankMenuArtwork kind={icon}/><span>{title}</span></button>)}</div><div className="bank-menu-featured">{[['id','모바일 신분증','신분증 필요할 땐, 모바일 신분증으로','새로나온'],['honey','꿀머니 혜택','꿀머니 확인하고, 그룹사 혜택도!','자주찾는']].map(([icon,title,desc,badge])=><button key={title} onClick={()=>select(title)}><BankMenuArtwork kind={icon}/><div><strong>{title}</strong><p>{desc}</p></div><small>{badge}</small></button>)}</div></section>}
-      {filtered.map(({title,icon,items})=><section className="bank-menu-section" key={title} ref={el=>{sections.current[title]=el}}><h2><MenuIcon kind={icon}/>{title}</h2><div>{items.map(item=><button key={item} className={item==='우리 WON데이 보험'?'bank-menu-insurance':''} onClick={()=>select(item)}>{item==='우리 WON데이 보험'&&<img className="bank-menu-woori" src={wooriSymbol} alt="우리은행"/>}<span>{item}</span>{item==='우리 WON데이 보험'&&<span className="bank-menu-link">›</span>}</button>)}</div></section>)}
+      {filtered.map(({title,icon,items})=><section className="bank-menu-section" key={title} ref={el=>{sections.current[title]=el}}><h2><BankCategoryIcon kind={icon}/>{title}</h2><div>{items.map(item=><button key={item} className={item==='우리 WON데이 보험'?'bank-menu-insurance':''} onClick={()=>select(item)}>{item==='우리 WON데이 보험'&&<img className="bank-menu-woori" src={wooriSymbol} alt="우리은행"/>}<span>{item}</span>{item==='우리 WON데이 보험'&&<span className="bank-menu-link">›</span>}</button>)}</div></section>)}
       {!filtered.length&&<p className="bank-menu-empty">검색 결과가 없어요.<br/>다른 검색어로 찾아보세요.</p>}
     </div>{notice&&<div className="bank-service-notice-backdrop" onClick={()=>setNotice('')}><section className="bank-service-notice" role="dialog" aria-modal="true" aria-label={notice} onClick={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==='Escape')setNotice('')}}><button className="bank-service-notice-close" aria-label="닫기" onClick={()=>setNotice('')}>×</button><h2>{notice}</h2><p>{name||'김우리'}님, 로그인된 체험 화면이에요.<br/>실제 금융 거래는 연결되지 않아요.</p><button className="bank-service-notice-confirm" autoFocus onClick={()=>setNotice('')}>확인</button></section></div>}<button className="bank-menu-top" aria-label="맨 위로" onClick={()=>scroller.current?.scrollTo({top:0,behavior:'smooth'})}>↑</button>
   </div>

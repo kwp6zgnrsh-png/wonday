@@ -980,7 +980,7 @@ function App() {
             </svg>
           </span>
         </div>
-        {app === "banking" || app === "global" ? <WooriBankingApp initialHoney={bankingHoneyEntry} onPayPremium={() => { setApp("insurance"); nav("보험료 납입"); }} onRegisterSalaryAccount={openSalaryAccountRegistration} key={app} global={app === "global"} onClose={() => open("home")} onInsurance={(english) => { setInsuranceHandoffEnglish(english); setModal("보험 앱으로 이동할까요?"); }} /> : app === "home" ? (
+        {app === "banking" || app === "global" ? <WooriBankingApp onOpenFarm={() => open("farm")} initialHoney={bankingHoneyEntry} onPayPremium={() => { setApp("insurance"); nav("보험료 납입"); }} onRegisterSalaryAccount={openSalaryAccountRegistration} key={app} global={app === "global"} onClose={() => open("home")} onInsurance={(english) => { setInsuranceHandoffEnglish(english); setModal("보험 앱으로 이동할까요?"); }} /> : app === "home" ? (
           <>
             <IphoneHomeWidgets onWeather={() => open("insurance")} onCalendar={() => { open("farm"); if (farmLogin) nav(role === "고용주" ? "내 공고" : "내 근무"); }} />
             <div className="home-apps">
