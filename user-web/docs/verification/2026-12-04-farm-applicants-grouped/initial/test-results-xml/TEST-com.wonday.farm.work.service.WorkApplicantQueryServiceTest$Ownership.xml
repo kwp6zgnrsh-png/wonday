@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="역할·소유권" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:57.835Z" hostname="DESKTOP-AREU9S4" time="0.118">
+  <properties/>
+  <testcase name="세션 회원 ID를 고용주 ID로 모든 저장소 호출에 전달(공고·일정·지원 ID 포함)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.005"/>
+  <testcase name="[1] status = &quot;OPEN&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.003"/>
+  <testcase name="[2] status = &quot;PAUSED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.004"/>
+  <testcase name="[3] status = &quot;CLOSED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.003"/>
+  <testcase name="[4] status = &quot;REMOVED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.003"/>
+  <testcase name="공고에 속하지 않는 일정은 404 WORK_SCHEDULE_NOT_FOUND, 지원 조회 없음" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.004"/>
+  <testcase name="[1] id = 0" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.016"/>
+  <testcase name="[2] id = -1" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.004"/>
+  <testcase name="다른 고용주 공고(소유자 조건 조회 빈 결과)는 404 JOB_POSTING_NOT_FOUND, 일정·지원 조회 없음" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.005"/>
+  <testcase name="현재 DB 역할이 EMPLOYER가 아니면(근로자·모르는 코드·회원 없음) 목록·상세·연락처 모두 AccessDenied, 저장소 조회 없음" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

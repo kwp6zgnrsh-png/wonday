@@ -117,6 +117,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/job-postings/*/schedules/*/applications/*/selection").hasRole("EMPLOYER")
                     .requestMatchers(HttpMethod.POST, "/api/me/applications/*/condition-confirmation").hasRole("WORKER")
 					// WORK-01: 지원자 개인정보는 고용주 세션에서만 조회한다.
+					.requestMatchers(HttpMethod.GET, "/api/job-postings/*/applicant-groups").hasRole("EMPLOYER")
 					.requestMatchers(HttpMethod.GET, "/api/job-postings/*/schedules/*/applications",
 						"/api/job-postings/*/schedules/*/applications/*",
 						"/api/job-postings/*/schedules/*/applications/*/contact").hasRole("EMPLOYER")
@@ -149,7 +150,8 @@ public class SecurityConfig {
                             ? "{\"code\":\"WORKER_ROLE_REQUIRED\",\"message\":\"근로자 본인만 조건을 재확인할 수 있습니다.\"}"
                             : "{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 본인 공고의 지원자만 선정할 수 있습니다.\"}");
                     } else if (((request.getMethod().equals("GET")
-							&& request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/applications(/[^/]+(/contact)?)?"))
+							&& (request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/applications(/[^/]+(/contact)?)?")
+                            || request.getServletPath().matches("/api/job-postings/[^/]+/applicant-groups")))
 							|| (request.getMethod().equals("POST") && request.getServletPath().equals("/demo/api/work-applicants/fixtures")))
 							&& !(exception instanceof CsrfException)) {
 						response.setStatus(HttpStatus.FORBIDDEN.value());
