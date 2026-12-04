@@ -1,4 +1,4 @@
-import BankCategoryIcon from '../../user-web/src/domains/banking/BankCategoryIcon'
+import BankCategoryIcon from './BankCategoryIcon'
 import BankMenuArtwork from './BankMenuArtwork'
 import wooriSymbol from './assets/woori-financial-symbol.ico'
 import { useRef, useState } from 'react'

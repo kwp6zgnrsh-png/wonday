@@ -184,4 +184,4 @@
 @media (max-height: 740px) { .launcher .iphone-widgets button { padding: 14px; } }
 .won-imported-onboarding{position:relative}.won-app-picker{position:absolute;z-index:1001;right:12px;bottom:8px;padding:5px 9px;border:1px solid #dce3eb;border-radius:14px;background:#fffffff0;color:#677581;font-family:inherit;font-size:11px;font-weight:500;line-height:1.4;cursor:pointer}.won-app-picker:focus-visible{outline:2px solid #1685e8;outline-offset:2px}
 
-.won-global-onboarding .won-app-picker { display: none; }
+

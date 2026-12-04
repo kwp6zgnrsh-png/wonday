@@ -191,3 +191,6 @@
 .won-job-listing { display: block; width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid #cbd3dc; border-radius: 0; background: transparent; color: inherit; text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
 .won-job-listing:hover h2 { color: #086bc2; text-decoration: underline; text-underline-offset: 3px; }
 .won-job-listing:focus-visible { outline: 2px solid #187bd5; outline-offset: -2px; }
+
+.won-job-example-note { margin: 8px 0; color: #626970; font-size: 12px; line-height: 1.5; }
+.won-job-destination { display: block; margin: -6px 0 12px; color: #086bc2; font-size: 12px; }

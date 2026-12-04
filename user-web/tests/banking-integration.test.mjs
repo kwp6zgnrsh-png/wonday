@@ -167,6 +167,12 @@ for (const language of ['English', '한국어']) {
       await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 2500)); await flush(10); });
       assert.ok(shadow.querySelector('.global-home'));
       assert.equal(shadow.querySelector('.global-verification-loading'), null);
+      await press(shadow.querySelector('.global-bottom-menu-invite'));
+      await press(shadow.querySelector('.global-job-info-link'));
+      assert.match(shadow.querySelector('.won-job-example-note').textContent, language === 'English' ? /Sample listings/ : /예시 공고/);
+      assert.match(shadow.querySelector('.won-job-listing').getAttribute('aria-label'), language === 'English' ? /Open platform/ : /플랫폼으로 이동/);
+      await press(shadow.querySelector('.won-job-header button'));
+      await press(shadow.querySelector('.global-menu-header button[aria-label="' + (language === 'English' ? 'Home' : '홈') + '"]'));
       await press(shadow.querySelector('.global-inquiry-link'));
       assert.equal(shadow.querySelector('.transaction-history h1').textContent, language === 'English' ? 'Transactions' : '거래내역조회');
       await settle();

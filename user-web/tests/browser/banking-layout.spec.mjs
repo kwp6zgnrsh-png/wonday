@@ -71,6 +71,7 @@ test('PIN 입력 중 Tab으로 외부 툴바로 이동해 Enter로 앱 선택 �
 });
 
 for(const mode of ['', '?global'])test('앱 선택 복귀 '+(mode||'banking'),async({page})=>{
+ await page.setViewportSize({width:390,height:844});
  await page.goto('/tests/browser/banking-harness.html'+mode);
  await page.getByRole('button',{name:'앱 선택 화면으로 돌아가기',exact:true}).click();
  await expect(page.getByRole('status')).toHaveText('앱 선택 화면이 열렸어요');

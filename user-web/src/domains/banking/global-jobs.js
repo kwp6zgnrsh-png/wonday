@@ -177,6 +177,7 @@ function createGlobalJobsScreen(element, useState) {
               ),
             ], name);
           })),
+          h("p", { className: "won-job-example-note" }, korean ? "예시 공고입니다. 상세 링크가 없으면 해당 플랫폼 또는 도농 홈으로 이동합니다." : "Sample listings. Without a listing link, open the platform or Agriwork home."),
           h("div", { className: "won-job-results", "aria-live": "polite" }, listings.length ? listings.map(job => {
             const provider = providers.find(item => item.id === job.source);
             const internalFarm = job.source === "agriwork" && !job.url;
@@ -186,11 +187,12 @@ function createGlobalJobsScreen(element, useState) {
                 type: "button",
                 onClick: () => window.parent.postMessage({ type: "wonday:open-farm" }, window.location.origin),
               } : { href: job.url || provider.url, target: "_blank", rel: "noopener noreferrer" }),
-              "aria-label": job.title[locale] + " · " + provider.name[locale] + (korean ? " 열기" : " — Open"),
+              "aria-label": job.title[locale] + " · " + provider.name[locale] + (job.url ? (korean ? " 공고 상세 열기" : " — Open listing") : internalFarm ? (korean ? " 도농 홈으로 이동" : " — Open Agriwork home") : (korean ? " 플랫폼으로 이동" : " — Open platform")),
             }, [
               h("p", { className: "won-job-source" }, provider.name[locale]),
               job.company && h("p", { className: "won-job-company" }, job.company[locale]),
               h("h2", {}, job.title[locale]),
+              h("span", { className: "won-job-destination" }, job.url ? (korean ? "공고 상세 보기 ↗" : "View listing ↗") : internalFarm ? (korean ? "도농 홈으로 이동 →" : "Open Agriwork home →") : (korean ? provider.name[locale] + " 플랫폼으로 이동 ↗" : "Open " + provider.name[locale] + " platform ↗")),
               h("ul", { className: "won-job-tags" },
                 [h("li", {}, job.location?.[locale] ?? options.region.values[job.region][locale], "region"),
                   h("li", {}, options.employment.values[job.employment][locale], "employment")]
