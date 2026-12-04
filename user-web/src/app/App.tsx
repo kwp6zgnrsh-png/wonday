@@ -689,6 +689,7 @@ function App() {
     setModal("");nav(role==="EMPLOYER"?"내 공고":"내 근무");setDetail(null);setWork(null);setNotificationTarget({memberId,role,item});
   }
   function openFarmJob(job: Job) {
+    setNotificationTarget(null);
     setDetail(isEmployer ? job : { ...job, serverPosting: true });
     setSelected([]);
   }

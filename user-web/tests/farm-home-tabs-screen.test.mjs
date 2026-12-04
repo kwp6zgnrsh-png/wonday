@@ -173,3 +173,16 @@ test("[회귀 H-1R] 홈 분류·보기 전환에도 새로고침은 툴바 아�
   }
  }
 });
+
+test("[회귀 PR142-2] 캘린더 날짜 선택 → 목록은 날짜 조건·날짜 문구 제거, 달력 복귀도 선택 해제",async()=>{
+ await tab("맞춤 일자리");await view("캘린더형");await press(day(M+"-03"));
+ assert.deepEqual(query(filtered().at(-1)).dates,[M+"-03"]);
+ assert.match($(".farm-home-results").textContent,new RegExp(M+"-03"));
+ await view("목록형");
+ const q=query(filtered().at(-1));
+ assert.deepEqual(q,{page:["0"],size:["20"],regions:["41500"],cropCodes:["FT01010100010100"],workGroupIds:["OPEN_FIELD_HARVEST"]});
+ assert.doesNotMatch($(".farm-home-results").textContent,new RegExp(M+"-03"));
+ await view("캘린더형");
+ assert.equal(container.querySelector('[aria-pressed="true"][aria-label*="모집 공고"]'),null);
+ assert.deepEqual(query(filtered().at(-1)).dates,daysOf(M));
+});

@@ -5,6 +5,7 @@ import { after, afterEach, beforeEach, test } from "node:test";
 import { CSRF, WORKER, byText, click, deferred, flush, installDom, installFetch, json, viteServer } from "./farm-login-support.mjs";
 import { installApplyTimers } from "./farm-apply-support.mjs";
 import { CAL_PREFIX, LIST_PREFIX, OPTIONS, PREFS, calendar, options, page as homePage, prefs, route } from "./farm-home-tabs-support.mjs";
+import { DETAIL_URL as POSTING_DETAIL, detail as postingDetail } from "./farm-job-support.mjs";
 import { DETAIL as APP_DETAIL, HISTORY, LIST as APP_LIST, SUMMARY_URL as APP_SUMMARY, detail as appDetail, history, item as appItem, page as appPage } from "./farm-app-history-support.mjs";
 import { BASE, CSRF_URL, FIRST_READ_AT, LIST, ME, READ, READ_AT, SUMMARY, T, lists, note, ok, page, puts, readOk } from "./farm-worker-notifications-support.mjs";
 installDom();
@@ -83,3 +84,18 @@ for (const [l, who] of [["로그아웃", null], ["다른 근로자", { ...WORKER
     await toAlerts(); await fire("blur"); member = who; await fire("focus");
     assert.equal(rows().length, 0, "이전 근로자 알림 비노출");
   });
+
+for(const read of [false,true])test("[회귀 PR142-1] "+(read?"읽은":"미읽음")+" 알림 → 지원 상세 → 원래 공고 상세 표시",async()=>{
+ const appId=read?502:501;
+ allowPut=!read;
+ if(!read)fx.on("PUT",READ(2),()=>ok(readOk(2)));
+ fx.always("GET",POSTING_DETAIL(10),()=>ok(postingDetail(10,{title:"[가상] 알림에서 연 원래 공고"})));
+ await toAlerts();await press(rows()[read?1:0]);
+ assert.ok($(".farm-application-detail"));assert.ok(appCalls(appId).length>0);
+ await press(btn("원래 공고 보기"));
+ assert.ok(fx.calls.some(c=>c.url===POSTING_DETAIL(10)));
+ assert.ok($(".farm-job-detail"),"알림 지원 상세보다 공고 상세를 표시");
+ assert.match($(".farm-job-detail").textContent,/알림에서 연 원래 공고/);
+ assert.equal($(".farm-application-detail"),null);assert.equal(box(),null);
+ assert.equal(puts(fx).length,read?0:1,"공고 열기로 추가 읽음 PUT 없음");
+});
