@@ -423,7 +423,7 @@ function App() {
   const [applicationListVisit, setApplicationListVisit] = useState(0);
   const applicationCountQuery = useFarmApplicationCount(
     app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation && !detail && !work && ["홈", "마이페이지"].includes(tab) ? farmMember.id : null,
-    JSON.stringify([app, tab, farmProfilePage, applicationListVisit]));
+    JSON.stringify([app, tab, applicationListVisit]));
   const [farmPreferences, setFarmPreferences] = useSaved<FarmFilters>("onday-farm-preferences", emptyFarmFilters, normalizeFarmFilters);
 
   const [step, setStep] = useState(-1);
