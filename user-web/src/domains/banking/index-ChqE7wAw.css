@@ -400,7 +400,7 @@
 .global-home .global-home-nav > button:nth-child(3) { color: #626c77; }
 .global-home .global-home-nav > button:before { display: none; }
 @keyframes global-nav-full-pulse { 0%, 100% { background: #eaf5ff; } 50% { background: #a9d5ff; } }
-.global-home .global-transfer-banner, .global-home .global-home-tiles > button { pointer-events: none; cursor: default; }
+.global-home .global-transfer-banner, .global-home .global-home-tiles > button { pointer-events: auto; cursor: default; }
 .global-home button.global-certificate-banner:hover, .global-home button.global-certificate-banner:focus { background: #334f89; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .global-home .global-home-nav > button:is(:nth-child(2), :nth-child(4)) { animation: none; background: #eaf5ff; } }
 .global-home .global-home-nav > button { background: #fff; animation: none; box-shadow: none; font-size: 14px; font-weight: 650; }
@@ -532,3 +532,21 @@
 .bank-header-actions{gap:14px;align-items:center}.bank-header-actions button{width:25px;height:28px}.bank-header-actions .bank-header-icon{display:block;width:26px;height:26px;overflow:visible}.bank-header-actions .bank-menu-invite .bank-header-icon{width:26px;height:26px}.bank-header-actions>button>i{display:none}
 
 .transaction-example{font-size:12px;font-weight:500;color:#7b858e;letter-spacing:0}
+
+.global-demo-sms button { width: 100%; min-height: 44px; background: #0075c9; color: #fff; font-weight: 600; }
+.global-registration input[type="password"]::-ms-reveal, .global-registration input[type="password"]::-ms-clear { display: none; }
+
+/* Hide the clipped bell remnant in the source artwork, below the live bell icon. */
+.global-original-characters::after { content: ""; position: absolute; top: 0; right: 4%; width: 12%; height: 8px; background: #f1f5f9; pointer-events: none; }
+
+.global-services-section h2 > svg { width: 19px; height: 19px; flex-shrink: 0; color: #2c91fa; }
+
+.bank-menu-section h2 > .bank-category-icon, .global-services-section h2 > .bank-category-icon { width: 20px; height: 20px; flex-shrink: 0; }
+
+.global-menu-header .global-outline-icon { width: 24px; height: 24px; stroke-width: 1.9; }
+.global-menu-quick { padding: 22px 8px; gap: 8px; }
+.global-menu-quick button { gap: 14px; color: #303941; }
+.global-menu-quick .global-outline-icon { width: 34px; height: 34px; stroke-width: 1.7; overflow: visible; }
+.global-menu-quick span { font-size: 13px; line-height: 1.45; word-break: keep-all; overflow-wrap: normal; }
+
+.global-home .global-rates { padding: 28px 20px; margin: 0; align-items: center; }

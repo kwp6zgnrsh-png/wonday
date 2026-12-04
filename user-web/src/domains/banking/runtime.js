@@ -1,3 +1,5 @@
+import GlobalPermissionIcon from "./GlobalPermissionIcon";
+import BankCategoryIcon from "./BankCategoryIcon";
 import { currentBalance } from "../../../vendor/won-banking-web/src/transferLedger";
 import BankHeaderIcon from "../../../vendor/won-banking-web/src/BankHeaderIcon";
 import RecommendServiceIcon from "../../../vendor/won-banking-web/src/RecommendServiceIcon";
@@ -296,36 +298,8 @@ export function mountBanking(document, window) {
   }];
   const TransferHistory = ReferenceTransferHistory;
   var C = new URL(`./woori-financial-symbol-bZAUehy1.ico`, import.meta.url).href,
-    w = [[`편의서비스`, `check`, [`우리 WON데이 보험`, `우리WON모바일`, `우리WON지갑`, `모바일 신분증`, `투더문 공연예매`, `모바일 차용증`, `WON하는 부동산`, `세금돌려받기`, `전월세 AI지킴이`, `상가오피스 AI지킴이`, `부동산매매 AI진단기`, `부동산 AI가이드`, `WON 아르떼 갤러리`, `우리WON페이`, `우리제로페이`, `실손24`]], [`이체/출금`, `transfer`, [`즉시/예약이체`, `다건이체`, `자동이체 등록/관리`, `이체내역조회`, `이체관리`, `더치페이`, `ATM/영업점 출금`, `착오송금반환`]], [`계좌조회/관리`, `account`, [`전체계좌조회`, `해지계좌조회`, `계좌통합관리서비스`, `대출관리`, `퇴직연금관리`, `청약관리`, `휴면예금/보험금 찾기`, `연금 수급계좌 변경`, `오픈뱅킹관리`, `마이데이터관리`]], [`외화/해외`, `globe`, [`환전주머니`, `위비트래블`, `해외송금`, `외화서비스 모두보기`, `해외계좌 사전개설`]], [`공과금/세금`, `bill`, [`공과금/세금 납부`, `공과금/세금 납부내역 조회`, `자동납부 등록/조회`, `대학등록금 납부/조회`, `법원비용 납부/조회`]], [`상품`, `account`, [`입출금/예금/적금`, `대출`, `퇴직연금`, `청약`, `펀드`, `신탁`, `ISA`, `외화상품`, `골드/실버`, `보험`, `개인사업자`, `노란우산`, `우리금융그룹`]], [`카드`, `card`, [`우리카드 둘러보기`, `우리카드 이용내역/관리`, `대학학생증카드 발급`, `삼성카드 둘러보기`]], [`혜택`, `gift`, [`이벤트`, `WON PLAY`, `꿀머니 무료 적립`, `쿠폰함`, `e스포츠관`, `우리 아이`, `우리 틴틴`, `스무살 우리`, `우리 직장인셀럽`, `우리 원더라이프`, `전담직원 서비스`, `TWO CHAIRS`, `금융바우처`]], [`나눔/포용`, `heart`, [`굿윌스토어 물품 기부`, `AI포용채무진단`, `우리동네 선한가게`, `기부금`]], [`증명서/서류`, `document`, [`증명서/공공서류 발급`, `전자문서지갑`, `우리 위임장 서비스`]], [`영업점/ATM`, `bank`, [`영업점/ATM 찾기`, `자동화기기(ATM) 한도 복원`]], [`금융업무지원`, `document`, [`고객확인등록(KYC)`, `본인확인서(FATCA/CRS)`, `국민주택채권 매입/조회`, `수표조회`]], [`고객지원`, `help`, [`고객센터`, `분실신고`, `보이스피싱 피해예방`, `금융소비자정보`, `수어상담`]]];
-  function T({
-    kind: e
-  }) {
-    let t = {
-      check: `m6 12 4 4 8-8M12 2l3 2 4 1 1 4 2 3-2 3-1 4-4 1-3 2-3-2-4-1-1-4-2-3 2-3 1-4 4-1z`,
-      transfer: `M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4`,
-      account: `M3 6h18v13H3zM3 10h18M6 15h4`,
-      globe: `M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2q-8 10 0 20 8-10 0-20`,
-      bill: `M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8`,
-      card: `M5 3h14v18H5zM9 6v4`,
-      gift: `M3 8h18v5H3zM5 13v8h14v-8M12 8v13M12 8C3 8 7 0 12 8c5-8 9 0 0 0`,
-      heart: `M12 20 3 11C-1 3 9 1 12 7c3-6 13-4 9 4z`,
-      document: `M5 3h10l4 4v14H5zM8 11h8M8 15h6M15 3v5h4`,
-      bank: `m2 8 10-6 10 6zM5 10v9m7-9v9m7-9v9M2 22h20`,
-      help: `M8 8a4 4 0 1 1 6 3l-2 2v2M12 19h.01`
-    };
-    return (0, x.jsx)(`svg`, {
-      viewBox: `0 0 24 24`,
-      fill: `none`,
-      stroke: `currentColor`,
-      strokeWidth: `1.8`,
-      strokeLinecap: `round`,
-      strokeLinejoin: `round`,
-      "aria-hidden": `true`,
-      children: (0, x.jsx)(`path`, {
-        d: t[e] || t.document
-      })
-    });
-  }
+    w = [[`편의서비스`, `check`, [`우리 WON데이 보험`, `우리WON모바일`, `우리WON지갑`, `모바일 신분증`, `투더문 공연예매`, `모바일 차용증`, `WON하는 부동산`, `세금돌려받기`, `전월세 AI지킴이`, `상가오피스 AI지킴이`, `부동산매매 AI진단기`, `부동산 AI가이드`, `WON 아르떼 갤러리`, `우리WON페이`, `우리제로페이`, `실손24`]], [`이체/출금`, `transfer`, [`즉시/예약이체`, `다건이체`, `자동이체 등록/관리`, `이체내역조회`, `이체관리`, `더치페이`, `ATM/영업점 출금`, `착오송금반환`]], [`계좌조회/관리`, `account`, [`전체계좌조회`, `해지계좌조회`, `계좌통합관리서비스`, `대출관리`, `퇴직연금관리`, `청약관리`, `휴면예금/보험금 찾기`, `연금 수급계좌 변경`, `오픈뱅킹관리`, `마이데이터관리`]], [`외화/해외`, `globe`, [`환전주머니`, `위비트래블`, `해외송금`, `외화서비스 모두보기`, `해외계좌 사전개설`]], [`공과금/세금`, `bill`, [`공과금/세금 납부`, `공과금/세금 납부내역 조회`, `자동납부 등록/조회`, `대학등록금 납부/조회`, `법원비용 납부/조회`]], [`상품`, `product`, [`입출금/예금/적금`, `대출`, `퇴직연금`, `청약`, `펀드`, `신탁`, `ISA`, `외화상품`, `골드/실버`, `보험`, `개인사업자`, `노란우산`, `우리금융그룹`]], [`카드`, `card`, [`우리카드 둘러보기`, `우리카드 이용내역/관리`, `대학학생증카드 발급`, `삼성카드 둘러보기`]], [`혜택`, `gift`, [`이벤트`, `WON PLAY`, `꿀머니 무료 적립`, `쿠폰함`, `e스포츠관`, `우리 아이`, `우리 틴틴`, `스무살 우리`, `우리 직장인셀럽`, `우리 원더라이프`, `전담직원 서비스`, `TWO CHAIRS`, `금융바우처`]], [`나눔/포용`, `heart`, [`굿윌스토어 물품 기부`, `AI포용채무진단`, `우리동네 선한가게`, `기부금`]], [`증명서/서류`, `document`, [`증명서/공공서류 발급`, `전자문서지갑`, `우리 위임장 서비스`]], [`영업점/ATM`, `bank`, [`영업점/ATM 찾기`, `자동화기기(ATM) 한도 복원`]], [`금융업무지원`, `support`, [`고객확인등록(KYC)`, `본인확인서(FATCA/CRS)`, `국민주택채권 매입/조회`, `수표조회`]], [`고객지원`, `help`, [`고객센터`, `분실신고`, `보이스피싱 피해예방`, `금융소비자정보`, `수어상담`]]];
+  const T = BankCategoryIcon;
   const bankMenuIcons = {
     "settings": [["path", {
       "d": "M10 3.8c.8-1.6 3.2-1.6 4 0l1.1 1.8c.4.6 1 .9 1.7.9l2.1.1c1.8.1 3 2.1 2.1 3.7l-1 1.8a2 2 0 0 0 0 1.8l1 1.8c.9 1.6-.3 3.6-2.1 3.7l-2.1.1c-.7 0-1.3.3-1.7.9L14 22c-.8 1.3-3.2 1.3-4 0l-1.1-1.6c-.4-.6-1-.9-1.7-.9l-2.1-.1c-1.8-.1-3-2.1-2.1-3.7l1-1.8a2 2 0 0 0 0-1.8l-1-1.8c-.9-1.6.3-3.6 2.1-3.7l2.1-.1c.7 0 1.3-.3 1.7-.9z",
@@ -2745,14 +2719,14 @@ export function mountBanking(document, window) {
     });
   }
   const globalOutlineIcons = {
-    home: "M3 10.5 12 3l9 7.5v10H3z M10 20.5v-5h4v5",
+    home: "M2.5 10 12 2.5 21.5 10 M5 10.5v9a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-9 M12 14v3.5",
     inquiry: "M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6Z M6.8 8.5l2.4 7 2.8-6 2.8 6 2.4-7 M6.3 11.6h11.4",
     transfer: "M8.5 3h7l-1.6 4c4.6 2.5 6 6.2 6 9.8 0 2.5-1.5 4.2-4 4.2H8.1c-2.5 0-4-1.7-4-4.2 0-3.6 1.4-7.3 6-9.8L8.5 3Z M14.7 11.4h-3.9a1.5 1.5 0 1 0 0 3h2.4a1.5 1.5 0 1 1 0 3H9.3 M12 10v8.8",
     menu: "M3.5 5.5h17 M3.5 12h13 M3.5 18.5h17",
     bell: "M4 18h16l-2-2.7V9a6 6 0 0 0-12 0v6.3L4 18Z M10 21a2.3 2.3 0 0 0 4 0",
-    lock: "M6 9h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z M8 9V6a4 4 0 0 1 8 0v3 M12 14v3",
-    location: "m3 5 5-2 6 2 5-2v6 M3 5v13l5-2 3 1.2 M8 3v13 M14 5v4 M20.5 14a4 4 0 1 0-8 0c0 2.5 4 6.4 4 6.4s4-3.9 4-6.4Z M16.5 14h.01",
-    chat: "M7 4h12a2 2 0 0 1 2 2v8l-4-2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M3 8v11l4-2h9a2 2 0 0 0 2-2 M9 8h.01 M13 8h.01 M17 8h.01"
+    lock: "M7 10h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3Z M8 7V6a4 4 0 0 1 8 0v4 M12 15v3 M12 14.5h.01",
+    location: "M2 3.5 8 5.5 14 3.5 20 5.5v4 M2 3.5v17L8 22l4-1.3 M8 5.5V22 M14 3.5v8 M17.5 12a4.5 4.5 0 0 0-4.5 4.5c0 2.6 4.5 6.5 4.5 6.5s4.5-3.9 4.5-6.5a4.5 4.5 0 0 0-4.5-4.5Z M17.5 16.5h.01",
+    chat: "M8 2h12a2 2 0 0 1 2 2v13l-4-2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z M3 8a2 2 0 0 0-2 2v12l4-2h11a2 2 0 0 0 2-2 M10 8h.01 M14 8h.01 M18 8h.01"
   };
   function _e({
     kind,
@@ -2923,8 +2897,8 @@ export function mountBanking(document, window) {
             return a.length ? (0, x.jsxs)(`section`, {
               className: `global-services-section`,
               children: [(0, x.jsxs)(`h2`, {
-                children: [(0, x.jsx)(`span`, {
-                  children: t === 0 ? `✓` : t === 1 ? `₩` : t === 3 ? `◎` : `▧`
+                children: [(0, x.jsx)(T, {
+                  kind: korean ? ["check", "account", "transfer", "globe", "globe", "globe", "product", "support"][t] : w[t][1]
                 }), n]
               }), a.map(e => (0, x.jsxs)(`button`, {
                 className: isGlobalInsurance(e) ? `global-insurance-link` : isGlobalJobs(e) ? `global-insurance-link global-job-info-link` : ``,
@@ -3018,9 +2992,6 @@ export function mountBanking(document, window) {
                 children: `21.11`
               })]
             })]
-          }), (0, x.jsx)(`small`, {
-            className: `global-rate-note`,
-            children: label(`Sample rates for preview`)
           }), (0, x.jsx)(`div`, {
             className: `global-home-tiles`,
             children: [`Global Quick Transfer`, `International Transfer`, `Mobile MoneyGram`, `Currency Converter`].map((e, t) => (0, x.jsxs)(`button`, {
@@ -3266,6 +3237,11 @@ export function mountBanking(document, window) {
     const registrationNumberComplete = c.length === 6 && u.length === 1;
     const nameComplete = Boolean(i.trim());
     const registrationReady = nameComplete && registrationNumberComplete && mobileComplete;
+    (0, y.useEffect)(() => {
+      if (ne && e === 6 && m.every(Boolean)) {
+        re.current?.closest(".global-registration")?.querySelector(".global-footer .global-primary")?.click();
+      }
+    }, [ne, e, m]);
     function pasteRegistrationNumber(event) {
       const digits = event.clipboardData.getData("text").replace(/\D/g, "");
       if (digits.length <= 6) return;
@@ -3287,7 +3263,11 @@ export function mountBanking(document, window) {
       }
       let i = n.map((e, t) => window.setTimeout(e, 100 + t / Math.max(1, n.length) * 650)),
         o = window.setTimeout(() => {
-          e === 3 && !te ? C(!0) : te ? (C(!1), t(5)) : t(e => e + 1);
+          if (e === 3 && !te) C(!0);
+          else if (te) { C(!1); t(5); }
+          else if (e === 6) {
+            return;
+          } else t(e => e + 1);
         }, 1e3);
       return () => {
         i.forEach(window.clearTimeout), window.clearTimeout(o);
@@ -3296,7 +3276,7 @@ export function mountBanking(document, window) {
       re.current?.scrollTo(0, 0);
     }, [e, g, v, S]), (0, y.useEffect)(() => {
       if (e !== 7) return;
-      let t = window.setTimeout(() => T(!0), 1e3);
+      let t = window.setTimeout(() => T(!0), 2400);
       return () => window.clearTimeout(t);
     }, [e]);
     let ie = () => t(e => e + 1),
@@ -3310,6 +3290,14 @@ export function mountBanking(document, window) {
       onLogout: () => {
         E(!1), T(!1), t(2);
       }
+    });
+    if (e === 7) return (0, x.jsx)(`section`, {
+      className: `won-login-splash global-verification-loading`,
+      role: `status`,
+      "aria-label": D ? `인증 완료, 홈으로 이동 중` : `Verified, opening your home screen`,
+      "aria-live": `polite`,
+      "aria-busy": true,
+      dangerouslySetInnerHTML: { __html: wonSplashMarkup }
     });
     let oe = g === `mo` ? xe.map(localize) : k.map(localize),
       se = e => {
@@ -3436,51 +3424,7 @@ export function mountBanking(document, window) {
             }), (0, x.jsx)(`div`, {
               className: `global-permissions`,
               children: [[`camera`, `카메라`, `신분증 촬영, 서류제출 등에 사용`], [`photo`, `사진`, `이체확인증 저장 등에 사용`], [`location`, `위치`, `가까운 영업점 찾기 등에 사용`]].map(([e, t, n]) => (0, x.jsxs)(`div`, {
-                children: [(0, x.jsx)(`svg`, {
-                  viewBox: `0 0 48 48`,
-                  fill: `none`,
-                  stroke: `#182027`,
-                  strokeWidth: `2.4`,
-                  children: e === `camera` ? (0, x.jsxs)(x.Fragment, {
-                    children: [(0, x.jsx)(`path`, {
-                      d: `M6 14h8l4-6h12l4 6h8v26H6z`
-                    }), (0, x.jsx)(`circle`, {
-                      cx: `24`,
-                      cy: `26`,
-                      r: `8`,
-                      stroke: `#39a8ff`,
-                      strokeWidth: `4`
-                    })]
-                  }) : e === `photo` ? (0, x.jsxs)(x.Fragment, {
-                    children: [(0, x.jsx)(`rect`, {
-                      x: `7`,
-                      y: `6`,
-                      width: `34`,
-                      height: `32`,
-                      rx: `4`
-                    }), (0, x.jsx)(`path`, {
-                      d: `m10 33 10-11 7 7 5-5 7 9`,
-                      fill: `#39a8ff`,
-                      stroke: `none`
-                    }), (0, x.jsx)(`circle`, {
-                      cx: `32`,
-                      cy: `15`,
-                      r: `3`,
-                      fill: `#8bd0ff`,
-                      stroke: `none`
-                    })]
-                  }) : (0, x.jsxs)(x.Fragment, {
-                    children: [(0, x.jsx)(`path`, {
-                      d: `M24 43S8 28 8 18a16 16 0 0 1 32 0c0 10-16 25-16 25Z`
-                    }), (0, x.jsx)(`circle`, {
-                      cx: `24`,
-                      cy: `18`,
-                      r: `6`,
-                      fill: `#39a8ff`,
-                      stroke: `none`
-                    })]
-                  })
-                }), (0, x.jsxs)(`div`, {
+                children: [(0, x.jsx)(GlobalPermissionIcon, { kind: e }), (0, x.jsxs)(`div`, {
                   children: [(0, x.jsx)(`strong`, {
                     children: t
                   }), (0, x.jsx)(`p`, {
@@ -3512,7 +3456,7 @@ export function mountBanking(document, window) {
               children: D ? `만나서 반가워요.` : `Nice to meet you.`
             }), (0, x.jsx)(`p`, {
               className: `global-subtitle global-welcome-subtitle`,
-              children: D ? `우리WON글로벌과 편리한 금융생활을 시작하세요.` : `Start a convenient financial life with Woori WON Global.`
+              children: D ? `우리WON글로벌과 편리한 금융생활을 시작하세요.` : [`Start a convenient financial`, (0, x.jsx)(`br`, {}, "intro-break"), `life with Woori WON Global.`]
             }), (0, x.jsx)(`div`, {
               className: `global-welcome-art`,
               "aria-hidden": `true`,
@@ -3637,6 +3581,7 @@ export function mountBanking(document, window) {
             })]
           }), e === 6 && (0, x.jsxs)(x.Fragment, {
             children: [(0, x.jsx)(`h1`, {
+              "data-mobile-identity-consent": true,
               children: localize(`Please agree to the required items for mobile identity verification.`)
             }), se(`mobile`)]
           }), e === 7 && (0, x.jsxs)(`div`, {
@@ -3675,7 +3620,7 @@ export function mountBanking(document, window) {
             }), (0, x.jsxs)(`div`, {
               className: `global-login`,
               children: [(0, x.jsx)(`span`, {
-                children: D ? `이미 가입하셨나요?` : `You are already a member of Woori WON Global.`
+                children: D ? `이미 가입하셨나요?` : [`You are already a member`, (0, x.jsx)(`br`, {}, "login-break"), `of Woori WON Global.`]
               }), (0, x.jsx)(`button`, {
                 onClick: () => T(!0),
                 children: n === `한국어` ? `자동 로그인 ›` : `Auto Login ›`
@@ -3758,11 +3703,19 @@ export function mountBanking(document, window) {
     const overlay = document.createElement('div');
     overlay.className = 'won-login-splash';
     overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+    const loginScreen = button.closest('.global-registration');
+    const previousDisplay = loginScreen?.style.display;
+    if (loginScreen) { loginScreen.style.display = 'none'; loginScreen.inert = true; }
     overlay.setAttribute('aria-label', korean ? '자동 로그인 중' : 'Signing in');
     overlay.innerHTML = wonSplashMarkup;
     document.body.append(overlay);
     window.setTimeout(() => {
       overlay.remove();
+      if (loginScreen) {
+        loginScreen.style.display = previousDisplay;
+        loginScreen.inert = false;
+      }
       faceLoginPending = false;
       faceLoginConfirmed = true;
       button.click();
@@ -3773,7 +3726,7 @@ export function mountBanking(document, window) {
   document.addEventListener('click', event => {
     const button = event.target.closest('.global-footer .global-primary');
     const root = button?.closest('.global-registration');
-    if (!root || globalSmsAllowed || !root.querySelector('.global-checks') || !root.textContent.includes('mobile identity verification')) return;
+    if (!root || globalSmsAllowed || !root.querySelector('.global-checks') || !root.querySelector('[data-mobile-identity-consent]')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (root.querySelector('.global-demo-sms')) return;
@@ -3801,6 +3754,8 @@ export function mountBanking(document, window) {
       input.hidden = false;
       verify.hidden = false;
       input.value = '';
+      input.focus({ preventScroll: true });
+      box.scrollIntoView({ block: 'end', behavior: 'smooth' });
     };
     verify.onclick = () => {
       if (Date.now() > expires) {
