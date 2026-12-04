@@ -18,18 +18,18 @@ import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V19을 적용해 결과를 확인한다.
+// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V20을 적용해 결과를 확인한다.
 @Tag("integration")
 class FlywayMigrationTests {
 
 	@Test
-	void emptyDatabaseAppliesV1ThroughV19() throws Exception {
+	void emptyDatabaseAppliesV1ThroughV20() throws Exception {
 		String schema = newSchema("mig_empty");
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(19);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19");
+		assertThat(result.migrationsExecuted).isEqualTo(20);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
 			assertColumn(connection, schema, "job_posting", "time_zone", "varchar(64)", "YES", null);
 			assertColumn(connection, schema, "work_schedule", "terms_version", "int", "NO", "1");
@@ -62,7 +62,7 @@ class FlywayMigrationTests {
 	}
 
 	@Test
-	void existingV3DataIsPreservedAndUpgradedThroughV19() throws Exception {
+	void existingV3DataIsPreservedAndUpgradedThroughV20() throws Exception {
 		String schema = newSchema("mig_upgrade");
 		assertThat(flyway(schema, "3").migrate().success).isTrue();
 		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3");
@@ -84,8 +84,8 @@ class FlywayMigrationTests {
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(16);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19");
+		assertThat(result.migrationsExecuted).isEqualTo(17);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema); Statement sql = connection.createStatement()) {
 			assertIdentityColumns(connection, schema);
             assertColumn(connection, schema, "job_posting", "province_code", "varchar(2)", "YES", null);
@@ -152,6 +152,35 @@ class FlywayMigrationTests {
 			}
 		}
 	}
+
+    @Test
+    void workerWithdrawalReasonAllowsOnlyNotSelectedAndKeepsExistingReasons() throws Exception {
+        String schema = migratedSchema("mig_withdraw_reason");
+        try (Connection connection = MySqlTestDatabase.rootConnection(schema); Statement sql = connection.createStatement()) {
+            sql.executeUpdate("INSERT INTO member (login_id,password_hash,name,role) VALUES ('withdraw-worker','h','가상 근로자','WORKER')");
+            sql.executeUpdate("INSERT INTO member (login_id,password_hash,name,role) VALUES ('withdraw-employer','h','가상 고용주','EMPLOYER')");
+            sql.executeUpdate("INSERT INTO job_posting (employer_id,title,description,crop_code,work_location,default_headcount,default_daily_wage)"
+                + " VALUES (LAST_INSERT_ID(),'가상 공고','d','C','L',3,100000)");
+            sql.executeUpdate("INSERT INTO work_schedule (job_posting_id,work_date,planned_start_at,planned_end_at,status)"
+                + " VALUES (LAST_INSERT_ID(),'2026-12-10','2026-12-10 09:00:00','2026-12-10 17:00:00','OPEN')");
+            sql.executeUpdate("INSERT INTO application (work_schedule_id,worker_id,status,not_selected_reason_code,applied_at)"
+                + " VALUES (LAST_INSERT_ID(),(SELECT id FROM member WHERE login_id='withdraw-worker'),'NOT_SELECTED','WORKER_WITHDRAWN','2026-12-01 00:00:00')");
+            assertThatThrownBy(() -> sql.executeUpdate("UPDATE application SET status='PENDING'"))
+                .isInstanceOf(SQLException.class).hasMessageContaining("ck_application_not_selected_reason");
+            assertThatThrownBy(() -> sql.executeUpdate("UPDATE application SET not_selected_reason_code='UNSUPPORTED'"))
+                .isInstanceOf(SQLException.class).hasMessageContaining("ck_application_not_selected_reason");
+            sql.executeUpdate("UPDATE application SET not_selected_reason_code='WORK_CANCELLED'");
+            sql.executeUpdate("UPDATE application SET not_selected_reason_code='WORKER_WITHDRAWN'");
+            try (ResultSet rows = sql.executeQuery("SELECT status,not_selected_reason_code,applied_at,application_round,recruitment_closure_id FROM application")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString("status")).isEqualTo("NOT_SELECTED");
+                assertThat(rows.getString("not_selected_reason_code")).isEqualTo("WORKER_WITHDRAWN");
+                assertThat(rows.getTimestamp("applied_at").toLocalDateTime()).isEqualTo(java.time.LocalDateTime.parse("2026-12-01T00:00:00"));
+                assertThat(rows.getInt("application_round")).isEqualTo(1);
+                assertThat(rows.getObject("recruitment_closure_id")).isNull();
+            }
+        }
+    }
 
     private static void assertEmptyFavorites(Connection connection) throws SQLException {
         for (String table : List.of("worker_job_favorite", "worker_job_favorite_receipt")) {

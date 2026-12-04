@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class WorkApplicantQueryService {
-	private static final Set<String> FILTERS = Set.of("ALL", "PENDING", "SELECTED", "NOT_SELECTED");
+	private static final Set<String> FILTERS = Set.of("ALL", "PENDING", "SELECTED", "NOT_SELECTED", "WITHDRAWN");
 	private final MemberRepository members;
 	private final WorkApplicantRepository repository;
 	private final WorkScheduleRepository schedules;

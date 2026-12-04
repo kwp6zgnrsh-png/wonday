@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="APP-02 지원·성공 기록 엔티티와 저장소 선언 (단위)" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-04T00:00:56.048Z" hostname="DESKTOP-AREU9S4" time="3.325">
+  <properties/>
+  <testcase name="잠금 선언: 근로자 요청 잠금·공고·현재 지원은 PESSIMISTIC_WRITE (실제 FOR UPDATE 실행 아님)" classname="com.wonday.farm.application.entity.ApplicationEntityTest" time="1.581"/>
+  <testcase name="재지원 해제는 current만 false로 바꾸고 상태·시각·회차·버전·ID를 유지 (두 번 호출해도 같음)" classname="com.wonday.farm.application.entity.ApplicationEntityTest" time="1.514"/>
+  <testcase name="지원 엔티티의 공개 변경 메서드는 재지원 해제·선정·작업 취소·모집 마감 미선정·근로자 지원 취소" classname="com.wonday.farm.application.entity.ApplicationEntityTest" time="0.035"/>
+  <testcase name="SQL 선언: 최대 회차는 coalesce(max, 0), 차단 근무는 과거 회차 포함·취소 제외·완료 포함, 취소 근무는 미완료 CANCELLED만" classname="com.wonday.farm.application.entity.ApplicationEntityTest" time="0.003"/>
+  <testcase name="성공 기록: 생성자 값 그대로, 모든 컬럼 updatable=false, 공개 변경 메서드 없음, 만료·삭제 필드 없음" classname="com.wonday.farm.application.entity.ApplicationEntityTest" time="0.022"/>
+  <testcase name="0 이하 근로자·일정·회차·버전 또는 null 시각은 IllegalArgumentException" classname="com.wonday.farm.application.entity.ApplicationEntityTest" time="0.019"/>
+  <testcase name="새 지원: PENDING·current=true·접수 버전·두 접수 시각 모두 UTC 값" classname="com.wonday.farm.application.entity.ApplicationEntityTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

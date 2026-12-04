@@ -1,0 +1,79 @@
+ M farm-api/src/main/java/com/wonday/farm/application/entity/JobApplication.java
+ M farm-api/src/main/java/com/wonday/farm/application/exception/ApplicationErrorHandler.java
+ M farm-api/src/main/java/com/wonday/farm/application/repository/MyApplicationQueryRepository.java
+ M farm-api/src/main/java/com/wonday/farm/application/service/MyApplicationQueryService.java
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/work/repository/WorkApplicantRepository.java
+ M farm-api/src/main/java/com/wonday/farm/work/service/WorkApplicantQueryService.java
+ M farm-api/src/test/java/com/wonday/farm/application/service/MyApplicationQueryServiceTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+ M farm-api/src/test/java/com/wonday/farm/work/service/WorkApplicantQueryServiceTest.java
+ M user-web/README.md
+ M user-web/src/app/App.css
+ M user-web/src/app/App.tsx
+ M user-web/src/domains/farm/api/farmApplicantApi.ts
+ M user-web/src/domains/farm/api/farmApplicationHistoryApi.ts
+ M user-web/src/domains/farm/components/FarmApplicants.tsx
+ M user-web/src/domains/farm/components/FarmApplicationHistory.tsx
+ M user-web/src/domains/farm/hooks/useFarmApplicationHistory.ts
+ M user-web/tests/farm-app-history-screens.test.mjs
+ M user-web/tests/farm-app-history-support.mjs
+ M user-web/tests/farm-applicants-api.test.mjs
+ M user-web/tests/farm-login-support.mjs
+?? farm-api/src/main/java/com/wonday/farm/application/api/ApplicationWithdrawalApi.java
+?? farm-api/src/main/java/com/wonday/farm/application/dto/ApplicationWithdrawalResponse.java
+?? farm-api/src/main/java/com/wonday/farm/application/service/ApplicationWithdrawalService.java
+?? farm-api/src/main/resources/db/migration/V20__allow_worker_application_withdrawal.sql
+?? farm-api/src/test/java/com/wonday/farm/application/api/ApplicationWithdrawalApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/application/service/ApplicationWithdrawalServiceTest.java
+?? user-web/docs/farm-application-withdrawal-api.md
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/implementation-checks.md
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/VERIFICATION_REPORT.md
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/after/changed-files.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/after/git.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/after/status.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/ApplicationWithdrawalApiTest.java.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/ApplicationWithdrawalServiceTest.java.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/farm-app-history-screens.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/farm-application-withdrawal-api.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/farm-application-withdrawal-app.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/farm-application-withdrawal-hook.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/farm-application-withdrawal-screen.test.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/farm-login-support.mjs.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/git.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/hashes.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/before/status.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/evidence/TEST-com.wonday.farm.application.api.ApplicationWithdrawalApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/evidence/TEST-com.wonday.farm.application.service.ApplicationWithdrawalServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/unit-test/w1-w5-implementation-fixes.md
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/RECHECK_REPORT.md
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/after/changed-files.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/after/git.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/after/status.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/before/git.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/before/hashes.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/before/status.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/evidence/TEST-com.wonday.farm.application.api.ApplicationWithdrawalApiTest.xml
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/evidence/TEST-com.wonday.farm.application.service.ApplicationWithdrawalServiceTest.xml
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w1-w5-recheck/w6-implementation-fixes.md
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/RECHECK_REPORT.md
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/after/changed-files.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/after/git.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/after/status.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/before/git.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/before/hashes.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w6-recheck/before/status.txt
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/w7-implementation-fixes.md
+?? user-web/src/domains/farm/api/farmApplicationWithdrawalApi.ts
+?? user-web/src/domains/farm/components/FarmApplicationWithdrawalPanel.tsx
+?? user-web/src/domains/farm/hooks/useFarmApplicationWithdrawal.ts
+?? user-web/tests/farm-application-withdrawal-api.test.mjs
+?? user-web/tests/farm-application-withdrawal-app.test.mjs
+?? user-web/tests/farm-application-withdrawal-hook.test.mjs
+?? user-web/tests/farm-application-withdrawal-screen.test.mjs

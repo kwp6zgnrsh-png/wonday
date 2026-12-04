@@ -1,0 +1,49 @@
+// 모의 HTTP만 사용하는 단위 테스트. 실제 서버·DB는 사용하지 않는다.
+import assert from "node:assert/strict";
+import {after,afterEach,beforeEach,test} from "node:test";
+import {CSRF,WORKER,installFetch,json,viteServer} from "./farm-login-support.mjs";
+const vite=await viteServer();after(()=>vite.close());
+const api=await vite.ssrLoadModule("/src/domains/farm/api/farmApplicationWithdrawalApi.ts");
+const r={applicationId:301,jobPostingId:101,workScheduleId:201,applicationRound:1};
+const receipt={...r,status:"WITHDRAWN",withdrawnAt:"2026-12-03T01:02:03.123456Z"};
+const url="/api/farm/me/applications/301/withdrawal",me="/api/farm/auth/me",csrf="/api/farm/auth/csrf";
+let fx;
+beforeEach(()=>{fx=installFetch();fx.always("GET",me,()=>json(200,WORKER)).always("GET",csrf,()=>json(200,CSRF));});
+afterEach(()=>assert.deepEqual(fx.unexpected,[]));
+test("본문 없는 POST와 CSRF, 전후 본인 확인, 동일 응답 재확인",async()=>{
+ fx.always("POST",url,()=>json(200,receipt));
+ const first=await api.withdrawFarmApplication(WORKER.id,r),second=await api.withdrawFarmApplication(WORKER.id,r);
+ assert.deepEqual({...first},receipt);assert.deepEqual(first,second);
+ assert.deepEqual(fx.calls.slice(0,5).map(c=>[c.method,c.url]),[["GET",me],["GET",csrf],["GET",me],["POST",url],["GET",me]]);
+ const post=fx.calls.find(c=>c.method==="POST");
+ assert.equal(post.init.body,undefined);assert.equal(post.init.headers["X-CSRF-TOKEN"],CSRF.token);
+ assert.equal(post.init.credentials,"same-origin");assert.equal(post.init.cache,"no-store");assert.equal(post.init.redirect,"error");
+});
+test("CSRF 전처리 실패는 POST 전송 없음",async()=>{
+ fx.on("GET",csrf,json(500,{}));
+ await assert.rejects(api.withdrawFarmApplication(WORKER.id,r),e=>!e.requestSent&&!e.outcomeUnknown);
+ assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
+});
+test("POST 503과 잘못된 성공 응답은 미확정",async()=>{
+ fx.on("POST",url,json(503,{})).on("POST",url,json(200,{...receipt,applicationRound:2}));
+ await assert.rejects(api.withdrawFarmApplication(WORKER.id,r),e=>e.requestSent&&e.outcomeUnknown);
+ await assert.rejects(api.withdrawFarmApplication(WORKER.id,r),e=>e.requestSent&&e.outcomeUnknown);
+});
+test("선정 경합 409는 최신 상태를 확인할 수 있는 명시적 거절",async()=>{
+ fx.on("POST",url,json(409,{code:"APPLICATION_ALREADY_SELECTED"}));
+ await assert.rejects(api.withdrawFarmApplication(WORKER.id,r),e=>e.status===409&&!e.outcomeUnknown&&e.code==="APPLICATION_ALREADY_SELECTED");
+});
+test("POST 인증 거절 및 후속 다른 회원은 이전 결과를 노출하지 않음",async()=>{
+ fx.on("POST",url,json(401,{}));
+ await assert.rejects(api.withdrawFarmApplication(WORKER.id,r),e=>e.status===401&&e.sessionChanged&&!e.outcomeUnknown);
+ fx.on("GET",me,json(200,WORKER)).on("GET",me,json(200,WORKER)).on("GET",me,json(200,{...WORKER,id:WORKER.id+1}));
+ fx.on("POST",url,json(200,receipt));
+ await assert.rejects(api.withdrawFarmApplication(WORKER.id,r),e=>e.sessionChanged&&e.outcomeUnknown);
+});
+test("GET 준비는 서버 허용 상태와 실제 보관 영수증을 읽고 POST하지 않음",async()=>{
+ const body={...r,title:"가상 공고",workDate:"2026-12-10",plannedStartAt:"2026-12-10T09:00:00",plannedEndAt:"2026-12-10T17:00:00",timeZone:"GMT+9",canWithdraw:false,unavailableReason:"ALREADY_WITHDRAWN",asOf:"2026-12-03T01:02:03Z",receipt};
+ fx.on("GET",url,json(200,body));
+ const result=await api.getWithdrawalPreview(WORKER.id,r);
+ assert.deepEqual({...result.receipt},receipt);
+ assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
+});

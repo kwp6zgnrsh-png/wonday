@@ -170,7 +170,7 @@ class WorkApplicantQueryServiceTest {
 	@DisplayName("필터·개수")
 	class Inputs {
 		@ParameterizedTest
-		@ValueSource(strings = {"PENDING", "ALL", "SELECTED", "NOT_SELECTED"})
+		@ValueSource(strings = {"PENDING", "ALL", "SELECTED", "NOT_SELECTED", "WITHDRAWN"})
 		@DisplayName("허용 필터는 그대로 전달(생략은 PENDING), 현재 회차 쿼리만 사용")
 		void filters(String filter) {
 			list(filter, null, null);

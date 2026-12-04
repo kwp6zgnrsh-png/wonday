@@ -18,6 +18,7 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 		 when assignment.id is not null and change_record.change_type = 'EARLY_ENDED' then 'EARLY_ENDED'
 		 when assignment.id is not null and assignment.completed_at_utc is not null then 'COMPLETED'
 		 when assignment.id is not null then 'CONFIRMED'
+		 when app.status = 'NOT_SELECTED' and app.not_selected_reason_code = 'WORKER_WITHDRAWN' then 'NOT_SELECTED'
 		 when schedule.status = 'REMOVED' then 'CANCELLED'
 		 when app.status = 'PENDING' then 'PENDING'
 		 when app.status = 'NOT_SELECTED' then 'NOT_SELECTED'
@@ -75,8 +76,8 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 
 	@Query(value = SELECT_ROW + FROM_ROW + """
 		where app.worker_id = :workerId and app.is_current = 1
-		 and (:filter = 'ALL' or (""" + DISPLAY_STATUS + """
-		 ) = :filter)
+		 and (:filter = 'ALL' or (:filter = 'WITHDRAWN' and app.status = 'NOT_SELECTED' and app.not_selected_reason_code = 'WORKER_WITHDRAWN') or (coalesce(app.not_selected_reason_code, '') <> 'WORKER_WITHDRAWN' and (""" + DISPLAY_STATUS + """
+		 ) = :filter))
 		 and (:beforeId is null or coalesce(app.applied_at_utc, app.applied_at) < :beforeAt
 		  or (coalesce(app.applied_at_utc, app.applied_at) = :beforeAt and app.id < :beforeId))
 		order by coalesce(app.applied_at_utc, app.applied_at) desc, app.id desc
@@ -112,8 +113,8 @@ public interface MyApplicationQueryRepository extends Repository<JobApplication,
 
     @Query(value = SELECT_ROW + FROM_ROW + """
         where app.worker_id = :workerId and app.is_current = 1
-         and (:filter = 'ALL' or (""" + DISPLAY_STATUS + """
-         ) = :filter)
+         and (:filter = 'ALL' or (:filter = 'WITHDRAWN' and app.status = 'NOT_SELECTED' and app.not_selected_reason_code = 'WORKER_WITHDRAWN') or (coalesce(app.not_selected_reason_code, '') <> 'WORKER_WITHDRAWN' and (""" + DISPLAY_STATUS + """
+         ) = :filter))
          and (""" + CARD_WORK_DATE + """
          ) >= :fromDate and (""" + CARD_WORK_DATE + """
          ) <= :toDate

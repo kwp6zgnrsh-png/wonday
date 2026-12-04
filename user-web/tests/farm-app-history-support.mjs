@@ -10,7 +10,7 @@ export function LIST({ status = "ALL", limit = 20, from = null, to = null, curso
   if (cursor !== null) query.set("cursor", cursor);
   return BASE + "?" + query;
 }
-export const STATUSES = ["ALL", "PENDING", "CONFIRMED", "NOT_SELECTED", "CANCELLED", "EARLY_ENDED", "COMPLETED"];
+export const STATUSES = ["ALL", "PENDING", "CONFIRMED", "NOT_SELECTED", "WITHDRAWN", "CANCELLED", "EARLY_ENDED", "COMPLETED"];
 
 export function card(extra = {}) {
   return {

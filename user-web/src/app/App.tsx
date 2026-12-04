@@ -36,6 +36,7 @@ import {FarmFavoriteContext} from "../domains/farm/model/farmFavoriteContext";
 import FarmFavoriteNotice from "../domains/farm/components/FarmFavoriteNotice";
 import FarmServerFavorites from "../domains/farm/components/FarmServerFavorites";
 import FarmApplicationHistory, { ApplicationQueryError } from "../domains/farm/components/FarmApplicationHistory";
+import { useFarmApplicationWithdrawal } from "../domains/farm/hooks/useFarmApplicationWithdrawal";
 import { useFarmApplicationCount } from "../domains/farm/hooks/useFarmApplicationHistory";
 import { isApplicationSessionError } from "../domains/farm/api/farmApplicationHistoryApi";
 import { useFarmPostingList } from "../domains/farm/hooks/useFarmJobQuery";
@@ -331,6 +332,11 @@ function App() {
   const restoreCancelAllSession = farmWorkCancelAll.restoreVerifiedSession;
   const restoreScheduleSession = farmScheduleUpdate.restoreVerifiedSession;
   const restoreWorkGroupSession = farmWorkGroupUpdate.restoreVerifiedSession;
+  const farmWithdrawal = useFarmApplicationWithdrawal(farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null);
+  const restoreWithdrawalSession = farmWithdrawal.restoreVerifiedSession;
+  useEffect(() => {
+    if (farmMember?.role === "WORKER" && !farmAuth.operation) restoreWithdrawalSession(farmMember);
+  }, [farmMember, farmAuth.operation, restoreWithdrawalSession]);
   const restoreCompletionSession = farmWorkCompletion.restoreVerifiedSession;
   const restoreScheduleCancellationSession = farmScheduleCancellation.restoreVerifiedSession;
   const restorePostingRegion = farmPostingRegion.restoreVerifiedSession;
@@ -1347,7 +1353,7 @@ function App() {
                         {tab === "내 근무" && farmMember && (
                           <>
                             <h2>차곡차곡, 나의 하루</h2>
-                            <FarmApplicationHistory confirmationActions={farmConfirmation} changeReasonActions={farmChangeReason} key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
+                            <FarmApplicationHistory withdrawalActions={farmWithdrawal} onWithdrawalChanged={applicationCountQuery.refresh} confirmationActions={farmConfirmation} changeReasonActions={farmChangeReason} key={farmMemberId + ":" + applicationListVisit} memberId={farmMember.id}
                               onCheckSession={() => { void farmAuth.refresh(); }} onOpenPosting={openFarmJob} />
                           </>
                         )}

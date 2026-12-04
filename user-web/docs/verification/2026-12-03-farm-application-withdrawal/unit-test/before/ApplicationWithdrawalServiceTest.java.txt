@@ -1,0 +1,132 @@
+package com.wonday.farm.application.service;
+
+import static com.wonday.farm.application.testsupport.ApplicationTestData.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import java.time.*;
+import java.util.*;
+import com.wonday.farm.application.entity.*;
+import com.wonday.farm.application.exception.ApplicationException;
+import com.wonday.farm.application.repository.*;
+import com.wonday.farm.application.validation.ApplicationRequestValidator;
+import com.wonday.farm.job.entity.*;
+import com.wonday.farm.job.repository.*;
+import com.wonday.farm.member.*;
+import com.wonday.farm.work.entity.WorkAssignment;
+import com.wonday.farm.work.repository.WorkSelectionRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.util.ReflectionTestUtils;
+
+// Repository mock 단위 테스트다. 실제 DB 잠금·트랜잭션 롤백은 실행하지 않는다.
+class ApplicationWithdrawalServiceTest {
+    final MemberRepository members=mock(MemberRepository.class);
+    final ApplicationRequestLockRepository locks=mock(ApplicationRequestLockRepository.class);
+    final JobPostingRepository postings=mock(JobPostingRepository.class);
+    final WorkScheduleRepository schedules=mock(WorkScheduleRepository.class);
+    final JobApplicationRepository applications=mock(JobApplicationRepository.class);
+    final WorkSelectionRepository assignments=mock(WorkSelectionRepository.class);
+    final ApplicationReceiptRepository receipts=mock(ApplicationReceiptRepository.class);
+    final Map<String,ApplicationReceipt> saved=new HashMap<>();
+    final Instant now=Instant.parse("2026-12-01T01:02:03.123456789Z");
+    JobPosting posting;
+    WorkSchedule schedule;
+    JobApplication app;
+    ApplicationWithdrawalService at(Instant instant) {
+        return new ApplicationWithdrawalService(members,locks,postings,schedules,applications,assignments,receipts,Clock.fixed(instant,ZoneOffset.UTC));
+    }
+    @BeforeEach void setup(){
+        posting=posting(POSTING_ID,3);
+        schedule=schedule(posting,201,LocalDate.parse("2026-12-10"),1);
+        app=existing(301,201,1,"PENDING",LocalDateTime.parse("2026-11-30T00:00:00"));
+        when(members.findById(WORKER_ID)).thenReturn(Optional.of(member(WORKER_ID,MemberRole.WORKER)));
+        when(locks.lockWorker(WORKER_ID)).thenReturn(Optional.of(BeanUtils.instantiateClass(ApplicationRequestLock.class)));
+        var location=mock(JobApplicationRepository.OwnedLocation.class);
+        when(location.getPostingId()).thenReturn(POSTING_ID);when(location.getScheduleId()).thenReturn(201L);
+        when(applications.findOwnedLocation(WORKER_ID,301)).thenReturn(Optional.of(location));
+        when(postings.findByIdForUpdate(POSTING_ID)).thenReturn(Optional.of(posting));
+        when(schedules.findByIdAndJobPosting_Id(201,POSTING_ID)).thenReturn(Optional.of(schedule));
+        when(applications.findScopedForUpdate(301,201)).thenReturn(Optional.of(app));
+        when(assignments.findByApplicationForUpdate(301)).thenReturn(Optional.empty());
+        when(receipts.findByWorkerIdAndRequestKey(eq(WORKER_ID),anyString())).thenAnswer(i->Optional.ofNullable(saved.get(i.getArgument(1))));
+        when(receipts.saveAndFlush(any())).thenAnswer(i->{ApplicationReceipt receipt=i.getArgument(0);saved.put(receipt.getRequestKey(),receipt);return receipt;});
+    }
+    @Test void withdrawalPreservesOriginalRoundAndTimestampAndCountsAsCurrent(){
+        var applied=app.getAppliedAtUtc();
+        var result=at(now).withdraw(WORKER_ID,301);
+        assertThat(result.status()).isEqualTo("WITHDRAWN");
+        assertThat(result.withdrawnAt()).isEqualTo(Instant.parse("2026-12-01T01:02:03.123456Z"));
+        assertThat(app.getStatus()).isEqualTo("NOT_SELECTED");
+        assertThat(app.getNotSelectedReasonCode()).isEqualTo("WORKER_WITHDRAWN");
+        assertThat(app.getApplicationRound()).isEqualTo(1);
+        assertThat(app.getAppliedAtUtc()).isEqualTo(applied);
+        assertThat(app.isCurrent()).isTrue();
+        verify(applications).saveAndFlush(app);
+        verify(receipts).saveAndFlush(any());
+    }
+    @Test void previewUsesServerClockAndDoesNotCreateReceipt(){
+        assertThat(at(now).preview(WORKER_ID,301).canWithdraw()).isTrue();
+        var start=Instant.parse("2026-12-10T00:00:00Z");
+        assertThat(at(start).preview(WORKER_ID,301).unavailableReason()).isEqualTo("SCHEDULE_STARTED");
+        verify(receipts,never()).saveAndFlush(any());verify(applications,never()).saveAndFlush(any());
+    }
+    @Test void pausedDateStillAllowsWithdrawal(){
+        ReflectionTestUtils.setField(schedule,"status",WorkSchedule.Status.PAUSED);
+        assertThat(at(now).withdraw(WORKER_ID,301).status()).isEqualTo("WITHDRAWN");
+    }
+    @Test void replayAfterReapplicationAndStartReturnsOriginalReceiptWithoutChangingNewRound(){
+        var original=at(now).withdraw(WORKER_ID,301);
+        app.retireForReapplication();
+        var newer=new JobApplication(WORKER_ID,201,2,1,LocalDateTime.now(Clock.fixed(now,ZoneOffset.UTC)));
+        var repeated=at(Instant.parse("2027-01-01T00:00:00Z")).withdraw(WORKER_ID,301);
+        assertThat(repeated).isEqualTo(original);
+        assertThat(at(now).preview(WORKER_ID,301).receipt()).isEqualTo(original);
+        assertThat(newer.getStatus()).isEqualTo("PENDING");assertThat(newer.isCurrent()).isTrue();
+        verify(applications,times(1)).saveAndFlush(any());
+        verify(receipts,times(1)).saveAndFlush(any());
+    }
+    @Test void selectedAssignmentWinsRaceEvenIfApplicationWasPending(){
+        when(assignments.findByApplicationForUpdate(301)).thenReturn(Optional.of(BeanUtils.instantiateClass(WorkAssignment.class)));
+        assertThatThrownBy(()->at(now).withdraw(WORKER_ID,301)).isInstanceOfSatisfying(ApplicationException.class,
+            e->assertThat(e.code()).isEqualTo("APPLICATION_ALREADY_SELECTED"));
+        verify(applications,never()).saveAndFlush(any());verify(receipts,never()).saveAndFlush(any());
+    }
+    @Test void removedDateAndOtherOwnersCannotBeWithdrawn(){
+        ReflectionTestUtils.setField(schedule,"status",WorkSchedule.Status.REMOVED);
+        assertThatThrownBy(()->at(now).withdraw(WORKER_ID,301)).isInstanceOfSatisfying(ApplicationException.class,
+            e->assertThat(e.code()).isEqualTo("SCHEDULE_REMOVED"));
+        assertThatThrownBy(()->at(now).withdraw(WORKER_ID,999)).isInstanceOfSatisfying(ApplicationException.class,
+            e->assertThat(e.status().value()).isEqualTo(404));
+        verify(receipts,never()).saveAndFlush(any());
+    }
+    @Test void employerCannotReadOrWriteWithdrawal(){
+        when(members.findById(WORKER_ID)).thenReturn(Optional.of(member(WORKER_ID,MemberRole.EMPLOYER)));
+        assertThatThrownBy(()->at(now).preview(WORKER_ID,301)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(()->at(now).withdraw(WORKER_ID,301)).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(locks,postings,schedules,applications,assignments,receipts);
+    }
+    @Test void internalReceiptNamespaceCannotBeSuppliedAsApplyRequestKey(){
+        assertThat(ApplicationWithdrawalService.receiptKey(Long.MAX_VALUE)).hasSizeLessThanOrEqualTo(36);
+        assertThatThrownBy(()->ApplicationRequestValidator.requestKey(ApplicationWithdrawalService.receiptKey(301)))
+            .isInstanceOf(ApplicationException.class);
+    }
+    @Test void reapplicationUsesNewApplicationAndRoundLeavingWithdrawalReceiptUntouched(){
+        var withdrawn=at(now).withdraw(WORKER_ID,301);
+        when(applications.findCurrentForUpdate(WORKER_ID,201)).thenReturn(Optional.of(app));
+        when(applications.maxRound(WORKER_ID,201)).thenReturn(1);
+        when(applications.saveAllAndFlush(anyList())).thenAnswer(i->{
+            List<JobApplication> list=i.getArgument(0);
+            for(var row:list)if(row.getId()==null)ReflectionTestUtils.setField(row,"id",302L);
+            return list;
+        });
+        var apply=new JobApplicationService(members,postings,schedules,applications,locks,receipts,new ApplicationReceiptCodec(),Clock.fixed(now,ZoneOffset.UTC));
+        var result=apply.apply(WORKER_ID,POSTING_ID,KEY,request(201,1));
+        assertThat(result.body().applications().getFirst().applicationId()).isEqualTo(302L);
+        assertThat(result.body().applications().getFirst().applicationRound()).isEqualTo(2);
+        assertThat(app.isCurrent()).isFalse();assertThat(app.getNotSelectedReasonCode()).isEqualTo("WORKER_WITHDRAWN");
+        assertThat(at(now).withdraw(WORKER_ID,301)).isEqualTo(withdrawn);
+    }
+}
