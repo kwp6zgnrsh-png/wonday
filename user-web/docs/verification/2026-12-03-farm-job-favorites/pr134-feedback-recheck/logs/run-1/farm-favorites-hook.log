@@ -1,0 +1,213 @@
+✔ [회귀 F-1] 코드 없는 404 뒤에도 최초 키·본문 유지 후 같은 요청으로 성공 (428.0081ms)
+✔ 미확정 → 재확인 전처리 404에도 최초 키·본문과 미확정 유지 → 성공 (13.917ms)
+✔ 이전 성공 뒤 새 해제의 미확정은 각각 보존 (8.5593ms)
+✔ 성공한 같은 요청 재확인 실패는 이미 확인한 성공을 미확정으로 바꾸지 않음 (9.8432ms)
+✔ 단순 포커스 이동은 PUT 유지, 실제 화면 이탈은 중단·미확정 보존 (24.6715ms)
+✔ 확인된 다른 회원은 찜 상태·건수·이전 성공을 모두 가림 (15.5009ms)
+✔ 이전 성공과 별개인 새 해제 인증 거절은 재인증 뒤 새 선택으로만 제출 (31.1475ms)
+✔ A의 늦은 조회 거절은 B의 찜 상태와 세션을 차단하지 않음 (23.3239ms)
+✔ 조회 전·조회 실패 상태로는 쓰기를 시작하지 않고 건수는 0이 아닌 null (19.7427ms)
+✔ 건수만 실패해도 상태는 유지되고 다시 조회로 복구 (19.6288ms)
+✔ 쓰기 성공은 상태·건수를 다시 조회하고 추가 쓰기는 없음 (10.8882ms)
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ 진행 중에는 두 번째 토글·재확인이 전송되지 않음 (21.1662ms)
+✔ 미확정 중 새 토글은 전송되지 않음(등록·해제 모두) (26.318ms)
+✔ 미확정 뒤 일반 다시 조회로는 자동 재전송·미확정 해제 없음 (15.0091ms)
+✔ 재확인 전처리 CSRF 500만으로 최초 미확정을 해제하지 않음 (6.6454ms)
+✔ 재확인 전처리 CSRF 통신 오류만으로 최초 미확정을 해제하지 않음 (4.8528ms)
+✔ 재확인 전처리 /me 500만으로 최초 미확정을 해제하지 않음 (6.3769ms)
+✔ 재확인 전처리 잘못된 CSRF 헤더만으로 최초 미확정을 해제하지 않음 (5.8755ms)
+✔ 재확인 쓰기 401 뒤에도 최초 미확정 유지, 재인증만으로 자동 재전송 없음 → 사용자가 같은 요청 재확인 (7.9096ms)
+✔ 재확인 쓰기 403 뒤에도 최초 미확정 유지, 재인증만으로 자동 재전송 없음 → 사용자가 같은 요청 재확인 (10.3388ms)
+✔ 첫 쓰기 401는 미확정이 아니며 재인증만으로 자동 재전송 없음 (2.5431ms)
+✔ 첫 쓰기 403는 미확정이 아니며 재인증만으로 자동 재전송 없음 (2.4386ms)
+✔ 버전 충돌은 최신 조회 뒤 사용자의 새 선택(새 키·새 버전)으로만 복구 (3.4186ms)
+✔ 미확정 재확인의 버전 충돌은 확정 거절로 해제하고 최신 조회 (4.6767ms)
+✔ 미확정 재확인의 JOB_POSTING_NOT_FOUND 404는 확정 거절로 해제 (4.5547ms)
+✔ [회귀 F-1] 미확정 재확인이 경로 오류 HTML 404이면 최초 미확정을 유지해야 함 (6.1707ms)
+✔ [회귀 F-1] 미확정 재확인이 경로 오류 코드 없는 JSON 404이면 최초 미확정을 유지해야 함 (4.4935ms)
+✔ 재확인 409 IDEMPOTENCY_KEY_CONFLICT는 미확정 유지 (2.253ms)
+✔ 오래된 등록 영수증은 더 높은 버전의 현재 해제 상태를 덮어쓰지 않고 최신 조회만 함 (2.9388ms)
+✔ 반대 순서: 오래된 해제 영수증은 이후 재등록 상태를 덮어쓰지 않음 (3.0345ms)
+✔ 늦게 온 낮은 버전 조회는 쓰기 성공 상태를 되돌리지 않음 (2.4858ms)
+✔ 별개 새 요청의 미확정 재확인 성공 뒤 새 성공으로 갱신 (3.4443ms)
+✔ 문서 숨김: 전송 전이면 중단하고 쓰기·미확정 없음 (2.9959ms)
+✔ 문서 숨김: 전송 뒤면 중단하고 미확정 보존, 복귀해도 자동 재전송 없음, 늦은 성공 미반영 (2.6907ms)
+✔ 문서 숨김: 재확인 전처리 중이면 최초 미확정 보존 (9.7572ms)
+✔ pagehide: 전송 전이면 중단하고 쓰기·미확정 없음 (4.0316ms)
+✔ pagehide: 전송 뒤면 중단하고 미확정 보존, 복귀해도 자동 재전송 없음, 늦은 성공 미반영 (2.954ms)
+✔ pagehide: 재확인 전처리 중이면 최초 미확정 보존 (2.8411ms)
+✔ 화면 이탈: 전송 전이면 중단하고 쓰기·미확정 없음 (2.5624ms)
+✔ 화면 이탈: 전송 뒤면 중단하고 미확정 보존, 복귀해도 자동 재전송 없음, 늦은 성공 미반영 (2.8512ms)
+✔ 화면 이탈: 재확인 전처리 중이면 최초 미확정 보존 (3.4552ms)
+✔ 문서 복귀는 회원 확인 뒤 상태·건수를 새로 읽음, 숨김 중에는 토글 불가 (1.8931ms)
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ 포커스 이동 중 도착한 성공은 정상 반영 (2.3149ms)
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ 복귀 세션 확인 500: 진행 중 쓰기는 유지, 자료는 잠그고 다시 확인으로 복구 (2.5599ms)
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Harness inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ 복귀 세션 확인 통신 오류: 진행 중 쓰기는 유지, 자료는 잠그고 다시 확인으로 복구 (2.3225ms)
+✔ 복귀 확인에서 로그아웃 확정: 목록·건수·결과 숨김, 진행 중 쓰기 미확정 보존 (2.1589ms)
+✔ 복귀 확인에서 다른 회원 확정: 목록·건수·결과 숨김, 진행 중 쓰기 미확정 보존 (2.0031ms)
+✔ 복귀 확인에서 역할 변경 확정: 목록·건수·결과 숨김, 진행 중 쓰기 미확정 보존 (2.3258ms)
+✔ 세션 변경 확정 뒤 일시 오류 재확인은 숨김을 풀지 않음 (1.4609ms)
+✔ A의 늦은 쓰기 성공은 B에 반영되지 않고, A로 돌아오면 A의 미확정만 복구 (2.4546ms)
+✔ 로그아웃(회원 없음)은 모든 자료를 숨기고 요청하지 않음 (1.635ms)
+✔ 저장소에 상태·키·영수증·CSRF를 남기지 않고 예전 찜 자료도 그대로 (2.7482ms)
+✔ 화면 ID가 100개를 넘으면 나누어 조회하고 잘못된 ID·중복은 제외 (2.063ms)
+✔ 목록: 다음 페이지를 중복 없이 잇고 화면 ID가 없어도 독립 조회 (2.8556ms)
+✔ 다음 페이지 실패는 기존 목록을 유지하고 다시 시도 가능 (2.2558ms)
+✔ 목록 첫 조회 실패는 빈 목록 성공과 구분 (2.4107ms)
+✔ 다음 페이지 조회 중 새로 조회하면 늦은 옛 페이지를 섞지 않음 (2.752ms)
+✔ 목록 401는 목록·건수를 숨기고 세션 확인 경로 제공 (2.7678ms)
+✔ 목록 403는 목록·건수를 숨기고 세션 확인 경로 제공 (1.7609ms)
+✔ A의 늦은 목록은 B 목록에 섞이지 않음 (1.9151ms)
+✔ [F-1 보강] PUT 503 → HTML 404 두 번 → 새 토글 차단·같은 요청으로만 복구 (9.9089ms)
+✔ [F-1 보강] 첫 PUT 요청이 HTML 404 → 미확정, 조회·재인증만으로 자동 재전송 없음 (1.9331ms)
+✔ [F-1 보강] DELETE 503 → HTML 404 두 번 → 새 토글 차단·같은 요청으로만 복구 (2.7245ms)
+✔ [F-1 보강] 첫 DELETE 요청이 HTML 404 → 미확정, 조회·재인증만으로 자동 재전송 없음 (2.8455ms)
+✔ [F-1 보강] PUT 503 → 코드 없는 404 두 번 → 새 토글 차단·같은 요청으로만 복구 (2.49ms)
+✔ [F-1 보강] 첫 PUT 요청이 코드 없는 404 → 미확정, 조회·재인증만으로 자동 재전송 없음 (2.4012ms)
+✔ [F-1 보강] DELETE 503 → 코드 없는 404 두 번 → 새 토글 차단·같은 요청으로만 복구 (3.7176ms)
+✔ [F-1 보강] 첫 DELETE 요청이 코드 없는 404 → 미확정, 조회·재인증만으로 자동 재전송 없음 (2.0815ms)
+✔ [F-1 보강] PUT 503 → 다른 코드 404 두 번 → 새 토글 차단·같은 요청으로만 복구 (2.2185ms)
+✔ [F-1 보강] 첫 PUT 요청이 다른 코드 404 → 미확정, 조회·재인증만으로 자동 재전송 없음 (2.033ms)
+✔ [F-1 보강] DELETE 503 → 다른 코드 404 두 번 → 새 토글 차단·같은 요청으로만 복구 (4.39ms)
+✔ [F-1 보강] 첫 DELETE 요청이 다른 코드 404 → 미확정, 조회·재인증만으로 자동 재전송 없음 (3.4772ms)
+✔ [F-1 보강] 이전 성공 뒤 새 해제 HTML 404 → 이전 성공과 새 미확정을 따로 보존 (1.9918ms)
+✔ [F-1 보강] 이전 성공 뒤 새 해제 코드 없는 404 → 이전 성공과 새 미확정을 따로 보존 (2.2484ms)
+✔ [F-1 보강] 이전 성공 뒤 새 해제 다른 코드 404 → 이전 성공과 새 미확정을 따로 보존 (1.6003ms)
+✔ [F-1 보강] 이미 성공한 같은 요청의 재확인 HTML 404 → 성공 유지 (1.7679ms)
+✔ [F-1 보강] 이미 성공한 같은 요청의 재확인 코드 없는 404 → 성공 유지 (1.8686ms)
+✔ [F-1 보강] 이미 성공한 같은 요청의 재확인 다른 코드 404 → 성공 유지 (1.9778ms)
+✔ [F-1 보강] 첫 요청의 JOB_POSTING_NOT_FOUND는 확정 거절·최신 조회, 재확인 전송 없음 (1.4866ms)
+✔ [F-1 보강] 재확인 전처리 404(코드 포함)는 최초 미확정을 해제하지 않음 (1.5386ms)
+✔ [PR134 회귀] 최신 해제는 MY 행에서 제외하고 커서 유지: 목록 먼저 (14.9115ms)
+✔ [PR134 회귀] 최신 해제는 MY 행에서 제외하고 커서 유지: 상태 먼저 (5.779ms)
+✔ [PR134 회귀] 낮은 버전 해제는 최신 찜 행을 숨기지 않음: 목록 먼저 (28.309ms)
+✔ [PR134 회귀] 낮은 버전 해제는 최신 찜 행을 숨기지 않음: 상태 먼저 (6.7221ms)
+ℹ tests 84
+ℹ suites 0
+ℹ pass 84
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2283.1206
+exit 0

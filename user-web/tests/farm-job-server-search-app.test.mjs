@@ -27,14 +27,18 @@ const isList = u => u.startsWith("/api/farm/job-postings?");
 const lists = () => fx.calls.filter(c => isList(c.url)).map(c => new URL("http://x" + c.url).searchParams);
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([TIMEOUT, 15000]); member = WORKER; meGate = null; reply = () => ok(page([posting(1)]));
+  // PR134: 검색과 함께 조회되는 찜 배경 API도 정상 응답으로 준비한다.
+  fx.always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }));
   realFetch = globalThis.fetch;
-  globalThis.fetch = (input, init = {}) => { const u = String(input); if (isList(u)) fx.always("GET", u, call => reply(new URL("http://x" + u).searchParams, call)); return realFetch(input, init); };
+  globalThis.fetch = (input, init = {}) => { const u = String(input);
+    if (u.startsWith("/api/farm/me/favorites/status?")) fx.always("GET", u, () => json(200, { items: new URL("http://local" + u).searchParams.get("postingIds").split(",").map(Number).map(jobPostingId => ({ jobPostingId, available: true, favorite: false, version: 0, favoritedAt: null, updatedAt: null })) }));
+    if (isList(u)) fx.always("GET", u, call => reply(new URL("http://x" + u).searchParams, call)); return realFetch(input, init); };
   const meReply = () => member ? json(200, member) : json(401, {});
   fx.always("GET", ME_URL, () => meGate ? meGate.promise.then(meReply) : meReply()).always("GET", CSRF_URL, () => json(200, CSRF)).always("GET", OPTIONS_URL, () => ok(options())).always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }));
 });
 afterEach(async () => {
   if (root) { await act(async () => root.unmount()); root = null; container.remove(); } await settle(4); clock.restore();
-  assert.deepEqual(fx.unexpected.filter(u => u.includes("/api/farm/") && /job-postings|job-search|\/auth\//.test(u)), []);
+  assert.deepEqual(fx.unexpected.filter(u => u.includes("/api/farm/") && /job-postings|job-search|\/auth\/|\/favorites(?:[/?]|$)/.test(u)), []);
   for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) assert.ok(!(s.getItem(s.key(i)) ?? "").includes(CSRF.token));
 });
 
@@ -75,7 +79,7 @@ describe("근로자 검색", () => {
   test("조건 초기화 → 조건 없는 첫 페이지", async () => { await toList(); await search("사과"); await press(btn("조건 초기화", form())); assert.equal(lists().at(-1).toString(), "page=0&size=20"); });
   test("서버 400 → 오류 표시, 이전 카드 없음", async () => { await toList(); reply = () => json(400, { code: "INVALID_SEARCH" }); await search("사과"); assert.equal(cards().length, 0); assert.ok($("[role=alert]")); });
   test("홈으로 가면 검색 없는 목록, 돌아오면 적용했던 조건", async () => { await toList(); await search("사과"); await nav("홈"); assert.equal(lists().at(-1).has("q"), false); await nav("일자리"); assert.equal(lists().at(-1).get("q"), "사과"); assert.equal(q().value, "사과"); });
-  test("다른 회원으로 바뀌면 이전 조건·결과가 남지 않음", async () => { await toList(); reply = () => ok(page([posting(1, { title: "[가상] 이전 회원 결과" })])); await search("비밀검색어"); member = { ...WORKER, id: 1002, name: "다른 근로자" }; reply = () => ok(page([posting(2)])); const n = lists().length; reply = () => json(401, {}); await press([...container.querySelectorAll("button")].find(b => /새로고침/.test(b.textContent + (b.getAttribute("aria-label") ?? "")))); assert.doesNotMatch(text(), /이전 회원 결과/); reply = () => ok(page([posting(2)])); await press($("[role=alert] button")); await settle(30); assert.doesNotMatch(text(), /이전 회원 결과/); assert.ok(lists().length > n); assert.equal(lists().at(-1).has("q"), false, "새 회원 요청에 이전 검색어 없음"); if (!form()) await nav("일자리"); assert.equal(q().value, ""); });
+  test("다른 회원으로 바뀌면 이전 조건·결과가 남지 않음", async () => { await toList(); reply = () => ok(page([posting(1, { title: "[가상] 이전 회원 결과" })])); await search("비밀검색어"); member = { ...WORKER, id: 1002, name: "다른 근로자" }; reply = () => ok(page([posting(2)])); const n = lists().length; reply = () => json(401, {}); await press([...container.querySelectorAll("button")].find(b => /새로고침/.test(b.textContent + (b.getAttribute("aria-label") ?? "")))); assert.doesNotMatch(text(), /이전 회원 결과/); reply = () => ok(page([posting(2)])); await press(byText(container, "[role=alert] button", "로그인 상태 다시 확인")); await settle(30); assert.doesNotMatch(text(), /이전 회원 결과/); assert.ok(lists().length > n); assert.equal(lists().at(-1).has("q"), false, "새 회원 요청에 이전 검색어 없음"); if (!form()) await nav("일자리"); assert.equal(q().value, ""); });
   test("검색 조건·결과가 주소창에 남지 않음", async () => { await toList(); await search("비밀검색어"); assert.ok(!decodeURIComponent(location.href).includes("비밀검색어")); });
 });
 

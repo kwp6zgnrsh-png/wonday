@@ -1,0 +1,4 @@
+codex/farm-job-favorites
+1e9384a3765f2944be56d94d8f7c75c4ee664880
+staged 0
+c431a6bd38d33a2ffe0900207111f27f103d79c23c7f0979c2a9e3d056d252d8 *C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday3/index

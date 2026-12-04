@@ -278,11 +278,14 @@ test("청구 대기 중 다른 앱으로 이동하면 최초 복원 성공도 �
 
 test("늦은 보험 로그아웃은 농업 이력서 화면과 미제출 입력을 유지하고 보험 세션만 종료", async () => {
   // APP-04의 내 근무는 서버 조회 전용이다. 현재 존재하는 입력 화면으로 앱 간 격리를 검증한다.
+  // PR134: 근로자 화면의 실제 찜 건수 조회도 명시적으로 준비한다.
+  fx.always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }));
   fx.always("GET", "/api/farm/auth/me", () => json(200, WORKER));
   fx.on("GET", "/api/insurance/auth/me", json(200, WORKER));
   fx.always("GET", "/api/farm/job-postings?page=0&size=20", () => json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
   fx.always("GET", SUMMARY_URL, () => json(200, { totalCount: 0 }));
   fx.always("GET", APPLICATION_LIST_URL(), () => json(200, { items: [], nextCursor: null, hasMore: false }));
+  fx.always("GET", "/api/farm/me/resume", () => json(200, { registered: false, summary: "", experience: "", vehicleOwnership: null, version: 0, updatedAt: null }));
   fx.always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }));
 
   await mount(); const reply = await beginLogout();

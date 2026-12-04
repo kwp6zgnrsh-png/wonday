@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.favorite.FavoriteServiceTest" tests="35" skipped="0" failures="0" errors="0" timestamp="2026-12-03T09:57:07.778Z" hostname="DESKTOP-AREU9S4" time="3.595">
+  <properties/>
+  <testcase name="receiptIsReturnedBeforeVersionCheckAndPostingLookup()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.239"/>
+  <testcase name="nonWorkersCannotUseAnyFunction()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.127"/>
+  <testcase name="versionLimitIsRejectedWithoutChangingRow()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.051"/>
+  <testcase name="sameKeyWithOtherPostingVersionOrActionIsRejected()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.054"/>
+  <testcase name="damagedReceiptIsNotReportedAsSuccess()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.038"/>
+  <testcase name="absentDeleteReceiptStaysVersionZeroAfterLaterAdd()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.045"/>
+  <testcase name="listQueryIsScopedActiveAndOrderedByRecentFavorite()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.006"/>
+  <testcase name="writeIsOneReadCommittedTransactionAndReadsAreReadOnly()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.004"/>
+  <testcase name="deleteKeepsFavoritedAtAndMovesOnlyUpdatedAt()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.045"/>
+  <testcase name="noOpWithNewKeyKeepsVersionAndDate()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.027"/>
+  <testcase name="countIsServerTotalOfActiveRowsForThisWorker()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.018"/>
+  <testcase name="deleteOfAbsentFavoriteIsStableWithoutCreatingRow()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.032"/>
+  <testcase name="duplicateAddDoesNotMoveTimestampOrIncrementVersion()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.03"/>
+  <testcase name="noOpReceiptStaysStableAfterLaterChanges()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.044"/>
+  <testcase name="reAddingMovesDateAndIncrementsVersion()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.037"/>
+  <testcase name="limitAndCursorAreValidated()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.093"/>
+  <testcase name="statesKeepRequestOrderAndDistinguishMissingPosting()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.024"/>
+  <testcase name="closedPostingRemainsInFavoritesButHasNoRecruitingDates()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.031"/>
+  <testcase name="recruitmentStatusDistinguishesRecruitingPausedEndedAndUnknown()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.08"/>
+  <testcase name="pageBoundaryReadsOneExtraRowAndCursorContinuesAfterLastVisible()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.026"/>
+  <testcase name="replayOfAddAfterDeleteDoesNotReAdd()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.027"/>
+  <testcase name="pageDoesNotMixSchedulesOfOtherPostings()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.016"/>
+  <testcase name="invalidKeyPostingOrVersionIsRejectedBeforeAnyLookup()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.046"/>
+  <testcase name="staleVersionAndReusedKeyWithOtherBodyAreRejected()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.019"/>
+  <testcase name="recruitingStopsExactlyAtStart()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.011"/>
+  <testcase name="otherRoleCannotReadOrWrite()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.011"/>
+  <testcase name="statesRejectEmptyTooManyOrInvalidIds()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.033"/>
+  <testcase name="wholeMinuteCursorRoundTrips()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.013"/>
+  <testcase name="otherWorkersRowReceiptAndKeyAreNeverUsed()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.019"/>
+  <testcase name="batchStatusIsScopedToWorkerAndDoesNotImportAnyBrowserState()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.01"/>
+  <testcase name="uppercaseKeyIsTheSameRequest()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.02"/>
+  <testcase name="missingLockRowOrPostingWritesNothing()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.028"/>
+  <testcase name="reverseOrder_replayOfDeleteAfterReAddDoesNotRemoveAgain()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.044"/>
+  <testcase name="exactLimitHasNoNextPageAndEmptyPageIsDistinct()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.032"/>
+  <testcase name="lockOrderIsWorkerThenReceiptThenPostingThenRowThenReceiptSave()" classname="com.wonday.farm.favorite.FavoriteServiceTest" time="0.032"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,5 @@
+import {registerHooks} from 'node:module';
+registerHooks({load(u,c,n){const r=n(u,c);if(!u.endsWith('farm-job-server-search-app.test.mjs'))return r;let s=String(r.source);
+const k='await press(byText(container, "[role=alert] button", "로그인 상태 확인"))';if(!s.includes(k))throw Error('nokey');
+const d='process.stderr.write("PROBE "+JSON.stringify({fav:fx.calls.filter(c=>/favorites/.test(c.url)).map(c=>c.url),un:fx.unexpected,btns:[...container.querySelectorAll("button")].map(b=>[b.textContent,b.closest("[role=alert]")?.textContent??null,b.parentElement.outerHTML.slice(0,160)]).filter(x=>x[1]||/로그인|다시|확인/.test(x[0])),alerts:[...container.querySelectorAll("[role=alert],[role=status]")].map(e=>e.outerHTML.slice(0,300)),tail:fx.calls.slice(-14).map(c=>c.method+c.url),form:!!form(),login:!!$(".farm-server-login")},null,1)+"@@");';
+const a=s.replace(k,d+k);return {...r,source:a}}});

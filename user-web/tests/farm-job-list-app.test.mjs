@@ -157,25 +157,44 @@ describe("상세 연결", () => {
   });
 });
 
+// 2026-12-03 서버 찜 연결: 찜은 브라우저 저장소가 아니라 서버 회원 상태를 쓴다(farm-favorites-api.md).
+// 이전 기대: 회원별 브라우저 키에 저장. 바꾼 기대: 서버 상태만 표시·서버에만 쓰기, 기존 두 저장소는 읽거나 바꾸지 않음.
+// "기존 시연 찜·다른 회원 찜과 섞지 않음" 검증 목적은 그대로 유지한다.
 describe("실제 공고 찜", () => {
-  test("회원별 키에 저장, 기존 시연 공고 찜(onday-farm-favorites)·다른 회원 찜과 섞지 않음", async () => {
-    localStorage.setItem("onday-farm-favorites", JSON.stringify([1, 2]));
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify({ 1002: [2] }));
+  const FAV = "/api/farm/me/favorites", AT = "2026-12-03T01:00:00Z";
+  let server;
+  const favState = id => { const v = server[member.id]?.[id] ?? 0; return { jobPostingId: id, available: true, favorite: v % 2 === 1, version: v, favoritedAt: v ? AT : null, updatedAt: v ? AT : null }; };
+  function favoriteServer(ids) {
+    server = {};
+    fx.always("GET", FAV + "/summary", () => json(200, { totalCount: ids.filter(id => favState(id).favorite).length }))
+      .always("GET", FAV + "/status?postingIds=" + ids.join(","), () => json(200, { items: ids.map(favState) }))
+      .always("GET", CSRF_URL, () => json(200, CSRF))
+      .always("PUT", FAV + "/1", () => { (server[member.id] ??= {})[1] = 1; return json(200, favState(1)); });
+  }
+  const favs = () => [...container.querySelectorAll(".farm-home-job-item .farm-list-favorite")];
+  test("서버 회원 상태에만 저장, 기존 시연 공고 찜(onday-farm-favorites)·다른 회원 찜과 섞지 않음", async () => {
+    const legacy = JSON.stringify([1, 2]), old = JSON.stringify({ 1001: [2], 1002: [2] });
+    localStorage.setItem("onday-farm-favorites", legacy);
+    localStorage.setItem(FAVORITES_KEY, old);
+    favoriteServer([1, 2]); server[1002] = { 2: 1 };
     fx.on("GET", LIST_URL(), json(200, page([posting(1), posting(2)])));
-    await mount(); await openFarm();
-    const favs = () => [...container.querySelectorAll(".farm-home-job-item .farm-list-favorite")];
+    await mount(); await openFarm(); await settle();
     assert.deepEqual(favs().map(b => b.getAttribute("aria-pressed")), ["false", "false"], "기존 키·다른 회원 찜 미적용");
-    await press(favs()[0]);
-    assert.deepEqual(JSON.parse(localStorage.getItem(FAVORITES_KEY)), { 1001: [1], 1002: [2] });
-    assert.equal(localStorage.getItem("onday-farm-favorites"), JSON.stringify([1, 2]), "기존 시연 찜 저장소 변경 없음");
+    assert.deepEqual(nonAuthWrites(), [], "브라우저 찜 자동 이관 없음");
+    await press(favs()[0]); await settle(40);
+    assert.deepEqual(nonAuthWrites(), ["PUT " + FAV + "/1"]);
+    assert.deepEqual(server, { 1001: { 1: 1 }, 1002: { 2: 1 } });
+    assert.equal(localStorage.getItem(FAVORITES_KEY), old, "이전 브라우저 찜 변경 없음");
+    assert.equal(localStorage.getItem("onday-farm-favorites"), legacy, "기존 시연 찜 저장소 변경 없음");
     assert.deepEqual(favs().map(b => b.getAttribute("aria-pressed")), ["true", "false"]);
   });
 
   test("다른 근로자로 재접속하면 앞 회원의 찜을 표시하지 않음", async () => {
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify({ 1001: [1] }));
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify({ 1001: [1], 1002: [1] }));
     member = { ...WORKER, id: 1002, name: "가상 근로자 B" };
+    favoriteServer([1]); server[1001] = { 1: 1 };
     fx.on("GET", LIST_URL(), json(200, page([posting(1)])));
-    await mount(); await openFarm();
+    await mount(); await openFarm(); await settle();
     assert.equal(container.querySelector(".farm-home-job-item .farm-list-favorite").getAttribute("aria-pressed"), "false");
   });
 });
