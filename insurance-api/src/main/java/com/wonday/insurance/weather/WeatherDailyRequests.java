@@ -37,6 +37,39 @@ class WeatherDailyRequests {
 			""", (rs, i) -> new Request(rs.getLong("id"), rs.getObject("run_date",LocalDate.class), rs.getString("station_code"),
 				rs.getObject("observation_date",LocalDate.class),rs.getString("request_key")), memberId);
 	}
+	public void registerManual(long actorId, long adminId, LocalDate date, Collection<String> codes, boolean retryFailed) {
+		// 날짜 행 잠금으로 중복 클릭·다중 관리자의 실패 재개를 직렬화한다.
+		jdbc.update("insert into weather_manual_run(run_date,requested_by_member_id,requested_at) values (?,?,?) on duplicate key update run_date=run_date", date, adminId, now());
+		jdbc.queryForObject("select run_date from weather_manual_run where run_date=? for update",LocalDate.class,date);
+		register(actorId,date,codes);
+		if (retryFailed) {
+			for (Long id : jdbc.query("select id from weather_daily_request where run_date=? and state='FAILED' for update",(rs,i)->rs.getLong(1),date))
+				jdbc.update("""
+					update weather_daily_request set request_key=?,state='PENDING',wait_reason=null,last_error_code=null,
+					last_job_id=null,last_attempt_id=null,last_checked_at=null,finished_at=null where id=? and state='FAILED'
+					""",java.util.UUID.randomUUID().toString(),id);
+		}
+	}
+	@Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+	public List<Request> pendingDate(long memberId, LocalDate date) {
+		return jdbc.query("""
+			select id,run_date,station_code,observation_date,request_key from weather_daily_request
+			where requested_by_member_id=? and run_date=? and finished_at is null order by last_checked_at,id limit 100
+			""", (rs,i)->new Request(rs.getLong(1),rs.getObject(2,LocalDate.class),rs.getString(3),rs.getObject(4,LocalDate.class),rs.getString(5)),memberId,date);
+	}
+	public WeatherCollectionJobWriter.Ticket collectionTicket(long memberId, Request request) {
+		return jobs.existingCollection(memberId,request.stationCode(),request.observationDate(),request.requestKey()).orElse(null);
+	}
+	public void finishRequest(Request request, boolean success, String code, Long jobId, Long attemptId) {
+		if (currentKey(request)) finish(request.id(),success,code,jobId,attemptId);
+	}
+	public void deferRequest(Request request, String reason, String code, Long jobId, Long attemptId) {
+		if (currentKey(request)) defer(request.id(),reason,code,jobId,attemptId);
+	}
+	private boolean currentKey(Request request) {
+		var keys=jdbc.query("select request_key from weather_daily_request where id=? for update",(rs,i)->rs.getString(1),request.id());
+		return !keys.isEmpty() && keys.getFirst().equals(request.requestKey());
+	}
 	public void finish(long id, boolean success, String code, Long jobId, Long attemptId) {
 		var now = now();
 		jdbc.update("""

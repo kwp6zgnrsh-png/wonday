@@ -1,0 +1,62 @@
+package com.wonday.insurance.weather;
+
+import com.wonday.insurance.member.MemberAccessService;
+import com.wonday.insurance.member.WeatherBatchAccountService;
+import java.time.*;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+class ManualWeatherBatchService {
+    private final MemberAccessService members;
+    private final WeatherBatchAccountService actor;
+    private final GyeonggiStations stations;
+    private final WeatherDailyRequests requests;
+    private final WeatherProperties properties;
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
+    Progress start(long admin, LocalDate date, boolean retryFailed) {
+        members.requireAdmin(admin); validate(date);
+        if (properties.serviceKey() == null || properties.serviceKey().isBlank())
+            throw new WeatherException(HttpStatus.SERVICE_UNAVAILABLE, "WEATHER_SERVICE_NOT_CONFIGURED", "Weather service key is required");
+        requests.registerManual(actor.memberId(), admin, date, stations.names().keySet(), retryFailed);
+        return progress(admin, date);
+    }
+    Progress progress(long admin, LocalDate date) {
+        members.requireAdmin(admin); validate(date);
+        List<Target> targets = jdbc.query("""
+            select r.station_code,r.observation_date,
+              case when r.finished_at is null and a.state='RUNNING' then 'RUNNING' else r.state end,
+              r.wait_reason,r.last_error_code,coalesce(r.last_job_id,a.job_id),coalesce(r.last_attempt_id,a.id)
+            from weather_daily_request r left join weather_collection_attempt a
+              on a.requested_by_member_id=r.requested_by_member_id and a.request_key=r.request_key
+            where r.run_date=? order by r.observation_date,r.station_code
+            """, (rs,i) -> new Target(rs.getString(1),rs.getObject(2,LocalDate.class),rs.getString(3),
+                rs.getString(4),rs.getString(5),rs.getObject(6,Long.class),rs.getObject(7,Long.class)), date);
+        int total = stations.names().size() * 2;
+        int succeeded = (int)targets.stream().filter(t -> t.state().equals("SUCCEEDED")).count();
+        int failed = (int)targets.stream().filter(t -> t.state().equals("FAILED")).count();
+        int waiting = (int)targets.stream().filter(t -> t.state().equals("WAITING")).count();
+        int pending = (int)targets.stream().filter(t -> t.state().equals("PENDING")).count();
+        int running = (int)targets.stream().filter(t -> t.state().equals("RUNNING")).count();
+        // 화면의 페이지 건수가 아닌, 회차에 실제 등록된 전체 대상을 분모로 사용한다.
+        if (!targets.isEmpty()) total = targets.size();
+        boolean started = !targets.isEmpty();
+        String state = !started ? "NOT_STARTED" : succeeded + failed == total ? (failed == 0 ? "SUCCEEDED" : "COMPLETED_WITH_FAILURES") : "RUNNING";
+        return new Progress(date, date.atTime(18,0).atOffset(ZoneOffset.ofHours(9)), state, total, succeeded, failed,
+            started ? pending : total, waiting, running, total == 0 ? 0 : (int)Math.round(succeeded * 100.0 / total), targets);
+    }
+    private void validate(LocalDate date) {
+        if (date == null || date.getYear() < 1 || date.getYear() > 9999 || date.equals(LocalDate.of(1,1,1))
+                || date.isAfter(LocalDate.ofInstant(clock.instant(), ZoneOffset.ofHours(9))))
+            throw new WeatherException(HttpStatus.BAD_REQUEST,"INVALID_WEATHER_DATE","A present or past GMT+9 date is required");
+    }
+    record Target(String stationCode, LocalDate observationDate, String state, String waitReason,
+                  String errorCode, Long jobId, Long attemptId) {}
+    record Progress(LocalDate date, OffsetDateTime asOf, String state, int total, int succeeded, int failed,
+                    int pending, int waiting, int running, int successRate, List<Target> targets) {}
+}
