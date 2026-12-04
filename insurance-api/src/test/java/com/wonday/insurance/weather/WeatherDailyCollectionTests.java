@@ -63,11 +63,22 @@ class WeatherDailyCollectionTests {
 		when(requests.pending(77L)).thenReturn(java.util.List.of(
 			new WeatherDailyRequests.Request(101,day,"487915A001",day.minusDays(1),"old-shinbuk"),
 			new WeatherDailyRequests.Request(102,day,"477802A001",day,"supported")));
+		when(requests.resolveExcluded(eq(77L), any())).thenReturn(WeatherCollectionJob.State.FAILED);
 		var result = runner.resume();
 		assertThat(result.failed()).isEqualTo(1); assertThat(result.succeeded()).isEqualTo(1); assertThat(result.deferred()).isZero();
-		verify(requests).finish(101,false,"UNSUPPORTED_WEATHER_STATION",null,null);
+		verify(requests).resolveExcluded(eq(77L), argThat(request -> request.id() == 101));
 		verify(collecting,never()).collect(anyLong(),eq("487915A001"),any(),anyString());
 		verify(collecting).collect(77L,"477802A001",day,"supported");
+	}
+	@Test void excludedRequestsCountStoredSuccessAndStillRunningWithoutCollection() throws Exception {
+		var runner = runner("configured"); var day = LocalDate.of(2026,11,27);
+		when(requests.pending(77L)).thenReturn(java.util.List.of(
+			new WeatherDailyRequests.Request(101,day,"487915A001",day.minusDays(1),"completed"),
+			new WeatherDailyRequests.Request(102,day,"487915A001",day,"running")));
+		when(requests.resolveExcluded(eq(77L),any())).thenReturn(WeatherCollectionJob.State.SUCCEEDED,WeatherCollectionJob.State.RUNNING);
+		var result=runner.resume();
+		assertThat(result.succeeded()).isEqualTo(1); assertThat(result.deferred()).isEqualTo(1); assertThat(result.failed()).isZero();
+		verifyNoInteractions(collecting);
 	}
 	@Test void deterministicKeysDistinguishTargetsAndNextDayRefresh() {
 		var day=LocalDate.of(2026,11,27); String key=WeatherDailyCollection.requestKey(day,"477802A001",day);

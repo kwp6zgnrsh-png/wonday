@@ -37,10 +37,13 @@ class WeatherDailyCollection {
 			// 전날 17:30 이후 자료도 확보해야 선행 강수 구간이 끊기지 않는다. 전날 전체와 당일 현재까지를 각각 읽는다.
 			if (registerRound) requests.register(memberId, day, stations.names().keySet());
 			for (var request : requests.pending(memberId)) {
-				// 제외 전에 등록된 대기 요청도 외부 재조회 없이 종료한다. 원자료와 수집 이력은 보존한다.
+				// 제외 전에 실행된 요청은 저장 결과로 복구한다. 새 실행이나 외부 재조회는 하지 않는다.
 				if (!stations.names().containsKey(request.stationCode())) {
-					requests.finish(request.id(), false, "UNSUPPORTED_WEATHER_STATION", null, null);
-					failed++;
+					switch (requests.resolveExcluded(memberId, request)) {
+						case SUCCEEDED -> succeeded++;
+						case FAILED -> failed++;
+						case RUNNING -> deferred++;
+					}
 					continue;
 				}
 				try {

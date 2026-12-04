@@ -27,10 +27,11 @@ class WeatherCollectionJobService {
 	private final GyeonggiStations scope;
 	private final Clock clock;
 	private final WeatherBatchAccountService batchActor;
+	private final WeatherStationHistory history;
 
 	public Page<JobView> list(long memberId, String state, String code, LocalDate date, Long beforeId, int limit) {
 		members.requireAdmin(memberId); validatePage(beforeId, limit);
-		if (code != null) scope.require(code);
+		if (code != null) history.requireKnown(code);
 		if (date != null && date.isAfter(LocalDate.ofInstant(clock.instant(), ZoneId.of("GMT+9")))) throw invalidQuery();
 		WeatherCollectionJob.State parsed = null;
 		try { if (state != null) parsed = WeatherCollectionJob.State.valueOf(state); }

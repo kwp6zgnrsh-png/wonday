@@ -23,6 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 class WeatherCollectionService {
 	private final MemberAccessService members;
 	private final GyeonggiStations scope;
+	private final WeatherStationHistory history;
 	private final RdaWeatherClient provider;
 	private final WeatherCollectionJobWriter jobs;
 	private final WeatherCollectionRepository collections;
@@ -88,7 +89,7 @@ class WeatherCollectionService {
 
 	@Transactional(readOnly = true)
 	public List<WeatherCollectionView> list(long memberId, String code, LocalDate date) {
-		members.requireAdmin(memberId); validate(code, date);
+		members.requireAdmin(memberId); history.requireKnown(code); validateDate(date);
 		return collections.findTop100ByStationCodeAndObservationDateOrderByIdDesc(code, date).stream().map(WeatherCollectionView::from).toList();
 	}
 
@@ -101,6 +102,9 @@ class WeatherCollectionService {
 
 	private void validate(String code, LocalDate date) {
 		scope.require(code);
+		validateDate(date);
+	}
+	private void validateDate(LocalDate date) {
 		if (date == null || date.isAfter(LocalDate.ofInstant(clock.instant(), ZoneId.of("GMT+9")))) {
 			throw new WeatherException(HttpStatus.BAD_REQUEST, "INVALID_WEATHER_DATE", "A present or past GMT+9 date is required");
 		}
