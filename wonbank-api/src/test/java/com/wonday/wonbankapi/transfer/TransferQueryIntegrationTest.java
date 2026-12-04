@@ -25,6 +25,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -37,9 +38,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
 import com.wonday.wonbankapi.account.entity.BankAccount;
@@ -53,6 +51,7 @@ import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository;
 import com.wonday.wonbankapi.notification.repository.BankNotificationRepository;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
@@ -61,7 +60,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
+@Tag("integration")
 @DisplayName("개인 이체 결과 조회 실제 HTTP 통합 테스트")
 class TransferQueryIntegrationTest {
 
@@ -76,8 +75,7 @@ class TransferQueryIntegrationTest {
 
 	private static final String DESTINATION_NUMBER = "1002987654321";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_transfer_query_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_transfer_query_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

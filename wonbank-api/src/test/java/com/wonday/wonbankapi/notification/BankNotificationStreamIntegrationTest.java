@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -39,9 +40,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
@@ -49,13 +47,14 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.notification.dto.BankNotificationSignal;
 import com.wonday.wonbankapi.notification.sse.BankNotificationSseRegistry;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
+@Tag("integration")
 @DisplayName("은행 알림 SSE 실제 HTTP 통합 테스트")
 class BankNotificationStreamIntegrationTest {
 
@@ -67,9 +66,7 @@ class BankNotificationStreamIntegrationTest {
 	private static final BankNotificationSignal SIGNAL = new BankNotificationSignal(
 		"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName(
-		"wonbank_notification_stream_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_notification_stream_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

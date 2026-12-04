@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -24,9 +25,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
 import com.wonday.wonbankapi.account.entity.BankAccount;
@@ -47,6 +45,7 @@ import com.wonday.wonbankapi.onewon.entity.OneWonVerification.Status;
 import com.wonday.wonbankapi.onewon.repository.OneWonVerificationRepository;
 import com.wonday.wonbankapi.onewon.service.OneWonTransferService;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
@@ -56,7 +55,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@Testcontainers
+@Tag("integration")
 @DisplayName("V4 1원 인증 스키마 제약")
 class OneWonSchemaIntegrationTest {
 
@@ -64,8 +63,7 @@ class OneWonSchemaIntegrationTest {
 
 	private static final String CODE_HMAC = "a".repeat(64);
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_one_won_schema_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_one_won_schema_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {
