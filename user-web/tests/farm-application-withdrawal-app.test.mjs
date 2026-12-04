@@ -20,6 +20,9 @@ beforeEach(async()=>{
  localStorage.clear();sessionStorage.clear();withdrawn=false;fx=installFetch();
  fx.always("GET","/api/farm/auth/me",()=>json(200,WORKER)).always("GET","/api/farm/auth/csrf",()=>json(200,CSRF))
   .always("GET",LIST_URL(),()=>json(200,postingPage([posting(1)])))
+  // PR #133 CI: main에 합쳐진 찜 조회를 명시적으로 모의한다. 예상 밖 요청 검사는 그대로 유지한다.
+  .always("GET","/api/farm/me/favorites/summary",()=>json(200,{totalCount:0}))
+  .always("GET","/api/farm/me/favorites/status?postingIds=1",()=>json(200,{items:[{jobPostingId:1,available:true,favorite:false,version:0,favoritedAt:null,updatedAt:null}]}))
   .always("GET",SUMMARY_URL,()=>json(200,{totalCount:1}))
   .always("GET","/api/farm/me/salary-account",()=>json(200,{registered:false,bankCode:null,maskedAccountNumber:null,accountHolderName:null,version:0}))
   .always("GET",LIST(),()=>json(200,page([item(1,withdrawn?{applicationStatus:"NOT_SELECTED",displayStatus:"NOT_SELECTED",notSelectedReasonCode:"WORKER_WITHDRAWN"}:{})])))
