@@ -47,6 +47,7 @@ import FarmPostingDetail from "../domains/farm/components/FarmPostingDetail";
 import { FarmPostingQueryNotice, FarmPostingQueryPages } from "../domains/farm/components/FarmPostingQueryState";
 import FarmServerSearchControls from "../domains/farm/components/FarmServerSearchControls";
 import { emptyServerSearch } from "../domains/farm/model/farmServerSearch";
+import FarmServerRegionMap from "../domains/farm/components/FarmServerRegionMap";
 import type { FarmServerSearch } from "../domains/farm/model/farmServerSearch";
 import {useFarmPreferences} from "../domains/farm/hooks/useFarmPreferences";
 import {emptyPreferences,hasPreferences,preferencesSearch} from "../domains/farm/api/farmPreferencesApi";
@@ -373,8 +374,13 @@ function App() {
   const [jobs, setJobs] = useFarmJobs();
   const jobCreation = useFarmJobCreation(farmLogin && farmMember?.role === "EMPLOYER" && !farmAuth.operation ? farmMember.id : null, app === "farm" && tab === "공고 등록");
   const [serverSearch, setServerSearch] = useState<{ memberId: string; value: FarmServerSearch } | null>(null);
+  const [farmBrowseMode, setFarmBrowseMode] = useState<FarmBrowseMode>("일자리 상세검색");
+  const [mapRegion, setMapRegion] = useState<{ memberId: string; code: string } | null>(null);
+  const selectedMapRegion = mapRegion?.memberId === farmMemberId ? mapRegion.code : "41";
   const appliedServerSearch = serverSearch?.memberId === farmMemberId ? serverSearch.value : emptyServerSearch;
-  const effectiveServerSearch = tab === "일자리" ? appliedServerSearch : emptyServerSearch;
+  const effectiveServerSearch = tab === "일자리"
+    ? farmBrowseMode === "지역별 일자리" ? { ...emptyServerSearch, regions: [selectedMapRegion] } : appliedServerSearch
+    : emptyServerSearch;
   const farmPostingQuery = useFarmPostingList(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null, effectiveServerSearch);
   const [works, setWorks] = useSaved("onday-works-v2", initialWork, (saved) => saved.map(updateDemoWorkPlace));
   // 납입 시연용 자료다. 실제 계약·보상 목록과 홈 건수는 보험 API만 사용한다.
@@ -410,7 +416,6 @@ function App() {
   const [insuranceHandoffEnglish, setInsuranceHandoffEnglish] = useState(false);
   const [toast, setToast] = useState("");
   const [filter, setFilter] = useState("전체");
-  const [farmBrowseMode, setFarmBrowseMode] = useState<FarmBrowseMode>("일자리 상세검색");
   const [farmFilters, setFarmFilters] = useState<FarmFilters>(emptyFarmFilters);
   const [farmSearchFilters, setFarmSearchFilters] = useState<FarmSearchFilters>(emptyFarmSearchFilters);
   const [farmProfilePage, setFarmProfilePage] = useState<FarmProfilePage>("지원한 일자리");
@@ -1348,6 +1353,8 @@ function App() {
                             mode={farmBrowseMode} onModeChange={openFarmList} filters={farmFilters}
                             onFilterChange={setFarmFilters} preferences={farmPreferences}
                             serverSearchKey={JSON.stringify(effectiveServerSearch)}
+                            serverRegionContent={!isEmployer && farmMember ? <FarmServerRegionMap key={farmMemberId} memberId={farmMember.id} selectedCode={selectedMapRegion}
+                              onChooseCode={code => setMapRegion({ memberId: farmMemberId, code })} onCheckSession={() => { void farmAuth.refresh(); }} /> : undefined}
                             serverMatchedContent={<FarmMatchedJobs actions={farmPreferenceActions} query={matchedQuery} onSettings={()=>openFarmProfile("맞춤 설정")} onOpen={openFarmJob} onCheckSession={()=>{void farmAuth.refresh();}} favoriteIds={farmFavorites} onToggleFavorite={toggleFarmFavorite}/>}
                             serverSearchContent={!isEmployer && farmMember ? <FarmServerSearchControls key={farmMemberId} memberId={farmMember.id} applied={appliedServerSearch} onCheckSession={() => { void farmAuth.refresh(); }}
                               onApply={value => setServerSearch({ memberId: farmMemberId, value })} /> : undefined}

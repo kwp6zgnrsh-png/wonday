@@ -10,7 +10,7 @@ export function useFarmFavorites(memberId:number|null,postingIds:readonly number
  const [cache,setCache]=useState<Record<string,FavoriteState>>({}),cacheRef=useRef<Record<string,FavoriteState>>({});
  const [entries,setEntries]=useState<Record<string,Entry>>({}),ledger=useRef<Record<string,Entry>>({});
  const pending=useRef<Task|null>(null),live=useRef<typeof owner|null>(null),hidden=useRef(false),checking=useRef<AbortController|null>(null);
- const [view,setView]=useState<{owner:typeof owner;blocked:boolean;error:FarmFavoriteError|null}|null>(null);
+ const [view,setView]=useState<{owner:typeof owner;blocked:boolean;checking:boolean;error:FarmFavoriteError|null}|null>(null);
  const [summary,setSummary]=useState<{owner:typeof owner;revision:string;count:number|null;error:FarmFavoriteError|null}|null>(null);
  const [statusQuery,setStatusQuery]=useState<{owner:typeof owner;ids:string;revision:string;error:FarmFavoriteError|null}|null>(null);
  const [page,setPage]=useState<{owner:typeof owner;revision:string;items:FavoriteItem[];cursor:string|null;more:boolean;loadingMore:boolean;error:FarmFavoriteError|null}|null>(null);
@@ -30,25 +30,27 @@ export function useFarmFavorites(memberId:number|null,postingIds:readonly number
    error:new FarmFavoriteError(task.sent?"찜 처리됐을 수 있어요. 같은 요청으로 결과를 확인해 주세요.":"찜 요청 전처리가 중단됐어요.",null,null,unresolved,false,task.sent)});
  },[publish]);
  const block=useCallback((error:FarmFavoriteError)=>{
-  hidden.current=true;checking.current?.abort();checking.current=null;cancel();setView({owner,blocked:true,error});
+  hidden.current=true;checking.current?.abort();checking.current=null;cancel();setView({owner,blocked:true,checking:false,error});
  },[owner,cancel]);
  useLayoutEffect(()=>{live.current=owner;return()=>{if(live.current===owner)live.current=null;};},[owner]);
  useEffect(()=>{
   let active=true;hidden.current=document.visibilityState==="hidden";
-  const mask=()=>setView(v=>({owner,blocked:true,error:v?.owner===owner&&v.error?.sessionChanged?v.error:null}));
+  const mask=()=>setView(v=>({owner,blocked:true,checking:false,error:v?.owner===owner&&v.error?.sessionChanged?v.error:null}));
   const hide=()=>{hidden.current=true;checking.current?.abort();checking.current=null;cancel();moreTask.current?.abort();mask();};
   const show=()=>{
    if(owner.memberId===null||document.visibilityState==="hidden"||checking.current)return;
-   const c=new AbortController();checking.current=c;mask();
+   const c=new AbortController();checking.current=c;
+   // 실제 실패 뒤 명시적 재확인에서는 복구 버튼을 유지해 키보드 초점을 보존한다.
+   setView(v=>({owner,blocked:true,checking:true,error:v?.owner===owner?v.error:null}));
    const timer=setTimeout(()=>c.abort(),20000);
    void requireFavoriteWorker(owner.memberId,c.signal).then(()=>{
     if(!active||live.current!==owner||c.signal.aborted||checking.current!==c)return;
-    hidden.current=false;setView({owner,blocked:false,error:null});refresh();
+    hidden.current=false;setView({owner,blocked:false,checking:false,error:null});refresh();
    }).catch(e=>{
     if(!active||live.current!==owner||checking.current!==c)return;
     const failure=e instanceof FarmFavoriteError?e:new FarmFavoriteError("로그인 상태를 확인하지 못했어요.",e instanceof FarmAuthError?e.status:null,null,false,e instanceof FarmAuthError&&[401,403].includes(e.status??0));
     hidden.current=true;if(failure.sessionChanged)cancel();
-    setView(v=>({owner,blocked:true,error:v?.owner===owner&&v.error?.sessionChanged?v.error:failure}));
+    setView(v=>({owner,blocked:true,checking:false,error:v?.owner===owner&&v.error?.sessionChanged?v.error:failure}));
    }).finally(()=>{clearTimeout(timer);if(checking.current===c)checking.current=null;});
   };
   checkRef.current=show;const visibility=()=>{if(document.visibilityState==="hidden")hide();else show();};
@@ -129,7 +131,7 @@ export function useFarmFavorites(memberId:number|null,postingIds:readonly number
  })??[],[currentPage,cache,prefix]);
  const summaryCurrent=ready&&summary?.owner===owner&&summary.revision===revision?summary:null;
  return {ready,states,entries:visibleEntries,busy:Object.entries(entries).some(([k,e])=>k.startsWith(prefix)&&e.phase==="submitting"),
-  sessionError:view?.owner===owner?view.error:null,count:summaryCurrent?.count??null,countError:summaryCurrent?.error??null,
+  sessionError:view?.owner===owner?view.error:null,sessionChecking:view?.owner===owner&&view.checking,count:summaryCurrent?.count??null,countError:summaryCurrent?.error??null,
   statusLoading:ready&&(statusQuery?.owner!==owner||statusQuery.ids!==ids||statusQuery.revision!==revision),
   statusError:ready&&statusQuery?.owner===owner&&statusQuery.ids===ids&&statusQuery.revision===revision?statusQuery.error:null,
   items:visibleItems,pageError:currentPage?.error??null,pageLoading:ready&&listEnabled&&(!currentPage||currentPage.revision!==revision),
