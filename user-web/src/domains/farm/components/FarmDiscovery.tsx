@@ -169,12 +169,13 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
     </div>
   );
 }
-export function FarmJobList({ employer, serverSearchContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+export function FarmJobList({ employer, serverSearchContent, serverMatchedContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
   serverMode?: boolean;
   serverPending?: boolean;
   employer: boolean;
   regionContent?: ReactNode;
   serverSearchContent?: ReactNode;
+  serverMatchedContent?: ReactNode;
   serverSearchKey?: string;
   displayName?: string;
   jobs: FarmJob[];
@@ -194,6 +195,11 @@ export function FarmJobList({ employer, serverSearchContent, serverSearchKey, re
 }) {
   const workerServerMode = serverMode && !employer;
   const [searchPanel, setSearchPanel] = useState(searchFilters.dates.length || searchFilters.startTime || searchFilters.endTime ? 3 : searchFilters.crop.length || searchFilters.group.length ? 1 : searchFilters.experience.length || searchFilters.type.length ? 2 : 0);
+  if(workerServerMode&&mode==="맞춤 일자리")return <section className="farm-list" aria-labelledby="farm-list-title">
+    <div className="farm-list-intro"><h2 id="farm-list-title">일자리 정보</h2></div>
+    <div className="farm-segmented farm-browse-modes" role="group" aria-label="일자리 메뉴">{browseModes.map(value=><button type="button" key={value} aria-pressed={value===mode} onClick={()=>onModeChange(value)}>{value}</button>)}</div>
+    {serverMatchedContent}
+  </section>;
   const openJobs = jobs.filter((job) => openDays(job) > 0);
   const hasPreferences = hasFarmFilters(preferences);
   const results = workerServerMode ? jobs : mode === "맞춤 일자리"
@@ -206,10 +212,10 @@ export function FarmJobList({ employer, serverSearchContent, serverSearchKey, re
       </div>
       {!employer && <div className="farm-segmented farm-browse-modes" role="group" aria-label="일자리 메뉴">
         {browseModes.map((value) => (
-          <button key={value} type="button" disabled={workerServerMode && value === "맞춤 일자리"} aria-pressed={value === mode} onClick={() => { if (value !== mode) onModeChange(value); }}>{value}</button>
+          <button key={value} type="button" aria-pressed={value === mode} onClick={() => { if (value !== mode) onModeChange(value); }}>{value}</button>
         ))}
       </div>}
-      {workerServerMode && <p id="farm-server-search-note" className="farm-query-notice">지역·품목·작업군·날짜·시간·검색어로 서버에서 검색해요. 맞춤 일자리는 후속으로 연결할 예정이에요.</p>}
+      {workerServerMode && <p id="farm-server-search-note" className="farm-query-notice">지역·품목·작업군·날짜·시간·검색어로 서버에서 검색해요. 맞춤 일자리는 저장한 지역·품목·작업군으로 검색해요.</p>}
       {mode === "일자리 상세검색" && <fieldset className="farm-server-search-fields" disabled={workerServerMode && !serverSearchContent} aria-describedby={workerServerMode ? "farm-server-search-note" : undefined}>{workerServerMode && serverSearchContent ? serverSearchContent : <FarmSearchEditor applied={searchFilters} jobs={jobs} onApply={onSearchFilterChange} regionContent={employer ? regionContent : undefined} onPanelChange={setSearchPanel} />}</fieldset>}
       {workerServerMode && mode === "지역별 일자리" && serverSearchContent}
       {!workerServerMode && mode === "맞춤 일자리" && (
@@ -240,7 +246,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
   registerSalaryAccount?: boolean;
   employer: boolean;
   displayName?: string;
-  metrics: ReadonlyArray<readonly [string, number | string, ("건" | "명")?]>;
+  metrics: ReadonlyArray<readonly [string, number | string, ("건" | "명" | "")?]>;
   children?: ReactNode;
   activeMetric?: string;
   onMetricSelect?: (index: number) => void;

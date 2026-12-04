@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="공고 서버 검색 조건" tests="54" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:11:07.165Z" hostname="DESKTOP-AREU9S4" time="0.74">
+  <properties/>
+  <testcase name="시도 전체는 자기 하위만 정리하고 다른 시도의 하위는 남긴다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="특수문자는 단어 그대로 보존한다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="지역은 시도 일치 또는 일반구를 포함한 시군구 목록 OR, 품목·작업군은 IN" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.598"/>
+  <testcase name="아무 조건도 없으면 비활성, 조건 하나라도 있으면 활성" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.002"/>
+  <testcase name="한쪽 시간만 있으면 그 경계만 적용한다(경계 포함)" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.005"/>
+  <testcase name="시각이 비어 있는 일정은 해당 경계 검색에 일치하지 않는다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.002"/>
+  <testcase name="다음 날 끝나는 일정은 시각만 잘라 비교하지 않는다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.003"/>
+  <testcase name="모집 중이며 시작 하한 이후인 일정이 있는 공고만 후보이고 날짜 조건은 같은 일정에 붙는다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.009"/>
+  <testcase name="[1] code = &quot;4&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.003"/>
+  <testcase name="[2] code = &quot;411&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[3] code = &quot;4150&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[4] code = &quot;415000&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[5] code = &quot;4a&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[6] code = &quot;00&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[7] code = &quot;99999&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[8] code = &quot;４１&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[9] code = &quot;41 &quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[10] code = &quot;경기&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="검색어는 LIKE 없이 단어마다 제목·작업 내용·주소의 문자 위치 조건 OR로 만든다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.01"/>
+  <testcase name="정리·소문자·중복 제거 뒤에 글자 수와 단어 수를 센다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.004"/>
+  <testcase name="선택하지 않은 항목은 조건을 만들지 않는다(지역이 없는 기존 공고도 후보)" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.01"/>
+  <testcase name="[1] code = 9" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.007"/>
+  <testcase name="[2] code = 10" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.005"/>
+  <testcase name="[3] code = 11" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[4] code = 133" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[5] code = 160" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[6] code = 5760" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[7] code = 8195" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.0"/>
+  <testcase name="[8] code = 8232" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.0"/>
+  <testcase name="[9] code = 8233" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.0"/>
+  <testcase name="[10] code = 8239" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[11] code = 8287" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[12] code = 12288" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[13] code = 65279" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="날짜는 OR이며 시간과 같은 일정에서 함께 만족해야 한다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.003"/>
+  <testcase name="초 단위가 남는 종료·시작 값도 반올림하지 않는다" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.002"/>
+  <testcase name="[1] date = &quot;2026-2-3&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.002"/>
+  <testcase name="[2] date = &quot;2026-02-30&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[3] date = &quot;0000-01-01&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.0"/>
+  <testcase name="[4] date = &quot;20261220&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.0"/>
+  <testcase name="[5] date = &quot;2026-12-20T00:00&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.0"/>
+  <testcase name="[6] date = &quot;+2026-12-20&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[7] date = &quot;２０２６-12-20&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="품목 형식·작업군·개수·빈 값 오류는 400" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.002"/>
+  <testcase name="[1] a = &quot;09:00&quot;, b = &quot;09:00&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[2] a = &quot;17:00&quot;, b = &quot;09:00&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[3] a = &quot;23:59&quot;, b = &quot;00:00&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[1] value = &quot;9:00&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.002"/>
+  <testcase name="[2] value = &quot;24:00&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.002"/>
+  <testcase name="[3] value = &quot;09:60&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[4] value = &quot;09:00:00&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[5] value = &quot;0900&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.0"/>
+  <testcase name="[6] value = &quot; &quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.001"/>
+  <testcase name="[7] value = &quot;ab:cd&quot;" classname="com.wonday.farm.job.service.JobPostingSearchRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

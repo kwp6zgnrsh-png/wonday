@@ -244,14 +244,17 @@ test("MY와 홈 탭을 다시 누르면 선택한 하위 화면과 보기 방식
 
 test("MY 기본 화면은 계좌·이력서·맞춤 설정 순서이며 수정 버튼을 누르면 폼이 펼쳐진다", async () => {
   fx.always("GET", SALARY_URL, () => json(200, none(0)));
+  fx.always("GET", "/api/farm/me/job-preferences", () => json(200, { registered: false, regions: [], cropCodes: [], workGroupIds: [], version: 0, updatedAt: null }));
+  fx.always("GET", "/api/farm/job-search/options", () => json(200, { crops: [], districts: [] }));
   await mount(); await openFarm(); await nav("MY");
   const headings=[...container.querySelectorAll(".farm-salary-section > h3, .farm-profile-editor-section > h3")].map(item=>item.textContent);
   assert.deepEqual(headings,["급여 수령 계좌","이력서·경력","맞춤 설정"]);
   assert.equal($(".farm-profile-tools"),null);
   assert.equal(container.querySelector('form[aria-label="이력서·경력"]'), null);
-  assert.equal(container.querySelector('form[aria-label="맞춤 설정"]'), null);
+  assert.equal(container.querySelector('form[aria-label="서버 관심 조건 편집"]'), null);
   await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
   assert.ok(container.querySelector('form[aria-label="이력서·경력"]'));
   await press(byText(container, ".farm-profile-editor-section button", "맞춤 설정"));
-  assert.ok(container.querySelector('form[aria-label="맞춤 설정"]'));
+  // 갱신(2026-12-04 맞춤 설정 서버 연결): 서버 편집기가 펼쳐진다.
+  assert.ok(container.querySelector('form[aria-label="서버 관심 조건 편집"]'));
 });

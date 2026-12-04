@@ -95,7 +95,9 @@ public class SecurityConfig {
 					// 보험 가입 상태는 근로자 본인 세션으로만 확인하며 서비스 토큰을 공개하지 않는다.
 					.requestMatchers(HttpMethod.GET, "/api/me/insurance-status").hasRole("WORKER")
 					// 급여 계좌는 근로자 본인만 관리한다. 쓰기 요청의 기존 CSRF 검사는 유지한다.
-					.requestMatchers(HttpMethod.GET, "/api/me/favorites", "/api/me/favorites/*").hasRole("WORKER")
+					.requestMatchers(HttpMethod.GET, "/api/me/job-preferences").hasRole("WORKER")
+                    .requestMatchers(HttpMethod.PUT, "/api/me/job-preferences").hasRole("WORKER")
+                    .requestMatchers(HttpMethod.GET, "/api/me/favorites", "/api/me/favorites/*").hasRole("WORKER")
                     .requestMatchers(HttpMethod.PUT, "/api/me/favorites/*").hasRole("WORKER")
                     .requestMatchers(HttpMethod.DELETE, "/api/me/favorites/*").hasRole("WORKER")
                     .requestMatchers(HttpMethod.GET, "/api/me/salary-account").hasRole("WORKER")
