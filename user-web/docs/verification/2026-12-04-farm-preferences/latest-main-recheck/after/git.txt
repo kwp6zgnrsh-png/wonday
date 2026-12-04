@@ -1,0 +1,4 @@
+codex/farm-preferences
+36021f96d5285caaab23102d32a4bd7f1eb2faab
+staged 497
+b32a7f9f7bf6b797a4c59604ecb8ddf93f13d5383fdc2c3d99768cdf34e17348 *C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday5/index

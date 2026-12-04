@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.job.service.JobPostingSearchPolicyTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:11:07.073Z" hostname="DESKTOP-AREU9S4" time="0.091">
+  <properties/>
+  <testcase name="rejectsInvalidTimeRanges()" classname="com.wonday.farm.job.service.JobPostingSearchPolicyTest" time="0.002"/>
+  <testcase name="provinceAllDominatesDistrictAndCityContainsItsWards()" classname="com.wonday.farm.job.service.JobPostingSearchPolicyTest" time="0.003"/>
+  <testcase name="normalizesWordsBeforeLimits()" classname="com.wonday.farm.job.service.JobPostingSearchPolicyTest" time="0.005"/>
+  <testcase name="datesAndTimeMustMatchSameScheduleAndEndBoundaryRetainsDate()" classname="com.wonday.farm.job.service.JobPostingSearchPolicyTest" time="0.077"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

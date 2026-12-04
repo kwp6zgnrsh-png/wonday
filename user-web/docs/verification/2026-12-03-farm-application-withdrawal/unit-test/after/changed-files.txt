@@ -1,0 +1,9 @@
+farm-api/src/test/java/com/wonday/farm/application/api/ApplicationWithdrawalApiTest.java: FAILED
+farm-api/src/test/java/com/wonday/farm/application/service/ApplicationWithdrawalServiceTest.java: FAILED
+user-web/tests/farm-app-history-screens.test.mjs: FAILED
+user-web/tests/farm-application-withdrawal-api.test.mjs: FAILED
+user-web/tests/farm-application-withdrawal-app.test.mjs: FAILED
+user-web/tests/farm-application-withdrawal-hook.test.mjs: FAILED
+user-web/tests/farm-application-withdrawal-screen.test.mjs: FAILED
+user-web/tests/farm-login-support.mjs: FAILED
+sha256sum: WARNING: 8 computed checksums did NOT match

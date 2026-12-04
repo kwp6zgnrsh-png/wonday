@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.resume.ResumeServiceTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-03T14:10:23.305Z" hostname="DESKTOP-AREU9S4" time="2.516">
+  <properties/>
+  <testcase name="conflictKeepsContentVersionAndTime()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.075"/>
+  <testcase name="sameVersionNoOpKeepsTime()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.013"/>
+  <testcase name="normalReplaceIncreasesOnceAndStoresMicrosecondUtc()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.02"/>
+  <testcase name="readNeverLocksAndUsesOnlyGivenMember()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.017"/>
+  <testcase name="unknownMemberMissingRoleOrBadIdIsForbidden()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.027"/>
+  <testcase name="databaseFailurePropagatesInsteadOfSuccess()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.019"/>
+  <testcase name="invalidValuesNeverLockOrRead()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.022"/>
+  <testcase name="blankAndUnspecifiedVehicleCanBeSaved()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.02"/>
+  <testcase name="invalidInputsAreRejected()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.01"/>
+  <testcase name="staleIdenticalContentIsNotAReplayAfterFurtherVersions()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.014"/>
+  <testcase name="immediateIdenticalReplayDoesNotChangeVersionOrTime()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.014"/>
+  <testcase name="currentIdenticalPutIsNoOp()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.018"/>
+  <testcase name="databaseRoleIsRechecked()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.024"/>
+  <testcase name="replayOnlyForImmediatelyPreviousVersionWithEveryFieldSame()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.036"/>
+  <testcase name="exhaustedVersionDoesNotOverflow()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.202"/>
+  <testcase name="limitsAreUtf16CodeUnitsAndWhitespaceIsKept()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.019"/>
+  <testcase name="writeLocksMemberBeforeReadingResume()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.043"/>
+  <testcase name="firstWriteWithNonZeroVersionConflicts()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.011"/>
+  <testcase name="absentReadIsPrivateEmptyVersionZero()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.009"/>
+  <testcase name="lockAndTransactionDeclarations()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.018"/>
+  <testcase name="conflictCannotOverwriteExistingContent()" classname="com.wonday.farm.resume.ResumeServiceTest" time="0.013"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

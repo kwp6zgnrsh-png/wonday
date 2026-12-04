@@ -24,6 +24,7 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
@@ -42,12 +43,13 @@ public class TransferProcessor {
 	private final BankTransactionRepository transactions;
 	private final BankEntryRepository entries;
 	private final AccountNumberCrypto accountCrypto;
+	private final TransactionOutboxService outboxService;
 	private final Clock clock;
 	private final String bankCode;
 
 	public TransferProcessor(BankAccountRepository accounts, BankCustomerRepository customers,
 		BankTransactionRepository transactions, BankEntryRepository entries, AccountNumberCrypto accountCrypto,
-		Clock clock, @Value("${wonbank.account.bank-code}") String bankCode) {
+		TransactionOutboxService outboxService, Clock clock, @Value("${wonbank.account.bank-code}") String bankCode) {
 		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
 			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
 		}
@@ -57,6 +59,7 @@ public class TransferProcessor {
 		this.transactions = transactions;
 		this.entries = entries;
 		this.accountCrypto = accountCrypto;
+		this.outboxService = outboxService;
 		this.clock = clock;
 		this.bankCode = bankCode;
 	}
@@ -139,6 +142,10 @@ public class TransferProcessor {
 
 		entries.saveAllAndFlush(
 			List.of(BankEntry.debit(transaction, completedAt), BankEntry.credit(transaction, completedAt)));
+
+		// 이체와 동일한 트랜잭션에 성공 이벤트를 저장한다.
+		// 실패하면 잔액·거래·원장·멱등성 기록도 함께 롤백된다.
+		outboxService.recordSucceeded(transaction);
 
 		return new TransferResponse(request.transferRef(), transaction.getTransactionRef(), source.getAccountRef(),
 			destination.getBankCode(), destination.getLastFour(), transaction.getAmount(), transaction.getCurrency(),

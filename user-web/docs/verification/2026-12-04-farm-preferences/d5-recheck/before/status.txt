@@ -1,0 +1,58 @@
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/member/MemberRepository.java
+ M farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+ M user-web/README.md
+ M user-web/src/app/App.tsx
+ M user-web/src/domains/farm/components/FarmDiscovery.tsx
+ M user-web/src/domains/farm/components/FarmProfileJobs.tsx
+ M user-web/tests/farm-job-list-app.test.mjs
+ M user-web/tests/farm-job-screens.test.mjs
+ M user-web/tests/farm-job-server-search-app.test.mjs
+ M user-web/tests/farm-salary-app.test.mjs
+?? farm-api/src/main/java/com/wonday/farm/preferences/PreferenceApi.java
+?? farm-api/src/main/java/com/wonday/farm/preferences/PreferenceException.java
+?? farm-api/src/main/java/com/wonday/farm/preferences/PreferenceService.java
+?? farm-api/src/main/java/com/wonday/farm/preferences/WorkerPreferences.java
+?? farm-api/src/main/java/com/wonday/farm/preferences/WorkerPreferencesRepository.java
+?? farm-api/src/main/resources/db/migration/V22__add_worker_job_preferences.sql
+?? farm-api/src/test/java/com/wonday/farm/preferences/PreferenceApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/preferences/PreferenceServiceTest.java
+?? user-web/docs/farm-preferences-api.md
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/RECHECK_REPORT.md
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/after/changed-files.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/after/git.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/after/status.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/before/git.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/before/hashes.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/before/status.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/repro/farm-preferences-screen.before.mjs
+?? user-web/docs/verification/2026-12-04-farm-preferences/d1-d4-recheck/repro/focus-edges.test.mjs
+?? user-web/docs/verification/2026-12-04-farm-preferences/d5-implementation/FIX_NOTES.md
+?? user-web/docs/verification/2026-12-04-farm-preferences/d5-implementation/RECHECK_PROMPT.md
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/RECHECK_REPORT.md
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/after/changed-files.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/after/git.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/after/status.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/before/git.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/before/hashes.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/before/status.txt
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/test-results-xml/TEST-com.wonday.farm.job.api.WorkerJobPostingSearchApiTest.xml
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/test-results-xml/TEST-com.wonday.farm.job.service.JobPostingSearchPolicyTest.xml
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/test-results-xml/TEST-com.wonday.farm.job.service.JobPostingSearchRulesTest.xml
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/test-results-xml/TEST-com.wonday.farm.job.service.JobPostingSearchSizeTest.xml
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/test-results-xml/TEST-com.wonday.farm.job.service.WorkerJobPostingSearchServiceTest.xml
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/test-results-xml/TEST-com.wonday.farm.preferences.PreferenceApiTest.xml
+?? user-web/docs/verification/2026-12-04-farm-preferences/initial/test-results-xml/TEST-com.wonday.farm.preferences.PreferenceServiceTest.xml
+?? user-web/docs/verification/2026-12-04-farm-preferences/review-fixes/FIX_NOTES.md
+?? user-web/src/domains/farm/api/farmPreferencesApi.ts
+?? user-web/src/domains/farm/components/FarmServerPreferences.tsx
+?? user-web/src/domains/farm/hooks/useFarmPreferences.ts
+?? user-web/tests/farm-preferences-api.test.mjs
+?? user-web/tests/farm-preferences-app.test.mjs
+?? user-web/tests/farm-preferences-hook.test.mjs
+?? user-web/tests/farm-preferences-screen.test.mjs
+?? user-web/tests/farm-preferences-support.mjs

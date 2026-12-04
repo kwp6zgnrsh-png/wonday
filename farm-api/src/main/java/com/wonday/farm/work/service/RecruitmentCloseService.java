@@ -34,6 +34,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RecruitmentCloseService {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
+
     private static final ZoneOffset DISPLAY_OFFSET = ZoneOffset.ofHours(9);
     private final MemberRepository members;
     private final JobPostingRepository postings;
@@ -114,6 +118,7 @@ public class RecruitmentCloseService {
             for (var entry : snapshot.entries()) {
                 if ("PENDING".equals(entry.workStatus())) {
                     entry.application().rejectForRecruitmentClose(closure.getId());
+                    if (notifications != null) notifications.closed(entry.application().getId(), closure.getId());
                     notSelected++;
                 }
             }

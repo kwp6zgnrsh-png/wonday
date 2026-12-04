@@ -25,8 +25,13 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatcher;
 
 import com.wonday.wonbankapi.auth.exception.SecurityAccessDeniedHandler;
+
+import jakarta.servlet.DispatcherType;
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
@@ -55,12 +60,23 @@ public class SecurityConfig {
 				.hasRole("CUSTOMER")
 				.requestMatchers(HttpMethod.POST, "/api/transfers")
 				.hasRole("CUSTOMER")
+				.requestMatchers(HttpMethod.GET, "/api/transfers/{transferRef}")
+				.hasRole("CUSTOMER")
 				.requestMatchers(HttpMethod.POST, "/api/admin/insurers/verification-accounts")
 				.hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/simulation-fundings")
 				.hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/insurers/operating-accounts")
 				.hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/notifications", "/api/notifications/unread-count")
+				.hasRole("CUSTOMER")
+				.requestMatchers(HttpMethod.POST, "/api/notifications/{notificationRef}/read")
+				.hasRole("CUSTOMER")
+				.requestMatchers(new AndRequestMatcher(new DispatcherTypeRequestMatcher(DispatcherType.ASYNC),
+					PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/notifications/stream")))
+				.permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/notifications/stream")
+				.hasRole("CUSTOMER")
 				.anyRequest()
 				.denyAll())
 			.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))

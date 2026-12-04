@@ -414,11 +414,11 @@ describe("이탈·탭 숨김·늦은 응답", () => {
 });
 
 describe("기존 조회 유지", () => {
-  test("기간·상태 필터·목록·과거 회차 보기·지원 취소 준비 중 안내 유지", async () => {
+  test("기간·상태 필터·목록·과거 회차 보기·지원 취소 안내 유지", async () => {
     await ready();
     assert.ok(byText(container, ".farm-work-status-filter button", "전체"));
     assert.ok(byText(container, "button", "과거 지원 회차 보기"));
-    assert.match(text(), /지원 취소·근무 취소 연결은 준비 중이에요. 상세 조회만으로 조건에 동의한 것으로 처리하지 않아요/);
+    assert.match(text(), /상세 조회만으로 조건에 동의하거나 지원을 취소하지 않아요\. 확정 후 근무 취소는 별도 절차예요\./);
     assert.ok(!text().includes("조건 재확인 요청 연결은 준비 중"));
   });
   test("확정 근무 상세는 약정 조건을 계속 표시하고 재확인은 비활성", async () => {

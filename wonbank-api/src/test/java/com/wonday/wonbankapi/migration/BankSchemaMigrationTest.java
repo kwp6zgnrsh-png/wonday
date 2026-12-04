@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,19 +19,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@Testcontainers
+@Tag("integration")
 @DisplayName("은행 스키마 마이그레이션 및 데이터 무결성 테스트")
 class BankSchemaMigrationTest {
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_schema_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_schema_test");
 
 	private static final String ACCOUNT_ENCRYPTION_KEY = randomKey();
 	private static final String ACCOUNT_HMAC_KEY = randomKey();
@@ -62,8 +60,8 @@ class BankSchemaMigrationTest {
 	private Flyway flyway;
 
 	@Test
-	@DisplayName("Flyway가 V9까지 적용하여 11개 테이블을 생성하고 재실행하지 않는다")
-	void flywayCreatesElevenTablesAndDoesNotReapplyMigrations() {
+	@DisplayName("Flyway가 V10까지 적용하여 12개 테이블을 생성하고 재실행하지 않는다")
+	void flywayCreatesTwelveTablesAndDoesNotReapplyMigrations() {
 		assertThat(jdbc.queryForList("""
 			select table_name
 			from information_schema.tables
@@ -71,9 +69,9 @@ class BankSchemaMigrationTest {
 			  and table_name <> 'flyway_schema_history'
 			""", String.class)).containsExactlyInAnyOrder("bank_customer", "bank_account", "external_member_link",
 			"account_access_grant", "account_verification", "bank_transaction", "bank_entry", "idempotency_request",
-			"outbox_event", "bank_crypto_key_registry", "one_won_verification");
+			"outbox_event", "bank_crypto_key_registry", "one_won_verification", "bank_notification");
 
-		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("9");
+		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("10");
 
 		flyway.validate();
 

@@ -10,6 +10,7 @@ import java.time.temporal.ChronoUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,25 +23,22 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.wonday.wonbankapi.account.entity.BankCryptoKeyRegistry;
 import com.wonday.wonbankapi.account.repository.BankCryptoKeyRegistryRepository;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@Testcontainers
+@Tag("integration")
 @DisplayName("고객 식별번호 HMAC 키 가드 및 V3 저장 제약 통합 테스트")
 class CustomerIdentityHmacKeyGuardIntegrationTest {
 
 	private static final String PURPOSE = "CUSTOMER_IDENTITY_HMAC";
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_identity_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_identity_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

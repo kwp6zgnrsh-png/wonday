@@ -1873,3 +1873,8 @@
 .farm-posting-region, .farm-search-region-fields { min-width: 0; margin: 16px 0; padding: 14px; border: 1px solid #dce7dc; border-radius: 12px; }
 .farm-posting-region p, .farm-job-dates { overflow-wrap: anywhere; }
 .farm-job-dates { display: block; font-size: .88em; line-height: 1.6; }
+
+/* 본인 이력서: 기존 MY 카드·폼 배치를 유지한다. */
+.farm-server-resume p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.farm-resume-fields { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; margin: 12px 0; }
+.farm-resume-current { margin: 12px 0; padding: 10px; border: 1px solid #dce7dc; border-radius: 12px; }

@@ -81,6 +81,13 @@ public class JobApplication {
 		recruitmentClosureId = closureId;
 	}
 
+	// 구버전 조회의 상태 계약을 유지하며 자발적 지원 취소만 별도 사유로 구분한다.
+	public void withdrawByWorker() {
+		if (!current || !"PENDING".equals(status)) throw new IllegalStateException("Application is not pending");
+		status = "NOT_SELECTED";
+		notSelectedReasonCode = "WORKER_WITHDRAWN";
+	}
+
 	// 과거 상태·시각·약정 연결은 보존하고 현재 회차 표시만 해제한다.
 	public void retireForReapplication() { current = false; }
 }

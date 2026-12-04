@@ -1,0 +1,5 @@
+ M user-web/src/domains/farm/api/farmApplicantApi.ts
+ M user-web/src/domains/farm/api/farmApplicationHistoryApi.ts
+ M user-web/tests/farm-app-history-api.test.mjs
+ M user-web/tests/farm-applicants-api.test.mjs
+?? user-web/docs/verification/2026-12-03-farm-application-withdrawal/pr133-review-implementation/FIX_NOTES.md

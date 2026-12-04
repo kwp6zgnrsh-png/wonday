@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" tests="41" skipped="0" failures="0" errors="0" timestamp="2026-12-03T09:40:16.034Z" hostname="DESKTOP-AREU9S4" time="1.56">
+  <properties/>
+  <testcase name="entityGuardRefusesNonPendingOrPastRound()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.064"/>
+  <testcase name="[1] status = &quot;SELECTED&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.019"/>
+  <testcase name="[2] status = &quot;NOT_SELECTED&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="[3] status = &quot;CANCELLED&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="[4] status = &quot;pending&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.006"/>
+  <testcase name="[5] status = &quot;UNKNOWN&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="ambiguousOrMissingLocalTimeIsUnavailable()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.013"/>
+  <testcase name="missingStartIsUnavailable()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.006"/>
+  <testcase name="employerCannotReadOrWriteWithdrawal()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="databaseReasonConstraintAllowsWorkerWithdrawn()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.038"/>
+  <testcase name="removedIsRefused()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.008"/>
+  <testcase name="reapplicationUsesNewApplicationAndRoundLeavingWithdrawalReceiptUntouched()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.166"/>
+  <testcase name="pastRoundIsRefused()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="pausedDateStillAllowsWithdrawal()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="previewUsesServerClockAndDoesNotCreateReceipt()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="missingWorkerLockIs503AndReadsNothing()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="internalReceiptNamespaceCannotBeSuppliedAsApplyRequestKey()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="serverStartBoundaryIsExclusiveToTheMicrosecond()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.008"/>
+  <testcase name="selectionFirstWinsInPreviewToo()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="removedDateAndOtherOwnersCannotBeWithdrawn()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.008"/>
+  <testcase name="[1] field = &quot;requestFingerprint&quot;, value = &quot;x&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.013"/>
+  <testcase name="[2] field = &quot;jobPostingId&quot;, value = &quot;999&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.014"/>
+  <testcase name="[3] field = &quot;payload&quot;, value = &quot;\&quot;applicationId\&quot;:301&gt;\&quot;applicationId\&quot;:302&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.012"/>
+  <testcase name="[4] field = &quot;payload&quot;, value = &quot;\&quot;applicationRound\&quot;:1&gt;\&quot;applicationRound\&quot;:2&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.009"/>
+  <testcase name="[5] field = &quot;payload&quot;, value = &quot;WITHDRAWN&gt;CANCELLED&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.012"/>
+  <testcase name="[6] field = &quot;payload&quot;, value = &quot;\&quot;workScheduleId\&quot;:201&gt;\&quot;workScheduleId\&quot;:202&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.01"/>
+  <testcase name="saveFailuresPropagateForRollback()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.009"/>
+  <testcase name="[1] id = 0" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.006"/>
+  <testcase name="[2] id = -1" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="selectedAssignmentWinsRaceEvenIfApplicationWasPending()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="bothOperationsAreTransactionalReadCommitted()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.005"/>
+  <testcase name="withdrawalPreservesOriginalRoundAndTimestampAndCountsAsCurrent()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.012"/>
+  <testcase name="rowOwnedByAnotherWorkerAfterLockIs404()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="lockOrderThenReceiptThenClockThenWrites()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.085"/>
+  <testcase name="onlyStatusAndReasonChange()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="replayAfterReapplicationAndStartReturnsOriginalReceiptWithoutChangingNewRound()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.009"/>
+  <testcase name="replayIgnoresLaterRemovalSelectionAndTermsLoss()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.012"/>
+  <testcase name="[1] zone = null" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="[2] zone = &quot;&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.005"/>
+  <testcase name="[3] zone = &quot; &quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="[4] zone = &quot;Nowhere/City&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

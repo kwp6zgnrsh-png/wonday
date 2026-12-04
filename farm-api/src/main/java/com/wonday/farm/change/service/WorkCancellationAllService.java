@@ -42,6 +42,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WorkCancellationAllService {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
+
     private final MemberRepository members;
     private final JobPostingRepository postings;
     private final WorkScheduleRepository schedules;
@@ -178,6 +182,7 @@ public class WorkCancellationAllService {
         for (var entry : snapshot.entries()) {
             if ("PENDING".equals(entry.workStatus())) {
                 entry.application().rejectForWorkCancellation();
+                if (notifications != null) notifications.cancelledPending(entry.application().getId(), "all:"+scheduleId);
                 notSelected++;
             }
         }
@@ -187,6 +192,7 @@ public class WorkCancellationAllService {
             var assignment = plan.assignment();
             var change = changes.saveAndFlush(new WorkChange(assignment.getId(), employerId, WorkChange.Type.CANCELLED,
                 input.reason(), input.weather(), input.detail(), now, now));
+            if (notifications != null) notifications.assignmentChanged(assignment.getId(), change.getId(), false);
             var stream = lockedStreams.get(plan.application().getWorkerId());
             newVersions.add(new WorkChangeVersion(plan.application().getWorkerId(), stream.nextSequence(),
                 change, assignment.getAgreedTimeZone()));

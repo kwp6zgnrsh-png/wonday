@@ -656,21 +656,25 @@ describe("목록 화면 서버 모드", () => {
     onOpen: () => {}, openDays: job => job.dates.length, availableDates: job => job.dates, ...extra,
   });
 
-  test("FarmJobList serverMode: 맞춤 일자리·검색 내용 없는 상세검색 비활성, '조회한 공고 N건', 필터가 있어도 받은 공고 전부 표시(정원 찬 공고 포함)", async () => {
+  test("FarmJobList serverMode: 맞춤 일자리 활성·검색 내용 없는 상세검색 비활성, '조회한 공고 N건', 필터가 있어도 받은 공고 전부 표시(정원 찬 공고 포함)", async () => {
     await render(h(FarmJobList, listProps({ serverMode: true, filters: { ...emptyFarmFilters, query: "없는검색어" },
       searchFilters: { ...emptyFarmSearchFilters, query: "없는검색어" } })));
     const modes = [...container.querySelectorAll(".farm-browse-modes button")];
     assert.equal(modes.length, 3);
-    // 갱신(2026-12-03 서버 검색): 맞춤 일자리만 비활성이다. 서버 검색 내용이 없으면 예전처럼 화면 안 검색은 쓸 수 없다.
-    assert.deepEqual(modes.filter(b => b.disabled).map(b => b.textContent), ["맞춤 일자리"]);
-    assert.match(container.textContent, /서버에서 검색해요\. 맞춤 일자리는 후속/);
+    // 갱신(2026-12-04 맞춤 일자리 연결): 맞춤 일자리도 열렸다. 서버 검색 내용이 없으면 예전처럼 화면 안 검색은 쓸 수 없다.
+    assert.deepEqual(modes.filter(b => b.disabled).map(b => b.textContent), []);
+    assert.match(container.textContent, /서버에서 검색해요\. 맞춤 일자리는 저장한 지역·품목·작업군으로 검색해요/);
     assert.equal(container.querySelector("fieldset.farm-server-search-fields").disabled, true);
     assert.match(container.querySelector(".farm-list-toolbar").textContent, /조회한 공고 2건/);
     assert.deepEqual([...container.querySelectorAll(".farm-job-card strong")].map(s => s.textContent), ["[가상] 공고 1", "정원 찬 공고"]);
   });
 
-  test("FarmJobList serverMode '맞춤·지역별' 모드여도 지역 지도·맞춤 설정 대신 받은 목록", async () => {
-    for (const mode of ["맞춤 일자리", "지역별 일자리"]) {
+  test("FarmJobList serverMode: 지역별은 받은 목록, 맞춤은 전달된 맞춤 내용만(전체 공고·지역 지도·기존 맞춤 설정 없음)", async () => {
+    // 갱신(2026-12-04 맞춤 일자리 연결): 맞춤 모드는 서버 맞춤 내용을 그린다.
+    await render(h(FarmJobList, listProps({ serverMode: true, mode: "맞춤 일자리", serverMatchedContent: h("p", { id: "matched" }, "맞춤 내용") })));
+    assert.ok(container.querySelector("#matched")); assert.equal(container.querySelector(".farm-search-note"), null); assert.equal(container.querySelectorAll(".farm-job-card").length, 0);
+    assert.equal(container.querySelector('.farm-browse-modes [aria-pressed="true"]').textContent, "맞춤 일자리");
+    for (const mode of ["지역별 일자리"]) {
       await render(h(FarmJobList, listProps({ serverMode: true, mode })));
       assert.equal(container.querySelector(".farm-search-note"), null, mode);
       assert.equal(container.querySelectorAll(".farm-job-card").length, 2, mode);

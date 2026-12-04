@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="상세·조건 비교" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:57.244Z" hostname="DESKTOP-AREU9S4" time="0.121">
+  <properties/>
+  <testcase name="상세: 이름 전체·마스킹 번호만, 기존 UTC/legacy 시각 구분, 연락처 조회·연락처 쿼리 호출 없음" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Detail" time="0.004"/>
+  <testcase name="조건 변경 사례: v1 이력 vs 최신 v2 → CHANGED·변경 시각 2건·좌표·작업 내용 확인 불가·비교 불완전, 최신 값으로 채우지 않음" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Detail" time="0.023"/>
+  <testcase name="같은 버전·이력 없음 → UNCHANGED·비교 완료, 지원 버전 null → UNKNOWN·지원 당시 UNAVAILABLE" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Detail" time="0.013"/>
+  <testcase name="확정 근무가 있으면 저장 약정을 별도 반환(최신 공고와 다른 값 유지), 없으면 assignment=null" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Detail" time="0.01"/>
+  <testcase name="현재 회차만 조회: 없음·다른 날짜·과거 회차(현재 조건 쿼리 빈 결과)는 404 APPLICATION_NOT_FOUND" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Detail" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

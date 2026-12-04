@@ -7,7 +7,8 @@ V5는 고객 역할 `CUSTOMER`·`ADMIN`을 추가한다. V6는 모의 자금 공
 추가하고 해당 거래에만 출금 계좌 생략을 허용한다.
 V7은 보험사 공용 계좌 유형 `INSURER_OPERATING`, V8은 거래의 수령 동의 `credit_grant_id`와
 입금 계좌·서비스 일치 FK, V9는 `SALARY_PAYMENT`·`SALARY_RECEIVE` 동의 목적을 추가한다.
-현재 V9까지 총 11개 테이블을 관리한다(`flyway_schema_history` 제외).
+V10은 은행 내부 알림 `bank_notification`과 원장·이벤트 일치 제약을 추가한다.
+현재 V10까지 총 12개 테이블을 관리한다(`flyway_schema_history` 제외).
 기존 농업·보험 DB나 실제 계좌·거래 데이터는 변경하지 않고 초기 잔액·고객도 삽입하지 않는다.
 
 | 테이블 | 역할 |
@@ -23,6 +24,7 @@ V7은 보험사 공용 계좌 유형 `INSURER_OPERATING`, V8은 거래의 수령
 | `outbox_event` | 거래 결과의 발행·재시도·실행 점유 정보 |
 | `bank_crypto_key_registry` | 계좌번호·고객 식별번호 HMAC 키 일치 검증 |
 | `one_won_verification` | 인증 대상·입금 거래·번호 검증값·실패 횟수·만료 및 완료 상태 |
+| `bank_notification` | 고객별 입출금 알림·원장 및 outbox 참조·읽음 시각 |
 
 ## 로컬 MySQL 연결
 
@@ -55,6 +57,16 @@ GRANT ALL PRIVILEGES ON wonbank_db.* TO 'wonday'@'%';
 | `WONBANK_INSURER_OPERATING_ACCOUNT_REF` | 빈 값 | 보험료 수납·보험금 지급에 함께 사용하는 보험사 공용 계좌의 `accountRef` UUID |
 | `WONBANK_FARM_SERVICE_TOKEN` | 빈 값 | 농업 서버가 원뱅킹 내부 API를 호출할 때 사용하는 서버 전용 토큰 |
 | `WONBANK_INSURANCE_SERVICE_TOKEN` | 빈 값 | 보험 서버가 원뱅킹 내부 API를 호출할 때 사용하는 별도 서버 전용 토큰 |
+| `WONBANK_OUTBOX_ENABLED` | `false` | outbox 자동 발행 및 은행 알림 생성 활성화 |
+| `WONBANK_OUTBOX_BATCH_SIZE` | `20` | 한 번의 발행 작업에서 처리할 최대 이벤트 수, 1~100 |
+| `WONBANK_OUTBOX_LEASE_SECONDS` | `60` | 작업 점유 기한, 1~3600초. 콜백 요청 제한 시간보다 길어야 함 |
+| `WONBANK_OUTBOX_RETRY_BASE_SECONDS` | `5` | 재시도 기본 지연, 1초 이상 |
+| `WONBANK_OUTBOX_RETRY_MAX_SECONDS` | `300` | 재시도 최대 지연, 기본 지연 이상·86400초 이하 |
+| `WONBANK_OUTBOX_FARM_CALLBACK_URL` | 빈 값 | 원뱅킹이 농업 서버에 결과를 전달할 전체 수신 URL |
+| `WONBANK_OUTBOX_FARM_CALLBACK_TOKEN` | 빈 값 | 원뱅킹 → 농업 서버 콜백 전용 Bearer 토큰 |
+| `WONBANK_OUTBOX_INSURANCE_CALLBACK_URL` | 빈 값 | 원뱅킹이 보험 서버에 결과를 전달할 전체 수신 URL |
+| `WONBANK_OUTBOX_INSURANCE_CALLBACK_TOKEN` | 빈 값 | 원뱅킹 → 보험 서버 콜백 전용 Bearer 토큰 |
+| `WONBANK_NOTIFICATION_SSE_HEARTBEAT_ENABLED` | `true` | SSE의 주기적 고객 상태 확인·heartbeat 활성화 |
 
 ### 기동 필수 키 5개 설정
 
@@ -122,7 +134,7 @@ DB와 필수 키 설정이 끝나면 `wonbank-api` 폴더에서 실행한다.
 ./gradlew bootRun
 ```
 
-서버를 시작하면 Flyway가 V1~V9 중 미적용 마이그레이션을 적용한다.
+서버를 시작하면 Flyway가 V1~V10 중 미적용 마이그레이션을 적용한다.
 Hibernate는 `ddl-auto: validate`이며 스키마를 생성·갱신하지 않는다.
 이미 적용한 마이그레이션은 수정하지 않고 후속 변경은 새 버전으로 추가한다.
 
@@ -372,8 +384,8 @@ X-CSRF-TOKEN: 로그인 후 발급받은 토큰
 - 성공 응답 재조회 전에도 현재 고객의 존재·상태·유형을 확인한다.
 - 실패하여 트랜잭션이 롤백된 요청은 완료된 멱등성 기록을 남기지 않는다.
 - 출금·입금 계좌를 ID 오름차순으로 잠근 뒤 출금 소유권, 계좌 상태와 잔액 한도를 검사한다.
-- 두 계좌 잔액, 성공 거래, 출금·입금 원장 두 건과 멱등성 응답을 하나의 트랜잭션으로 저장한다.
-- 원장 또는 응답 저장 중 실패하면 잔액 변경도 함께 롤백한다.
+- 두 계좌 잔액, 성공 거래, 출금·입금 원장 두 건, 멱등성 응답과 outbox 이벤트를 하나의 트랜잭션으로 저장한다.
+- 원장·응답·outbox 저장 중 실패하면 잔액 변경도 함께 롤백한다.
 
 | 요청 상태 | HTTP 상태 |
 | --- | --- |
@@ -400,9 +412,28 @@ X-CSRF-TOKEN: 로그인 후 발급받은 토큰
 이 규칙은 HTTP 상태 코드와 응답 본문을 통한 수취 계좌 정보 노출을 줄이기 위한 것으로,
 응답 시간 차이를 제거한다는 의미는 아니다.
 
-일반 이체는 기존 `TRANSFER` 거래 구조를 사용하며 추가 마이그레이션이나 환경변수는 필요 없다.
+일반 이체는 기존 `TRANSFER` 거래 구조를 사용한다. 은행 알림에는 V10 마이그레이션을 적용하고,
+자동 알림 생성에는 아래 outbox 발행 설정을 활성화한다.
 서버용 보험료 수납·보험금 지급·급여 지급 API는 다음 절을 참고한다.
-outbox 이벤트 생성·발행은 후속 구현 대상이다.
+
+### 개인 이체 결과 조회
+
+`GET /api/transfers/{transferRef}`는 최초 이체 요청에 사용한 `transferRef`로 결과를 조회한다.
+`transactionRef`를 넣는 경로가 아니다. 원뱅킹 로그인 세션과 `Accept: application/json`을 사용하며 GET에는 CSRF가 필요 없다.
+
+응답 필드는 `transferRef`, `transactionRef`, `sourceAccountRef`, `destinationBankCode`,
+`destinationLastFour`, `amount`, `currency`, `status`, `failureCode`, `requestedAt`, `completedAt`이다.
+시각은 `+09:00`이며 `failureCode`·`completedAt`은 상태에 따라 null이다. 응답은 `Cache-Control: no-store`다.
+
+- 현재 활성 개인 고객이 본인 출금 계좌의 거래만 조회한다. 수취인이나 다른 고객의 조회는 `404 TRANSFER_NOT_FOUND`다.
+- 현재 출금 계좌가 정지·폐쇄되어도 고객의 접근 자격이 유지되면 과거 결과를 조회할 수 있다.
+- 잘못된 UUID는 `400`, 비로그인은 `401`, 고객 상태·유형 제한은 `403`, 미지원 Accept는 `406`이다.
+- GET은 잔액·거래·원장·멱등성 기록·outbox를 추가하거나 변경하지 않는다.
+- 응답이 끊겼다면 같은 참조값으로 조회한다. `404`만으로 실패를 확정하지 않고 다시 조회하거나
+  원래 POST를 같은 `transferRef`와 같은 본문으로 재전송한다. 새 참조값으로 다시 송금하지 않는다.
+
+현재 이체는 성공 기록을 커밋하고 처리 실패는 롤백한다. 조회 DTO의 상태 필드가 있다고 해서
+모든 실패 요청이 `FAILED` 거래로 저장되거나 중간 상태가 별도로 커밋되는 것은 아니다.
 
 ## 농업·보험 서버용 금융거래 API
 
@@ -569,7 +600,7 @@ Content-Type: application/json
 다른 서비스 토큰의 접근은 보안 필터에서 `SERVICE_ACCESS_DENIED`로 차단한다.
 
 금융거래 결과는 아래 GET API로 조회하거나 동일 POST를 재시도하여 확인한다.
-outbox 이벤트 생성·전달은 아직 제공하지 않는다.
+성공 거래는 같은 트랜잭션에서 outbox 이벤트를 저장한다. 자동 전달을 활성화하면 해당 서비스에 콜백을 보낸다.
 초기 잔액은 0원이며 보험금·급여에는 충분한 출금 잔액이 필요하다.
 관리자는 모의 자금 공급 API로 보험사 공용 계좌와 고용주 개인 계좌를 지정해 지급 재원을 충전할 수 있다.
 
@@ -659,6 +690,173 @@ MVC 입력 오류는 `INVALID_REQUEST`, 조회 처리 오류는 `INTERNAL_SERVER
 조회 API는 별도의 멱등성 기록을 만들지 않는다. 실제 재지급 방지는 기존 지급 POST의 멱등성과 거래 유일성 제약이 담당한다.
 추가 마이그레이션이나 환경변수는 필요 없다.
 
+## 거래 결과 outbox와 자동 통지
+
+일반 이체 `TRANSFER`, 급여 `SALARY`, 보험료 `PREMIUM`, 보험금 `CLAIM_PAYOUT`,
+1원 인증 입금 `ONE_WON_VERIFICATION`, 모의 자금 공급 `MOCK_FUNDING`의 성공 시
+잔액·거래·원장·멱등성 응답과 `TRANSACTION_SUCCEEDED` 이벤트를 함께 저장한다.
+동일 요청 재조회는 새 거래나 이벤트를 만들지 않는다. 이벤트 저장 실패도 금융거래 전체를 롤백한다.
+
+발행은 금융거래 커밋 후 다음 순서로 처리한다. 네트워크 요청 중에는 DB 트랜잭션을 유지하지 않는다.
+
+1. 짧은 트랜잭션에서 이벤트 한 건을 선점하고 `lock_token`·`locked_until`을 저장한다.
+2. 별도 트랜잭션에서 입출금 원장별 고객 알림을 저장하고 커밋한다.
+3. 접속 중인 고객에게 보낼 SSE 작업을 등록한다.
+4. 농업·보험 거래이면 해당 서버로 HTTP 콜백을 전송한다. 원뱅킹 자체 거래는 외부 전송을 생략한다.
+5. 현재 작업 소유권이 유지되면 `PUBLISHED`로 변경한다. 실패하면 다음 시도를 예약한다.
+
+알림·외부 전송 실패는 이미 커밋된 돈의 이동을 취소하지 않는다. 알림은 `(outbox_event_id, entry_id)`로
+중복 생성을 막는다. 일반 이체는 원장 두 건에 대응하는 알림을 만들며, 본인 소유 두 계좌 간 이체도
+계좌별 알림 두 건을 만든다. 모의 자금 공급은 입금 알림 한 건이다.
+
+### 발행 설정과 재시도
+
+기본 `WONBANK_OUTBOX_ENABLED=false`에서도 성공 이벤트는 저장된다.
+자동 발행을 켜기 전에는 은행 알림 생성·SSE 통지·외부 콜백이 자동 실행되지 않는다.
+수신 서버 설정과 수신 API를 준비한 뒤 `true`로 설정하고 재시작한다. 기존 미발행 이벤트도 처리 대상이다.
+
+발행 작업은 시작 1초 후부터 배치 종료 후 1초 간격으로 실행하며, 기본 배치 최대 20건을
+한 건씩 선점하여 처리한다. 점유 기한은 기본 60초다. 실패 시 기본 5·10·20·40·80·160·300초 순으로
+지연하고 이후 최대 300초 간격으로 재시도한다. 현재 최대 재시도 횟수 제한은 없다.
+
+후보는 실제 처리 가능 시각 오름차순으로 선택하며, 시각이 같을 때 ID 오름차순을 적용한다.
+`PENDING`·`FAILED`는 `nextAttemptAt`, 기한이 만료된 `PROCESSING`은 `lockedUntil`을 기준으로 한다.
+실패 후 재시도 시각이 뒤로 이동하면 먼저 대기하던 다른 이벤트가 처리 기회를 얻는다.
+이는 처리 후보의 선택 순서이며, 여러 작업자의 발행 완료 순서까지 보장하지는 않는다.
+
+상태는 `PENDING → PROCESSING → PUBLISHED`이며 실패하면 `FAILED`와 다음 시도 시각을 기록한다.
+기한이 만료된 `PROCESSING`도 다시 선점할 수 있다. 이전 작업자는 만료된 토큰으로 완료·재시도를 반영할 수 없다.
+이벤트의 `FAILED`는 통지 실패 상태이며 금융거래 실패를 의미하지 않는다.
+`PUBLISHED`는 내부 알림 저장과 필요한 서버 콜백의 성공을 뜻하며, 브라우저 수신·사용자의 읽음까지 뜻하지 않는다.
+
+### 농업·보험 서버 콜백 계약
+
+콜백 수신 경로는 각 서버에서 별도로 구현하고, 전체 URL을 환경변수에 설정한다.
+농업에는 `SALARY`·`ONE_WON_VERIFICATION`, 보험에는 `PREMIUM`·`CLAIM_PAYOUT`·`ONE_WON_VERIFICATION`을 전달한다.
+`TRANSFER`·`MOCK_FUNDING`은 원뱅킹 내부 알림으로 처리한다.
+
+| 방향 | URL 설정 | 인증 토큰 설정 |
+| --- | --- | --- |
+| 원뱅킹 → 농업 | `WONBANK_OUTBOX_FARM_CALLBACK_URL` | `WONBANK_OUTBOX_FARM_CALLBACK_TOKEN` |
+| 원뱅킹 → 보험 | `WONBANK_OUTBOX_INSURANCE_CALLBACK_URL` | `WONBANK_OUTBOX_INSURANCE_CALLBACK_TOKEN` |
+
+이 토큰은 농업·보험 → 원뱅킹 호출에 사용하는 `WONBANK_FARM_SERVICE_TOKEN`·
+`WONBANK_INSURANCE_SERVICE_TOKEN`과 별도로 정한다. 해당 수신 서버에만 전달하고 프론트에는 노출하지 않는다.
+URL·토큰의 빈 값은 기동을 허용하지만 해당 서비스의 이벤트 전달은 실패하여 재시도한다.
+URL은 호스트가 있는 HTTP(S) 주소이며 사용자 정보·쿼리·프래그먼트를 포함하지 않는다.
+토큰은 공백·제어문자가 없는 출력 가능한 ASCII 문자열이어야 한다. 잘못된 설정 형식은 기동 시 거절한다.
+
+원뱅킹은 설정한 URL에 다음 헤더와 저장된 JSON 본문을 POST한다.
+
+```http
+Authorization: Bearer 수신서버와_합의한_콜백전용토큰
+Content-Type: application/json
+Accept: application/json
+Idempotency-Key: 이벤트의_eventRef
+```
+
+본문 예시:
+
+```json
+{
+  "schemaVersion": 1,
+  "eventRef": "11111111-2222-4333-8444-555555555555",
+  "eventType": "TRANSACTION_SUCCEEDED",
+  "occurredAt": "2026-12-04T09:00:01+09:00",
+  "clientService": "INSURANCE",
+  "transactionRef": "33333333-4444-4555-8666-777777777777",
+  "transactionType": "PREMIUM",
+  "businessReference": "premium:123:1",
+  "sourceAccountRef": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  "destinationAccountRef": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+  "amount": 10000,
+  "currency": "KRW",
+  "status": "SUCCEEDED",
+  "completedAt": "2026-12-04T09:00:01+09:00"
+}
+```
+
+`sourceAccountRef`는 모의 자금 공급에서만 null이다. 재전달 시 같은 `eventRef`와 저장된 본문을 사용한다.
+계좌번호 원문·식별번호·비밀번호·입금자명·1원 인증번호는 포함하지 않는다.
+
+수신 서버는 토큰을 검증하고 `eventRef` 중복 확인과 업무 상태 반영을 같은 트랜잭션으로 커밋한 뒤
+`200` 또는 `204`를 반환한다. 이미 처리한 이벤트도 같은 성공 상태로 응답한다.
+응답 유실로 재전달될 수 있으므로 요청 횟수만큼 업무를 반복 처리하면 안 된다.
+`201`·`202`·`409` 등 다른 상태는 성공 확인으로 취급하지 않는다.
+현재 연결 제한 시간은 3초, 요청 제한 시간은 5초이며 리다이렉트는 따라가지 않는다.
+요청 제한 시간은 응답 헤더뿐 아니라 본문 수신 완료까지 적용한다. Java 21의
+`HttpRequest.timeout()`만으로 본문 수신 시간을 제한하지 않고, `sendAsync()`의 원래 future를
+제한 시간 동안 기다린다. 시간 초과 시 `cancel(true)`를 호출하고 `CALLBACK_TIMEOUT`으로
+재시도를 예약한다. 대기 중 인터럽트가 발생한 경우에도 요청을 취소하고 인터럽트 상태를 복구한다.
+수신 서버가 헤더만 보내고 본문을 끝내지 않아도 발행 워커가 계속 묶여 있지 않도록 한다.
+이 수치와 발행 주기는 `application.yaml` 설정값이고 별도 `.env.example` 변수는 제공하지 않는다.
+
+콜백은 GET 결과 조회를 대체하지 않는다. 호출 서버는 POST 응답 불명 시 원래 업무 키로 결과를 조회하고,
+콜백과 조회가 같은 `transactionRef`·업무 참조값을 가리키는지 확인하여 한 번만 완료 처리한다.
+
+## 원뱅킹 내부 알림
+
+알림 API는 원뱅킹 로그인 세션을 사용하며 현재 활성 고객의 본인 알림만 제공한다.
+모든 조회·읽음 응답에 `Cache-Control: no-store`를 적용한다.
+
+| API | 용도 | CSRF |
+| --- | --- | --- |
+| `GET /api/notifications?size=20&unreadOnly=false` | 최신 알림부터 목록 조회 | 불필요 |
+| `GET /api/notifications/unread-count` | `{"unreadCount": 0}` 형식의 미읽음 수 | 불필요 |
+| `POST /api/notifications/{notificationRef}/read` | 본인 알림 읽음 처리, 요청 본문 없음 | 필요 |
+| `GET /api/notifications/stream` | 실시간 SSE 구독 | 불필요 |
+
+목록의 `size`는 1~100이며 기본 20이다. 다음 페이지에는 직전 응답의 `nextCursor`를 `cursor`로 넘긴다.
+커서는 양의 숫자 ID이며 목록은 알림 ID 내림차순이다. `unreadOnly`는 `true`·`false`를 사용한다.
+목록 응답은 `notifications`, `nextCursor`, `hasNext`이고 다음 페이지가 없으면 `nextCursor`는 null이다.
+
+각 알림은 `notificationRef`, `accountRef`, `transactionRef`, `transactionType`, `amountSigned`,
+`currency`, `recordedAt`, `createdAt`, `readAt`을 반환한다. 출금 금액은 음수, 입금 금액은 양수이며
+시각은 `+09:00`이다. 읽기 전 `readAt`은 null이다. 인증번호·입금자명은 포함하지 않는다.
+읽음 처리 응답은 `notificationRef`, `readAt`이며 반복 요청해도 최초 읽음 시각을 유지한다.
+
+비로그인은 `401`, 비활성 고객은 `403`, 잘못된 입력은 `400`이다.
+다른 고객의 알림과 없는 알림의 읽음 요청은 동일하게 `404`다.
+로그인 상태의 읽음 요청에서 CSRF가 누락되거나 잘못되면 `403`이다.
+
+### SSE 구독과 복구
+
+SSE는 원뱅킹 세션 쿠키와 `Accept: text/event-stream`으로 구독한다.
+user-web이 네 앱을 같은 화면에 보여주더라도 은행 세션 인증은 별도로 필요하다.
+농업 서버가 은행 알림을 대신 전송하는 구조가 아니다. 프론트 구현은 별도 작업이다.
+
+접속 시 `ready`, 신규 알림 생성 후 `notification` 이벤트를 보낸다.
+
+```text
+event: ready
+retry: 3000
+data: {"connected":true}
+
+id: 알림의_notificationRef
+event: notification
+data: {"notificationRef":"알림의_notificationRef"}
+```
+
+SSE는 알림 도착 신호만 제공한다. 상세와 미읽음 수는 알림 조회 API에서 확인한다.
+1원 입금 알림은 입금 사실을 뜻하며 인증번호 확인 완료를 뜻하지 않는다.
+인증번호는 기존 본인 거래 내역의 입금자명에서 확인한다.
+
+기본 15초마다 고객의 활성 상태를 확인하고 heartbeat 주석을 보낸다. 로그아웃·세션 종료·
+세션 ID 변경 시 해당 세션의 연결을 닫는다. 고객 정지·삭제는 주기 확인에서도 연결을 종료한다.
+heartbeat 설정을 끄면 이 주기 확인도 중단되며 SSE 엔드포인트 자체는 유지된다.
+연결 제한은 고객당 5개·인스턴스당 1000개이고 초과하면 `429`다. 현재 연결 제한 시간은 60초다.
+비로그인은 `401`, 비활성 고객은 `403`, 지원하지 않는 Accept는 `406`이다.
+
+연결이 끊기면 재접속하고 `ready` 수신 후 목록·미읽음 수를 다시 조회해야 한다.
+현재 `Last-Event-ID` 기반 누락 이벤트 재생은 구현하지 않았다.
+outbox 재시도로 신호가 중복될 수 있으므로 프론트는 `notificationRef`로 중복을 구분한다.
+SSE 전송 실패·작업 큐 초과는 금융거래와 외부 콜백을 취소하지 않는다. 저장된 알림은 조회로 복구한다.
+
+응답에 `X-Accel-Buffering: no`를 설정한다. 배포 프록시의 스트리밍 버퍼링·시간 제한도 별도로 확인한다.
+현재 SSE 연결 목록은 인스턴스 메모리에만 존재한다. 다른 인스턴스가 선점한 이벤트를 연결 보유 인스턴스에
+전파하는 기능은 없으므로, 여러 원뱅킹 인스턴스에서 실시간 전달하려면 공용 메시지 전달 계층을 추가해야 한다.
+현재 직접 SSE 전달은 단일 인스턴스 기준으로 사용한다.
+
 ## 구현 범위
 
 회원가입·로그인·본인 조회·로그아웃, 개인 계좌 개설·본인 계좌 목록·거래 내역 조회를 제공한다.
@@ -674,7 +872,9 @@ MVC 입력 오류는 `INVALID_REQUEST`, 조회 처리 오류는 `INTERNAL_SERVER
 로그인한 개인 고객의 원뱅킹 내부 계좌 간 이체와 멱등성 처리를 제공한다.
 농업 서버의 급여 지급과 보험 서버의 보험료 수납·보험금 지급 API를 제공한다.
 외부 서버의 업무 관계·승인·금액 확정은 해당 서버가 담당하고, 원뱅킹은 연결·동의·계좌·잔액과 중복 실행을 검증한다.
-업무 ID 기반 서버용 거래 결과 조회 API를 제공한다. 이벤트 생성·발행 스케줄러와 반환 API는 후속 구현 대상이다.
+업무 ID 기반 서버용 거래 결과 조회와 개인 이체 결과 조회를 제공한다.
+성공 거래 outbox 저장·재시도 발행, 은행 알림 저장·조회·읽음 처리와 SSE 구독을 제공한다.
+농업·보험 콜백 수신 구현과 user-web 프론트 연동, 반환 API는 별도 작업이다.
 
 ## 제약과 서비스 구현 경계
 
@@ -693,13 +893,12 @@ MVC 입력 오류는 `INVALID_REQUEST`, 조회 처리 오류는 `INTERNAL_SERVER
 
 DB의 행 단위 제약만으로 다음 규칙이 자동 보장되지는 않는다.
 현재 회원 연결·동의·계좌 확인·1원 이체·모의 자금 공급·일반 이체·보험료·보험금·급여 서비스의 검증과 함께,
-후속 금융거래 구현에서도 유지해야 한다. 현재 금융거래는 outbox 이벤트를 생성하지 않으며,
-이벤트 생성·발행과 반환 처리는 후속 구현 대상이다.
+후속 금융거래 구현에서도 유지해야 한다. 현재 성공 거래는 outbox를 함께 저장하고,
+커밋 후 별도 작업에서 은행 알림 생성과 외부 전달을 수행한다. 반환 API는 아직 제공하지 않는다.
 
 1. 은행 로그인·연결 소유권, 계좌 상태, 동의의 목적·만료·철회와 호출 서비스의 출금 권한을 검사한다.
 2. 일반 이체에서는 계좌 ID 순서로 잠근 뒤 잔액과 송금 조건을 검사하고,
-   출금·입금·버전 증가·원장 두 건·거래 성공·멱등성 응답을 같은 트랜잭션으로 커밋한다.
-   향후 거래 결과 이벤트를 도입할 때는 outbox 이벤트도 같은 트랜잭션에 포함해야 한다.
+   출금·입금·버전 증가·원장 두 건·거래 성공·멱등성 응답·outbox 이벤트를 같은 트랜잭션으로 커밋한다.
 3. 일반 이체·1원 인증·보험료·보험금·급여의 출금·입금 원장은 거래의 계좌와 금액에 대응하고 합계가 0이어야 한다.
    모의 자금 공급 `MOCK_FUNDING`은 출금 계좌 없이 입금 원장 한 건을 기록하므로,
    전체 계좌 잔액 합계가 공급 금액만큼 증가한다. 모든 유형에서 성공한 거래만 원장에 기록한다.
@@ -714,15 +913,41 @@ DB의 행 단위 제약만으로 다음 규칙이 자동 보장되지는 않는�
 
 ## 검증
 
-Docker가 실행 중일 때 이 폴더에서 실행한다.
+Docker가 실행 중일 때 이 폴더에서 전체 테스트를 실행한다. CI도 전체 테스트를 유지한다.
 
 ```bash
+./gradlew clean test
+```
+
+Testcontainers가 테스트 JVM당 MySQL 8.4 컨테이너 하나를 기동하고, `TestDatabase`가 클래스별로
+서로 다른 DB를 생성한다. 각 DB에서 Flyway를 독립 적용하므로 다른 클래스의 데이터·키 검증값·
+스키마 검증이 섞이지 않는다. 컨테이너는 클래스 종료 때 중지하지 않고 테스트 JVM 종료 시 Ryuk이 정리한다.
+재실행 간 컨테이너를 계속 보관하는 reuse 옵션은 사용하지 않는다.
+포트와 접속 정보는 테스트에서 주입하며 기존 `127.0.0.1:3306` 개발 DB를 사용하지 않는다.
+테스트용 키는 테스트가 별도로 생성·주입하며
+실제 키를 사용하지 않는다. 테스트 통과만으로 로컬·운영의 필수 환경변수 설정이 확인되지는 않는다.
+`src/test/resources/application.properties`는 자동 outbox 발행·SSE heartbeat를 끄고 외부 콜백 설정을
+비워 두어 로컬 환경의 실제 수신 서버로 전달하지 않도록 한다. 필요한 통합 테스트는 전용 설정을 주입한다.
+공유 MySQL의 연결 수를 제한하기 위해 테스트 연결 풀은 최대 6개·최소 유휴 0개이며 유휴 정리 시간은 10초다.
+
+개발 중에는 다음 명령으로 실행 범위를 나눌 수 있다.
+
+```bash
+# Docker 없이 실행하는 단위 테스트
+./gradlew unitTest
+
+# MySQL·Spring Boot 통합 테스트만 실행
+./gradlew integrationTest
+
+# 변경이 없으면 컴파일·실행 결과를 재사용할 수 있는 전체 테스트
 ./gradlew test
 ```
 
-Testcontainers가 별도의 MySQL 8.4 컨테이너에 Flyway를 실행한다. 포트와 접속 정보는 테스트에서 주입하며
-기존 `127.0.0.1:3306` 개발 DB를 사용하지 않는다. 테스트용 키는 테스트가 별도로 생성·주입하며
-실제 키를 사용하지 않는다. 테스트 통과만으로 로컬·운영의 필수 환경변수 설정이 확인되지는 않는다.
+통합 테스트에는 `@Tag("integration")`을 붙인다. Spring Boot·DB를 사용하는 테스트를 새로 추가할 때도
+이 태그를 붙여 단위 테스트에 포함되지 않게 한다. 파일명이 `BankSchemaMigrationTest`인 스키마 테스트도
+이름 패턴이 아닌 태그로 분류한다. 각 태스크의 HTML 리포트는 `build/reports/tests/<태스크명>/index.html`이다.
+`test` 자체가 전체 범위를 실행하므로 `unitTest integrationTest test`를 한 번에 실행하면 중복 검증한다.
+클래스·메서드의 자동 병렬 실행은 끄고, 기존 테스트 내부에서 스레드로 실행하는 동시성 검증은 유지한다.
 
 - 마이그레이션 테스트: 테이블 생성·재적용 방지, 계좌 소유권 FK, 중복 연결·지급·요청 방지,
   금액·상태 CHECK, 계좌 확인 근거와 outbox 상태를 검증한다.
@@ -757,6 +982,8 @@ Testcontainers가 별도의 MySQL 8.4 컨테이너에 Flyway를 실행한다. �
 - `TransferProcessorTest`: 계좌 잠금 순서·소유권·고객과 계좌 상태·잔액 부족·입금 한도 및 저장 실패 전달 검증
 - `TransferServiceTest`: 고객 확인·v1 요청 지문 호환성·기존 응답 재사용과 실패 전달 검증
 - `TransferIntegrationTest`: 실제 세션·CSRF와 MySQL에서 중복 이체·동시 출금·반대 방향 이체·전체 롤백 검증
+- `TransferQueryServiceTest`·`TransferQueryIntegrationTest`: 본인 출금 거래 조회, 수취인·타인 정보 격리,
+  실제 HTTP의 UUID·Accept 검증, 과거 거래 조회와 반복 GET의 금융 데이터 보존 검증
 - `TransferRejectionIntegrationTest`: 출금 잔액이 0원인 상태에서 미등록·정상·정지·소유자 정지 수취 계좌의
   응답 코드·본문이 동일하고 잔액·거래·원장·멱등성 기록에 추가 변경이 없는지 검증
 
@@ -796,6 +1023,38 @@ Testcontainers가 별도의 MySQL 8.4 컨테이너에 Flyway를 실행한다. �
   정상 10진수 입력의 원래 거래 반환, 공백·16진수·부호 입력의 `400` 거절과 잔액·기록 보존 검증
 - Accept HTTP 통합 테스트: 실제 내장 서버에서 XML 요청의 빈 본문 `406`·`no-store`,
   JSON 및 JSON을 허용하는 복수 형식 요청의 조회 처리, XML 요청에서도 인증 `401`·권한 `403` 유지 검증
+
+### Outbox·알림·SSE 테스트
+
+관련 테스트만 실행하려면 다음 명령을 사용한다.
+
+```bash
+./gradlew test \
+  --tests '*Outbox*Test' \
+  --tests '*BankNotification*Test' \
+  --tests '*TransferQuery*Test'
+```
+
+- 이벤트 생성·금융거래 테스트: 성공 시 이벤트 저장, 동일 요청의 이벤트 중복 방지,
+  outbox 저장 실패 시 잔액·거래·원장·멱등성 기록 롤백
+- 선점 단위·MySQL 통합 테스트: 동시 선점의 단일 승자, 재시도 시각과 점유 만료 경계,
+  이전 작업 토큰의 상태 변경 거절
+- 콜백 테스트: 실제 로컬 HTTP 수신 서버에서 인증·멱등성 헤더와 저장 본문 전달,
+  200·204 성공, 실패·리다이렉트 처리와 동일 이벤트 재전달
+- 콜백 제한 시간 테스트: 본문이 끝나지 않는 실제 HTTP 응답의 시간 초과,
+  원래 요청 future의 취소 호출과 인터럽트 복구, 이후 정상 콜백 전송
+- 알림 생성·조회 통합 테스트: 원장별 생성, 중복·동시 생성 방지, 생성 실패 롤백,
+  고객 격리·페이지 조회·미읽음 수·CSRF·반복 및 동시 읽음 처리
+- SSE 단위·실제 내장 서버 테스트: ready·notification 신호, 연결 제한과 정리,
+  실제 세션 로그아웃·ID 변경, 인증·고객 상태·Accept 검증
+- 발행 통합 테스트: 커밋된 거래에서 알림 생성 후 실제 HTTP 콜백과 SSE 전달,
+  통지 실패 후 재시도의 금융 데이터·알림 중복 방지, 미접속 고객 알림 보관
+- 콜백 본문 중단 통합 테스트: 배치 1의 단일 워커에서 timeout 재시도 예약 후 다음 이벤트 발행
+- 재시도 처리 순서 통합 테스트: 배치 1·재시도 1초 설정과 제어 가능한 시계로,
+  계속 503을 반환하는 이벤트보다 먼저 대기하던 내부 이벤트를 우선 발행하고 금융 데이터 보존
+
+발행 통합 테스트는 자동 스케줄러 대신 발행 메서드 또는 relay를 직접 호출한다.
+실제 농업·보험 서버의 수신 구현, 운영 프록시의 SSE 전달과 다중 인스턴스 전파까지 검증하는 테스트는 아니다.
 
 거래 결과 조회 테스트만 실행하려면 다음 명령을 사용한다.
 

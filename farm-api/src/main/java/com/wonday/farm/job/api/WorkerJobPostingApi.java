@@ -32,6 +32,16 @@ public class WorkerJobPostingApi {
 		return search.active() ? service.list(worker.memberId(), page, size, search) : service.list(worker.memberId(), page, size);
 	}
 
+    @GetMapping("/calendar")
+    public org.springframework.http.ResponseEntity<WorkerJobPostingQueryService.CalendarMonth> calendar(@AuthenticationPrincipal FarmPrincipal worker,
+            @RequestParam String month, @RequestParam(required=false) java.util.List<String> regions,
+            @RequestParam(required=false) java.util.List<String> cropCodes, @RequestParam(required=false) java.util.List<String> workGroupIds,
+            jakarta.servlet.http.HttpServletRequest request) {
+        com.wonday.farm.job.service.JobPostingSearch.validateRequestTarget(request.getRequestURI(), request.getQueryString());
+        var search = com.wonday.farm.job.service.JobPostingSearch.parse(regions,cropCodes,workGroupIds,null,null,null,null);
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(service.calendar(worker.memberId(),month,search));
+    }
+
 	// Java 직접 호출과 기존 조회 계약을 유지한다.
 	public WorkerJobPostingsResponse list(FarmPrincipal worker, int page, int size) { return service.list(worker.memberId(), page, size); }
 

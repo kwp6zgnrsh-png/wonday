@@ -35,6 +35,7 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -44,11 +45,13 @@ import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("1원 인증 이체 서비스")
+@DisplayName("1원 인증 이체 서비스 단위 테스트")
 class OneWonTransferServiceTest {
 
 	private static final String SOURCE_REF = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
 	private static final String VERIFICATION_REF = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
 	private static final String DEPOSITOR_NAME = "원뱅킹123456";
 
 	private static final Long SOURCE_CUSTOMER_ID = 10L;
@@ -66,6 +69,9 @@ class OneWonTransferServiceTest {
 
 	@Mock
 	private BankEntryRepository entries;
+
+	@Mock
+	private TransactionOutboxService outboxService;
 
 	@Captor
 	private ArgumentCaptor<List<BankEntry>> entriesCaptor;
@@ -85,7 +91,7 @@ class OneWonTransferServiceTest {
 		ReflectionTestUtils.setField(source, "accountRef", SOURCE_REF);
 		ReflectionTestUtils.setField(source, "accountType", AccountType.INSURER_VERIFICATION);
 
-		// 엔티티 단위 테스트의 재원 구성이다. 실제 충전 기능을 호출하지 않는다.
+		// 엔티티 단위 테스트에서만 사용하는 초기 재원이다.
 		source.credit(100L);
 
 		destination = TestFixtures.account(CUSTOMER_ID);
@@ -96,7 +102,7 @@ class OneWonTransferServiceTest {
 
 	@ParameterizedTest(name = "{0}, 출금 ID {1}, 입금 ID {2}")
 	@MethodSource("successfulCases")
-	@DisplayName("계좌 ID 순서로 잠그고 1원 이체와 거래·원장을 생성한다")
+	@DisplayName("계좌 ID 순서로 잠그고 거래·원장·outbox 순서로 저장한다")
 	void transfersOneWon(ClientService clientService, Long sourceId, Long destinationId) {
 		ReflectionTestUtils.setField(source, "id", sourceId);
 		ReflectionTestUtils.setField(destination, "id", destinationId);
@@ -122,19 +128,32 @@ class OneWonTransferServiceTest {
 		assertThat(result.getCompletedAt()).isEqualTo(TestFixtures.nowUtc());
 
 		InOrder lockOrder = inOrder(accounts);
+
 		lockOrder.verify(accounts).findForBalanceChangeById(Math.min(sourceId, destinationId));
+
 		lockOrder.verify(accounts).findForBalanceChangeById(Math.max(sourceId, destinationId));
 
-		verify(transactions, times(2)).saveAndFlush(result);
-		verify(entries).saveAllAndFlush(entriesCaptor.capture());
+		InOrder writeOrder = inOrder(transactions, entries, outboxService);
+
+		writeOrder.verify(transactions, times(2)).saveAndFlush(same(result));
+
+		writeOrder.verify(entries).saveAllAndFlush(entriesCaptor.capture());
+
+		writeOrder.verify(outboxService).recordSucceeded(same(result));
+
+		writeOrder.verifyNoMoreInteractions();
 
 		List<BankEntry> savedEntries = entriesCaptor.getValue();
 
 		assertThat(savedEntries).hasSize(2);
+
 		assertThat(savedEntries).extracting(BankEntry::getTransactionId)
 			.containsExactly(TRANSACTION_ID, TRANSACTION_ID);
+
 		assertThat(savedEntries).extracting(BankEntry::getAccountId).containsExactly(sourceId, destinationId);
+
 		assertThat(savedEntries).extracting(BankEntry::getEntryNo).containsExactly(1, 2);
+
 		assertThat(savedEntries).extracting(BankEntry::getAmountSigned).containsExactly(-1L, 1L);
 	}
 
@@ -144,7 +163,7 @@ class OneWonTransferServiceTest {
 	}
 
 	@Test
-	@DisplayName("출금 잔액이 정확히 1원이면 전액 이체할 수 있다")
+	@DisplayName("출금 잔액이 정확히 1원이면 전액 이체하고 이벤트를 기록한다")
 	void transfersLastOneWon() {
 		source.debit(99L);
 
@@ -152,60 +171,66 @@ class OneWonTransferServiceTest {
 		stubSourceOwner();
 		stubTransactionSave();
 
-		transfer(ClientService.FARM);
+		BankTransaction result = transfer(ClientService.FARM);
 
 		assertThat(source.getBalance()).isZero();
 		assertThat(destination.getBalance()).isEqualTo(1L);
+
+		verify(outboxService).recordSucceeded(same(result));
 	}
 
 	@Test
-	@DisplayName("출금 계좌 미설정 시 503이며 DB 조회를 시작하지 않는다")
+	@DisplayName("출금 계좌 미설정 시 503이며 DB 조회와 이벤트 생성을 시작하지 않는다")
 	void rejectsMissingSourceConfiguration() {
 		service = newService("");
 
 		assertHttpStatus(HttpStatus.SERVICE_UNAVAILABLE);
 
-		verifyNoInteractions(accounts, customers, transactions, entries);
+		verifyNoInteractions(accounts, customers, transactions, entries, outboxService);
 	}
 
 	@Test
 	@DisplayName("출금 계좌 설정이 UUID 형식이 아니면 구성을 거부한다")
 	void rejectsMalformedSourceConfiguration() {
 		assertThatThrownBy(() -> newService("invalid-reference")).isInstanceOf(IllegalStateException.class);
+
+		verifyNoInteractions(outboxService);
 	}
 
 	@Test
-	@DisplayName("설정한 출금 계좌가 없으면 503이다")
+	@DisplayName("설정한 출금 계좌가 없으면 503이며 이벤트를 생성하지 않는다")
 	void rejectsMissingSourceAccount() {
 		when(accounts.findTargetByAccountRef(SOURCE_REF)).thenReturn(Optional.empty());
 
 		assertHttpStatus(HttpStatus.SERVICE_UNAVAILABLE);
 
-		verifyNoInteractions(customers, transactions, entries);
+		verifyNoInteractions(customers, transactions, entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("출금 계좌와 입금 계좌가 같으면 409이며 잠금을 시작하지 않는다")
+	@DisplayName("출금 계좌와 입금 계좌가 같으면 잠금과 이벤트 생성을 시작하지 않는다")
 	void rejectsSameAccount() {
 		when(accounts.findTargetByAccountRef(SOURCE_REF)).thenReturn(Optional.of(new Target(destination.getId())));
 
 		assertHttpStatus(HttpStatus.CONFLICT);
 
 		verify(accounts, never()).findForBalanceChangeById(any());
-		verifyNoInteractions(customers, transactions, entries);
+		verifyNoInteractions(customers, transactions, entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("입금 계좌가 없으면 404이며 거래를 생성하지 않는다")
+	@DisplayName("입금 계좌가 없으면 404이며 거래와 이벤트를 생성하지 않는다")
 	void rejectsMissingDestinationAccount() {
 		when(accounts.findTargetByAccountRef(SOURCE_REF)).thenReturn(Optional.of(new Target(source.getId())));
+
 		when(accounts.findForBalanceChangeById(source.getId())).thenReturn(Optional.of(source));
+
 		when(accounts.findForBalanceChangeById(destination.getId())).thenReturn(Optional.empty());
 
 		assertHttpStatus(HttpStatus.NOT_FOUND);
 
-		assertThat(source.getBalance()).isEqualTo(100L);
-		verifyNoInteractions(customers, transactions, entries);
+		assertUnchangedBalances();
+		verifyNoInteractions(customers, transactions, entries, outboxService);
 	}
 
 	@ParameterizedTest
@@ -224,7 +249,8 @@ class OneWonTransferServiceTest {
 
 		assertHttpStatus(HttpStatus.SERVICE_UNAVAILABLE);
 		assertUnchangedBalances();
-		verifyNoInteractions(customers, transactions, entries);
+
+		verifyNoInteractions(customers, transactions, entries, outboxService);
 	}
 
 	@ParameterizedTest
@@ -247,19 +273,22 @@ class OneWonTransferServiceTest {
 
 		assertHttpStatus(HttpStatus.SERVICE_UNAVAILABLE);
 		assertUnchangedBalances();
-		verifyNoInteractions(transactions, entries);
+
+		verifyNoInteractions(transactions, entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("입금 계좌 소유자가 요청 고객과 다르면 403이다")
+	@DisplayName("입금 계좌 소유자가 요청 고객과 다르면 403이며 이벤트를 생성하지 않는다")
 	void rejectsDestinationOwnerMismatch() {
 		ReflectionTestUtils.setField(destination, "customerId", 999L);
+
 		stubAccounts();
 		stubSourceOwner();
 
 		assertHttpStatus(HttpStatus.FORBIDDEN);
 		assertUnchangedBalances();
-		verifyNoInteractions(transactions, entries);
+
+		verifyNoInteractions(transactions, entries, outboxService);
 	}
 
 	@ParameterizedTest
@@ -279,13 +308,15 @@ class OneWonTransferServiceTest {
 
 		assertHttpStatus(HttpStatus.CONFLICT);
 		assertUnchangedBalances();
-		verifyNoInteractions(transactions, entries);
+
+		verifyNoInteractions(transactions, entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("인증 재원이 부족하면 503이며 거래와 잔액을 변경하지 않는다")
+	@DisplayName("인증 재원이 부족하면 503이며 거래·원장·이벤트를 생성하지 않는다")
 	void rejectsInsufficientFunds() {
 		source.debit(100L);
+
 		stubAccounts();
 		stubSourceOwner();
 
@@ -293,13 +324,15 @@ class OneWonTransferServiceTest {
 
 		assertThat(source.getBalance()).isZero();
 		assertThat(destination.getBalance()).isZero();
-		verifyNoInteractions(transactions, entries);
+
+		verifyNoInteractions(transactions, entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("입금 잔액 한도 초과는 출금 전에 거부한다")
+	@DisplayName("입금 잔액 한도 초과는 출금과 이벤트 생성 전에 거부한다")
 	void rejectsDestinationOverflowBeforeDebit() {
 		destination.credit(Long.MAX_VALUE);
+
 		stubAccounts();
 		stubSourceOwner();
 
@@ -307,11 +340,12 @@ class OneWonTransferServiceTest {
 
 		assertThat(source.getBalance()).isEqualTo(100L);
 		assertThat(destination.getBalance()).isEqualTo(Long.MAX_VALUE);
-		verifyNoInteractions(transactions, entries);
+
+		verifyNoInteractions(transactions, entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("거래 최초 저장에 실패하면 잔액을 변경하지 않는다")
+	@DisplayName("거래 최초 저장 실패 시 잔액을 변경하지 않고 이벤트도 생성하지 않는다")
 	void propagatesInitialTransactionSaveFailure() {
 		stubAccounts();
 		stubSourceOwner();
@@ -323,11 +357,32 @@ class OneWonTransferServiceTest {
 		assertThatThrownBy(() -> transfer(ClientService.FARM)).isSameAs(failure);
 
 		assertUnchangedBalances();
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("원장 저장 실패를 숨기지 않고 상위 트랜잭션에 전달한다")
+	@DisplayName("성공 상태 저장 실패를 전파하고 원장과 이벤트를 생성하지 않는다")
+	void propagatesCompletedTransactionSaveFailure() {
+		stubAccounts();
+		stubSourceOwner();
+
+		IllegalStateException failure = new IllegalStateException("테스트 성공 상태 저장 실패");
+
+		when(transactions.saveAndFlush(any(BankTransaction.class))).thenAnswer(invocation -> {
+			BankTransaction transaction = invocation.getArgument(0);
+			ReflectionTestUtils.setField(transaction, "id", TRANSACTION_ID);
+			return transaction;
+		}).thenThrow(failure);
+
+		assertThatThrownBy(() -> transfer(ClientService.FARM)).isSameAs(failure);
+
+		verify(transactions, times(2)).saveAndFlush(any(BankTransaction.class));
+
+		verifyNoInteractions(entries, outboxService);
+	}
+
+	@Test
+	@DisplayName("원장 저장 실패를 전파하고 outbox를 호출하지 않는다")
 	void propagatesEntrySaveFailure() {
 		stubAccounts();
 		stubSourceOwner();
@@ -338,6 +393,42 @@ class OneWonTransferServiceTest {
 		when(entries.saveAllAndFlush(anyList())).thenThrow(failure);
 
 		assertThatThrownBy(() -> transfer(ClientService.FARM)).isSameAs(failure);
+
+		verifyNoInteractions(outboxService);
+	}
+
+	@Test
+	@DisplayName("outbox 저장 시 완료된 1원 거래를 전달하고 저장 실패를 그대로 전파한다")
+	void propagatesOutboxSaveFailure() {
+		stubAccounts();
+		stubSourceOwner();
+		stubTransactionSave();
+
+		IllegalStateException failure = new IllegalStateException("테스트 outbox 저장 실패");
+
+		doAnswer(invocation -> {
+			BankTransaction transaction = invocation.getArgument(0);
+
+			assertThat(transaction.getId()).isEqualTo(TRANSACTION_ID);
+			assertThat(transaction.getStatus()).isEqualTo(Status.SUCCEEDED);
+			assertThat(transaction.getTransactionType()).isEqualTo(TransactionType.ONE_WON_VERIFICATION);
+			assertThat(transaction.getAmount()).isEqualTo(1L);
+			assertThat(transaction.getCompletedAt()).isEqualTo(TestFixtures.nowUtc());
+
+			throw failure;
+		}).when(outboxService).recordSucceeded(any(BankTransaction.class));
+
+		assertThatThrownBy(() -> transfer(ClientService.FARM)).isSameAs(failure);
+
+		InOrder writeOrder = inOrder(transactions, entries, outboxService);
+
+		writeOrder.verify(transactions, times(2)).saveAndFlush(any(BankTransaction.class));
+
+		writeOrder.verify(entries).saveAllAndFlush(anyList());
+
+		writeOrder.verify(outboxService).recordSucceeded(any(BankTransaction.class));
+
+		writeOrder.verifyNoMoreInteractions();
 	}
 
 	@Test
@@ -345,7 +436,7 @@ class OneWonTransferServiceTest {
 	void rejectsUnsupportedClient() {
 		assertThatThrownBy(() -> transfer(ClientService.WONBANK)).isInstanceOf(IllegalArgumentException.class);
 
-		verifyNoInteractions(accounts, customers, transactions, entries);
+		verifyNoInteractions(accounts, customers, transactions, entries, outboxService);
 	}
 
 	private BankTransaction transfer(ClientService clientService) {
@@ -364,7 +455,9 @@ class OneWonTransferServiceTest {
 
 	private void stubAccounts() {
 		when(accounts.findTargetByAccountRef(SOURCE_REF)).thenReturn(Optional.of(new Target(source.getId())));
+
 		when(accounts.findForBalanceChangeById(source.getId())).thenReturn(Optional.of(source));
+
 		when(accounts.findForBalanceChangeById(destination.getId())).thenReturn(Optional.of(destination));
 	}
 
@@ -385,7 +478,7 @@ class OneWonTransferServiceTest {
 	}
 
 	private OneWonTransferService newService(String sourceAccountRef) {
-		return new OneWonTransferService(accounts, customers, transactions, entries, TestFixtures.CLOCK,
+		return new OneWonTransferService(accounts, customers, transactions, entries, outboxService, TestFixtures.CLOCK,
 			sourceAccountRef);
 	}
 

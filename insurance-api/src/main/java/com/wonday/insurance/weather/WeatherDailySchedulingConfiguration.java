@@ -10,7 +10,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 class WeatherDailySchedulingConfiguration {
 	@Bean(defaultCandidate = false)
 	ThreadPoolTaskScheduler weatherDailyTaskScheduler() {
-		// 48개 외부 요청이 오래 걸려도 기존 18시 취소 조회의 스케줄 스레드를 점유하지 않는다.
+		// 관측소별 전날·당일 수집이 오래 걸려도 기존 18시 취소 조회의 스케줄 스레드를 점유하지 않는다.
 		var scheduler = new ThreadPoolTaskScheduler();
 		scheduler.setPoolSize(1); scheduler.setThreadNamePrefix("weather-daily-");
 		return scheduler;

@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.REQUIRES_NEW)
 class WeatherCollectionJobWriter {
 	private final MemberAccessService members;
+	private final GyeonggiStations scope;
 	private final WeatherCollectionJobRepository jobs;
 	private final WeatherCollectionAttemptRepository attempts;
 	private final WeatherCollectionWriter originals;
@@ -35,19 +37,25 @@ class WeatherCollectionJobWriter {
 	}
 	public Ticket retry(long memberId, long jobId, String key) {
 		freshContext(); members.lockAdmin(memberId);
-		return start(memberId, required(jobId), key, WeatherCollectionAttempt.Trigger.RETRY, now());
+		var job = required(jobId);
+		return start(memberId, job, key, WeatherCollectionAttempt.Trigger.RETRY, now());
+	}
+	/** 제외된 관측소 회차의 저장 결과만 확인한다. 새 실행이나 외부 호출을 만들지 않는다. */
+	public Optional<Ticket> existingCollection(long memberId, String code, LocalDate date, String key) {
+		freshContext(); members.lockAdmin(memberId);
+		return attempts.findByRequestedByMemberIdAndRequestKey(memberId, key).map(attempt -> {
+			var job = required(attempt.getJobId());
+			if (!job.getStationCode().equals(code) || !job.getObservationDate().equals(date)) throw keyReused();
+			return replay(job, attempt, WeatherCollectionAttempt.Trigger.COLLECT, now());
+		});
 	}
 	private Ticket start(long memberId, WeatherCollectionJob job, String key, WeatherCollectionAttempt.Trigger trigger, LocalDateTime now) {
 		var previous = attempts.findByRequestedByMemberIdAndRequestKey(memberId, key);
 		if (previous.isPresent()) {
-			var attempt = previous.get();
-			if (attempt.getJobId() != job.getId() || attempt.getTriggerType() != trigger) {
-				// 새 대상의 임시 행은 롤백되므로, 존재하지 않을 수 있는 작업 ID를 오류에 포함하지 않는다.
-				throw new WeatherException(HttpStatus.CONFLICT, "WEATHER_IDEMPOTENCY_KEY_REUSED", "Request key was used for a different collection request");
-			}
-			if (attempt.getAttemptNumber() == job.getAttemptCount()) expire(job, now);
-			return ticket(job, attempt, false);
+			return replay(job, previous.get(), trigger, now);
 		}
+		// 기존 키의 결과 확인은 허용하지만, 제외된 관측소에 새 시도는 만들지 않는다.
+		scope.require(job.getStationCode());
 		expire(job, now);
 		if (job.getAttemptCount() > 0 && job.getState() == WeatherCollectionJob.State.RUNNING) {
 			throw conflict("WEATHER_COLLECTION_IN_PROGRESS", "Weather collection is already running for this station and date", job.getId());
@@ -58,6 +66,14 @@ class WeatherCollectionJobWriter {
 		job.start(now, now.plus(properties.collectionRunTimeout()).truncatedTo(ChronoUnit.MICROS));
 		var attempt = attempts.saveAndFlush(new WeatherCollectionAttempt(job.getId(), job.getAttemptCount(), memberId, key, trigger, now));
 		return ticket(job, attempt, true);
+	}
+	private Ticket replay(WeatherCollectionJob job, WeatherCollectionAttempt attempt, WeatherCollectionAttempt.Trigger trigger, LocalDateTime now) {
+		if (attempt.getJobId() != job.getId() || attempt.getTriggerType() != trigger) throw keyReused();
+		if (attempt.getAttemptNumber() == job.getAttemptCount()) expire(job, now);
+		return ticket(job, attempt, false);
+	}
+	private static WeatherException keyReused() {
+		return new WeatherException(HttpStatus.CONFLICT, "WEATHER_IDEMPOTENCY_KEY_REUSED", "Request key was used for a different collection request");
 	}
 
 	public WeatherCollectionView complete(Ticket ticket, int count, String hash, String pages, boolean existingOnly) {

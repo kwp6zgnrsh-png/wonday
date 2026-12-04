@@ -74,11 +74,12 @@ export function useFarmApplicationDetail(memberId: number, applicationId: number
     window.addEventListener("pagehide",hide);window.addEventListener("pageshow",pageshow);window.addEventListener("focus",restore);document.addEventListener("visibilitychange",visibility);
     if(!hidden.current)void getApplicationDetail(owner.memberId, owner.applicationId, controller.signal).then(data => {
       if (!controller.signal.aborted) setState({ owner, data, error: null });
-    }).catch(error => { if (!controller.signal.aborted) setState({ owner, data: null, error: failure(error) }); });
+    }).catch(error => { if (!controller.signal.aborted) setState(previous => { const problem=failure(error); return { owner, data: !isApplicationSessionError(problem) && previous?.owner.memberId===owner.memberId && previous.owner.applicationId===owner.applicationId ? previous.data : null, error: problem }; }); });
     return () => {controller.abort();window.removeEventListener("pagehide",hide);window.removeEventListener("pageshow",pageshow);window.removeEventListener("focus",restore);document.removeEventListener("visibilitychange",visibility);};
   }, [owner]);
-  const visible = state?.owner === owner ? state : null;
-  return { data: visible?.data ?? null, error: visible?.error ?? null, loading: visible === null, refresh: () => {if(!hidden.current)setAttempt(value => value + 1);} };
+  // 같은 회원·지원의 재조회에서는 패널의 수명과 포커스를 유지한다. 이탈·인증 거절은 자료를 지운다.
+  const visible = state?.owner.memberId === owner.memberId && state.owner.applicationId === owner.applicationId ? state : null;
+  return { data: visible?.data ?? null, error: visible?.owner === owner ? visible.error : null, loading: state?.owner !== owner, refresh: () => {if(!hidden.current)setAttempt(value => value + 1);} };
 }
 export function useFarmApplicationCount(memberId: number | null, location: string) {
   const [attempt, setAttempt] = useState(0);

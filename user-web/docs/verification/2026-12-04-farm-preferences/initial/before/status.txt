@@ -1,0 +1,17 @@
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/member/MemberRepository.java
+ M farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+ M user-web/README.md
+ M user-web/src/app/App.tsx
+ M user-web/src/domains/farm/components/FarmDiscovery.tsx
+ M user-web/src/domains/farm/components/FarmProfileJobs.tsx
+?? farm-api/src/main/java/com/wonday/farm/preferences/PreferenceApi.java
+?? farm-api/src/main/java/com/wonday/farm/preferences/PreferenceException.java
+?? farm-api/src/main/java/com/wonday/farm/preferences/PreferenceService.java
+?? farm-api/src/main/java/com/wonday/farm/preferences/WorkerPreferences.java
+?? farm-api/src/main/java/com/wonday/farm/preferences/WorkerPreferencesRepository.java
+?? farm-api/src/main/resources/db/migration/V22__add_worker_job_preferences.sql
+?? user-web/docs/farm-preferences-api.md
+?? user-web/src/domains/farm/api/farmPreferencesApi.ts
+?? user-web/src/domains/farm/components/FarmServerPreferences.tsx
+?? user-web/src/domains/farm/hooks/useFarmPreferences.ts

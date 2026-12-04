@@ -312,3 +312,34 @@ describe("시간 제한·중단·정리·저장소", () => {
     assert.equal(sessionStorage.length, 0);
   });
 });
+
+// PR #133: WITHDRAWN은 별도 응답 상태가 아니라 상태·사유 조합이다.
+describe("지원 취소 필터 응답 계약", () => {
+  for (const range of [{}, { from: "2026-12-01", to: "2026-12-31" }]) {
+    test("WITHDRAWN 서버 취소 행 수용 " + JSON.stringify(range), async () => {
+      const opts = { status: "WITHDRAWN", ...range };
+      reply(LIST(opts), json(200, page([item(1, { applicationStatus: "NOT_SELECTED", displayStatus: "NOT_SELECTED", notSelectedReasonCode: "WORKER_WITHDRAWN" })])));
+      const result = await list(opts);
+      assert.equal(result.items.length, 1);
+      assert.equal(result.items[0].displayStatus, "NOT_SELECTED");
+      assert.equal(result.items[0].notSelectedReasonCode, "WORKER_WITHDRAWN");
+      assert.equal(apiCalls()[0].url, LIST(opts));
+      assert.deepEqual(fx.pending(), []);
+    });
+    for (const reason of [null, "RECRUITMENT_CLOSED"]) test("WITHDRAWN 일반 미선정 거절 " + JSON.stringify([range, reason]), async () => {
+      const opts = { status: "WITHDRAWN", ...range };
+      reply(LIST(opts), json(200, page([item(1, { applicationStatus: "NOT_SELECTED", displayStatus: "NOT_SELECTED", notSelectedReasonCode: reason })])));
+      assert.ok(await rejects(list(opts)) instanceof FarmApplicationQueryError);
+    });
+  }
+  test("WORKER_WITHDRAWN 사유만 있고 NOT_SELECTED가 아니면 거절", async () => {
+    reply(LIST({ status: "WITHDRAWN" }), json(200, page([item(1, { notSelectedReasonCode: "WORKER_WITHDRAWN" })])));
+    assert.ok(await rejects(list({ status: "WITHDRAWN" })) instanceof FarmApplicationQueryError);
+  });
+});
+
+test("[PR133 회귀] WITHDRAWN도 카드 근무일의 검색 기간을 준수", async () => {
+  const opts = { status: "WITHDRAWN", from: "2026-12-11", to: "2026-12-31" };
+  reply(LIST(opts), json(200, page([item(1, { applicationStatus: "NOT_SELECTED", displayStatus: "NOT_SELECTED", notSelectedReasonCode: "WORKER_WITHDRAWN" })])));
+  assert.ok(await rejects(list(opts)) instanceof FarmApplicationQueryError);
+});

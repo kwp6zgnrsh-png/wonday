@@ -285,6 +285,7 @@ test("늦은 보험 로그아웃은 농업 이력서 화면과 미제출 입력�
   fx.always("GET", "/api/farm/job-postings?page=0&size=20", () => json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
   fx.always("GET", SUMMARY_URL, () => json(200, { totalCount: 0 }));
   fx.always("GET", APPLICATION_LIST_URL(), () => json(200, { items: [], nextCursor: null, hasMore: false }));
+  fx.always("GET", "/api/farm/me/resume", () => json(200, { registered: false, summary: "", experience: "", vehicleOwnership: null, version: 0, updatedAt: null }));
   fx.always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }));
 
   await mount(); const reply = await beginLogout();

@@ -51,6 +51,8 @@ beforeEach(() => {
   // jsdom Storage는 인스턴스 속성 대입을 저장 항목으로 처리하므로 프로토타입 메서드를 감싼다.
   originalGetItem = window.Storage.prototype.getItem;
   window.Storage.prototype.getItem = function (key) { if (this === localStorage) reads.push(key); return originalGetItem.call(this, key); };
+  // main 통합 후 찜·이력서 배경 조회를 명시적으로 모의한다.
+  fx.always("GET","/api/farm/me/favorites/summary",()=>json(200,{totalCount:0})).always("GET","/api/farm/me/resume",()=>json(200,{registered:false,summary:"",experience:"",vehicleOwnership:null,version:0,updatedAt:null}));
   fx.always("GET", ME_URL, () => member ? json(200, member) : json(401, {})).always("GET", CSRF_URL, () => json(200, CSRF))
     .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
     .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }));
@@ -206,24 +208,30 @@ test("MY는 지원 내역을 중복 표시하지 않고 지원한 일자리 클�
 
 
 test("이력서 저장 후 폼이 접히고 다시 수정하면 저장한 내용 유지", async () => {
+  let record={registered:false,summary:"",experience:"",vehicleOwnership:null,version:0,updatedAt:null};
+  fx.always("GET","/api/farm/me/resume",()=>json(200,record)).always("PUT","/api/farm/me/resume",call=>{const b=JSON.parse(call.init.body);record={registered:true,summary:b.summary,experience:b.experience,vehicleOwnership:b.vehicleOwnership,version:b.expectedVersion+1,updatedAt:"2026-12-04T00:00:00Z"};return json(200,record);});
   fx.always("GET", SALARY_URL, () => json(200, none(0)));
   await mount(); await openFarm(); await nav("MY");
   await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
   await act(async () => {
     setInput($('textarea[name="summary"]'), "저장한 자기소개");
     setInput($('textarea[name="experience"]'), "수확 경험");
-    $('input[name="vehicleOwnership"][value="예"]').checked = true;
-    $('form[aria-label="이력서·경력"]').dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    click($('input[name="vehicleOwnership"][value="OWNED"]'));
+
   });
   await settle();
+  await press($('form[aria-label="이력서·경력"] input[type="checkbox"]'));
+  await press($('form[aria-label="이력서·경력"] button[type="submit"]'));
   assert.equal($('form[aria-label="이력서·경력"]'), null);
+  assert.equal(fx.calls.filter(c=>c.url==="/api/farm/me/resume"&&c.method==="PUT").length,1);
   await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
   assert.equal($('textarea[name="summary"]').value, "저장한 자기소개");
   assert.equal($('textarea[name="experience"]').value, "수확 경험");
-  assert.equal($('input[name="vehicleOwnership"][value="예"]').checked, true);
+  assert.equal($('input[name="vehicleOwnership"][value="OWNED"]').checked, true);
 });
 
 test("MY와 홈 탭을 다시 누르면 선택한 하위 화면과 보기 방식을 초기화한다", async () => {
+  fx.always("GET", "/api/farm/me/resume", () => json(200, { registered: false, summary: "", experience: "", vehicleOwnership: null, version: 0, updatedAt: null }));
   fx.always("GET", SALARY_URL, () => json(200, none(0)));
   await mount(); await openFarm(); await nav("MY");
   await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
@@ -243,15 +251,19 @@ test("MY와 홈 탭을 다시 누르면 선택한 하위 화면과 보기 방식
 });
 
 test("MY 기본 화면은 계좌·이력서·맞춤 설정 순서이며 수정 버튼을 누르면 폼이 펼쳐진다", async () => {
+  fx.always("GET", "/api/farm/me/resume", () => json(200, { registered: false, summary: "", experience: "", vehicleOwnership: null, version: 0, updatedAt: null }));
   fx.always("GET", SALARY_URL, () => json(200, none(0)));
+  fx.always("GET", "/api/farm/me/job-preferences", () => json(200, { registered: false, regions: [], cropCodes: [], workGroupIds: [], version: 0, updatedAt: null }));
+  fx.always("GET", "/api/farm/job-search/options", () => json(200, { crops: [], districts: [] }));
   await mount(); await openFarm(); await nav("MY");
   const headings=[...container.querySelectorAll(".farm-salary-section > h3, .farm-profile-editor-section > h3")].map(item=>item.textContent);
   assert.deepEqual(headings,["급여 수령 계좌","이력서·경력","맞춤 설정"]);
   assert.equal($(".farm-profile-tools"),null);
   assert.equal(container.querySelector('form[aria-label="이력서·경력"]'), null);
-  assert.equal(container.querySelector('form[aria-label="맞춤 설정"]'), null);
+  assert.equal(container.querySelector('form[aria-label="서버 관심 조건 편집"]'), null);
   await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
   assert.ok(container.querySelector('form[aria-label="이력서·경력"]'));
   await press(byText(container, ".farm-profile-editor-section button", "맞춤 설정"));
-  assert.ok(container.querySelector('form[aria-label="맞춤 설정"]'));
+  // 갱신(2026-12-04 맞춤 설정 서버 연결): 서버 편집기가 펼쳐진다.
+  assert.ok(container.querySelector('form[aria-label="서버 관심 조건 편집"]'));
 });

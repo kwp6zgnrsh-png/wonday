@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="WORK-01 지원자 조회 SQL 선언 (문자열 검사)" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T00:00:59.744Z" hostname="DESKTOP-AREU9S4" time="0.166">
+  <properties/>
+  <testcase name="목록·상세 projection: 전체 번호(worker.phone as) 없이 마스킹·상태만, 민감 컬럼 미조회" classname="com.wonday.farm.work.repository.WorkApplicantRepositoryDeclarationTest" time="0.034"/>
+  <testcase name="상세는 현재 회차 조건, 앵커는 회차 조건 없음(과거 회차가 돼도 원래 시각 유지)" classname="com.wonday.farm.work.repository.WorkApplicantRepositoryDeclarationTest" time="0.016"/>
+  <testcase name="모든 지원 조회에 고용주·공고·일정 범위, 쓰기 쿼리 없음" classname="com.wonday.farm.work.repository.WorkApplicantRepositoryDeclarationTest" time="0.027"/>
+  <testcase name="연락처 쿼리: 현재 회차·PENDING/SELECTED일 때만 worker.phone, 그 외 null (서비스도 별도 재검사)" classname="com.wonday.farm.work.repository.WorkApplicantRepositoryDeclarationTest" time="0.008"/>
+  <testcase name="목록: 현재 회차만, 지원 취소 사유별 필터, 지원 시각·ID 오름차순, 앵커 이후(&gt;) 경계, limit" classname="com.wonday.farm.work.repository.WorkApplicantRepositoryDeclarationTest" time="0.015"/>
+  <testcase name="마스킹 식: 하이픈·공백 제거 → 10~11자리일 때만 앞3-별표(길이-7)-끝4, 그 외 null (11자리 4개·10자리 3개 별표)" classname="com.wonday.farm.work.repository.WorkApplicantRepositoryDeclarationTest" time="0.039"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

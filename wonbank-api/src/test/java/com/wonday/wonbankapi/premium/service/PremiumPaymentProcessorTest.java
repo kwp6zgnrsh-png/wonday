@@ -43,6 +43,7 @@ import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository.VerificationTarget;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.premium.dto.PremiumPaymentRequest;
 import com.wonday.wonbankapi.premium.dto.PremiumPaymentResponse;
 import com.wonday.wonbankapi.support.TestFixtures;
@@ -86,6 +87,9 @@ class PremiumPaymentProcessorTest {
 	@Mock
 	private BankEntryRepository entries;
 
+	@Mock
+	private TransactionOutboxService outboxService;
+
 	@Captor
 	private ArgumentCaptor<Iterable<BankEntry>> entryCaptor;
 
@@ -106,6 +110,7 @@ class PremiumPaymentProcessorTest {
 		insurer = TestFixtures.customer(INSURER_ID, CustomerStatus.ACTIVE, CustomerType.CORPORATE);
 
 		link = new ExternalMemberLink(CUSTOMER_ID, ServiceCode.INSURANCE, "42", TestFixtures.nowUtc().minusDays(1));
+
 		ReflectionTestUtils.setField(link, "id", LINK_ID);
 
 		source = TestFixtures.account(CUSTOMER_ID);
@@ -120,6 +125,7 @@ class PremiumPaymentProcessorTest {
 
 		ReflectionTestUtils.setField(destination, "id", 102L);
 		ReflectionTestUtils.setField(destination, "accountRef", INSURER_REF);
+
 		destination.credit(200L);
 
 		grant = new AccountAccessGrant(LINK_ID, CUSTOMER_ID, ServiceCode.INSURANCE, source.getId(),
@@ -131,7 +137,7 @@ class PremiumPaymentProcessorTest {
 
 	@ParameterizedTest
 	@ValueSource(longs = {101L, 103L})
-	@DisplayName("고객과 연결을 먼저 잠그고 계좌 ID 순서로 잠가 보험료를 수납한다")
+	@DisplayName("잠금 순서를 지키고 보험료 거래·원장·outbox를 순서대로 저장한다")
 	void collectsPremiumWithConsistentLockOrder(long sourceId) {
 		ReflectionTestUtils.setField(source, "id", sourceId);
 		ReflectionTestUtils.setField(grant, "accountId", sourceId);
@@ -144,13 +150,13 @@ class PremiumPaymentProcessorTest {
 		assertThat(source.getBalance()).isEqualTo(10_000L);
 		assertThat(destination.getBalance()).isEqualTo(10_200L);
 
-		InOrder order = inOrder(customers, links, accounts, grants);
+		InOrder lockOrder = inOrder(customers, links, accounts, grants);
 
-		order.verify(customers).findForAccountGrantById(CUSTOMER_ID);
-		order.verify(links).findForGrantByIdAndCustomerId(LINK_ID, CUSTOMER_ID);
-		order.verify(accounts).findForBalanceChangeById(Math.min(sourceId, destination.getId()));
-		order.verify(accounts).findForBalanceChangeById(Math.max(sourceId, destination.getId()));
-		order.verify(grants).findForPaymentByGrantRefAndCustomerId(GRANT_REF, CUSTOMER_ID);
+		lockOrder.verify(customers).findForAccountGrantById(CUSTOMER_ID);
+		lockOrder.verify(links).findForGrantByIdAndCustomerId(LINK_ID, CUSTOMER_ID);
+		lockOrder.verify(accounts).findForBalanceChangeById(Math.min(sourceId, destination.getId()));
+		lockOrder.verify(accounts).findForBalanceChangeById(Math.max(sourceId, destination.getId()));
+		lockOrder.verify(grants).findForPaymentByGrantRefAndCustomerId(GRANT_REF, CUSTOMER_ID);
 
 		ArgumentCaptor<BankTransaction> transactionCaptor = ArgumentCaptor.forClass(BankTransaction.class);
 
@@ -174,6 +180,12 @@ class PremiumPaymentProcessorTest {
 		assertThat(entryCaptor.getValue()).extracting(BankEntry::getAccountId)
 			.containsExactly(sourceId, destination.getId());
 
+		InOrder writeOrder = inOrder(transactions, entries, outboxService);
+
+		writeOrder.verify(transactions, times(2)).saveAndFlush(same(saved));
+		writeOrder.verify(entries).saveAllAndFlush(any());
+		writeOrder.verify(outboxService).recordSucceeded(same(saved));
+
 		assertThat(response.contractId()).isEqualTo(123L);
 		assertThat(response.installmentNumber()).isEqualTo(1L);
 		assertThat(response.transactionRef()).isEqualTo(saved.getTransactionRef());
@@ -189,7 +201,7 @@ class PremiumPaymentProcessorTest {
 	void rejectsFarmService() {
 		assertHttpStatus(() -> processor.process(ServiceCode.FARM, REQUEST), 403);
 
-		verifyNoInteractions(customers, links, accounts, grants, transactions, entries);
+		verifyNoInteractions(customers, links, accounts, grants, transactions, entries, outboxService);
 	}
 
 	@Test
@@ -261,7 +273,7 @@ class PremiumPaymentProcessorTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = Scope.class, names = {"PREMIUM_PAYMENT"}, mode = EnumSource.Mode.EXCLUDE)
+	@EnumSource(value = Scope.class, names = "PREMIUM_PAYMENT", mode = EnumSource.Mode.EXCLUDE)
 	@DisplayName("보험료 출금 목적이 아닌 동의는 사용할 수 없다")
 	void rejectsDifferentGrantScope(Scope scope) {
 		prepareLockedGrant();
@@ -310,7 +322,7 @@ class PremiumPaymentProcessorTest {
 	}
 
 	@Test
-	@DisplayName("출금 잔액이 부족하면 거래와 원장을 저장하지 않는다")
+	@DisplayName("출금 잔액이 부족하면 거래·원장·이벤트를 저장하지 않는다")
 	void rejectsInsufficientBalance() {
 		prepareEligibleResources();
 
@@ -340,7 +352,7 @@ class PremiumPaymentProcessorTest {
 	}
 
 	@Test
-	@DisplayName("거래 저장 대기 중 동의가 만료되면 출금 전에 다시 거절한다")
+	@DisplayName("거래 저장 대기 중 동의가 만료되면 출금·원장·이벤트 생성 전에 거절한다")
 	void rechecksExpiryAfterTransactionInsert() {
 		Instant initialTime = TestFixtures.CLOCK.instant();
 		AtomicReference<Instant> time = new AtomicReference<>(initialTime);
@@ -372,11 +384,12 @@ class PremiumPaymentProcessorTest {
 		assertThat(destination.getBalance()).isEqualTo(200L);
 
 		verify(transactions, times(1)).saveAndFlush(any(BankTransaction.class));
-		verifyNoInteractions(entries);
+
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("원장 저장 실패는 호출부로 전달한다")
+	@DisplayName("원장 저장 실패를 전달하고 이벤트 저장은 실행하지 않는다")
 	void propagatesEntrySaveFailure() {
 		prepareEligibleResources();
 		assignTransactionIdOnSave();
@@ -386,10 +399,30 @@ class PremiumPaymentProcessorTest {
 		when(entries.saveAllAndFlush(any())).thenThrow(failure);
 
 		assertThatThrownBy(() -> processor.process(ServiceCode.INSURANCE, REQUEST)).isSameAs(failure);
+
+		verifyNoInteractions(outboxService);
+	}
+
+	@Test
+	@DisplayName("이벤트 저장 실패를 트랜잭션 호출부로 전달한다")
+	void propagatesOutboxSaveFailure() {
+		prepareEligibleResources();
+		assignTransactionIdOnSave();
+
+		IllegalStateException failure = new IllegalStateException("테스트용 이벤트 저장 실패");
+
+		when(outboxService.recordSucceeded(any(BankTransaction.class))).thenThrow(failure);
+
+		assertThatThrownBy(() -> processor.process(ServiceCode.INSURANCE, REQUEST)).isSameAs(failure);
+
+		InOrder order = inOrder(entries, outboxService);
+
+		order.verify(entries).saveAllAndFlush(any());
+		order.verify(outboxService).recordSucceeded(any(BankTransaction.class));
 	}
 
 	private PremiumPaymentProcessor processorWithClock(Clock clock) {
-		return new PremiumPaymentProcessor(customers, links, accounts, grants, transactions, entries,
+		return new PremiumPaymentProcessor(customers, links, accounts, grants, transactions, entries, outboxService,
 			new InsurerAccountSettings(INSURER_REF), clock, "020");
 	}
 
@@ -487,7 +520,7 @@ class PremiumPaymentProcessorTest {
 	private void assertNoWrites() {
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	private void assertHttpStatus(Runnable action, int expectedStatus) {

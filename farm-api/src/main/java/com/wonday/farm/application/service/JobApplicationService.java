@@ -33,6 +33,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class JobApplicationService {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
+
 	private final MemberRepository members;
 	private final JobPostingRepository postings;
 	private final WorkScheduleRepository schedules;
@@ -134,6 +138,7 @@ public class JobApplicationService {
 
 		// 지원 행과 성공 기록은 한 번에 커밋한다. 실패 기록·만료 시각·자동 삭제는 추가하지 않는다.
 		receipts.saveAndFlush(new ApplicationReceipt(workerId, key, postingId, fingerprint, codec.encode(body), nowUtc));
+		if (notifications != null) for (var app : saved) notifications.applied(app.getId());
 		return new Result(false, body);
 	}
 

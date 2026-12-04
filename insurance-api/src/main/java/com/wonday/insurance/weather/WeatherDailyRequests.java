@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 class WeatherDailyRequests {
 	private final JdbcTemplate jdbc;
 	private final Clock clock;
+	private final WeatherCollectionJobWriter jobs;
 	public void register(long memberId, LocalDate runDate, Collection<String> codes) {
 		var now = now();
 		for (LocalDate date : List.of(runDate.minusDays(1), runDate)) for (String code : codes) jdbc.update("""
@@ -39,9 +40,23 @@ class WeatherDailyRequests {
 	public void finish(long id, boolean success, String code, Long jobId, Long attemptId) {
 		var now = now();
 		jdbc.update("""
-			update weather_daily_request set state=?,wait_reason=null,last_error_code=?,last_job_id=?,last_attempt_id=?,last_checked_at=?,finished_at=?
+			update weather_daily_request set state=?,wait_reason=null,last_error_code=?,last_job_id=coalesce(?,last_job_id),last_attempt_id=coalesce(?,last_attempt_id),last_checked_at=?,finished_at=?
 			where id=? and finished_at is null
 			""", success ? "SUCCEEDED" : "FAILED", code, jobId, attemptId, now, now, id);
+	}
+	public WeatherCollectionJob.State resolveExcluded(long memberId, Request request) {
+		var previous = jobs.existingCollection(memberId, request.stationCode(), request.observationDate(), request.requestKey());
+		if (previous.isEmpty()) {
+			finish(request.id(), false, "UNSUPPORTED_WEATHER_STATION", null, null);
+			return WeatherCollectionJob.State.FAILED;
+		}
+		var ticket = previous.get();
+		if (ticket.state() == WeatherCollectionJob.State.RUNNING) {
+			defer(request.id(), "SAME_REQUEST_RUNNING", "WEATHER_COLLECTION_IN_PROGRESS", ticket.jobId(), ticket.attemptId());
+		} else {
+			finish(request.id(), ticket.state() == WeatherCollectionJob.State.SUCCEEDED, ticket.errorCode(), ticket.jobId(), ticket.attemptId());
+		}
+		return ticket.state();
 	}
 	public void defer(long id, String reason, String code, Long jobId, Long attemptId) {
 		// 다른 서버가 먼저 완료한 결과를 늦게 도착한 대기 응답이 다시 열지 못하게 한다.

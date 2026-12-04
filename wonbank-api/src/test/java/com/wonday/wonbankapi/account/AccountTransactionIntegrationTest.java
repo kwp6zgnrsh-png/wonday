@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -35,9 +36,6 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
@@ -56,6 +54,8 @@ import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.onewon.repository.OneWonVerificationRepository;
 import com.wonday.wonbankapi.onewon.service.OneWonTransferService;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
@@ -63,7 +63,7 @@ import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("본인 계좌 거래 내역 API 통합 테스트")
 class AccountTransactionIntegrationTest {
 
@@ -80,9 +80,7 @@ class AccountTransactionIntegrationTest {
 	private static final String PASSWORD = "TestPassword123!";
 	private static final String ACCOUNT_NUMBER = "1002123456789";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4")
-		.withDatabaseName("wonbank_account_history_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_account_history_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {
@@ -164,12 +162,16 @@ class AccountTransactionIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private OutboxEventRepository events;
+
 	private BankCustomer customer;
 	private BankAccount account;
 
 	@BeforeEach
 	void setUp() {
 		verifications.deleteAll();
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();

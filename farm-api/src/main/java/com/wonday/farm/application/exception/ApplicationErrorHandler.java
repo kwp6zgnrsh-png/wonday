@@ -1,6 +1,7 @@
 package com.wonday.farm.application.exception;
 
 import com.wonday.farm.application.api.JobApplicationApi;
+import com.wonday.farm.application.api.ApplicationWithdrawalApi;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessException;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // 요청값·SQL·예외 메시지 대신 정해진 오류 코드와 안내만 반환한다.
-@RestControllerAdvice(assignableTypes = JobApplicationApi.class)
+@RestControllerAdvice(assignableTypes = {JobApplicationApi.class, ApplicationWithdrawalApi.class})
 public class ApplicationErrorHandler {
 	@ExceptionHandler(ApplicationException.class)
 	ResponseEntity<ErrorResponse> expected(ApplicationException exception) {

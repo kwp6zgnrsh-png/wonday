@@ -18,18 +18,18 @@ import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V19을 적용해 결과를 확인한다.
+// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V23을 적용해 결과를 확인한다.
 @Tag("integration")
 class FlywayMigrationTests {
 
 	@Test
-	void emptyDatabaseAppliesV1ThroughV19() throws Exception {
+	void emptyDatabaseAppliesV1ThroughV23() throws Exception {
 		String schema = newSchema("mig_empty");
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(19);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19");
+		assertThat(result.migrationsExecuted).isEqualTo(23);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
 			assertColumn(connection, schema, "job_posting", "time_zone", "varchar(64)", "YES", null);
 			assertColumn(connection, schema, "work_schedule", "terms_version", "int", "NO", "1");
@@ -48,6 +48,9 @@ class FlywayMigrationTests {
 			assertColumn(connection, schema, "work_assignment", "agreed_work_type_code", "varchar(40)", "YES", null);
 			assertEmptySalaryAccountTable(connection, schema);
             assertEmptyFavorites(connection);
+            assertEmptyResume(connection, schema);
+            assertEmptyPreferences(connection, schema);
+            assertEmptyNotifications(connection, schema);
 			assertColumn(connection, schema, "work_assignment", "completed_at_utc", "datetime(6)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "completed_by", "bigint", "YES", null);
 			assertColumn(connection, schema, "application", "application_round", "int", "NO", "1");
@@ -62,7 +65,7 @@ class FlywayMigrationTests {
 	}
 
 	@Test
-	void existingV3DataIsPreservedAndUpgradedThroughV19() throws Exception {
+	void existingV3DataIsPreservedAndUpgradedThroughV23() throws Exception {
 		String schema = newSchema("mig_upgrade");
 		assertThat(flyway(schema, "3").migrate().success).isTrue();
 		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3");
@@ -84,8 +87,8 @@ class FlywayMigrationTests {
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(16);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19");
+		assertThat(result.migrationsExecuted).isEqualTo(20);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema); Statement sql = connection.createStatement()) {
 			assertIdentityColumns(connection, schema);
             assertColumn(connection, schema, "job_posting", "province_code", "varchar(2)", "YES", null);
@@ -99,6 +102,9 @@ class FlywayMigrationTests {
 			assertColumn(connection, schema, "work_assignment", "agreed_work_type_code", "varchar(40)", "YES", null);
 			assertEmptySalaryAccountTable(connection, schema);
             assertEmptyFavorites(connection);
+            assertEmptyResume(connection, schema);
+            assertEmptyPreferences(connection, schema);
+            assertEmptyNotifications(connection, schema);
 			assertColumn(connection, schema, "work_assignment", "completed_at_utc", "datetime(6)", "YES", null);
 			assertColumn(connection, schema, "work_assignment", "completed_by", "bigint", "YES", null);
 			assertColumn(connection, schema, "application", "application_round", "int", "NO", "1");
@@ -152,6 +158,128 @@ class FlywayMigrationTests {
 			}
 		}
 	}
+
+    private static void assertEmptyResume(Connection connection, String schema) throws SQLException {
+        assertColumn(connection, schema, "worker_resume", "member_id", "bigint", "NO", null);
+        assertColumn(connection, schema, "worker_resume", "summary", "varchar(800)", "NO", null);
+        assertColumn(connection, schema, "worker_resume", "experience", "varchar(800)", "NO", null);
+        assertColumn(connection, schema, "worker_resume", "vehicle_ownership", "varchar(16)", "YES", null);
+        assertColumn(connection, schema, "worker_resume", "resume_version", "int", "NO", null);
+        assertColumn(connection, schema, "worker_resume", "updated_at_utc", "datetime(6)", "NO", null);
+        try (Statement sql = connection.createStatement(); ResultSet rows = sql.executeQuery("SELECT COUNT(*) FROM worker_resume")) {
+            assertThat(rows.next()).isTrue(); assertThat(rows.getLong(1)).isZero();
+        }
+    }
+
+    @Test
+    void workerWithdrawalReasonAllowsOnlyNotSelectedAndKeepsExistingReasons() throws Exception {
+        String schema = migratedSchema("mig_withdraw_reason");
+        try (Connection connection = MySqlTestDatabase.rootConnection(schema); Statement sql = connection.createStatement()) {
+            sql.executeUpdate("INSERT INTO member (login_id,password_hash,name,role) VALUES ('withdraw-worker','h','가상 근로자','WORKER')");
+            sql.executeUpdate("INSERT INTO member (login_id,password_hash,name,role) VALUES ('withdraw-employer','h','가상 고용주','EMPLOYER')");
+            sql.executeUpdate("INSERT INTO job_posting (employer_id,title,description,crop_code,work_location,default_headcount,default_daily_wage)"
+                + " VALUES (LAST_INSERT_ID(),'가상 공고','d','C','L',3,100000)");
+            sql.executeUpdate("INSERT INTO work_schedule (job_posting_id,work_date,planned_start_at,planned_end_at,status)"
+                + " VALUES (LAST_INSERT_ID(),'2026-12-10','2026-12-10 09:00:00','2026-12-10 17:00:00','OPEN')");
+            sql.executeUpdate("INSERT INTO application (work_schedule_id,worker_id,status,not_selected_reason_code,applied_at)"
+                + " VALUES (LAST_INSERT_ID(),(SELECT id FROM member WHERE login_id='withdraw-worker'),'NOT_SELECTED','WORKER_WITHDRAWN','2026-12-01 00:00:00')");
+            assertThatThrownBy(() -> sql.executeUpdate("UPDATE application SET status='PENDING'"))
+                .isInstanceOf(SQLException.class).hasMessageContaining("ck_application_not_selected_reason");
+            assertThatThrownBy(() -> sql.executeUpdate("UPDATE application SET not_selected_reason_code='UNSUPPORTED'"))
+                .isInstanceOf(SQLException.class).hasMessageContaining("ck_application_not_selected_reason");
+            sql.executeUpdate("UPDATE application SET not_selected_reason_code='WORK_CANCELLED'");
+            sql.executeUpdate("UPDATE application SET not_selected_reason_code='WORKER_WITHDRAWN'");
+            try (ResultSet rows = sql.executeQuery("SELECT status,not_selected_reason_code,applied_at,application_round,recruitment_closure_id FROM application")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString("status")).isEqualTo("NOT_SELECTED");
+                assertThat(rows.getString("not_selected_reason_code")).isEqualTo("WORKER_WITHDRAWN");
+                assertThat(rows.getTimestamp("applied_at").toLocalDateTime()).isEqualTo(java.time.LocalDateTime.parse("2026-12-01T00:00:00"));
+                assertThat(rows.getInt("application_round")).isEqualTo(1);
+                assertThat(rows.getObject("recruitment_closure_id")).isNull();
+            }
+        }
+    }
+
+    @Test
+    void existingV19DatabaseAppliesV20ThenV21ThenV22ThenV23() throws Exception {
+        String schema = newSchema("mig_v19_resume");
+        assertThat(flyway(schema, "19").migrate().success).isTrue();
+        assertThat(appliedVersions(schema)).containsExactlyElementsOf(
+            java.util.stream.IntStream.rangeClosed(1, 19).mapToObj(Integer::toString).toList());
+        MigrateResult result = flyway(schema, null).migrate();
+        assertThat(result.success).isTrue();
+        assertThat(result.migrationsExecuted).isEqualTo(4);
+        assertThat(appliedVersions(schema)).containsExactlyElementsOf(
+            java.util.stream.IntStream.rangeClosed(1, 23).mapToObj(Integer::toString).toList());
+        try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
+            assertEmptyFavorites(connection);
+            assertEmptyResume(connection, schema);
+            assertEmptyPreferences(connection, schema);
+            assertEmptyNotifications(connection, schema);
+        }
+    }
+
+    @Test
+    void existingV21DatabaseAppliesPreferencesAndNotifications() throws Exception {
+        String schema = newSchema("mig_v21_preferences");
+        assertThat(flyway(schema, "21").migrate().success).isTrue();
+        MigrateResult result = flyway(schema, null).migrate();
+        assertThat(result.success).isTrue();
+        assertThat(result.migrationsExecuted).isEqualTo(2);
+        assertThat(appliedVersions(schema)).containsExactlyElementsOf(
+            java.util.stream.IntStream.rangeClosed(1, 23).mapToObj(Integer::toString).toList());
+        try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
+            assertEmptyResume(connection, schema);
+            assertEmptyPreferences(connection, schema);
+            assertEmptyNotifications(connection, schema);
+        }
+    }
+
+    private static void assertEmptyPreferences(Connection connection, String schema) throws SQLException {
+        assertColumn(connection, schema, "worker_job_preferences", "member_id", "bigint", "NO", null);
+        assertColumn(connection, schema, "worker_job_preferences", "region_codes", "text", "NO", null);
+        assertColumn(connection, schema, "worker_job_preferences", "crop_codes", "text", "NO", null);
+        assertColumn(connection, schema, "worker_job_preferences", "work_group_ids", "varchar(255)", "NO", null);
+        assertColumn(connection, schema, "worker_job_preferences", "version", "int", "NO", null);
+        assertColumn(connection, schema, "worker_job_preferences", "updated_at_utc", "datetime(6)", "NO", null);
+        try (Statement sql = connection.createStatement(); ResultSet rows = sql.executeQuery("SELECT COUNT(*) FROM worker_job_preferences")) {
+            assertThat(rows.next()).isTrue();
+            assertThat(rows.getLong(1)).isZero();
+        }
+    }
+
+    @Test
+    void existingV22DatabaseAppliesOnlyNotificationsMigration() throws Exception {
+        String schema = newSchema("mig_v22_notifications");
+        assertThat(flyway(schema, "22").migrate().success).isTrue();
+        assertThat(appliedVersions(schema)).containsExactlyElementsOf(
+            java.util.stream.IntStream.rangeClosed(1, 22).mapToObj(Integer::toString).toList());
+        MigrateResult result = flyway(schema, null).migrate();
+        assertThat(result.success).isTrue();
+        assertThat(result.migrationsExecuted).isEqualTo(1);
+        assertThat(appliedVersions(schema)).containsExactlyElementsOf(
+            java.util.stream.IntStream.rangeClosed(1, 23).mapToObj(Integer::toString).toList());
+        try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
+            assertEmptyPreferences(connection, schema);
+            assertEmptyNotifications(connection, schema);
+        }
+    }
+
+    private static void assertEmptyNotifications(Connection connection, String schema) throws SQLException {
+        assertColumn(connection, schema, "farm_notification", "recipient_id", "bigint", "NO", null);
+        assertColumn(connection, schema, "farm_notification", "recipient_role", "varchar(16)", "NO", null);
+        assertColumn(connection, schema, "farm_notification", "event_key", "varchar(160)", "NO", null);
+        assertColumn(connection, schema, "farm_notification", "kind", "varchar(32)", "NO", null);
+        assertColumn(connection, schema, "farm_notification", "application_id", "bigint", "NO", null);
+        assertColumn(connection, schema, "farm_notification", "job_posting_id", "bigint", "NO", null);
+        assertColumn(connection, schema, "farm_notification", "work_schedule_id", "bigint", "NO", null);
+        assertColumn(connection, schema, "farm_notification", "read_at_utc", "datetime(6)", "YES", null);
+        assertColumn(connection, schema, "farm_notification", "occurred_at_utc", "datetime(6)", "NO", null);
+        try (Statement sql = connection.createStatement(); ResultSet rows = sql.executeQuery("SELECT COUNT(*) FROM farm_notification")) {
+            assertThat(rows.next()).isTrue();
+            assertThat(rows.getLong(1)).isZero();
+        }
+    }
 
     private static void assertEmptyFavorites(Connection connection) throws SQLException {
         for (String table : List.of("worker_job_favorite", "worker_job_favorite_receipt")) {

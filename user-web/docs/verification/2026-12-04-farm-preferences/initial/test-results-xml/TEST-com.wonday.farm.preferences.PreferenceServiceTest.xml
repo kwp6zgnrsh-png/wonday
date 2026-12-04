@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.preferences.PreferenceServiceTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:11:08.787Z" hostname="DESKTOP-AREU9S4" time="0.133">
+  <properties/>
+  <testcase name="sixGroupsAndHundredCropsFitTheColumns()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.01"/>
+  <testcase name="differentContentWithStaleOrFutureVersionConflictsAndKeepsRow()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.006"/>
+  <testcase name="exhaustedVersionIsRejectedButReplayStillReads()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.003"/>
+  <testcase name="unregisteredWithNonZeroVersionConflicts()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.002"/>
+  <testcase name="invalidInputIsRejectedBeforeLockingMember()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.003"/>
+  <testcase name="replayIsLimitedToTheImmediatelyPreviousVersion()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.002"/>
+  <testcase name="anotherMemberKeepsSeparateRow()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.002"/>
+  <testcase name="saveFailurePropagatesForTheApiToReport()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.004"/>
+  <testcase name="conditionsThatCannotFitTheSearchAddressAreRejected()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.005"/>
+  <testcase name="sameContentReplayWithPreviousOrCurrentVersionReturnsStoredResult()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.008"/>
+  <testcase name="changeIncrementsVersionOnceAndReplacesEveryCategory()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.002"/>
+  <testcase name="unregisteredIsEmptyVersionZeroWithoutCreatingRow()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.001"/>
+  <testcase name="writeLocksMemberBeforeReadingPreferences()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.013"/>
+  <testcase name="firstSaveNormalizesRegionsRemovesDuplicatesSortsAndUsesUtcMicros()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.006"/>
+  <testcase name="emptyConditionsCanBeSavedAndStayDistinctFromUnregistered()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.002"/>
+  <testcase name="migrationFileDeclaresTheEntityColumns()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.001"/>
+  <testcase name="employerMissingAndNonPositiveMembersAreDenied()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.004"/>
+  <testcase name="inputDoesNotPrintConditions()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.001"/>
+  <testcase name="lockTransactionAndColumnDeclarations()" classname="com.wonday.farm.preferences.PreferenceServiceTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
