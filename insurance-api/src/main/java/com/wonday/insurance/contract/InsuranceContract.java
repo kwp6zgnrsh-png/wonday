@@ -22,6 +22,9 @@ class InsuranceContract {
 	@Column(name = "product_version_id", nullable = false)
 	private long productVersionId;
 
+	@Column(name = "terms_accepted", nullable = false)
+	private boolean termsAccepted;
+
 	@Column(name = "accepted_at", nullable = false)
 	private LocalDateTime acceptedAt;
 
@@ -34,10 +37,11 @@ class InsuranceContract {
 	@Column(nullable = false, length = 32)
 	private String status;
 
-	InsuranceContract(long memberId, long productVersionId, LocalDateTime acceptedAt,
+	InsuranceContract(long memberId, long productVersionId, boolean termsAccepted, LocalDateTime acceptedAt,
 		LocalDateTime coverageFrom, LocalDateTime coverageTo) {
 		this.memberId = memberId;
 		this.productVersionId = productVersionId;
+		this.termsAccepted = termsAccepted;
 		this.acceptedAt = acceptedAt;
 		this.coverageFrom = coverageFrom;
 		this.coverageTo = coverageTo;
