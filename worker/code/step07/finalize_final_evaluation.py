@@ -127,7 +127,6 @@ python worker/code/step07/price_ten_year_contracts.py
 python worker/code/step07/build_common_cohort_tables.py
 python worker/code/step07/summarize_max_contract_benefits.py
 python worker/code/step07/finalize_final_evaluation.py
-python worker/code/step07/export_notion_notes.py
 ```
 
 새 기상 특성: `python worker/code/step07/score_ecod_weather.py --features <기상특성.csv> --output <새결과.csv> --work-group OPEN_FIELD_HARVEST --cancellation unknown --cancellation-reason HEAT`
