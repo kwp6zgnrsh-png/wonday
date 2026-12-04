@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.REQUIRES_NEW)
 class WeatherCollectionJobWriter {
 	private final MemberAccessService members;
+	private final GyeonggiStations scope;
 	private final WeatherCollectionJobRepository jobs;
 	private final WeatherCollectionAttemptRepository attempts;
 	private final WeatherCollectionWriter originals;
@@ -35,7 +36,9 @@ class WeatherCollectionJobWriter {
 	}
 	public Ticket retry(long memberId, long jobId, String key) {
 		freshContext(); members.lockAdmin(memberId);
-		return start(memberId, required(jobId), key, WeatherCollectionAttempt.Trigger.RETRY, now());
+		var job = required(jobId);
+		scope.require(job.getStationCode());
+		return start(memberId, job, key, WeatherCollectionAttempt.Trigger.RETRY, now());
 	}
 	private Ticket start(long memberId, WeatherCollectionJob job, String key, WeatherCollectionAttempt.Trigger trigger, LocalDateTime now) {
 		var previous = attempts.findByRequestedByMemberIdAndRequestKey(memberId, key);
