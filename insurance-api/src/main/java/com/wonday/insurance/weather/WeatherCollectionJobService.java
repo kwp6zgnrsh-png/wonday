@@ -27,10 +27,11 @@ class WeatherCollectionJobService {
 	private final GyeonggiStations scope;
 	private final Clock clock;
 	private final WeatherBatchAccountService batchActor;
+	private final WeatherStationHistory history;
 
 	public Page<JobView> list(long memberId, String state, String code, LocalDate date, Long beforeId, int limit) {
 		members.requireAdmin(memberId); validatePage(beforeId, limit);
-		if (code != null) scope.require(code);
+		if (code != null) history.requireKnown(code);
 		if (date != null && date.isAfter(LocalDate.ofInstant(clock.instant(), ZoneId.of("GMT+9")))) throw invalidQuery();
 		WeatherCollectionJob.State parsed = null;
 		try { if (state != null) parsed = WeatherCollectionJob.State.valueOf(state); }
@@ -53,9 +54,9 @@ class WeatherCollectionJobService {
 	}
 	private static void validatePage(Long beforeId, int limit) { if ((beforeId != null && beforeId <= 0) || limit < 1 || limit > 100) throw invalidQuery(); }
 	private static WeatherException invalidQuery() { return new WeatherException(HttpStatus.BAD_REQUEST, "INVALID_WEATHER_JOB_QUERY", "Invalid weather collection history query"); }
-	private static JobView view(WeatherCollectionJob row, LocalDateTime now) {
+	private JobView view(WeatherCollectionJob row, LocalDateTime now) {
 		return new JobView(row.getId(), row.getStationCode(), row.getObservationDate(), row.getState(), row.getAttemptCount(),
-			row.getLastErrorCode(), row.getLastCollectionId(), at(row.getLeaseExpiresAt()), row.retryable(now), at(row.getCreatedAt()), at(row.getUpdatedAt()));
+			row.getLastErrorCode(), row.getLastCollectionId(), at(row.getLeaseExpiresAt()), row.retryable(now) && scope.names().containsKey(row.getStationCode()), at(row.getCreatedAt()), at(row.getUpdatedAt()));
 	}
 	private static OffsetDateTime at(LocalDateTime value) { return ApiTime.fromUtc(value); }
 	private static <T,V> Page<V> page(List<T> rows, int limit, Function<T,V> convert, Function<T,Long> id) {

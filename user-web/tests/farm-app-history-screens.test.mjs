@@ -65,11 +65,11 @@ describe("기본 진입과 필터", () => {
     assert.match($(".farm-work-result-count").textContent, /불러온 내역 1건/);
   });
 
-  test("상태 필터 7종: 전체·지원 중·근무 확정·미선정·취소·조기 종료·완료 → status 파라미터", async () => {
+  test("상태 필터 8종 (지원 취소 포함): 전체·지원 중·근무 확정·미선정·취소·조기 종료·완료 → status 파라미터", async () => {
     fx.always("GET", LIST(), () => json(200, page([])));
     for (const status of STATUSES.slice(1)) fx.always("GET", LIST({ status }), () => json(200, page([])));
     await mount();
-    for (const [label, status] of [["지원 중", "PENDING"], ["근무 확정", "CONFIRMED"], ["미선정", "NOT_SELECTED"], ["취소", "CANCELLED"],
+    for (const [label, status] of [["지원 중", "PENDING"], ["근무 확정", "CONFIRMED"], ["미선정", "NOT_SELECTED"], ["지원 취소", "WITHDRAWN"], ["근무 취소", "CANCELLED"],
       ["조기 종료", "EARLY_ENDED"], ["완료", "COMPLETED"], ["전체", "ALL"]]) {
       await press(statusButton(label));
       assert.equal(apiUrls().at(-1), LIST({ status }));
@@ -239,9 +239,9 @@ describe("상세·과거 회차·원래 공고", () => {
     assert.match(detailEl.textContent, /변경 항목: 일급/);
     assert.match(detailEl.textContent, /지원 당시 조건 버전 1 · 최신 조건 버전 2/);
     assert.match(detailEl.textContent, /조건 변경 · 최신 조건 재확인 필요/);
-    assert.match(detailEl.textContent, /상세 조회만으로 조건에 동의한 것으로 처리하지 않아요/);
+    assert.match(detailEl.textContent, /상세 조회만으로 조건에 동의하거나 지원을 취소하지 않아요/);
     assert.ok(detailEl.textContent.includes("100,000원") && detailEl.textContent.includes("120,000원") && detailEl.textContent.includes("110,000원"));
-    assert.equal(button("지원 취소"), undefined);
+    assert.equal(byText(detailEl, "button", "지원 취소"), undefined);
     assert.equal(button("조건 재확인"), undefined);
   });
 

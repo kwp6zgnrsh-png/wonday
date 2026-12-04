@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -35,9 +36,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
@@ -52,13 +50,14 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerRole;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 
 import jakarta.persistence.EntityManager;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("관리자 보험사 공용 계좌 생성 API 통합 테스트")
 class AdminInsurerOperatingAccountIntegrationTest {
 
@@ -68,9 +67,7 @@ class AdminInsurerOperatingAccountIntegrationTest {
 
 	private static final String OPERATING_NUMBER = "1005987654321";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName(
-		"wonbank_admin_operating_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_admin_operating_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

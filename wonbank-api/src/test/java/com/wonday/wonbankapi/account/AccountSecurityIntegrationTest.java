@@ -15,6 +15,7 @@ import java.util.Objects;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -30,9 +31,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
@@ -42,13 +40,14 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 
 import jakarta.servlet.http.Cookie;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("계좌 개설 인증 및 CSRF 보안 통합 테스트")
 class AccountSecurityIntegrationTest {
 
@@ -59,9 +58,7 @@ class AccountSecurityIntegrationTest {
 	private static final String ENCRYPTION_KEY = randomKey();
 	private static final String HMAC_KEY = randomKey();
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName(
-		"wonbank_account_security_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_account_security_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

@@ -53,7 +53,7 @@ class WorkSelectionDemoPageTest {
 	}
 
 	@Test
-	@DisplayName("SecurityConfig 선언: 화면 permitAll·준비/조회 hasAnyRole은 farm-demo 블록, 선정 EMPLOYER·재확인 WORKER, 403 JSON 경로")
+	@DisplayName("SecurityConfig 선언: 화면 permitAll·준비/조회 hasAnyRole은 farm-demo 블록, 선정 EMPLOYER·재확인 및 지원 취소 WORKER, 403 JSON 경로")
 	void security() throws Exception {
 		String config = Files.readString(Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"), StandardCharsets.UTF_8);
 		int demoStart = config.indexOf("environment.matchesProfiles(\"farm-demo\")");
@@ -66,7 +66,7 @@ class WorkSelectionDemoPageTest {
 		}
 		assertThat(config).contains(
 			".requestMatchers(HttpMethod.POST, \"/api/job-postings/*/schedules/*/applications/*/selection\").hasRole(\"EMPLOYER\")",
-			".requestMatchers(HttpMethod.POST, \"/api/me/applications/*/condition-confirmation\").hasRole(\"WORKER\")",
+			".requestMatchers(HttpMethod.POST, \"/api/me/applications/*/condition-confirmation\", \"/api/me/applications/*/withdrawal\").hasRole(\"WORKER\")",
 			"{\\\"code\\\":\\\"WORKER_ROLE_REQUIRED\\\"", "{\\\"code\\\":\\\"EMPLOYER_ROLE_REQUIRED\\\"", "{\\\"code\\\":\\\"FARM_ROLE_REQUIRED\\\"")
 			.doesNotContain("\"/demo/api/work-selection/fixtures\").permitAll()",
 				"\"/api/job-postings/*/schedules/*/applications/*/selection\").permitAll()");

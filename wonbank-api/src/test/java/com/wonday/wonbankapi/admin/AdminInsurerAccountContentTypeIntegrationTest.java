@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,9 +23,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
@@ -32,11 +30,12 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerRole;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("관리자 보험사 계좌 생성 Content-Type 통합 테스트")
 class AdminInsurerAccountContentTypeIntegrationTest {
 
@@ -53,9 +52,7 @@ class AdminInsurerAccountContentTypeIntegrationTest {
 		}
 		""";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName(
-		"wonbank_admin_content_type_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_admin_content_type_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

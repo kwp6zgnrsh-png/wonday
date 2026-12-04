@@ -1,0 +1,5 @@
+ M farm-api/src/test/java/com/wonday/farm/application/entity/ApplicationEntityTest.java
+ M farm-api/src/test/java/com/wonday/farm/demo/application/MyApplicationsDemoPageTest.java
+ M farm-api/src/test/java/com/wonday/farm/demo/selection/WorkSelectionDemoPageTest.java
+ M farm-api/src/test/java/com/wonday/farm/work/repository/WorkApplicantRepositoryDeclarationTest.java
+?? user-web/docs/verification/2026-12-04-farm-application-withdrawal/pr133-ci-unit-contract-fix/FIX_NOTES.md

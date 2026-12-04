@@ -2243,6 +2243,11 @@ html { scrollbar-gutter: stable; }
 .insurance-account-editor > button { margin-top: 16px; width: 100%; text-align: center; }
 .insurance-account-reward button.text-button { display: inline; width: auto; padding: 0; margin: 0; color: #086fb4; font: inherit; font-weight: 700; text-decoration: underline; }
 
+/* 선정 전 지원 취소: 기존 상세 배치를 유지한다. */
+.farm-application-withdrawal { margin-top: 18px; padding: 16px 0; border-top: 1px solid #e3d6d1; }
+.farm-application-withdrawal p { overflow-wrap: anywhere; }
+.farm-ui .farm-withdrawal-trigger { border: 1px solid #b94c40; color: #913b32; background: #fff8f5; }
+
 .phone .consent-document-paper article+article{margin-top:32px;padding-top:8px}.phone .consent-document-paper h2,.phone .consent-document-paper h3{margin:28px 0 14px;line-height:1.65;word-spacing:.08em;letter-spacing:0}.phone .consent-document-paper p{margin:0 0 14px;line-height:1.95;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}.phone .consent-document-paper li+li{margin-top:10px}.phone .consent-document-paper .consent-plain-document>h3:first-child{margin-top:0}
 
 /* Insurance MY, consent and home refresh. */

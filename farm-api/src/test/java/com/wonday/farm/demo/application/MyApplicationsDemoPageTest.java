@@ -56,13 +56,13 @@ class MyApplicationsDemoPageTest {
 	}
 
 	@Test
-	@DisplayName("SecurityConfig 선언: 화면 permitAll(GET), 준비 POST·정식 GET 3종 hasRole(WORKER), 403 JSON 처리(CSRF 예외 제외)")
+	@DisplayName("SecurityConfig 선언: 화면 permitAll(GET), 준비 POST·정식 GET 4종 hasRole(WORKER), 403 JSON 처리(CSRF 예외 제외)")
 	void securityDeclarations() throws Exception {
 		String config = Files.readString(Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"), StandardCharsets.UTF_8).replace("\r\n", "\n");
 		assertThat(config).contains(
 			"auth.requestMatchers(HttpMethod.GET, \"/demo/my-applications\").permitAll();",
 			"auth.requestMatchers(HttpMethod.POST, \"/demo/api/my-applications/fixtures\").hasRole(\"WORKER\");",
-			".requestMatchers(HttpMethod.GET, \"/api/me/applications\", \"/api/me/applications/*\",\n\t\t\t\t\t\t\"/api/me/applications/*/history\").hasRole(\"WORKER\")",
+			".requestMatchers(HttpMethod.GET, \"/api/me/applications\", \"/api/me/applications/*\",\n\t\t\t\t\t\t\"/api/me/applications/*/history\", \"/api/me/applications/*/withdrawal\").hasRole(\"WORKER\")",
 			"request.getServletPath().matches(\"/api/me/applications(/[^/]+(/history)?)?\")",
 			"request.getServletPath().equals(\"/demo/api/my-applications/fixtures\")",
 			"{\\\"code\\\":\\\"WORKER_ROLE_REQUIRED\\\"");

@@ -37,6 +37,7 @@ import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.funding.dto.SimulationFundingRequest;
 import com.wonday.wonbankapi.funding.dto.SimulationFundingResponse;
 import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -78,14 +79,17 @@ class SimulationFundingProcessorTest {
 	@Mock
 	private EntityManager entityManager;
 
+	@Mock
+	private TransactionOutboxService outboxService;
+
 	private SimulationFundingProcessor processor;
 	private BankCustomer owner;
 	private BankAccount account;
 
 	@BeforeEach
 	void setUp() {
-		processor = new SimulationFundingProcessor(accounts, customers, transactions, entries, TestFixtures.CLOCK,
-			entityManager, "020");
+		processor = new SimulationFundingProcessor(accounts, customers, transactions, entries, outboxService,
+			TestFixtures.CLOCK, entityManager, "020");
 
 		owner = TestFixtures.customer(OWNER_ID, CustomerStatus.ACTIVE, CustomerType.CORPORATE);
 
@@ -100,7 +104,7 @@ class SimulationFundingProcessorTest {
 	}
 
 	@Test
-	@DisplayName("충전 금액만큼 잔액을 늘리고 성공 거래와 입금 원장 한 건을 저장한다")
+	@DisplayName("잔액을 늘리고 성공 거래·입금 원장·outbox 순서로 저장한다")
 	void fundsAccountAndRecordsCreditEntry() {
 		account.credit(100L);
 		prepareNewFunding();
@@ -128,17 +132,24 @@ class SimulationFundingProcessorTest {
 		assertThat(response.accountRef()).isEqualTo(ACCOUNT_REF);
 		assertThat(response.amount()).isEqualTo(10_000L);
 		assertThat(response.currency()).isEqualTo("KRW");
-
 		assertThat(response.completedAt().getOffset()).isEqualTo(ZoneOffset.ofHours(9));
-
 		assertThat(response.completedAt().toInstant()).isEqualTo(TestFixtures.nowUtc().toInstant(ZoneOffset.UTC));
 
 		ArgumentCaptor<BankTransaction> transactionCaptor = ArgumentCaptor.forClass(BankTransaction.class);
 
-		verify(transactions, times(2)).saveAndFlush(transactionCaptor.capture());
+		ArgumentCaptor<BankEntry> entryCaptor = ArgumentCaptor.forClass(BankEntry.class);
+
+		InOrder writeOrder = inOrder(transactions, entries, outboxService);
+
+		writeOrder.verify(transactions, times(2)).saveAndFlush(transactionCaptor.capture());
 
 		BankTransaction saved = transactionCaptor.getValue();
 
+		writeOrder.verify(entries).saveAndFlush(entryCaptor.capture());
+		writeOrder.verify(outboxService).recordSucceeded(same(saved));
+		writeOrder.verifyNoMoreInteractions();
+
+		assertThat(saved.getId()).isEqualTo(TRANSACTION_ID);
 		assertThat(saved.getTransactionType()).isEqualTo(TransactionType.MOCK_FUNDING);
 		assertThat(saved.getClientService()).isEqualTo(ClientService.WONBANK);
 		assertThat(saved.getSourceAccountId()).isNull();
@@ -146,12 +157,8 @@ class SimulationFundingProcessorTest {
 		assertThat(saved.getBusinessReference()).isEqualTo(FUNDING_REF);
 		assertThat(saved.getAmount()).isEqualTo(10_000L);
 		assertThat(saved.getStatus()).isEqualTo(Status.SUCCEEDED);
-
+		assertThat(saved.getCompletedAt()).isEqualTo(TestFixtures.nowUtc());
 		assertThat(response.transactionRef()).isEqualTo(saved.getTransactionRef());
-
-		ArgumentCaptor<BankEntry> entryCaptor = ArgumentCaptor.forClass(BankEntry.class);
-
-		verify(entries).saveAndFlush(entryCaptor.capture());
 
 		BankEntry entry = entryCaptor.getValue();
 
@@ -174,13 +181,9 @@ class SimulationFundingProcessorTest {
 		InOrder order = inOrder(accounts, customers, entityManager, transactions);
 
 		order.verify(accounts).findFundingTargetByAccountRef(ACCOUNT_REF);
-
 		order.verify(customers).findForAccountGrantById(OWNER_ID);
-
 		order.verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
-
 		order.verify(accounts).findForBalanceChangeById(ACCOUNT_ID);
-
 		order.verify(transactions)
 			.findByClientServiceAndTransactionTypeAndBusinessReference(ClientService.WONBANK,
 				TransactionType.MOCK_FUNDING, FUNDING_REF);
@@ -188,7 +191,7 @@ class SimulationFundingProcessorTest {
 
 	@ParameterizedTest
 	@EnumSource(value = CustomerStatus.class, names = {"SUSPENDED", "CLOSED"})
-	@DisplayName("새로 읽은 본인 고객 상태가 정지·탈퇴이면 충전하지 않는다")
+	@DisplayName("새로 읽은 본인 고객 상태가 정지·탈퇴이면 충전과 이벤트 생성을 거절한다")
 	void rejectsInactiveStatusLoadedByRefresh(CustomerStatus status) {
 		ReflectionTestUtils.setField(owner, "customerType", CustomerType.INDIVIDUAL);
 		ReflectionTestUtils.setField(owner, "customerRole", CustomerRole.ADMIN);
@@ -207,13 +210,12 @@ class SimulationFundingProcessorTest {
 		assertRejectedWithoutWrites(503);
 
 		assertThat(owner.getStatus()).isEqualTo(status);
-
 		verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
 	}
 
 	@ParameterizedTest
 	@EnumSource(value = AccountType.class, names = {"CUSTOMER", "INSURER_VERIFICATION", "INSURER_OPERATING"})
-	@DisplayName("개인 계좌와 보험사 인증·공용 계좌에 자금을 공급한다")
+	@DisplayName("개인 계좌와 보험사 인증·공용 계좌에 자금을 공급하고 이벤트를 기록한다")
 	void fundsSupportedAccountTypes(AccountType type) {
 		ReflectionTestUtils.setField(account, "accountType", type);
 
@@ -231,6 +233,7 @@ class SimulationFundingProcessorTest {
 		assertThat(response.amount()).isEqualTo(10_000L);
 
 		verify(entries).saveAndFlush(any(BankEntry.class));
+		verify(outboxService).recordSucceeded(any(BankTransaction.class));
 	}
 
 	@ParameterizedTest
@@ -306,7 +309,7 @@ class SimulationFundingProcessorTest {
 
 		assertHttpStatus(() -> processor.process(REQUEST), 503);
 
-		verifyNoInteractions(customers, entityManager, transactions, entries);
+		verifyNoInteractions(customers, entityManager, transactions, entries, outboxService);
 	}
 
 	@Test
@@ -315,32 +318,27 @@ class SimulationFundingProcessorTest {
 		FundingTarget target = mock(FundingTarget.class);
 
 		when(target.getCustomerId()).thenReturn(OWNER_ID);
-
 		when(accounts.findFundingTargetByAccountRef(ACCOUNT_REF)).thenReturn(Optional.of(target));
-
 		when(customers.findForAccountGrantById(OWNER_ID)).thenReturn(Optional.empty());
 
 		assertHttpStatus(() -> processor.process(REQUEST), 503);
 
 		verify(accounts, never()).findForBalanceChangeById(anyLong());
-
-		verifyNoInteractions(entityManager, transactions, entries);
+		verifyNoInteractions(entityManager, transactions, entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("잠금 조회에서 계좌가 사라졌으면 거래를 시작하지 않는다")
+	@DisplayName("잠금 조회에서 계좌가 사라졌으면 거래와 이벤트를 생성하지 않는다")
 	void rejectsMissingAccountDuringLock() {
 		stubTargetProjection();
 
 		when(customers.findForAccountGrantById(OWNER_ID)).thenReturn(Optional.of(owner));
-
 		when(accounts.findForBalanceChangeById(ACCOUNT_ID)).thenReturn(Optional.empty());
 
 		assertHttpStatus(() -> processor.process(REQUEST), 503);
 
 		verify(entityManager).refresh(owner, LockModeType.PESSIMISTIC_WRITE);
-
-		verifyNoInteractions(transactions, entries);
+		verifyNoInteractions(transactions, entries, outboxService);
 	}
 
 	@Test
@@ -368,14 +366,12 @@ class SimulationFundingProcessorTest {
 	}
 
 	@Test
-	@DisplayName("같은 공급 건이 이미 성공했으면 잔액 변경 없이 기존 결과를 반환한다")
+	@DisplayName("이미 성공한 공급 건은 잔액 변경과 이벤트 생성 없이 기존 결과를 반환한다")
 	void replaysSucceededFundingWithoutChangingBalance() {
 		prepareTarget();
-
 		account.credit(300L);
 
 		BankTransaction existing = existingTransaction(ACCOUNT_ID, 10_000L);
-
 		existing.succeed(TestFixtures.nowUtc());
 
 		stubExisting(Optional.of(existing));
@@ -388,16 +384,15 @@ class SimulationFundingProcessorTest {
 
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("같은 공급 참조값의 기존 금액이 다르면 409로 거절한다")
+	@DisplayName("같은 공급 참조값의 기존 금액이 다르면 이벤트 생성 없이 409로 거절한다")
 	void rejectsDifferentAmountForExistingFunding() {
 		prepareTarget();
 
 		BankTransaction existing = existingTransaction(ACCOUNT_ID, 20_000L);
-
 		existing.succeed(TestFixtures.nowUtc());
 
 		stubExisting(Optional.of(existing));
@@ -411,7 +406,6 @@ class SimulationFundingProcessorTest {
 		prepareTarget();
 
 		BankTransaction existing = existingTransaction(102L, 10_000L);
-
 		existing.succeed(TestFixtures.nowUtc());
 
 		stubExisting(Optional.of(existing));
@@ -421,7 +415,7 @@ class SimulationFundingProcessorTest {
 
 	@ParameterizedTest
 	@EnumSource(value = Status.class, names = {"REQUESTED", "PROCESSING", "FAILED"})
-	@DisplayName("기존 공급 거래가 성공 상태가 아니면 재입금하지 않는다")
+	@DisplayName("기존 공급 거래가 성공 상태가 아니면 재입금과 이벤트 생성을 하지 않는다")
 	void rejectsUnsuccessfulExistingFunding(Status status) {
 		prepareTarget();
 
@@ -442,12 +436,11 @@ class SimulationFundingProcessorTest {
 	}
 
 	@Test
-	@DisplayName("잔액 한도를 초과하면 잔액과 거래를 변경하지 않는다")
+	@DisplayName("잔액 한도를 초과하면 잔액·거래·원장·이벤트를 변경하지 않는다")
 	void rejectsBalanceOverflow() {
 		prepareNewFunding();
 
 		account.credit(Long.MAX_VALUE - 9_999L);
-
 		long previousBalance = account.getBalance();
 
 		assertHttpStatus(() -> processor.process(REQUEST), 409);
@@ -456,11 +449,11 @@ class SimulationFundingProcessorTest {
 
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("거래 최초 저장 실패 시 잔액을 증가시키지 않는다")
+	@DisplayName("거래 최초 저장 실패 시 잔액을 증가시키지 않고 이벤트도 생성하지 않는다")
 	void transactionInsertFailureDoesNotCreditAccount() {
 		prepareNewFunding();
 
@@ -471,11 +464,31 @@ class SimulationFundingProcessorTest {
 		assertThatThrownBy(() -> processor.process(REQUEST)).isSameAs(failure);
 
 		assertThat(account.getBalance()).isZero();
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("입금 원장 저장 실패를 트랜잭션 호출부로 전달한다")
+	@DisplayName("성공 상태 저장 실패를 전파하고 원장과 이벤트를 생성하지 않는다")
+	void propagatesCompletedTransactionSaveFailure() {
+		prepareNewFunding();
+
+		IllegalStateException failure = new IllegalStateException("테스트용 성공 상태 저장 실패");
+
+		when(transactions.saveAndFlush(any(BankTransaction.class))).thenAnswer(invocation -> {
+			BankTransaction transaction = invocation.getArgument(0);
+			ReflectionTestUtils.setField(transaction, "id", TRANSACTION_ID);
+			return transaction;
+		}).thenThrow(failure);
+
+		assertThatThrownBy(() -> processor.process(REQUEST)).isSameAs(failure);
+
+		verify(transactions, times(2)).saveAndFlush(any(BankTransaction.class));
+
+		verifyNoInteractions(entries, outboxService);
+	}
+
+	@Test
+	@DisplayName("입금 원장 저장 실패를 전파하고 outbox를 호출하지 않는다")
 	void propagatesEntrySaveFailure() {
 		prepareNewFunding();
 		assignTransactionIdOnSave();
@@ -487,6 +500,42 @@ class SimulationFundingProcessorTest {
 		assertThatThrownBy(() -> processor.process(REQUEST)).isSameAs(failure);
 
 		verify(transactions, times(2)).saveAndFlush(any(BankTransaction.class));
+
+		verifyNoInteractions(outboxService);
+	}
+
+	@Test
+	@DisplayName("완료된 충전 거래를 outbox에 전달하고 저장 실패를 그대로 전파한다")
+	void propagatesOutboxSaveFailure() {
+		prepareNewFunding();
+		assignTransactionIdOnSave();
+
+		IllegalStateException failure = new IllegalStateException("테스트용 outbox 저장 실패");
+
+		doAnswer(invocation -> {
+			BankTransaction transaction = invocation.getArgument(0);
+
+			assertThat(transaction.getId()).isEqualTo(TRANSACTION_ID);
+			assertThat(transaction.getStatus()).isEqualTo(Status.SUCCEEDED);
+			assertThat(transaction.getTransactionType()).isEqualTo(TransactionType.MOCK_FUNDING);
+			assertThat(transaction.getSourceAccountId()).isNull();
+			assertThat(transaction.getDestinationAccountId()).isEqualTo(ACCOUNT_ID);
+			assertThat(transaction.getAmount()).isEqualTo(10_000L);
+			assertThat(transaction.getCompletedAt()).isEqualTo(TestFixtures.nowUtc());
+
+			throw failure;
+		}).when(outboxService).recordSucceeded(any(BankTransaction.class));
+
+		assertThatThrownBy(() -> processor.process(REQUEST)).isSameAs(failure);
+
+		InOrder writeOrder = inOrder(transactions, entries, outboxService);
+
+		writeOrder.verify(transactions, times(2)).saveAndFlush(any(BankTransaction.class));
+
+		writeOrder.verify(entries).saveAndFlush(any(BankEntry.class));
+		writeOrder.verify(outboxService).recordSucceeded(any(BankTransaction.class));
+
+		writeOrder.verifyNoMoreInteractions();
 	}
 
 	private void stubTargetProjection() {
@@ -502,7 +551,6 @@ class SimulationFundingProcessorTest {
 		stubTargetProjection();
 
 		when(customers.findForAccountGrantById(OWNER_ID)).thenReturn(Optional.of(owner));
-
 		when(accounts.findForBalanceChangeById(ACCOUNT_ID)).thenReturn(Optional.of(account));
 	}
 
@@ -544,7 +592,7 @@ class SimulationFundingProcessorTest {
 
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	private void assertHttpStatus(Runnable action, int expectedStatus) {

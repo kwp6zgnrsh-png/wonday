@@ -5,6 +5,7 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
  const {state}=actions,root=useRef<HTMLElement|null>(null),restore=useRef<HTMLButtonElement|null>(null);
  const editButton=useRef<HTMLButtonElement|null>(null);
  const transition=useRef<{button:HTMLButtonElement;editing:boolean}|null>(null);
+ const pendingCompletion=useRef<number|null>(null);
  const [confirmed,setConfirmed]=useState<string|null>(null);
  const cancel=actions.cancel;
  const alive=useRef(true),submission=useRef(0),latest=useRef({ready:actions.ready,editing});
@@ -34,8 +35,28 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
   }
   const button=restore.current;if(!button)return;
   if(!actions.ready||document.visibilityState==="hidden"||document.activeElement!==button&&document.activeElement!==document.body){restore.current=null;return;}
-  if(!button.isConnected){restore.current=null;root.current?.focus();}
+  if(!button.isConnected&&pendingCompletion.current!==submission.current){restore.current=null;root.current?.focus();}
  });
+ // 일반 저장과 열린 편집기의 재확인 성공은 같은 수명·포커스 보호를 적용한다.
+ async function saveAndClose(operation:()=>Promise<unknown>,button:HTMLButtonElement|null){
+  const ticket=++submission.current,wasEditing=latest.current.editing;
+  restore.current=button;pendingCompletion.current=ticket;
+  const result=await operation();
+  if(pendingCompletion.current===ticket)pendingCompletion.current=null;
+  if(!alive.current||ticket!==submission.current||!latest.current.ready||document.visibilityState==="hidden")return;
+  if(!wasEditing){
+   // 성공 상태가 먼저 반영돼 호출 버튼이 사라진 경우, 완료 대기로 미뤘던 복원을 끝낸다.
+   // 외부 포커스 이동·숨김·세션 차단으로 취소된 예약은 다시 만들지 않는다.
+   if(!latest.current.editing&&button&&restore.current===button&&!button.isConnected&&
+    (document.activeElement===button||document.activeElement===document.body)){
+    restore.current=null;root.current?.focus({preventScroll:true});
+   }
+   return;
+  }
+  if(!result||!latest.current.editing)return;
+  const restoreSaveFocus=button&&restore.current===button&&(document.activeElement===button||document.activeElement===document.body);
+  restore.current=null;transition.current=restoreSaveFocus?{button,editing:false}:null;onClose();
+ }
  const draft=state.draft??state.current??emptyResume;
  const signature=JSON.stringify([state.readRevision,state.current?.version,state.current?.updatedAt,draft]);
  const saving=state.saving,locked=saving||state.unresolved;
@@ -55,13 +76,8 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
     submission.current++;restore.current=null;transition.current=document.activeElement===event.currentTarget?{button:event.currentTarget,editing:true}:null;onEdit();
    }} disabled={!state.current||saving}>이력서 수정</button>:<form className="farm-profile-form" aria-label="이력서·경력" onSubmit={event=>{
     event.preventDefault();if(locked||state.loading||state.needsComparison||state.readError||!state.current||confirmed!==signature)return;
-    const button=document.activeElement instanceof HTMLButtonElement?document.activeElement:null,ticket=++submission.current;restore.current=button;
-    void actions.save(draft).then(result=>{
-     if(!result||!alive.current||ticket!==submission.current||!latest.current.ready||!latest.current.editing||document.visibilityState==="hidden")return;
-     // body로 빠진 경우도 허용하되, 외부 포커스 이동으로 취소된 예약은 되살리지 않는다.
-     const restoreSaveFocus=button&&restore.current===button&&(document.activeElement===button||document.activeElement===document.body);
-     restore.current=null;transition.current=restoreSaveFocus?{button,editing:false}:null;onClose();
-    });
+    const button=document.activeElement instanceof HTMLButtonElement?document.activeElement:null;
+    void saveAndClose(()=>actions.save(draft),button);
    }}>
     <fieldset disabled={locked||!state.current} className="farm-resume-fields"><legend>작성할 이력서</legend>
      <label>자기소개<textarea name="summary" value={draft.summary} maxLength={800} onChange={e=>actions.remember({...draft,summary:e.currentTarget.value})}/></label>
@@ -77,7 +93,7 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
      submission.current++;restore.current=null;transition.current=document.activeElement===event.currentTarget?{button:event.currentTarget,editing:false}:null;actions.cancel();onClose();
     }}>입력창 닫기</button>
    </form>}
-   {state.unresolved&&<><p role="alert">저장 결과가 미확정이에요. 최초 내용으로 확인하거나 최신 기록과 비교해 주세요.</p><button type="button" className="secondary" disabled={saving||state.loading} onClick={e=>{restore.current=document.activeElement===e.currentTarget?e.currentTarget:null;void actions.retry();}}>같은 내용으로 저장 결과 확인</button></>}
+   {state.unresolved&&<><p role="alert">저장 결과가 미확정이에요. 최초 내용으로 확인하거나 최신 기록과 비교해 주세요.</p><button type="button" className="secondary" disabled={saving||state.loading} onClick={e=>{void saveAndClose(()=>actions.retry(),document.activeElement===e.currentTarget?e.currentTarget:null);}}>같은 내용으로 저장 결과 확인</button></>}
    {!state.unresolved&&state.lastSuccess&&state.successRequest&&state.request===state.successRequest&&<button type="button" className="secondary" disabled={saving||state.loading} onClick={()=>{void actions.retry();}}>저장 결과 다시 확인</button>}
   </>}
  </section>;

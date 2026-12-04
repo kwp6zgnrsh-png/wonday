@@ -1,0 +1,4 @@
+ M user-web/src/domains/farm/components/FarmServerResume.tsx
+ M user-web/tests/farm-resume-screen.test.mjs
+?? user-web/docs/verification/2026-12-04-farm-resume/pr139-review-fixes/FIX_NOTES.md
+?? user-web/docs/verification/2026-12-04-farm-resume/pr139-review-fixes/RECHECK_PROMPT.md

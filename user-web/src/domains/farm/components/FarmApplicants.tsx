@@ -14,8 +14,8 @@ import { ConditionPanel } from "./FarmApplicationHistory";
 import FarmChangeReasonPanel from "./FarmChangeReasonPanel";
 import type { FarmChangeReason } from "../hooks/useFarmChangeReason";
 
-const labels:Record<string,string>={PENDING:"지원 대기",ALL:"전체",SELECTED:"선정",NOT_SELECTED:"미선정",CONFIRMED:"근무 확정",CANCELLED:"취소",EARLY_ENDED:"조기 종료",COMPLETED:"완료",UNKNOWN:"확인 필요"};
-const reasons:Record<string,string>={RECRUITMENT_CLOSED:"모집 마감",WORK_CANCELLED:"날짜 전체 작업 취소",WORK_CANCELLED_ALL:"날짜 전체 작업 취소"};
+const labels:Record<string,string>={PENDING:"지원 대기",ALL:"전체",SELECTED:"선정",WITHDRAWN:"지원 취소",NOT_SELECTED:"미선정",CONFIRMED:"근무 확정",CANCELLED:"취소",EARLY_ENDED:"조기 종료",COMPLETED:"완료",UNKNOWN:"확인 필요"};
+const reasons:Record<string,string>={WORKER_WITHDRAWN:"근로자 지원 취소",RECRUITMENT_CLOSED:"모집 마감",WORK_CANCELLED:"날짜 전체 작업 취소",WORK_CANCELLED_ALL:"날짜 전체 작업 취소"};
 const fieldNames:Record<string,string>={workDate:"근무일",timeZone:"시간대",workLocation:"작업지",latitude:"위도",longitude:"경도",cropCode:"작목",workTypeCode:"작업 유형",workGroupId:"작업군",description:"작업 내용",headcount:"모집 인원",dailyWage:"일급",plannedStartAt:"시작",plannedEndAt:"종료",breakStartAt:"휴게 시작",breakEndAt:"휴게 종료"};
 const at=(value:string|null)=>value?new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"short"}).format(new Date(value)):"기록 없음";
 function applied(a:Applicant){return a.appliedAt?at(a.appliedAt): (a.legacyAppliedAt?.replace("T"," ")??"기록 없음")+" (기존 기록 · 시간대 미확인)";}
@@ -56,7 +56,7 @@ export default function FarmApplicants({memberId,postingId,scheduleId,workDate,o
     {!query.data.items.length&&<p className="farm-empty" role="status">선택한 상태의 지원자가 없어요.</p>}
     {query.data.items.map(a=><button type="button" className="farm-management-applicant" key={a.applicationId} onClick={()=>setSelected(a.applicationId)}>
       <span><strong>{a.name||"이름 미등록"}</strong><small>{a.maskedPhone??(a.phoneState==="NOT_REGISTERED"?"연락처 미등록":"연락처 형식 확인 필요")}</small><small>지원일시: {applied(a)} · {a.applicationRound}회차</small><small>{confirmation(a)}</small></span>
-      <span className="badge">{labels[a.workStatus??a.status]??"상태 확인 필요"}</span>
+      <span className="badge">{a.notSelectedReasonCode==="WORKER_WITHDRAWN"?"지원 취소":labels[a.workStatus??a.status]??"상태 확인 필요"}</span>
     </button>)}
     {query.data.hasMore&&<button type="button" className="secondary" onClick={()=>setCursor(query.data!.nextCursor)}>다음 페이지</button>}
    </>}
@@ -84,7 +84,7 @@ function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onChec
   {query.loading&&<p role="status">지원자 상세를 불러오고 있어요.</p>}
   {query.error&&<ApplicantError error={query.error} onRetry={query.refresh} onCheckSession={onCheckSession}/>}
   {a&&<article key="detail-information" className="farm-applicant-detail" aria-label="지원자 상세">
-  <h3>{a.name||"이름 미등록"}</h3><p>{labels[a.status]??"상태 확인 필요"} · {a.applicationRound}회차 · 지원 번호 {a.applicationId}</p>
+  <h3>{a.name||"이름 미등록"}</h3><p>{a.notSelectedReasonCode==="WORKER_WITHDRAWN"?"지원 취소":labels[a.status]??"상태 확인 필요"} · {a.applicationRound}회차 · 지원 번호 {a.applicationId}</p>
   <p>연락처: {a.maskedPhone??(a.phoneState==="NOT_REGISTERED"?"미등록":"형식 확인 필요")}</p><p>지원일시: {applied(a)}</p>
   <p role="status">{confirmation(a)}</p><p>지원 당시 조건 버전 {a.appliedTermsVersion??"미확인"} · 최신 버전 {a.latestTermsVersion}</p>
   {a.conditionConfirmation.acknowledgedAt&&<p>{a.conditionConfirmation.acknowledgedTermsVersion===a.latestTermsVersion?"최신 조건 확인일시":a.conditionConfirmation.acknowledgedTermsVersion!==null?"버전 "+a.conditionConfirmation.acknowledgedTermsVersion+" 조건 확인일시":"과거 조건 확인일시 (버전 미확인)"}: {at(a.conditionConfirmation.acknowledgedAt)}</p>}

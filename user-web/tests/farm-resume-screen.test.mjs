@@ -93,3 +93,87 @@ test("[회귀 M-2] 마우스 제출로 body에 있던 초점은 저장 성공 �
  assert.equal(container.querySelector("form"),null);assert.equal(log.n,1);
  assert.equal(document.activeElement,document.body);
 });
+
+// PR #139: 열린 편집기에서 미확정 재확인 성공도 저장과 같은 완료 흐름을 사용한다.
+async function startPendingRetry(log){
+ let resolve;
+ manager={...manager,state:{...manager.state,current:saved(1),unresolved:true,draft:{summary:"최초 초안",experience:"",vehicleOwnership:null}},retry:()=>new Promise(r=>{resolve=r;})};
+ await act(async()=>root.render(h(SaveHarness,{log})));
+ await pressFocused(btn("이력서 수정"));
+ await pressFocused(btn("같은 내용으로 저장 결과 확인"));
+ return async v=>{await act(async()=>{resolve(v);await flush(4);});};
+}
+test("[회귀 PR139] 열린 편집기 재확인 성공은 접히고 수정 버튼으로 복원",async()=>{
+ const log={n:0},done=await startPendingRetry(log);await done(saved(2));
+ assert.equal(container.querySelector("form"),null);assert.equal(log.n,1);assert.ok(document.activeElement===btn("이력서 수정"));
+});
+test("[회귀 PR139] 재확인 대기 중 옮긴 초점은 성공 뒤에도 유지",async()=>{
+ const outside=document.createElement("button");document.body.append(outside);
+ try{const log={n:0},done=await startPendingRetry(log);outside.focus();await done(saved(2));assert.equal(container.querySelector("form"),null);assert.ok(document.activeElement===outside);}finally{outside.remove();}
+});
+test("[회귀 PR139] 재확인 실패는 편집기·초안을 유지",async()=>{
+ const log={n:0},done=await startPendingRetry(log);await done(null);assert.equal(log.n,0);assert.equal(container.querySelector('[name=summary]').value,"최초 초안");
+});
+test("[회귀 PR139] 재확인 중 닫고 다시 연 편집기는 늦은 성공으로 닫지 않음",async()=>{
+ const log={n:0},done=await startPendingRetry(log);await pressFocused(btn("입력창 닫기"));await pressFocused(btn("이력서 수정"));const n=log.n;await done(saved(2));assert.ok(container.querySelector("form"));assert.equal(log.n,n);
+});
+test("[회귀 PR139] 재확인 중 세션 차단은 이전 자료를 숨기고 늦은 성공으로 닫지 않음",async()=>{
+ const log={n:0},done=await startPendingRetry(log);manager={...manager,ready:false};await act(async()=>root.render(h(SaveHarness,{log})));await done(saved(2));assert.equal(log.n,0);assert.equal(container.querySelector("textarea"),null);assert.doesNotMatch(container.textContent,/최초 초안|서버 소개/);
+});
+
+test("[회귀 PR139] 재확인 버튼이 성공 상태 반영으로 먼저 사라져도 수정 버튼으로 복원",async()=>{
+ const log={n:0};let resolve;
+ manager={...manager,state:{...manager.state,current:saved(1),unresolved:true},retry:()=>new Promise(r=>{resolve=r;})};
+ await act(async()=>root.render(h(SaveHarness,{log})));await pressFocused(btn("이력서 수정"));await pressFocused(btn("같은 내용으로 저장 결과 확인"));
+ put({unresolved:false,current:saved(2)});await act(async()=>root.render(h(SaveHarness,{log})));
+ await act(async()=>{resolve(saved(2));await flush(4);});
+ assert.equal(container.querySelector("form"),null);assert.equal(log.n,1);assert.ok(document.activeElement===btn("이력서 수정"));
+});
+
+
+// 재검증 보완(pr139-retry-recheck): 재확인 성공의 숨김·언마운트·마우스 경계
+async function pendingRetryCheck(log,open){let resolve;manager={...manager,state:{...manager.state,current:saved(1),unresolved:true,draft:{summary:"최초 초안",experience:"",vehicleOwnership:null}},retry:()=>new Promise(r=>{resolve=r;})};await act(async()=>root.render(h(SaveHarness,{log})));if(open)await pressFocused(btn("이력서 수정"));await pressFocused(btn("같은 내용으로 저장 결과 확인"));return async v=>{await act(async()=>{resolve(v);await flush(4);});};}
+test("[회귀 PR139] 열린 편집기 재확인 중 화면 숨김 → 늦은 성공은 닫지 않음", async()=>{const log={n:0},done=await pendingRetryCheck(log,true);Object.defineProperty(document,"visibilityState",{value:"hidden",configurable:true});try{await done(saved(2));}finally{Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});}assert.ok(container.querySelector("form"));assert.equal(log.n,0);});
+test("[회귀 PR139] 열린 편집기 재확인 중 언마운트 → 늦은 성공은 onClose 없음", async()=>{const log={n:0},done=await pendingRetryCheck(log,true);await act(async()=>root.render(h("p",null,"다른 화면")));await done(saved(2));assert.equal(log.n,0);});
+test("[회귀 PR139] 마우스 재확인 성공(열린 편집기) → 접히되 초점 이동 없음", async()=>{const log={n:0};let resolve;manager={...manager,state:{...manager.state,current:saved(1),unresolved:true},retry:()=>new Promise(r=>{resolve=r;})};await act(async()=>root.render(h(SaveHarness,{log})));await pressFocused(btn("이력서 수정"));document.activeElement.blur();await act(async()=>btn("같은 내용으로 저장 결과 확인").click());await act(async()=>{resolve(saved(2));await flush(4);});assert.equal(log.n,1);assert.ok(document.activeElement===document.body,"초점: "+document.activeElement.tagName);});
+
+// P139-1 재현 P1을 정식 회귀로 전환. 원본 repro와 기존 실행 로그는 보존한다.
+async function reflectClosedRetry(log){
+ put({unresolved:false,current:saved(2),lastSuccess:saved(2)});
+ await act(async()=>root.render(h(SaveHarness,{log})));
+}
+test("[회귀 P139-1] 닫힌 편집기 재확인 성공: 버튼이 먼저 사라져도 이력서 영역으로 복원",async()=>{
+ const log={n:0};const done=await pendingRetryCheck(log,false);
+ await reflectClosedRetry(log);await done(saved(2));
+ assert.equal(log.n,0);assert.equal(container.querySelector("form"),null);
+ assert.ok(document.activeElement===container.querySelector(".farm-server-resume"));
+ assert.match(container.textContent,/이전에 저장 응답을 확인한 버전 2/);
+});
+for(const released of [false,true])test("[회귀 P139-1] 닫힌 편집기 재확인 대기 중 옮긴 초점 보호: body 복귀 "+released,async()=>{
+ const outside=document.createElement("button");document.body.append(outside);
+ try{
+  const log={n:0};const done=await pendingRetryCheck(log,false);
+  outside.focus();if(released)outside.blur();await reflectClosedRetry(log);await done(saved(2));
+  assert.equal(log.n,0);assert.ok(document.activeElement===(released?document.body:outside));
+ }finally{outside.remove();}
+});
+test("[회귀 P139-1] 닫힌 편집기 마우스 재확인에는 임의 포커스 복원 없음",async()=>{
+ const log={n:0};let resolve;
+ manager={...manager,state:{...manager.state,current:saved(1),unresolved:true},retry:()=>new Promise(r=>{resolve=r;})};
+ await act(async()=>root.render(h(SaveHarness,{log})));document.activeElement.blur?.();
+ await act(async()=>btn("같은 내용으로 저장 결과 확인").click());await reflectClosedRetry(log);
+ await act(async()=>{resolve(saved(2));await flush(4);});
+ assert.equal(log.n,0);assert.ok(document.activeElement===document.body);
+});
+test("[회귀 P139-1] 닫힌 편집기 재확인 실패는 초안·이전 성공·미확정 유지",async()=>{
+ const log={n:0};const done=await pendingRetryCheck(log,false);put({lastSuccess:saved(1)});await act(async()=>root.render(h(SaveHarness,{log})));await done(null);
+ assert.equal(log.n,0);assert.equal(manager.state.unresolved,true);assert.equal(manager.state.draft.summary,"최초 초안");assert.equal(manager.state.lastSuccess.version,1);
+ assert.ok(btn("같은 내용으로 저장 결과 확인"));
+});
+test("[회귀 P139-1] 닫힌 편집기 재확인 중 계정 차단·복구로 취소된 포커스 예약은 재실행 안 함",async()=>{
+ const log={n:0};const done=await pendingRetryCheck(log,false);
+ manager={...manager,ready:false};await act(async()=>root.render(h(SaveHarness,{log})));
+ assert.doesNotMatch(container.textContent,/최초 초안|서버 소개/);
+ manager={...manager,ready:true};await reflectClosedRetry(log);await done(saved(2));
+ assert.equal(log.n,0);assert.ok(document.activeElement===document.body);
+});

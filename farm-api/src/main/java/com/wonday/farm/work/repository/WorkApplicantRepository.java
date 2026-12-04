@@ -36,7 +36,10 @@ public interface WorkApplicantRepository extends Repository<JobApplication, Long
 		@Param("scheduleId") long scheduleId);
 
 	@Query(value = SELECT + FROM + SCOPE + """
-		and app.is_current = 1 and (:filter = 'ALL' or app.status = :filter)
+		and app.is_current = 1 and (:filter = 'ALL'
+            or (:filter = 'WITHDRAWN' and app.status = 'NOT_SELECTED' and app.not_selected_reason_code = 'WORKER_WITHDRAWN')
+            or (:filter <> 'WITHDRAWN' and app.status = :filter
+                and (:filter <> 'NOT_SELECTED' or coalesce(app.not_selected_reason_code, '') <> 'WORKER_WITHDRAWN')))
 		and (:afterId is null or coalesce(app.applied_at_utc, app.applied_at) > :afterAt
 		 or (coalesce(app.applied_at_utc, app.applied_at) = :afterAt and app.id > :afterId))
 		order by coalesce(app.applied_at_utc, app.applied_at), app.id

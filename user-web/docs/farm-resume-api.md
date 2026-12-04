@@ -44,7 +44,7 @@ FarmProfileJobs → FarmServerResume (기존 카드·폼 스타일 사용)
 ## V21·배포 순서
 V21__add_worker_resume.sql은 worker_resume 테이블 하나만 추가한다. 기존 회원·공고·지원·약정·브라우저 자료를 이관하거나 UPDATE하지 않는다.
 병렬 작업의 찜 V19·지원 취소 V20과 충돌하지 않도록 V21을 썼다. 배포 전에 V18 → V19 → V20 → V21 순서를 맞춘다. V21을 먼저 적용하고 낮은 신규 버전을 나중에 넣지 않는다. 적용 완료된 마이그레이션을 수정하지 않는다.
-최신 main의 V19를 통합한 현재 체크아웃은 V1~V19 + V21로 20개, V3 업그레이드 추가 17개다. V20은 아직 main에 없으므로 기대 목록에 추가하지 않는다. V20 통합 후에는 신규 DB 21개·V3 이후 18개 및 버전 목록을 맞춰야 한다. FlywayMigrationTests는 소스 기대값만 보완하며 실행하지 않는다.
+PR #133이 병합된 main e8aa46f를 통합한 현재 체크아웃은 V1~V21 총 21개이며 V3 업그레이드 추가 18개다. FlywayMigrationTests의 전체 버전 목록에 V20·V21을 모두 포함하고, V20 지원 취소 사유 검사와 V21 이력서 스키마·빈 테이블 검사를 보존했다. V19에서 V20→V21 두 개가 순서대로 적용되는 통합 테스트 소스도 추가했다. 실제 DB·Flyway 및 테스트는 이번 통합 작업에서 실행하지 않았다.
 
 ## 검증 인계
 단위 테스트는 실행하지 않았다. ResumeServiceTest·ResumeApiTest와 farm-resume-api·hook·screen·app 테스트 소스를 추가했다. 실제 DB·Security/CSRF 필터·MySQL 경합·Flyway·브라우저·통합 테스트는 미검증이다.
