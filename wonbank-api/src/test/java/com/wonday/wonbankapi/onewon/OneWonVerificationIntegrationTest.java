@@ -19,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -61,6 +63,10 @@ import com.wonday.wonbankapi.onewon.entity.OneWonVerification;
 import com.wonday.wonbankapi.onewon.entity.OneWonVerification.Status;
 import com.wonday.wonbankapi.onewon.repository.OneWonVerificationRepository;
 import com.wonday.wonbankapi.onewon.service.OneWonCodeGenerator;
+import com.wonday.wonbankapi.outbox.dto.TransactionSucceededEvent;
+import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -77,7 +83,6 @@ import tools.jackson.databind.ObjectMapper;
 class OneWonVerificationIntegrationTest {
 
 	private static final String API = "/api/internal/one-won-verifications";
-
 	private static final String SOURCE_REF = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 	private static final String FARM_TOKEN = "test-only-farm-one-won-token";
@@ -103,15 +108,19 @@ class OneWonVerificationIntegrationTest {
 		properties.add("wonbank.account.encryption-key", () -> TestFixtures.key(11));
 		properties.add("wonbank.account.hmac-key", () -> TestFixtures.key(12));
 		properties.add("wonbank.account.initialize-existing-key", () -> false);
+		properties.add("wonbank.account.bank-code", () -> "020");
 
 		properties.add("wonbank.customer-identity.encryption-key", () -> TestFixtures.key(21));
 		properties.add("wonbank.customer-identity.hmac-key", () -> TestFixtures.key(22));
 
 		properties.add("wonbank.one-won.code-hmac-key", () -> TestFixtures.key(31));
 		properties.add("wonbank.one-won.source-account-ref", () -> SOURCE_REF);
+		properties.add("wonbank.insurer.operating-account-ref", () -> "");
 
 		properties.add("wonbank.member-link.farm-service-token", () -> FARM_TOKEN);
 		properties.add("wonbank.member-link.insurance-service-token", () -> INSURANCE_TOKEN);
+
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
@@ -136,9 +145,6 @@ class OneWonVerificationIntegrationTest {
 	private BankTransactionRepository transactions;
 
 	@Autowired
-	private BankEntryRepository entries;
-
-	@Autowired
 	private AccountNumberCrypto accountCrypto;
 
 	@Autowired
@@ -149,6 +155,15 @@ class OneWonVerificationIntegrationTest {
 
 	@Autowired
 	private Clock clock;
+
+	@MockitoSpyBean
+	private BankEntryRepository entries;
+
+	@MockitoSpyBean
+	private OutboxEventRepository events;
+
+	@MockitoSpyBean
+	private TransactionOutboxService outboxService;
 
 	@MockitoSpyBean
 	private OneWonCodeGenerator codeGenerator;
@@ -163,6 +178,7 @@ class OneWonVerificationIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		verifications.deleteAll();
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -186,14 +202,23 @@ class OneWonVerificationIntegrationTest {
 		source = accounts.saveAndFlush(source);
 
 		customer = saveIndividual("onewonuser", TestFixtures.IDENTITY_NUMBER);
-
 		destination = accounts.saveAndFlush(newAccount(customer, ACCOUNT_NUMBER));
 
 		doReturn(CODE).when(codeGenerator).generate();
 	}
 
+	@AfterEach
+	void verifiesOutboxConsistency() {
+		// 확인 요청·실패 횟수 변경은 별도의 금융 이벤트를 만들지 않는다.
+		assertThat(events.count()).as("커밋된 인증 입금 거래마다 이벤트가 한 건씩 존재해야 한다").isEqualTo(transactions.count());
+
+		for (BankTransaction transaction : transactions.findAll()) {
+			assertEvent(transaction);
+		}
+	}
+
 	@Test
-	@DisplayName("1원 입금 후 번호를 확인하면 회원 연결이 완료된다")
+	@DisplayName("1원 입금·원장·outbox를 저장하고 번호 확인 후 회원 연결을 완료한다")
 	void completesOneWonVerification() throws Exception {
 		MvcResult started = start("start-1").andExpect(status().isCreated())
 			.andExpect(header().string("Cache-Control", "no-store"))
@@ -236,22 +261,46 @@ class OneWonVerificationIntegrationTest {
 
 		assertThat(requests.count()).isEqualTo(2L);
 		assertThat(requests.findAll()).allSatisfy(request -> assertThat(request.isCompleted()).isTrue());
+
+		assertOneWonTransactionAndEntries();
 	}
 
 	@Test
-	@DisplayName("시작 요청 재시도는 같은 결과를 반환하고 추가 입금하지 않는다")
+	@DisplayName("보험 서버의 인증 입금도 보험 서비스의 완료 이벤트로 저장한다")
+	void recordsInsuranceVerificationEvent() throws Exception {
+		startRequest(INSURANCE_TOKEN, "insurance-start", body(ACCOUNT_NUMBER)).andExpect(status().isCreated());
+
+		assertThat(transactions.findAll().getFirst().getClientService().name()).isEqualTo("INSURANCE");
+
+		assertOneWonTransactionAndEntries();
+		assertThat(balance(source)).isEqualTo(99L);
+		assertThat(balance(destination)).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("시작 요청 재시도는 같은 결과와 이벤트를 유지하고 추가 입금하지 않는다")
 	void replaysStartWithoutAdditionalDeposit() throws Exception {
 		MvcResult first = start("start-1").andExpect(status().isCreated()).andReturn();
+
+		OutboxEvent original = events.findAll().getFirst();
+		String originalRef = original.getEventRef();
+		String originalPayload = original.getPayload();
 
 		MvcResult second = start("start-1").andExpect(status().isCreated()).andReturn();
 
 		assertSameJson(first, second);
+
 		assertThat(balance(source)).isEqualTo(99L);
 		assertThat(balance(destination)).isEqualTo(1L);
 		assertThat(verifications.count()).isEqualTo(1L);
-		assertThat(transactions.count()).isEqualTo(1L);
-		assertThat(entries.count()).isEqualTo(2L);
 		assertThat(requests.count()).isEqualTo(1L);
+
+		assertOneWonTransactionAndEntries();
+
+		OutboxEvent replayed = events.findAll().getFirst();
+
+		assertThat(replayed.getEventRef()).isEqualTo(originalRef);
+		assertThat(replayed.getPayload()).isEqualTo(originalPayload);
 	}
 
 	@Test
@@ -264,7 +313,9 @@ class OneWonVerificationIntegrationTest {
 		assertThat(balance(source)).isEqualTo(99L);
 		assertThat(balance(destination)).isEqualTo(1L);
 		assertThat(verifications.count()).isEqualTo(1L);
-		assertThat(transactions.count()).isEqualTo(1L);
+		assertThat(requests.count()).isEqualTo(1L);
+
+		assertOneWonTransactionAndEntries();
 	}
 
 	@Test
@@ -349,9 +400,13 @@ class OneWonVerificationIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("성공한 확인 요청의 재시도는 같은 결과와 연결을 유지한다")
+	@DisplayName("확인 요청 재시도는 같은 결과와 연결을 유지하고 입금 이벤트를 추가하지 않는다")
 	void replaysSuccessfulConfirmation() throws Exception {
 		String reference = startReference();
+
+		OutboxEvent original = events.findAll().getFirst();
+		String originalRef = original.getEventRef();
+		String originalPayload = original.getPayload();
 
 		MvcResult first = confirm(FARM_TOKEN, reference, "confirm-1", "42", CODE).andExpect(status().isOk())
 			.andReturn();
@@ -367,6 +422,13 @@ class OneWonVerificationIntegrationTest {
 			.andExpect(jsonPath("$.code").value("ONE_WON_ALREADY_VERIFIED"));
 
 		assertThat(links.count()).isEqualTo(1L);
+
+		assertOneWonTransactionAndEntries();
+
+		OutboxEvent afterConfirmation = events.findAll().getFirst();
+
+		assertThat(afterConfirmation.getEventRef()).isEqualTo(originalRef);
+		assertThat(afterConfirmation.getPayload()).isEqualTo(originalPayload);
 	}
 
 	@ParameterizedTest
@@ -446,7 +508,7 @@ class OneWonVerificationIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("인증 재원이 부족하면 입금·거래·요청 기록을 남기지 않는다")
+	@DisplayName("인증 재원이 부족하면 입금·거래·요청·이벤트를 남기지 않는다")
 	void rejectsInsufficientFunds() throws Exception {
 		source.debit(100L);
 		accounts.saveAndFlush(source);
@@ -460,7 +522,54 @@ class OneWonVerificationIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("시작 응답 저장 실패 시 잔액·거래·원장·인증 요청이 함께 롤백된다")
+	@DisplayName("원장 저장 실패 시 잔액·거래·인증 요청·outbox를 모두 롤백한다")
+	void rollsBackStartOnEntryFailure() throws Exception {
+		doThrow(new IllegalStateException("테스트 원장 저장 실패")).when(entries).saveAllAndFlush(anyList());
+
+		start("start-entry-failure").andExpect(status().isInternalServerError())
+			.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+
+		assertNoStartRecords();
+		assertThat(balance(source)).isEqualTo(100L);
+		assertThat(balance(destination)).isZero();
+	}
+
+	@Test
+	@DisplayName("outbox 저장 실패 시 잔액·거래·원장·인증 요청을 모두 롤백한다")
+	void rollsBackStartOnOutboxFailure() throws Exception {
+		doThrow(new IllegalStateException("테스트 outbox 저장 실패")).when(events).saveAndFlush(any(OutboxEvent.class));
+
+		start("start-outbox-failure").andExpect(status().isInternalServerError())
+			.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+
+		assertNoStartRecords();
+		assertThat(balance(source)).isEqualTo(100L);
+		assertThat(balance(destination)).isZero();
+	}
+
+	@Test
+	@DisplayName("outbox가 실제 저장된 후 실패해도 입금과 이벤트를 모두 롤백한다")
+	void rollsBackStartAfterOutboxInsert() throws Exception {
+		TransactionOutboxService outboxSpy = AopTestUtils.getUltimateTargetObject(outboxService);
+
+		doAnswer(invocation -> {
+			OutboxEvent saved = (OutboxEvent)invocation.callRealMethod();
+
+			assertThat(saved.getId()).isNotNull();
+
+			throw new IllegalStateException("테스트 outbox 저장 후 실패");
+		}).when(outboxSpy).recordSucceeded(any(BankTransaction.class));
+
+		start("start-after-outbox-failure").andExpect(status().isInternalServerError())
+			.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+
+		assertNoStartRecords();
+		assertThat(balance(source)).isEqualTo(100L);
+		assertThat(balance(destination)).isZero();
+	}
+
+	@Test
+	@DisplayName("시작 응답 저장 실패 시 잔액·거래·원장·인증 요청·outbox를 롤백한다")
 	void rollsBackStartOnSerializationFailure() throws Exception {
 		doThrow(new IllegalStateException("테스트 시작 응답 직렬화 실패")).when(objectMapper)
 			.writeValueAsString(any(OneWonStartResponse.class));
@@ -474,9 +583,13 @@ class OneWonVerificationIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("확인 응답 저장 실패 시 연결과 인증 완료를 함께 롤백한다")
+	@DisplayName("확인 응답 저장 실패 시 연결과 인증 완료를 롤백하고 기존 입금 이벤트는 유지한다")
 	void rollsBackConfirmationOnSerializationFailure() throws Exception {
 		String reference = startReference();
+
+		OutboxEvent original = events.findAll().getFirst();
+		String originalRef = original.getEventRef();
+		String originalPayload = original.getPayload();
 
 		doThrow(new IllegalStateException("테스트 확인 응답 직렬화 실패")).when(objectMapper)
 			.writeValueAsString(any(OneWonConfirmResponse.class));
@@ -491,16 +604,21 @@ class OneWonVerificationIntegrationTest {
 		assertThat(saved.getVerifiedAt()).isNull();
 		assertThat(links.count()).isZero();
 
-		// 이전에 커밋된 시작 요청과 1원 입금은 유지된다.
+		// 이전에 커밋된 시작 요청과 입금·원장·이벤트는 유지된다.
 		assertThat(requests.count()).isEqualTo(1L);
-		assertThat(transactions.count()).isEqualTo(1L);
-		assertThat(entries.count()).isEqualTo(2L);
+		assertOneWonTransactionAndEntries();
+
 		assertThat(balance(source)).isEqualTo(99L);
 		assertThat(balance(destination)).isEqualTo(1L);
+
+		OutboxEvent remaining = events.findAll().getFirst();
+
+		assertThat(remaining.getEventRef()).isEqualTo(originalRef);
+		assertThat(remaining.getPayload()).isEqualTo(originalPayload);
 	}
 
 	@Test
-	@DisplayName("동시 시작 재시도는 인증 한 건과 1원 입금 한 번만 생성한다")
+	@DisplayName("동시 시작 재시도는 인증·입금·이벤트를 각각 한 건만 생성한다")
 	void handlesConcurrentStartRetries() throws Exception {
 		List<MvcResult> results = runConcurrently(() -> start("concurrent-start").andReturn());
 
@@ -511,15 +629,15 @@ class OneWonVerificationIntegrationTest {
 		assertSameJson(results.getFirst(), results.getLast());
 
 		assertThat(verifications.count()).isEqualTo(1L);
-		assertThat(transactions.count()).isEqualTo(1L);
-		assertThat(entries.count()).isEqualTo(2L);
 		assertThat(requests.count()).isEqualTo(1L);
 		assertThat(balance(source)).isEqualTo(99L);
 		assertThat(balance(destination)).isEqualTo(1L);
+
+		assertOneWonTransactionAndEntries();
 	}
 
 	@Test
-	@DisplayName("동시 확인 재시도는 같은 성공 결과와 회원 연결 한 건을 유지한다")
+	@DisplayName("동시 확인 재시도는 회원 연결 한 건을 유지하고 입금 이벤트를 추가하지 않는다")
 	void handlesConcurrentConfirmationRetries() throws Exception {
 		String reference = startReference();
 
@@ -535,6 +653,8 @@ class OneWonVerificationIntegrationTest {
 		assertThat(links.count()).isEqualTo(1L);
 		assertThat(requests.count()).isEqualTo(2L);
 		assertThat(verification(reference).getStatus()).isEqualTo(Status.VERIFIED);
+
+		assertOneWonTransactionAndEntries();
 	}
 
 	private ResultActions start(String key) throws Exception {
@@ -599,12 +719,65 @@ class OneWonVerificationIntegrationTest {
 		assertThat(recorded).hasSize(2);
 		assertThat(recorded).extracting(BankEntry::getAccountId).containsExactly(source.getId(), destination.getId());
 		assertThat(recorded).extracting(BankEntry::getAmountSigned).containsExactly(-1L, 1L);
+
+		assertThat(events.count()).isEqualTo(1L);
+		assertEvent(transaction);
+	}
+
+	private void assertEvent(BankTransaction transaction) {
+		OutboxEvent event = events.findByTransactionIdAndEventType(transaction.getId(),
+			OutboxEvent.TRANSACTION_SUCCEEDED).orElseThrow();
+
+		assertThat(event.getEventRef()).isNotBlank();
+		assertThat(event.getTransactionId()).isEqualTo(transaction.getId());
+		assertThat(event.getEventType()).isEqualTo(OutboxEvent.TRANSACTION_SUCCEEDED);
+		assertThat(event.getStatus()).isEqualTo(OutboxEvent.Status.PENDING);
+		assertThat(event.getAttemptCount()).isZero();
+		assertThat(event.getLockToken()).isNull();
+		assertThat(event.getLockedUntil()).isNull();
+		assertThat(event.getLastErrorCode()).isNull();
+		assertThat(event.getPublishedAt()).isNull();
+		assertThat(event.getOccurredAt()).isEqualTo(transaction.getCompletedAt());
+		assertThat(event.getNextAttemptAt()).isEqualTo(transaction.getCompletedAt());
+
+		TransactionSucceededEvent payload = objectMapper.readValue(event.getPayload(), TransactionSucceededEvent.class);
+
+		assertThat(payload.schemaVersion()).isEqualTo(1);
+		assertThat(payload.eventRef()).isEqualTo(event.getEventRef());
+		assertThat(payload.eventType()).isEqualTo(OutboxEvent.TRANSACTION_SUCCEEDED);
+		assertThat(payload.clientService()).isEqualTo(transaction.getClientService());
+		assertThat(payload.transactionRef()).isEqualTo(transaction.getTransactionRef());
+		assertThat(payload.transactionType()).isEqualTo(TransactionType.ONE_WON_VERIFICATION);
+		assertThat(payload.businessReference()).isEqualTo(transaction.getBusinessReference());
+		assertThat(payload.sourceAccountRef()).isEqualTo(source.getAccountRef());
+		assertThat(payload.destinationAccountRef()).isEqualTo(destination.getAccountRef());
+		assertThat(payload.amount()).isEqualTo(1L);
+		assertThat(payload.currency()).isEqualTo("KRW");
+		assertThat(payload.status()).isEqualTo(BankTransaction.Status.SUCCEEDED);
+
+		// 인증번호와 입금자명은 외부 전달 이벤트에 포함하지 않는다.
+		assertThat(objectMapper.readTree(event.getPayload()).has("code")).isFalse();
+		assertThat(objectMapper.readTree(event.getPayload()).has("codeHmac")).isFalse();
+		assertThat(objectMapper.readTree(event.getPayload()).has("depositorName")).isFalse();
+
+		// DTO 변환 시 시간대 보정의 영향을 피하고 저장된 JSON을 직접 검증한다.
+		String occurredAtText = JsonPath.read(event.getPayload(), "$.occurredAt");
+		String completedAtText = JsonPath.read(event.getPayload(), "$.completedAt");
+
+		OffsetDateTime occurredAt = OffsetDateTime.parse(occurredAtText);
+		OffsetDateTime completedAt = OffsetDateTime.parse(completedAtText);
+
+		assertThat(occurredAt).isEqualTo(completedAt);
+		assertThat(occurredAt.getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+		assertThat(completedAt.getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+		assertThat(completedAt.toInstant()).isEqualTo(transaction.getCompletedAt().toInstant(ZoneOffset.UTC));
 	}
 
 	private void assertNoStartRecords() {
 		assertThat(verifications.count()).isZero();
 		assertThat(transactions.count()).isZero();
 		assertThat(entries.count()).isZero();
+		assertThat(events.count()).isZero();
 		assertThat(requests.count()).isZero();
 		assertThat(links.count()).isZero();
 	}

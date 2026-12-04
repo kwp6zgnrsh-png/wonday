@@ -42,3 +42,29 @@ wonbank:
 
   insurer:
     operating-account-ref: ${WONBANK_INSURER_OPERATING_ACCOUNT_REF:}
+
+  outbox:
+    enabled: ${WONBANK_OUTBOX_ENABLED:false}
+
+    batch-size: ${WONBANK_OUTBOX_BATCH_SIZE:20}
+    initial-delay-millis: 1000
+    poll-interval-millis: 1000
+
+    lease-seconds: ${WONBANK_OUTBOX_LEASE_SECONDS:60}
+    retry-base-seconds: ${WONBANK_OUTBOX_RETRY_BASE_SECONDS:5}
+    retry-max-seconds: ${WONBANK_OUTBOX_RETRY_MAX_SECONDS:300}
+
+    callback:
+      connect-timeout-seconds: 3
+      request-timeout-seconds: 5
+
+      farm-url: ${WONBANK_OUTBOX_FARM_CALLBACK_URL:}
+      farm-token: ${WONBANK_OUTBOX_FARM_CALLBACK_TOKEN:}
+
+      insurance-url: ${WONBANK_OUTBOX_INSURANCE_CALLBACK_URL:}
+      insurance-token: ${WONBANK_OUTBOX_INSURANCE_CALLBACK_TOKEN:}
+
+  notification:
+    sse:
+      heartbeat-enabled: ${WONBANK_NOTIFICATION_SSE_HEARTBEAT_ENABLED:true}
+      heartbeat-interval-millis: 15000

@@ -32,6 +32,7 @@ import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository.VerificationTarget;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.salary.dto.SalaryPaymentRequest;
 import com.wonday.wonbankapi.salary.dto.SalaryPaymentResponse;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
@@ -52,10 +53,12 @@ public class SalaryPaymentProcessor {
 	private final BankEntryRepository entries;
 	private final Clock clock;
 	private final String bankCode;
+	private final TransactionOutboxService outboxService;
 
 	public SalaryPaymentProcessor(BankCustomerRepository customers, ExternalMemberLinkRepository links,
 		BankAccountRepository accounts, AccountAccessGrantRepository grants, BankTransactionRepository transactions,
-		BankEntryRepository entries, Clock clock, @Value("${wonbank.account.bank-code}") String bankCode) {
+		BankEntryRepository entries, TransactionOutboxService outboxService, Clock clock,
+		@Value("${wonbank.account.bank-code}") String bankCode) {
 		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
 			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
 		}
@@ -66,6 +69,7 @@ public class SalaryPaymentProcessor {
 		this.grants = grants;
 		this.transactions = transactions;
 		this.entries = entries;
+		this.outboxService = outboxService;
 		this.clock = clock;
 		this.bankCode = bankCode;
 	}
@@ -184,6 +188,8 @@ public class SalaryPaymentProcessor {
 		entries.saveAllAndFlush(
 			List.of(BankEntry.debit(transaction, completedAt), BankEntry.credit(transaction, completedAt)));
 
+		// 지급 거래와 같은 트랜잭션에 성공 이벤트를 저장한다.
+		outboxService.recordSucceeded(transaction);
 		return new SalaryPaymentResponse(request.workAssignmentId(), transaction.getTransactionRef(),
 			source.getAccountRef(), destination.getAccountRef(), transaction.getAmount(), transaction.getCurrency(),
 			completedAt.atOffset(ZoneOffset.UTC).withOffsetSameInstant(KOREA_OFFSET));

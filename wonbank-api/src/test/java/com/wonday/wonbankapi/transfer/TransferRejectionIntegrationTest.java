@@ -36,6 +36,7 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
@@ -79,9 +80,12 @@ class TransferRejectionIntegrationTest {
 
 		properties.add("wonbank.one-won.code-hmac-key", () -> TestFixtures.key(31));
 		properties.add("wonbank.one-won.source-account-ref", () -> "");
+		properties.add("wonbank.insurer.operating-account-ref", () -> "");
 
 		properties.add("wonbank.member-link.farm-service-token", () -> "");
 		properties.add("wonbank.member-link.insurance-service-token", () -> "");
+
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
@@ -103,6 +107,9 @@ class TransferRejectionIntegrationTest {
 	private IdempotencyRequestRepository requests;
 
 	@Autowired
+	private OutboxEventRepository events;
+
+	@Autowired
 	private PasswordEncoder passwordEncoder;
 
 	@Autowired
@@ -116,6 +123,7 @@ class TransferRejectionIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 테스트 DB만 정리한다.
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -127,18 +135,23 @@ class TransferRejectionIntegrationTest {
 		BankCustomer inactiveOwner = createCustomer("inactive01");
 
 		BankAccount source = createAccount(sender.getId(), SOURCE_NUMBER);
+
 		ReflectionTestUtils.setField(source, "accountRef", SOURCE_REF);
+
 		sourceId = accounts.saveAndFlush(source).getId();
 
 		activeId = createAccount(recipient.getId(), ACTIVE_NUMBER).getId();
 
 		BankAccount suspended = createAccount(recipient.getId(), SUSPENDED_NUMBER);
+
 		ReflectionTestUtils.setField(suspended, "status", AccountStatus.SUSPENDED);
+
 		suspendedId = accounts.saveAndFlush(suspended).getId();
 
 		inactiveOwnerAccountId = createAccount(inactiveOwner.getId(), INACTIVE_OWNER_NUMBER).getId();
 
 		ReflectionTestUtils.setField(inactiveOwner, "status", CustomerStatus.SUSPENDED);
+
 		customers.saveAndFlush(inactiveOwner);
 	}
 
@@ -151,8 +164,9 @@ class TransferRejectionIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("정상 이체로 잔액이 0원이 된 뒤에도 수취 계좌를 응답으로 구분할 수 없다")
+	@DisplayName("정상 이체로 잔액이 0원이 된 뒤에도 거절 요청은 추가 이벤트를 만들지 않는다")
 	void exhaustedBalanceCannotDistinguishRecipients() throws Exception {
+
 		creditSourceForTest(1_000L);
 
 		AuthState auth = login();
@@ -169,7 +183,7 @@ class TransferRejectionIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("잔액이 충분한 정상 이체는 계속 성공한다")
+	@DisplayName("잔액이 충분한 정상 이체는 성공하고 이벤트를 한 건 저장한다")
 	void validTransferStillSucceeds() throws Exception {
 		creditSourceForTest(2_000L);
 
@@ -193,7 +207,7 @@ class TransferRejectionIntegrationTest {
 		String firstResponseBody = null;
 
 		for (int index = 0; index < destinations.size(); index++) {
-			// 各 요청에 서로 다른 UUID를 사용하여 멱등성 충돌과 구분한다.
+			// 각 요청의 UUID를 달리하여 멱등성 충돌과 구분한다.
 			String transferRef = new UUID(0L, index + 1L).toString();
 
 			MvcResult result = mockMvc.perform(post(URL).session(auth.session())
@@ -211,7 +225,7 @@ class TransferRejectionIntegrationTest {
 			if (firstResponseBody == null) {
 				firstResponseBody = responseBody;
 			} else {
-				assertThat(responseBody).as("수취 계좌에 따라 외부 응답 본문이 달라지면 안 된다").isEqualTo(firstResponseBody);
+				assertThat(responseBody).as("수취 계좌에 따라 응답 본문이 달라지면 안 된다").isEqualTo(firstResponseBody);
 			}
 
 			assertBalances(0L, expectedActiveBalance);
@@ -233,6 +247,7 @@ class TransferRejectionIntegrationTest {
 		assertThat(transactions.count()).isEqualTo(expectedTransactionCount);
 		assertThat(entries.count()).isEqualTo(expectedTransactionCount * 2);
 		assertThat(requests.count()).isEqualTo(expectedTransactionCount);
+		assertThat(events.count()).isEqualTo(expectedTransactionCount);
 	}
 
 	private BankCustomer createCustomer(String loginId) {
@@ -294,10 +309,11 @@ class TransferRejectionIntegrationTest {
 			result = mockMvc.perform(get("/api/auth/csrf").session(session)).andExpect(status().isOk()).andReturn();
 		}
 
-		String body = result.getResponse().getContentAsString();
+		String responseBody = result.getResponse().getContentAsString();
 
-		String headerName = JsonPath.read(body, "$.headerName");
-		String token = JsonPath.read(body, "$.token");
+		String headerName = JsonPath.read(responseBody, "$.headerName");
+
+		String token = JsonPath.read(responseBody, "$.token");
 
 		return new AuthState(Objects.requireNonNull((MockHttpSession)result.getRequest().getSession(false)), headerName,
 			token);

@@ -48,7 +48,10 @@ import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.funding.dto.SimulationFundingRequest;
 import com.wonday.wonbankapi.funding.service.SimulationFundingProcessor;
 import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository;
+import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.support.TestFixtures;
+import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 
@@ -62,12 +65,9 @@ import jakarta.persistence.PersistenceContext;
 class SimulationFundingOwnerRefreshIntegrationTest {
 
 	private static final String URL = "/api/admin/simulation-fundings";
-
 	private static final String ADMIN_LOGIN = "self-admin";
 	private static final String PASSWORD = "TestPassword123!";
-
 	private static final String ACCOUNT_REF = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-
 	private static final String FUNDING_REF = "11111111-2222-4333-8444-555555555555";
 
 	@Container
@@ -97,6 +97,8 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 
 		properties.add("wonbank.member-link.farm-service-token", () -> "");
 		properties.add("wonbank.member-link.insurance-service-token", () -> "");
+
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
@@ -116,6 +118,9 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 
 	@Autowired
 	private IdempotencyRequestRepository requests;
+
+	@Autowired
+	private OutboxEventRepository events;
 
 	@Autowired
 	private PasswordEncoder passwordEncoder;
@@ -138,6 +143,7 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 테스트 DB만 정리한다.
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -162,7 +168,7 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("활성 관리자는 본인 개인 계좌에 정상적으로 충전할 수 있다")
+	@DisplayName("활성 관리자는 본인 계좌를 충전하고 완료 이벤트를 함께 저장한다")
 	void activeAdministratorCanFundOwnAccount() throws Exception {
 		AuthState auth = login();
 
@@ -177,76 +183,54 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("관리자 확인 직후 정지가 커밋되면 본인 계좌 충전을 거절하고 기록을 롤백한다")
-	void rejectsOwnFundingWhenOwnerIsSuspendedAfterAdministratorCheck()
-		throws Exception {
+	@DisplayName("관리자 확인 직후 정지가 커밋되면 충전을 거절하고 금융 기록과 이벤트를 남기지 않는다")
+	void rejectsOwnFundingWhenOwnerIsSuspendedAfterAdministratorCheck() throws Exception {
 
 		AuthState auth = login();
 
 		// 설정은 트랜잭션 프록시 내부의 실제 spy에 적용한다.
-		SimulationFundingProcessor processorSpy =
-			AopTestUtils.getUltimateTargetObject(processor);
+		SimulationFundingProcessor processorSpy = AopTestUtils.getUltimateTargetObject(processor);
 
 		assertThat(mockingDetails(processorSpy).isSpy()).isTrue();
 
 		doAnswer(invocation -> {
-			// 실제 HTTP 요청이 Processor에 도달한 시점이다.
-			// 관리자 확인과 충전 트랜잭션 시작은 완료된 상태다.
-			BankCustomer cachedAdministrator = entityManager.find(
-				BankCustomer.class,
-				administratorId
-			);
+			// 관리자 확인과 충전 트랜잭션 시작이 완료된 시점이다.
+			BankCustomer cachedAdministrator = entityManager.find(BankCustomer.class, administratorId);
 
 			assertThat(cachedAdministrator).isNotNull();
-			assertThat(entityManager.contains(cachedAdministrator))
-				.isTrue();
-			assertThat(cachedAdministrator.getStatus())
-				.isEqualTo(CustomerStatus.ACTIVE);
+			assertThat(entityManager.contains(cachedAdministrator)).isTrue();
+			assertThat(cachedAdministrator.getStatus()).isEqualTo(CustomerStatus.ACTIVE);
 
 			suspendAdministratorInAnotherTransaction();
 
-			CustomerStatus databaseStatus = entityManager.createQuery(
-					"""
-						select customer.status
-						from BankCustomer customer
-						where customer.id = :customerId
-						""",
-					CustomerStatus.class
-				)
-				.setParameter("customerId", administratorId)
-				.getSingleResult();
+			CustomerStatus databaseStatus = entityManager.createQuery("""
+				select customer.status
+				from BankCustomer customer
+				where customer.id = :customerId
+				""", CustomerStatus.class).setParameter("customerId", administratorId).getSingleResult();
 
-			assertThat(databaseStatus)
-				.isEqualTo(CustomerStatus.SUSPENDED);
+			assertThat(databaseStatus).isEqualTo(CustomerStatus.SUSPENDED);
 
 			// DB는 정지됐지만 관리 중인 엔티티에는 이전 값이 남아 있다.
-			assertThat(cachedAdministrator.getStatus())
-				.isEqualTo(CustomerStatus.ACTIVE);
+			assertThat(cachedAdministrator.getStatus()).isEqualTo(CustomerStatus.ACTIVE);
 
 			return invocation.callRealMethod();
 		}).when(processorSpy).process(any(SimulationFundingRequest.class));
 
-		// 실제 요청은 기존 Spring 프록시를 거쳐 실행된다.
+		// 실제 요청은 기존 Spring 트랜잭션 프록시를 거친다.
 		mockMvc.perform(fund(auth))
 			.andExpect(status().isServiceUnavailable())
-			.andExpect(
-				jsonPath("$.code").value("MOCK_FUNDING_UNAVAILABLE")
-			);
+			.andExpect(jsonPath("$.code").value("MOCK_FUNDING_UNAVAILABLE"));
 
-		verify(processorSpy)
-			.process(any(SimulationFundingRequest.class));
+		verify(processorSpy).process(any(SimulationFundingRequest.class));
 
 		assertState(0L, 0L);
 
-		assertThat(
-			customers.findById(administratorId)
-				.orElseThrow()
-				.getStatus()
-		).isEqualTo(CustomerStatus.SUSPENDED);
+		// 별도 트랜잭션에서 커밋한 고객 정지 상태는 유지된다.
+		assertThat(customers.findById(administratorId).orElseThrow().getStatus()).isEqualTo(CustomerStatus.SUSPENDED);
 	}
 
 	private void suspendAdministratorInAnotherTransaction() throws Exception {
-
 		ExecutorService executor = Executors.newSingleThreadExecutor();
 
 		try {
@@ -265,7 +249,7 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 					.executeUpdate()));
 			});
 
-			// execute()가 반환된 뒤이므로 실제 커밋까지 완료된 상태다.
+			// execute()가 반환된 뒤이므로 실제 커밋까지 완료됐다.
 			assertThat(committed.get(15, TimeUnit.SECONDS)).isEqualTo(1);
 		} finally {
 			executor.shutdownNow();
@@ -279,6 +263,15 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 		assertThat(transactions.count()).isEqualTo(expectedCount);
 		assertThat(entries.count()).isEqualTo(expectedCount);
 		assertThat(requests.count()).isEqualTo(expectedCount);
+		assertThat(events.count()).isEqualTo(expectedCount);
+
+		for (BankTransaction transaction : transactions.findAll()) {
+			OutboxEvent event = events.findByTransactionIdAndEventType(transaction.getId(),
+				OutboxEvent.TRANSACTION_SUCCEEDED).orElseThrow();
+
+			assertThat(event.getStatus()).isEqualTo(OutboxEvent.Status.PENDING);
+			assertThat(event.getAttemptCount()).isZero();
+		}
 	}
 
 	private MockHttpServletRequestBuilder fund(AuthState auth) {
@@ -326,7 +319,6 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 	}
 
 	private String readString(MvcResult result, String path) throws Exception {
-
 		return JsonPath.read(result.getResponse().getContentAsString(), path);
 	}
 

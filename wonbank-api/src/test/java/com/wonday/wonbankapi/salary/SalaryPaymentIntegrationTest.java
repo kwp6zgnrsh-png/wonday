@@ -33,6 +33,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.AopTestUtils;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -55,6 +57,10 @@ import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
+import com.wonday.wonbankapi.outbox.dto.TransactionSucceededEvent;
+import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -62,6 +68,8 @@ import com.wonday.wonbankapi.transaction.entity.BankTransaction.Status;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction.TransactionType;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
+
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
@@ -96,10 +104,15 @@ class SalaryPaymentIntegrationTest {
 
 		properties.add("wonbank.member-link.farm-service-token", () -> FARM_TOKEN);
 		properties.add("wonbank.member-link.insurance-service-token", () -> INSURANCE_TOKEN);
+
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private ObjectMapper objectMapper;
 
 	@Autowired
 	private BankCustomerRepository customers;
@@ -131,6 +144,12 @@ class SalaryPaymentIntegrationTest {
 	@MockitoSpyBean
 	private BankEntryRepository entries;
 
+	@MockitoSpyBean
+	private OutboxEventRepository events;
+
+	@MockitoSpyBean
+	private TransactionOutboxService outboxService;
+
 	private Party employer;
 	private Party firstWorker;
 	private Party secondWorker;
@@ -138,6 +157,7 @@ class SalaryPaymentIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 테스트 DB만 정리한다.
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -147,14 +167,12 @@ class SalaryPaymentIntegrationTest {
 		customers.deleteAll();
 
 		employer = createParty("employer01", "101", "1002000000001", 500_000L);
-
 		firstWorker = createParty("worker01", "42", "1002000000002", 10_000L);
-
 		secondWorker = createParty("worker02", "43", "1002000000003", 0L);
 	}
 
 	@Test
-	@DisplayName("농업 서버 토큰과 두 동의로 급여와 입출금 원장을 저장한다")
+	@DisplayName("농업 서버 토큰과 두 동의로 급여·원장·outbox를 함께 저장한다")
 	void paysSalaryWithoutSessionOrCsrf() throws Exception {
 		MvcResult result = mockMvc.perform(pay(body(789L, employer, firstWorker, "120000")))
 			.andExpect(status().isOk())
@@ -199,21 +217,30 @@ class SalaryPaymentIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("같은 근로배정 재요청은 기존 응답을 반환하고 추가 출금하지 않는다")
+	@DisplayName("같은 근로배정 재요청은 기존 응답과 이벤트를 유지하고 추가 출금하지 않는다")
 	void repeatedRequestPaysOnce() throws Exception {
 		String request = body(789L, employer, firstWorker, "120000");
 
 		MvcResult first = mockMvc.perform(pay(request)).andExpect(status().isOk()).andReturn();
+
+		OutboxEvent originalEvent = events.findAll().getFirst();
+		String originalEventRef = originalEvent.getEventRef();
+		String originalPayload = originalEvent.getPayload();
 
 		mockMvc.perform(pay(request))
 			.andExpect(status().isOk())
 			.andExpect(content().json(first.getResponse().getContentAsString()));
 
 		assertState(380_000L, 130_000L, 0L, 1L);
+
+		OutboxEvent replayedEvent = events.findAll().getFirst();
+
+		assertThat(replayedEvent.getEventRef()).isEqualTo(originalEventRef);
+		assertThat(replayedEvent.getPayload()).isEqualTo(originalPayload);
 	}
 
 	@Test
-	@DisplayName("같은 근로배정의 지급 금액을 변경하면 거절한다")
+	@DisplayName("같은 근로배정의 지급 금액을 변경하면 거절하고 이벤트를 추가하지 않는다")
 	void rejectsChangedAmount() throws Exception {
 		mockMvc.perform(pay(body(789L, employer, firstWorker, "120000"))).andExpect(status().isOk());
 
@@ -235,17 +262,19 @@ class SalaryPaymentIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("다른 근로배정은 별도의 급여로 지급한다")
+	@DisplayName("다른 근로배정은 별도의 급여와 이벤트로 저장한다")
 	void paysDifferentAssignments() throws Exception {
 		mockMvc.perform(pay(body(789L, employer, firstWorker, "120000"))).andExpect(status().isOk());
 
 		mockMvc.perform(pay(body(790L, employer, firstWorker, "120000"))).andExpect(status().isOk());
 
 		assertState(260_000L, 250_000L, 0L, 2L);
+
+		assertThat(events.findAll()).extracting(OutboxEvent::getEventRef).doesNotHaveDuplicates();
 	}
 
 	@Test
-	@DisplayName("동일한 동시 요청은 한 번만 지급한다")
+	@DisplayName("동일한 동시 요청은 한 번만 지급하고 이벤트도 한 건만 저장한다")
 	void concurrentSameRequestPaysOnce() throws Exception {
 		String request = body(789L, employer, firstWorker, "120000");
 
@@ -277,7 +306,7 @@ class SalaryPaymentIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("서로 다른 근로배정에서 역할이 바뀐 반대 방향 지급도 성공한다")
+	@DisplayName("반대 방향의 동시 급여 지급도 잔액 합계와 거래별 이벤트를 보존한다")
 	void concurrentOppositePaymentsPreserveBalances() throws Exception {
 		List<MvcResult> results = concurrently(
 			() -> mockMvc.perform(pay(body(789L, employer, firstWorker, "120000"))).andReturn(),
@@ -288,9 +317,41 @@ class SalaryPaymentIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("원장 저장 실패 시 두 계좌와 거래 및 멱등성 기록을 롤백한다")
+	@DisplayName("원장 저장 실패 시 잔액·거래·멱등성 기록·outbox를 모두 롤백한다")
 	void entryFailureRollsBackEverything() throws Exception {
 		doThrow(new IllegalStateException("테스트용 원장 저장 실패")).when(entries).saveAllAndFlush(any());
+
+		mockMvc.perform(pay(body(789L, employer, firstWorker, "120000")))
+			.andExpect(status().isInternalServerError())
+			.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+
+		assertState(500_000L, 10_000L, 0L, 0L);
+	}
+
+	@Test
+	@DisplayName("outbox 저장 실패 시 잔액·거래·원장·멱등성 기록을 모두 롤백한다")
+	void outboxFailureRollsBackEverything() throws Exception {
+		doThrow(new IllegalStateException("테스트용 outbox 저장 실패")).when(events).saveAndFlush(any(OutboxEvent.class));
+
+		mockMvc.perform(pay(body(789L, employer, firstWorker, "120000")))
+			.andExpect(status().isInternalServerError())
+			.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+
+		assertState(500_000L, 10_000L, 0L, 0L);
+	}
+
+	@Test
+	@DisplayName("outbox가 실제 저장된 후 실패해도 이벤트와 금융 기록을 모두 롤백한다")
+	void failureAfterOutboxInsertRollsBackEverything() throws Exception {
+		TransactionOutboxService outboxSpy = AopTestUtils.getUltimateTargetObject(outboxService);
+
+		doAnswer(invocation -> {
+			OutboxEvent saved = (OutboxEvent)invocation.callRealMethod();
+
+			assertThat(saved.getId()).isNotNull();
+
+			throw new IllegalStateException("테스트용 outbox 저장 후 실패");
+		}).when(outboxSpy).recordSucceeded(any(BankTransaction.class));
 
 		mockMvc.perform(pay(body(789L, employer, firstWorker, "120000")))
 			.andExpect(status().isInternalServerError())
@@ -383,8 +444,7 @@ class SalaryPaymentIntegrationTest {
 
 		AccountAccessGrant grant = grants.findById(grantId).orElseThrow();
 
-		// 만료 시각은 동의 시각보다 늦지만 현재보다 과거인 값으로 지정한다.
-		org.springframework.test.util.ReflectionTestUtils.setField(grant, "expiresAt", nowUtc().minusSeconds(1));
+		ReflectionTestUtils.setField(grant, "expiresAt", nowUtc().minusSeconds(1));
 		grants.saveAndFlush(grant);
 
 		assertUnauthorizedPayment(body(789L, employer, firstWorker, "120000"));
@@ -405,11 +465,15 @@ class SalaryPaymentIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("완료된 지급은 동의 철회 후 결과만 반환하고 새 지급은 거절한다")
+	@DisplayName("완료된 지급은 동의 철회 후 재조회해도 이벤트를 추가하지 않는다")
 	void completedPaymentCanReplayAfterRevocation() throws Exception {
 		String request = body(789L, employer, firstWorker, "120000");
 
 		MvcResult first = mockMvc.perform(pay(request)).andExpect(status().isOk()).andReturn();
+
+		OutboxEvent originalEvent = events.findAll().getFirst();
+		String originalEventRef = originalEvent.getEventRef();
+		String originalPayload = originalEvent.getPayload();
 
 		revokeGrant(true);
 
@@ -420,11 +484,16 @@ class SalaryPaymentIntegrationTest {
 		mockMvc.perform(pay(body(790L, employer, firstWorker, "120000"))).andExpect(status().isForbidden());
 
 		assertState(380_000L, 130_000L, 0L, 1L);
+
+		OutboxEvent replayedEvent = events.findAll().getFirst();
+
+		assertThat(replayedEvent.getEventRef()).isEqualTo(originalEventRef);
+		assertThat(replayedEvent.getPayload()).isEqualTo(originalPayload);
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"120000.75", "120000.0", "1.2e5", "\"120000\"", "null", "0", "-1", "9223372036854775808"})
-	@DisplayName("잘못된 급여 금액은 400으로 거절한다")
+	@DisplayName("잘못된 급여 금액은 400으로 거절하고 이벤트를 저장하지 않는다")
 	void rejectsInvalidAmount(String amountToken) throws Exception {
 		mockMvc.perform(pay(body(789L, employer, firstWorker, amountToken)))
 			.andExpect(status().isBadRequest())
@@ -487,13 +556,15 @@ class SalaryPaymentIntegrationTest {
 		if (initialBalance > 0) {
 			account.credit(initialBalance);
 		}
+
 		account = accounts.saveAndFlush(account);
 
 		ExternalMemberLink link = links.saveAndFlush(
 			new ExternalMemberLink(customer.getId(), ServiceCode.FARM, externalMemberId, nowUtc().minusDays(1)));
 
-		// 다른 근로배정에서 역할이 바뀌는 경우를 검증하기 위해 양쪽 동의 준비.
+		// 다른 근로배정에서 역할이 바뀌는 경우를 위해 양쪽 동의를 준비한다.
 		AccountAccessGrant paymentGrant = createGrant(customer, account, link, Scope.SALARY_PAYMENT);
+
 		AccountAccessGrant receiveGrant = createGrant(customer, account, link, Scope.SALARY_RECEIVE);
 
 		return new Party(externalMemberId, name, account.getId(), account.getAccountRef(), link.getId(),
@@ -538,6 +609,63 @@ class SalaryPaymentIntegrationTest {
 		assertThat(transactions.count()).isEqualTo(expectedTransactionCount);
 		assertThat(entries.count()).isEqualTo(expectedTransactionCount * 2);
 		assertThat(requests.count()).isEqualTo(expectedTransactionCount);
+		assertThat(events.count()).isEqualTo(expectedTransactionCount);
+
+		for (BankTransaction transaction : transactions.findAll()) {
+			assertEvent(transaction);
+		}
+	}
+
+	// DTO 변환 시 시간대 보정의 영향을 피하고 저장된 JSON을 직접 검증한다.
+	private void assertEvent(BankTransaction transaction) {
+		OutboxEvent event = events.findByTransactionIdAndEventType(transaction.getId(),
+			OutboxEvent.TRANSACTION_SUCCEEDED).orElseThrow();
+
+		assertThat(event.getEventRef()).isNotBlank();
+		assertThat(event.getTransactionId()).isEqualTo(transaction.getId());
+		assertThat(event.getEventType()).isEqualTo(OutboxEvent.TRANSACTION_SUCCEEDED);
+		assertThat(event.getStatus()).isEqualTo(OutboxEvent.Status.PENDING);
+		assertThat(event.getAttemptCount()).isZero();
+		assertThat(event.getLockToken()).isNull();
+		assertThat(event.getLockedUntil()).isNull();
+		assertThat(event.getLastErrorCode()).isNull();
+		assertThat(event.getPublishedAt()).isNull();
+		assertThat(event.getOccurredAt()).isEqualTo(transaction.getCompletedAt());
+		assertThat(event.getNextAttemptAt()).isEqualTo(transaction.getCompletedAt());
+
+		TransactionSucceededEvent payload = objectMapper.readValue(event.getPayload(), TransactionSucceededEvent.class);
+
+		String sourceAccountRef = accounts.findById(transaction.getSourceAccountId()).orElseThrow().getAccountRef();
+
+		String destinationAccountRef = accounts.findById(transaction.getDestinationAccountId())
+			.orElseThrow()
+			.getAccountRef();
+
+		assertThat(payload.schemaVersion()).isEqualTo(1);
+		assertThat(payload.eventRef()).isEqualTo(event.getEventRef());
+		assertThat(payload.eventType()).isEqualTo(OutboxEvent.TRANSACTION_SUCCEEDED);
+		assertThat(payload.clientService()).isEqualTo(ClientService.FARM);
+		assertThat(payload.transactionRef()).isEqualTo(transaction.getTransactionRef());
+		assertThat(payload.transactionType()).isEqualTo(TransactionType.SALARY);
+		assertThat(payload.businessReference()).isEqualTo(transaction.getBusinessReference());
+		assertThat(payload.sourceAccountRef()).isEqualTo(sourceAccountRef);
+		assertThat(payload.destinationAccountRef()).isEqualTo(destinationAccountRef);
+		assertThat(payload.amount()).isEqualTo(transaction.getAmount());
+		assertThat(payload.currency()).isEqualTo("KRW");
+		assertThat(payload.status()).isEqualTo(Status.SUCCEEDED);
+
+		// DTOへの変換時のタイムゾーン補正を避け、保存したJSONを直接検証する。
+		String occurredAtText = JsonPath.read(event.getPayload(), "$.occurredAt");
+
+		String completedAtText = JsonPath.read(event.getPayload(), "$.completedAt");
+
+		OffsetDateTime occurredAt = OffsetDateTime.parse(occurredAtText);
+		OffsetDateTime completedAt = OffsetDateTime.parse(completedAtText);
+
+		assertThat(occurredAt).isEqualTo(completedAt);
+		assertThat(occurredAt.getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+		assertThat(completedAt.getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+		assertThat(completedAt.toInstant()).isEqualTo(transaction.getCompletedAt().toInstant(ZoneOffset.UTC));
 	}
 
 	private long balance(Party party) {
@@ -569,7 +697,6 @@ class SalaryPaymentIntegrationTest {
 	}
 
 	private String readString(MvcResult result, String path) throws Exception {
-
 		return JsonPath.read(result.getResponse().getContentAsString(), path);
 	}
 

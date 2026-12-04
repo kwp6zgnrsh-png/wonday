@@ -56,6 +56,7 @@ import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.onewon.repository.OneWonVerificationRepository;
 import com.wonday.wonbankapi.onewon.service.OneWonTransferService;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
@@ -164,12 +165,16 @@ class AccountTransactionIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private OutboxEventRepository events;
+
 	private BankCustomer customer;
 	private BankAccount account;
 
 	@BeforeEach
 	void setUp() {
 		verifications.deleteAll();
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();

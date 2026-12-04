@@ -31,6 +31,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -46,7 +47,12 @@ import com.wonday.wonbankapi.account.repository.BankAccountRepository;
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
 import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository;
+import com.wonday.wonbankapi.outbox.dto.TransactionSucceededEvent;
+import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -54,6 +60,8 @@ import com.wonday.wonbankapi.transaction.entity.BankTransaction.Status;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction.TransactionType;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
+
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
@@ -94,13 +102,20 @@ class TransferIntegrationTest {
 
 		properties.add("wonbank.one-won.code-hmac-key", () -> TestFixtures.key(31));
 		properties.add("wonbank.one-won.source-account-ref", () -> "");
+		properties.add("wonbank.insurer.operating-account-ref", () -> "");
 
 		properties.add("wonbank.member-link.farm-service-token", () -> "");
 		properties.add("wonbank.member-link.insurance-service-token", () -> "");
+
+		// 이후 추가할 전송 작업자는 이 테스트에서 실행하지 않는다.
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private ObjectMapper objectMapper;
 
 	@Autowired
 	private BankCustomerRepository customers;
@@ -123,12 +138,20 @@ class TransferIntegrationTest {
 	@MockitoSpyBean
 	private BankEntryRepository entries;
 
+	@MockitoSpyBean
+	private OutboxEventRepository events;
+
+	@MockitoSpyBean
+	private TransactionOutboxService outboxService;
+
 	private Long sourceId;
 	private Long destinationId;
 
 	@BeforeEach
 	void setUp() {
-		// 이 클래스 전용 테스트 DB만 정리한다.
+		// 현재는 알림 생성 작업자 연결 전이므로 알림 행은 생성되지 않는다.
+		// 거래를 참조하는 outbox를 먼저 삭제한다.
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -144,7 +167,7 @@ class TransferIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("이체 성공 시 두 계좌와 거래 및 입출금 원장을 함께 저장한다")
+	@DisplayName("이체 성공 시 두 계좌·거래·원장·outbox를 함께 저장한다")
 	void transfersSuccessfully() throws Exception {
 		AuthState auth = login("sender01");
 
@@ -177,10 +200,8 @@ class TransferIntegrationTest {
 		List<BankEntry> ledger = entries.findByTransactionIdOrderByEntryNoAsc(transaction.getId());
 
 		assertThat(ledger).hasSize(2);
-
 		assertThat(ledger.get(0).getAccountId()).isEqualTo(sourceId);
 		assertThat(ledger.get(0).getAmountSigned()).isEqualTo(-1_000L);
-
 		assertThat(ledger.get(1).getAccountId()).isEqualTo(destinationId);
 		assertThat(ledger.get(1).getAmountSigned()).isEqualTo(1_000L);
 
@@ -195,7 +216,7 @@ class TransferIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("같은 이체 요청을 반복해도 추가 출금하지 않는다")
+	@DisplayName("동일 요청 재조회는 추가 이체나 새로운 이벤트를 생성하지 않는다")
 	void repeatedRequestTransfersOnce() throws Exception {
 		AuthState auth = login("sender01");
 
@@ -203,11 +224,21 @@ class TransferIntegrationTest {
 			.andExpect(status().isOk())
 			.andReturn();
 
+		OutboxEvent originalEvent = events.findAll().getFirst();
+
+		String eventRef = originalEvent.getEventRef();
+		String payload = originalEvent.getPayload();
+
 		mockMvc.perform(postTransfer(auth, standardBody("1000")))
 			.andExpect(status().isOk())
 			.andExpect(content().json(first.getResponse().getContentAsString()));
 
 		assertState(4_000L, 1_200L, 1L);
+
+		OutboxEvent replayEvent = events.findAll().getFirst();
+
+		assertThat(replayEvent.getEventRef()).isEqualTo(eventRef);
+		assertThat(replayEvent.getPayload()).isEqualTo(payload);
 	}
 
 	@Test
@@ -239,7 +270,7 @@ class TransferIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("동일한 동시 요청은 한 번만 이체하고 같은 거래를 반환한다")
+	@DisplayName("동일한 동시 요청은 한 번만 이체하고 이벤트도 한 건만 저장한다")
 	void concurrentSameRequestTransfersOnce() throws Exception {
 		AuthState auth = login("sender01");
 
@@ -271,7 +302,7 @@ class TransferIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("서로 반대 방향의 동시 이체도 잔액 합계를 보존한다")
+	@DisplayName("반대 방향의 동시 이체도 잔액 합계와 거래별 이벤트를 보존한다")
 	void concurrentOppositeTransfersPreserveBalances() throws Exception {
 		AuthState sender = login("sender01");
 		AuthState recipient = login("receiver01");
@@ -287,7 +318,7 @@ class TransferIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("원장 저장 실패 시 두 계좌와 거래 및 멱등성 기록을 모두 롤백한다")
+	@DisplayName("원장 저장 실패 시 두 계좌·거래·멱등성·이벤트를 남기지 않는다")
 	void entryFailureRollsBackEverything() throws Exception {
 		AuthState auth = login("sender01");
 
@@ -301,8 +332,46 @@ class TransferIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("outbox 저장 실패 시 잔액·거래·원장·멱등성 기록을 모두 롤백한다")
+	void outboxSaveFailureRollsBackEverything() throws Exception {
+		AuthState auth = login("sender01");
+
+		doThrow(new IllegalStateException("테스트용 이벤트 저장 실패")).when(events).saveAndFlush(any(OutboxEvent.class));
+
+		mockMvc.perform(postTransfer(auth, standardBody("1000")))
+			.andExpect(status().isInternalServerError())
+			.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+
+		assertState(5_000L, 200L, 0L);
+	}
+
+	@Test
+	@DisplayName("outbox가 실제 저장된 뒤 예외가 발생해도 이벤트와 이체를 함께 롤백한다")
+	void failureAfterOutboxInsertRollsBackEverything() throws Exception {
+
+		AuthState auth = login("sender01");
+
+		TransactionOutboxService outboxSpy = AopTestUtils.getUltimateTargetObject(outboxService);
+
+		doAnswer(invocation -> {
+			OutboxEvent saved = (OutboxEvent)invocation.callRealMethod();
+
+			assertThat(saved.getId()).isNotNull();
+
+			throw new IllegalStateException("테스트용 이벤트 저장 이후 실패");
+		}).when(outboxSpy).recordSucceeded(any(BankTransaction.class));
+
+		mockMvc.perform(postTransfer(auth, standardBody("1000")))
+			.andExpect(status().isInternalServerError())
+			.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+
+		assertState(5_000L, 200L, 0L);
+	}
+
+	@Test
 	@DisplayName("잔액 부족 요청은 기록을 남기지 않고 같은 참조값으로 재시도할 수 있다")
 	void insufficientBalanceDoesNotReserveReference() throws Exception {
+
 		AuthState auth = login("sender01");
 
 		mockMvc.perform(postTransfer(auth, standardBody("6000"))).andExpect(status().isConflict());
@@ -432,6 +501,7 @@ class TransferIntegrationTest {
 	private void assertState(long expectedSourceBalance, long expectedDestinationBalance,
 		long expectedTransactionCount) {
 		BankAccount source = accounts.findById(sourceId).orElseThrow();
+
 		BankAccount destination = accounts.findById(destinationId).orElseThrow();
 
 		assertThat(source.getBalance()).isEqualTo(expectedSourceBalance);
@@ -442,6 +512,59 @@ class TransferIntegrationTest {
 		assertThat(transactions.count()).isEqualTo(expectedTransactionCount);
 		assertThat(entries.count()).isEqualTo(expectedTransactionCount * 2);
 		assertThat(requests.count()).isEqualTo(expectedTransactionCount);
+		assertThat(events.count()).isEqualTo(expectedTransactionCount);
+
+		for (BankTransaction transaction : transactions.findAll()) {
+			assertEvent(transaction);
+		}
+	}
+
+	private void assertEvent(BankTransaction transaction) {
+		OutboxEvent event = events.findByTransactionIdAndEventType(transaction.getId(),
+			OutboxEvent.TRANSACTION_SUCCEEDED).orElseThrow();
+
+		assertThat(event.getStatus()).isEqualTo(OutboxEvent.Status.PENDING);
+		assertThat(event.getAttemptCount()).isZero();
+		assertThat(event.getLockToken()).isNull();
+		assertThat(event.getLockedUntil()).isNull();
+		assertThat(event.getPublishedAt()).isNull();
+		assertThat(event.getOccurredAt()).isEqualTo(transaction.getCompletedAt());
+		assertThat(event.getNextAttemptAt()).isEqualTo(transaction.getCompletedAt());
+
+		TransactionSucceededEvent body = objectMapper.readValue(event.getPayload(), TransactionSucceededEvent.class);
+
+		assertThat(body.schemaVersion()).isEqualTo(1);
+		assertThat(body.eventRef()).isEqualTo(event.getEventRef());
+		assertThat(body.eventType()).isEqualTo(OutboxEvent.TRANSACTION_SUCCEEDED);
+		assertThat(body.clientService()).isEqualTo(ClientService.WONBANK);
+		assertThat(body.transactionRef()).isEqualTo(transaction.getTransactionRef());
+		assertThat(body.transactionType()).isEqualTo(TransactionType.TRANSFER);
+		assertThat(body.businessReference()).isEqualTo(transaction.getBusinessReference());
+		assertThat(body.amount()).isEqualTo(transaction.getAmount());
+		assertThat(body.currency()).isEqualTo("KRW");
+		assertThat(body.status()).isEqualTo(Status.SUCCEEDED);
+
+		assertThat(body.sourceAccountRef()).isEqualTo(
+			accounts.findById(transaction.getSourceAccountId()).orElseThrow().getAccountRef());
+
+		assertThat(body.destinationAccountRef()).isEqualTo(
+			accounts.findById(transaction.getDestinationAccountId()).orElseThrow().getAccountRef());
+
+		String occurredAtText = JsonPath.read(event.getPayload(), "$.occurredAt");
+
+		String completedAtText = JsonPath.read(event.getPayload(), "$.completedAt");
+
+		OffsetDateTime occurredAt = OffsetDateTime.parse(occurredAtText);
+		OffsetDateTime completedAt = OffsetDateTime.parse(completedAtText);
+
+		assertThat(occurredAt).isEqualTo(completedAt);
+
+		assertThat(occurredAt.getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+
+		assertThat(completedAt.getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+
+		assertThat(completedAt.toInstant()).isEqualTo(transaction.getCompletedAt().toInstant(ZoneOffset.UTC));
+		assertThat(event.getPayload()).doesNotContain(SOURCE_NUMBER, DESTINATION_NUMBER);
 	}
 
 	private String standardBody(String amountToken) {

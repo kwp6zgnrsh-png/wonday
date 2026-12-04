@@ -28,7 +28,8 @@ public class SecurityAccessDeniedHandler implements AccessDeniedHandler {
 		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/admin/insurers/verification-accounts"),
 		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/admin/insurers/operating-accounts"),
 		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/admin/simulation-fundings"),
-		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/transfers"));
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/transfers"),
+		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/notifications/{notificationRef}/read"));
 	private final AuthenticationTrustResolver trustResolver = new AuthenticationTrustResolverImpl();
 
 	@Override
