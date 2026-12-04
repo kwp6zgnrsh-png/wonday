@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="WORK-01 지원자 조회 서비스 (저장소 mock)" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:57.075Z" hostname="DESKTOP-AREU9S4" time="0.047">
+  <properties/>
+  <testcase name="응답 레코드에 전체 번호는 Contact에만, 주민번호·식별정보·HMAC·계좌·비밀번호 필드는 어느 응답에도 없음" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest" time="0.014"/>
+  <testcase name="트랜잭션 선언: 목록·상세 REPEATABLE_READ readOnly, 연락처는 READ_COMMITTED readOnly (선언만 확인)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

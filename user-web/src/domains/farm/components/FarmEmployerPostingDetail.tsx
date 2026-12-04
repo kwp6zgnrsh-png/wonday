@@ -17,6 +17,8 @@ import FarmPostingRegionPanel from "./FarmPostingRegionPanel";
 import type { FarmPostingRegion } from "../hooks/useFarmPostingRegion";
 import type { FarmWorkGroupUpdate } from "../hooks/useFarmWorkGroupUpdate";
 import FarmApplicants from "./FarmApplicants";
+import FarmPostingApplicants from "./FarmPostingApplicants";
+import type {PostingApplicantView} from "./FarmPostingApplicants";
 import { FarmJobOverview } from "./FarmDiscovery";
 import FarmWorkplaceMap from "./FarmWorkplaceMap";
 import { WorkplaceWeather } from "../../weather/TodayWeather";
@@ -49,7 +51,9 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   workCancelAllActions?: FarmWorkCancelAll;
   query: FarmEmployerJobsQuery; postingId: number; memberId: number; onBack: () => void; onCheckSession: () => void;
 }) {
-  const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string } | null>(null);
+  const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string; applicationId?:number } | null>(null);
+  const [grouped,setGrouped]=useState(false);
+  const [groupView,setGroupView]=useState<PostingApplicantView>({status:"ALL",limit:20,cursor:null});
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
   const actionSessionError = [
     scheduleUpdateActions?.sessionError,
@@ -86,8 +90,9 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     <h2>{posting?.title??selectedDate.title}</h2>
     <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
-      scheduleId={selectedDate.scheduleId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} completionActions={completionActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
+      backLabel={grouped?"← 지원자별 보기로":"← 날짜별 모집 현황으로"} scheduleId={selectedDate.scheduleId} initialApplicationId={selectedDate.applicationId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} completionActions={completionActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
   </article>;
+  if(grouped&&posting)return <FarmPostingApplicants key={memberId+":"+postingId} memberId={memberId} postingId={postingId} title={posting.title} viewState={groupView} onViewStateChange={setGroupView} onBack={()=>setGrouped(false)} onCheckSession={onCheckSession} onOpen={date=>setSelection({postingId,scheduleId:date.workScheduleId,workDate:date.workDate,title:posting.title,applicationId:date.applicationId})}/>;
   return <article className="farm-job-detail farm-employer-job-detail">
     <FarmEmployerQueryNotice query={query} onCheckSession={onCheckSession} />
     {query.data && !posting && <div className="farm-query-notice" role="alert"><p>내 공고에서 이 공고를 찾을 수 없어요. 목록을 다시 확인해 주세요.</p>
@@ -98,6 +103,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
         sourceLoading={query.loading} sourceToken={posting} actions={{ ...postingRegionActions, busy: actionBusy }} onChanged={query.refresh} />}
       <section className="farm-detail-dates" aria-label="날짜별 모집 현황">
         <h3>날짜별 모집 현황</h3>
+        <button type="button" className="secondary" disabled={actionBusy} onClick={()=>setGrouped(true)}>공고 지원자별 보기</button>
         <p className="farm-query-caption">지원자 {posting.applicantCount}명 · 지원 대기 {posting.pendingCount}명. 공고 안에서 같은 사람은 한 명으로 집계해요.</p>
         <p className="fine">모집 중은 조회 시각에 아직 시작하지 않은 모집 열림 날짜예요. 정원이 차도 표시해요.</p>
         {workGroupUpdateActions && query.data ? <FarmWorkGroupUpdatePanel key={"work-group:" + memberId + ":" + postingId} memberId={memberId} postingId={postingId}

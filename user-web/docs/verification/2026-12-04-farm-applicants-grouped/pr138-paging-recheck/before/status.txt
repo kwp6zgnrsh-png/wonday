@@ -1,0 +1,6 @@
+ M farm-api/src/main/java/com/wonday/farm/work/repository/PostingApplicantGroupRepository.java
+ M farm-api/src/test/java/com/wonday/farm/work/repository/PostingApplicantGroupRepositoryDeclarationTest.java
+ M user-web/docs/farm-posting-applicants-api.md
+?? farm-api/src/test/java/com/wonday/farm/work/repository/PostingApplicantGroupPagingIntegrationTest.java
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/pr138-review-fixes/FIX_NOTES.md
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/pr138-review-fixes/RECHECK_PROMPT.md

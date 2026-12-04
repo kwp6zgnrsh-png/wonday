@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="전체 연락처" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:57.955Z" hostname="DESKTOP-AREU9S4" time="0.131">
+  <properties/>
+  <testcase name="미등록 → phone=null·NOT_REGISTERED, 잘못된 형식 → phone=null·INVALID_FORMAT (가상 번호 보완 없음)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.003"/>
+  <testcase name="[1] status = &quot;PENDING&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.003"/>
+  <testcase name="[2] status = &quot;SELECTED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.003"/>
+  <testcase name="목록 뒤 상태가 바뀌면 요청 시점 상태로 판단: 매 요청 저장소를 다시 조회(PENDING 200 → NOT_SELECTED 403)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.006"/>
+  <testcase name="[1] status = &quot;PENDING&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.004"/>
+  <testcase name="[2] status = &quot;SELECTED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.003"/>
+  <testcase name="[3] status = &quot;NOT_SELECTED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.003"/>
+  <testcase name="번호가 바뀌면 새 번호(최신 회원정보) 사용" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.004"/>
+  <testcase name="해당 공고·일정에 없는 지원은 404 APPLICATION_NOT_FOUND" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.012"/>
+  <testcase name="NOT_SELECTED는 403 CONTACT_ACCESS_DENIED" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.003"/>
+  <testcase name="모르는 지원 상태도 403(허용 목록 방식)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
