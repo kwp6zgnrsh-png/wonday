@@ -26,6 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WorkSelectionService {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
+
     private final MemberRepository members;
     private final JobPostingRepository postings;
     private final WorkScheduleRepository schedules;
@@ -103,6 +107,7 @@ public class WorkSelectionService {
         application.select();
         // 지원 변경과 약정 INSERT는 같은 트랜잭션이다. 실패 시 둘 다 롤백한다.
         var assignment = assignments.saveAndFlush(new WorkAssignment(applicationId, schedule, LocalDateTime.ofInstant(now, ZoneOffset.UTC)));
+        if (notifications != null) notifications.selected(applicationId, assignment.getId());
         return new Result(false, response(assignment, scheduleId, application.getWorkerId(), "CONFIRMED"));
     }
     private static WorkSelectionResponse response(WorkAssignment assignment, long scheduleId, long workerId, String state) {

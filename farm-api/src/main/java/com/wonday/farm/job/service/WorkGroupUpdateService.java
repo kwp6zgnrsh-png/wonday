@@ -17,6 +17,10 @@ import org.springframework.transaction.annotation.*;
 
 @Service
 public class WorkGroupUpdateService {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
+
     private final MemberRepository members;
     private final JobPostingRepository postings;
     private final WorkScheduleRepository schedules;
@@ -75,6 +79,7 @@ public class WorkGroupUpdateService {
                 date.getPlannedEndAt(), date.getBreakStartAt(), date.getBreakEndAt()));
             revisions.save(WorkScheduleRevision.updated(date, employerId, recordedAt));
             changed.add(date.getId());
+            if (notifications != null) notifications.changed(date.getId(), date.getTermsVersion());
         }
         // 지원 당시 버전과 재확인 이력은 변경하지 않아 기존 재확인·선정 검사가 새 버전을 요구한다.
         return response(posting, dates, changed);

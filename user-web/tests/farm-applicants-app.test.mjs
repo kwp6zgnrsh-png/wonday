@@ -100,10 +100,17 @@ describe("진입 경로", () => {
     assert.ok(!text().includes("가상 지원자 1"));
     assert.equal(scheduleButtons().length, 2, "새 공고는 날짜별 현황부터");
   });
-  test("알림 메뉴는 내 공고 → 공고 상세에서 확인하도록 안내만", async () => {
+  test("알림 메뉴는 알림 API를 조회하고 알림 선택 전 날짜별 명단·쓰기 요청은 없음", async () => {
+    const notifications="/api/farm/me/notifications?status=ALL&limit=20";
+    fx.always("GET",notifications,()=>json(200,{items:[],nextCursor:null,hasMore:false}))
+      .always("GET","/api/farm/me/notifications/summary",()=>json(200,{unreadCount:0}));
     await mount(); await openFarm(); await nav("이력서 알림");
-    assert.match(text(), /날짜별 지원자 명단·상세·연락처는 내 공고 → 공고 상세에서 확인할 수 있어요/);
-    assert.deepEqual(listCalls(fx), []);
+    const alerts=$('[aria-label="고용주 지원 알림"]');
+    assert.ok(alerts);assert.match(alerts.textContent,/읽지 않은 알림 0건/);
+    assert.equal(alerts.querySelector('[role="alert"]'),null,"누락된 모의 응답을 조회 오류로 통과시키지 않음");
+    assert.ok(fx.calls.some(c=>c.method==="GET"&&c.url===notifications));
+    assert.ok(fx.calls.some(c=>c.method==="GET"&&c.url==="/api/farm/me/notifications/summary"));
+    assert.deepEqual(listCalls(fx), [],"조회만으로 날짜별 지원자 명단 요청 없음");
   });
 });
 

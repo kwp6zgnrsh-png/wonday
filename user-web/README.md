@@ -321,3 +321,7 @@ MY의 급여 수령 계좌는 기존 농업 계좌 API로 조회·등록·교체
 ## 공고별 지원자별 보기
 
 한 공고의 현재 회차를 사람별로 묶고 날짜를 누르면 기존 지원자 상세로 이동합니다. [조회·권한·필터·검증 범위](docs/farm-posting-applicants-api.md)를 참고하세요.
+
+## 지원·근무 알림과 근로자 홈 탭
+
+고용주 신규 지원 알림·근로자 지원/근무 변경 알림과 읽음 처리를 연결했습니다. 홈 맞춤·지역별 탭은 서버 검색과 월별 전체 집계를 사용합니다. [알림·V23](docs/farm-notifications-api.md), [홈 탭·검색](docs/farm-home-server-tabs-api.md), [단위 검증 프롬프트](docs/testing-prompts/2026-12-04-farm-notifications-home/01-employer-notifications.md)를 참고하세요.

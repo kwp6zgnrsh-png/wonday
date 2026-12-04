@@ -109,7 +109,8 @@ function FarmCropBackground() {
         </div>);
 }
 
-export function FarmHome({ displayName, employer, jobs, preferences, availableDates, onSettings, onOpen, applicationCount, favoriteCount, onManage, onCreate, onBookmarks, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false, employerSummary, onRefresh, refreshDisabled }: {
+export function FarmHome({ displayName, employer, jobs, preferences, availableDates, onSettings, onOpen, applicationCount, favoriteCount, onManage, onCreate, onBookmarks, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false, employerSummary, onRefresh, refreshDisabled, serverJobsContent }: {
+  serverJobsContent?: ReactNode;
   onRefresh?: () => void;
   refreshDisabled?: boolean;
   employerSummary?: import("../api/farmEmployerJobApi").EmployerSummary;
@@ -163,8 +164,8 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
         </div>}
       </section>
       <div className="farm-home-content farm-worker-content">
-        <FarmHomeJobs serverMode={serverMode} serverPending={serverPending} onRefresh={onRefresh} refreshDisabled={refreshDisabled} employer={employer} jobs={jobs} preferences={preferences} availableDates={availableDates}
-          onSettings={onSettings} onOpen={onOpen} favoriteIds={favoriteIds} onToggleFavorite={onToggleFavorite} />
+        {serverJobsContent ?? <FarmHomeJobs serverMode={serverMode} serverPending={serverPending} onRefresh={onRefresh} refreshDisabled={refreshDisabled} employer={employer} jobs={jobs} preferences={preferences} availableDates={availableDates}
+          onSettings={onSettings} onOpen={onOpen} favoriteIds={favoriteIds} onToggleFavorite={onToggleFavorite} />}
       </div>
     </div>
   );

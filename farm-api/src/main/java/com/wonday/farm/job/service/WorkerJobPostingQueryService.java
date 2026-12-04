@@ -96,6 +96,33 @@ public class WorkerJobPostingQueryService {
 		return new WorkerJobPostingsResponse(List.copyOf(results.subList(0, Math.min(size, results.size()))), page, size, hasNext);
 	}
 
+    public record CalendarDay(java.time.LocalDate workDate, long postingCount) {}
+    public record CalendarMonth(String month, java.time.OffsetDateTime asOf, List<CalendarDay> days, long postingCount) {}
+    public CalendarMonth calendar(long workerId, String month, JobPostingSearch search) {
+        requireWorker(workerId);
+        final java.time.YearMonth selected;
+        try { if (month == null || !month.matches("[0-9]{4}-[0-9]{2}") || month.startsWith("0000")) throw new DateTimeException("month"); selected = java.time.YearMonth.parse(month); }
+        catch (DateTimeException e) { throw new WorkerJobPostingException(HttpStatus.BAD_REQUEST, "INVALID_SEARCH", "조회할 연월을 확인해 주세요.", "month"); }
+        if (search.cropCodes().stream().anyMatch(code -> codes.cropName(code) == null)) throw new WorkerJobPostingException(HttpStatus.BAD_REQUEST, "INVALID_SEARCH", "품목 코드를 확인해 주세요.", "cropCodes");
+        var monthDates = java.util.stream.IntStream.rangeClosed(1, selected.lengthOfMonth()).mapToObj(selected::atDay).collect(java.util.stream.Collectors.toSet());
+        var monthlySearch = new JobPostingSearch(search.regions(), search.cropCodes(), search.workGroupIds(), monthDates, null, null, java.util.List.of());
+        Instant now = clock.instant();
+        LocalDateTime earliest = LocalDateTime.ofInstant(now.minusSeconds(18 * 3600L + 1).truncatedTo(ChronoUnit.SECONDS), ZoneOffset.UTC);
+        Map<java.time.LocalDate, java.util.Set<Long>> counts = new java.util.TreeMap<>();
+        var monthPostings = new java.util.HashSet<Long>(); Long beforeId = null;
+        while (true) {
+            var candidates = postings.findAll(monthlySearch.candidates(beforeId, earliest), PageRequest.of(0, CANDIDATE_BATCH_SIZE, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))).getContent();
+            if (candidates.isEmpty()) break; beforeId = candidates.getLast().getId();
+            for (var schedule : schedules.findForWorkerPostings(candidates.stream().map(JobPosting::getId).toList())) {
+                if (schedule.getStatus() == WorkSchedule.Status.OPEN && startUnavailableReason(schedule, now) == null && monthlySearch.matches(schedule) && java.time.YearMonth.from(schedule.getWorkDate()).equals(selected)) {
+                    counts.computeIfAbsent(schedule.getWorkDate(), key -> new java.util.HashSet<>()).add(schedule.getJobPosting().getId()); monthPostings.add(schedule.getJobPosting().getId());
+                }
+            }
+            if (candidates.size() < CANDIDATE_BATCH_SIZE) break;
+        }
+        return new CalendarMonth(month, now.atOffset(ZoneOffset.UTC), java.util.stream.IntStream.rangeClosed(1, selected.lengthOfMonth()).mapToObj(day -> new CalendarDay(selected.atDay(day), counts.getOrDefault(selected.atDay(day), java.util.Set.of()).size())).toList(), monthPostings.size());
+    }
+
 	public WorkerJobPostingResponse detail(long workerId, long postingId) {
 		requireWorker(workerId);
 		if (postingId <= 0) {

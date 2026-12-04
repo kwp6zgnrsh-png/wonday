@@ -37,7 +37,8 @@ export function FarmEmployerQueryNotice({ query, onCheckSession }: { query: Farm
   </div>;
 }
 const names = { OPEN: "모집 열림", PAUSED: "일시중단", CLOSED: "마감", REMOVED: "모집 취소" };
-export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, workGroupUpdateActions, scheduleCancellationActions, postingRegionActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions }: {
+export default function FarmEmployerPostingDetail({ query, postingId, memberId, onBack, onCheckSession, selectionActions, recruitmentCloseActions, earlyEndActions, scheduleUpdateActions, workGroupUpdateActions, scheduleCancellationActions, postingRegionActions, completionActions, workCancellationActions, workCancelAllActions, changeReasonActions, initialApplicant }: {
+  initialApplicant?: { scheduleId:number;workDate:string;title:string;applicationId:number };
   scheduleUpdateActions?: FarmScheduleUpdate;
   scheduleCancellationActions?: FarmScheduleCancellation;
   workGroupUpdateActions?: FarmWorkGroupUpdate;
@@ -51,7 +52,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   workCancelAllActions?: FarmWorkCancelAll;
   query: FarmEmployerJobsQuery; postingId: number; memberId: number; onBack: () => void; onCheckSession: () => void;
 }) {
-  const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string; applicationId?:number } | null>(null);
+  const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string; applicationId?:number } | null>(()=>initialApplicant?{postingId,...initialApplicant}:null);
   const [grouped,setGrouped]=useState(false);
   const [groupView,setGroupView]=useState<PostingApplicantView>({status:"ALL",limit:20,cursor:null});
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);

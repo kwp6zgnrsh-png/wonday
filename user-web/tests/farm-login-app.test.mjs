@@ -110,6 +110,8 @@ describe("서버 회원 연결", () => {
     const historyCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/applications")).length;
     const resumeCalls = () => fx.calls.filter(c => c.url === "/api/farm/me/resume").length, RESUME_SESSION_CHECKS = 1;
     const salaryCalls = () => fx.calls.filter(c => c.url === "/api/farm/me/salary-account").length;
+    // 홈의 독립적인 초기 세션 확인 1회를 더하고 기존 역할·조회 격리 단언은 유지한다.
+    const HOME_SESSION_CHECKS = 1;
     // 2026-12-03 서버 찜: 근로자 찜 건수 조회도 전후 /me 2회를 확인한다. 공고가 0건이라 상태 조회는 없다.
     const favoriteCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/favorites")).length;
     await mount(); await openFarm();
@@ -124,7 +126,7 @@ describe("서버 회원 연결", () => {
     assert.deepEqual([...new Set(fx.calls.filter(c => c.url.startsWith("/api/farm/me/favorites")).map(c => c.method + " " + c.url))], ["GET /api/farm/me/favorites/summary"]);
     const workerAuthCalls = fx.auth().length;
     assert.equal(resumeCalls(), 1, "근로자 MY에서 본인 이력서 조회 1회");
-    assert.equal(workerAuthCalls, 3 + RESUME_SESSION_CHECKS + (workerHistoryCalls + salaryCalls() + resumeCalls() + workerFavoriteCalls) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
+    assert.equal(workerAuthCalls, 3 + RESUME_SESSION_CHECKS + HOME_SESSION_CHECKS + (workerHistoryCalls + salaryCalls() + resumeCalls() + workerFavoriteCalls) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
     await unmount();
     current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
@@ -141,7 +143,7 @@ describe("서버 회원 연결", () => {
       fx.auth(),
       Array(
         4 +
-        RESUME_SESSION_CHECKS +
+        RESUME_SESSION_CHECKS + HOME_SESSION_CHECKS +
         (workerHistoryCalls + salaryCalls() + resumeCalls() + workerFavoriteCalls + mineCalls) * 2 +
         EMPLOYER_CANCELLATION_MOUNT_CHECKS +
         EMPLOYER_EARLY_END_MOUNT_CHECKS
