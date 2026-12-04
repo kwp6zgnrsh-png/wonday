@@ -66,7 +66,42 @@ for (const [l, next] of [["로그아웃", null], ["다른 회원", { ...WORKER, 
   });
 test("같은 회원의 일시 401 뒤 로그인 확인 버튼으로 복구, 자동 PUT 없음", async () => { stored = saved(); fx.on("GET", URL_, json(401, {})); await openMatched(); assert.equal(matchedBox(), null); await press(btn("관심 조건 로그인 상태 확인")); assert.ok(matchedBox()); assert.equal(puts(fx).length, 0); });
 test("찜 상태는 맞춤 공고에도 조회", async () => { stored = saved(); await openMatched(); assert.ok(fx.calls.some(c => c.url.startsWith("/api/farm/me/favorites/status?") && /(=|,|%2C)7(,|%2C|$)/.test(c.url))); });
-test("상세검색·지역별 검색은 저장한 관심 조건의 영향을 받지 않음", async () => { stored = saved(); await openMatched(); await mode("일자리 상세검색"); assert.ok($('form[aria-label="공고 서버 상세검색"]')); assert.match(text(), /전체 공고/); assert.equal(matchedBox(), null); await mode("지역별 일자리"); assert.ok($('form[aria-label="공고 서버 상세검색"]')); });
+test("상세검색·지도 지역 검색은 저장한 관심 조건의 영향을 받지 않음", async () => {
+  // 응답마다 고유 제목을 붙여, 새 GET 여부 대신 실제 표시된 카드의 출처를 확인한다.
+  const responses = [];
+  listReply = q => {
+    const matched = isMatched(q);
+    const title = "[가상] " + (matched ? "맞춤 공고" : "전체 공고") + " 응답 " + (responses.length + 1);
+    responses.push({ title, request: new URLSearchParams(q) });
+    return ok(page([posting(matched ? 7 : 1, { title })]));
+  };
+  stored = saved(1, fields(["41500"])); await openMatched();
+  await mode("일자리 상세검색");
+  assert.ok($('form[aria-label="공고 서버 상세검색"]'));
+  assert.match(text(), /전체 공고/); assert.equal(matchedBox(), null);
+  const titles = [...container.querySelectorAll(".farm-job-card strong")].map(el => el.textContent);
+  assert.equal(titles.length, 1, "상세검색에 전체 공고 카드 1개 표시");
+  const source = responses.find(response => response.title === titles[0]);
+  assert.ok(source, "현재 카드의 고유 제목에 대응하는 모의 응답과 요청이 존재");
+  assert.deepEqual([...new Set(source.request.keys())].sort(), ["page", "size"], "상세검색에 표시된 목록의 실제 요청에는 저장한 관심 조건이 없음");
+  assert.equal(source.request.get("page"), "0");
+  const mapStart = lists().length;
+  await mode("지역별 일자리");
+  assert.ok($('svg[aria-label="경기도 시·군 선택 지도"]'));
+  assert.equal($('form[aria-label="공고 서버 상세검색"]'), null);
+  assert.equal(matchedBox(), null);
+  assert.equal(lists().at(-1).get("regions"), "41");
+  await press($('path[aria-label="수원시 선택"]'));
+  assert.equal(lists().at(-1).get("regions"), "41110");
+  assert.equal(lists().at(-1).get("page"), "0");
+  const mapReads = lists().slice(mapStart);
+  assert.ok(mapReads.length >= 2);
+  for (const q of mapReads) {
+    assert.deepEqual([...new Set(q.keys())].sort(), ["page", "regions", "size"], "지도 선택 외 관심 품목·작업군 등을 전송하지 않음");
+    assert.ok(["41", "41110"].includes(q.get("regions")), "저장한 관심 지역 대신 지도에서 선택한 지역만 조회");
+  }
+  assert.equal(puts(fx).length, 0, "검색 전환으로 관심 조건을 저장하지 않음");
+});
 test("고용주는 관심 조건 API를 호출하지 않음", async () => { session = EMPLOYER; fx.always("GET", "/api/farm/job-postings/mine", () => json(500, {})); await start(); await nav("MY"); assert.equal(gets(fx).length, 0); assert.equal($(".farm-server-preferences"), null); });
 test("이력서 편집은 기존대로 열림(팀원 화면 유지)", async () => { await start(); await nav("MY"); await press(btn("이력서 수정")); assert.ok($('form[aria-label="이력서·경력"]')); assert.equal(gets(fx).length, 0); });
 test("[회귀 D-3] 다른 화면에 있다 돌아올 때 세션 확인 전에 이전 저장 조건이 화면(DOM)에 나타나지 않아야 함", async () => {
