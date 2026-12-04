@@ -88,7 +88,9 @@ class RdaWeatherClientTests {
 			e -> assertThat(e.getCode()).isEqualTo("WEATHER_API_NOT_CONFIGURED"));
 	}
 	@Test void scopeAndDistanceAreDeterministic() throws Exception {
-		var scope=new GyeonggiStations(); assertThat(scope.names()).hasSize(24).containsKey("017414F020");
+		var scope=new GyeonggiStations(); assertThat(scope.names()).hasSize(23).containsKey("017414F020").doesNotContainKey("487915A001");
+		assertThatThrownBy(() -> scope.require("487915A001")).isInstanceOfSatisfying(WeatherException.class,
+			e -> assertThat(e.getCode()).isEqualTo("UNSUPPORTED_WEATHER_STATION"));
 		assertThat(StationCoordinates.distanceMeters(BigDecimal.ZERO,BigDecimal.ZERO,BigDecimal.ZERO,BigDecimal.ZERO)).isZero();
 		assertThat(StationCoordinates.distanceMeters(BigDecimal.ZERO,BigDecimal.ZERO,BigDecimal.ONE,BigDecimal.ZERO)).isBetween(111_000.0,112_000.0);
 		assertThatThrownBy(() -> scope.require("not-a-station")).isInstanceOf(WeatherException.class);

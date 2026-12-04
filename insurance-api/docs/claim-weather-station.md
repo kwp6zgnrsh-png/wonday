@@ -2,7 +2,7 @@
 
 ## 고정 기준정보
 
-- 경기 24개 관측지는 고정한다. V12가 관측소 코드·이름·위도·경도·주소를 최초 한 번 DB에 적재한다.
+- V12가 최초 경기 24개 관측소의 코드·이름·위도·경도·주소를 DB에 적재했다. 현재 신규 선정·수집에는 포천 신북면을 제외한 23개 허용 목록을 적용하며, 기존 DB 행과 접수의 선정 결과는 보존한다.
 - 좌표는 2026-11-28 관측지점 상세정보 API의 실제 응답이다. 프로젝트의 24개 코드·이름 모두 일치하고 좌표 누락이 없음을 확인했다.
 - 출처: https://www.data.go.kr/data/15073274/openapi.do (`Instl_La`, `Instl_Lo`, `Instl_Adres`). DB 정밀도는 소수점 6자리 반올림이다.
 - 기존 관측소 행이 있으면 동일 ID를 유지한다. `metadata_synced_at`에는 최초 자료 확인 시각(UTC)을 기록한다.
@@ -12,7 +12,7 @@
 ## 선정·저장
 
 1. 신규 자동 접수의 `claim_case.work_snapshot.agreedLatitude/agreedLongitude`를 읽는다.
-2. DB의 경기 24개 중 Haversine 거리가 가장 짧은 관측소를 선택한다. 같은 거리면 관측소 코드 오름차순이다.
+2. DB에 있는 허용 목록의 경기 23개 중 Haversine 거리가 가장 짧은 관측소를 선택한다. 같은 거리면 관측소 코드 오름차순이다.
 3. V13의 `claim_weather_station`에 접수 ID·관측소 ID·거리(m, 소수점 3자리)·규칙 버전·선정 시각(UTC)을 저장한다.
 
 - 규칙 버전: `nearest-gyeonggi-haversine-v1`. 거리 비교는 반올림 전에 수행한다.
@@ -71,6 +71,6 @@ POST 응답 예시(작업지 좌표가 가평 관측지와 같은 경우):
 | 409 | `WORK_COORDINATES_UNAVAILABLE`: 저장된 근무 좌표 없음 |
 | 409 | `CLAIM_NOT_REVIEWING`: 미선정 접수가 심사 대기 상태가 아님 |
 | 500 | `CLAIM_DATA_INVALID`: 잘못된 저장 스냅샷/좌표 |
-| 503 | `STATION_METADATA_INCOMPLETE`: 고정 24개 DB 기준정보가 불완전함 |
+| 503 | `STATION_METADATA_INCOMPLETE`: 허용 목록의 23개 DB 기준정보가 불완전함 |
 
 DB 스키마 변경과 기준정보 적재는 앱 시작 시 Flyway가 실행한다. 실제 개발 DB에 적용하려면 이 브랜치의 서버를 해당 DB 설정으로 시작해야 한다.

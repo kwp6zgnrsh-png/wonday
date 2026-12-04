@@ -51,15 +51,25 @@ class WeatherDailyCollectionDatabaseTests {
 			return new RdaWeatherClient.Batch(List.of("<weather/>") ,1);
 		}).when(provider).observations(anyString(),any());
 	}
-	@Test void sameDailyRoundReusesAll48TicketsWithoutAnotherRemoteCall() {
-		assertThat(runner.run().succeeded()).isEqualTo(48); assertThat(runner.run().succeeded()).isZero();
-		assertThat(attempts.count()).isEqualTo(48); assertThat(originals.count()).isEqualTo(48); verify(provider,times(48)).observations(anyString(),any());
+	@Test void sameDailyRoundReusesAll46TicketsWithoutAnotherRemoteCall() {
+		assertThat(runner.run().succeeded()).isEqualTo(46); assertThat(runner.run().succeeded()).isZero();
+		assertThat(attempts.count()).isEqualTo(46); assertThat(originals.count()).isEqualTo(46); verify(provider,times(46)).observations(anyString(),any());
+		verify(provider,never()).observations(eq("487915A001"),any());
 		long system=actor.memberId(); long job=jdbc.queryForObject("select min(id) from weather_collection_job",Long.class);
 		assertThat(querying.attempts(system,job,null,20).items()).allMatch(WeatherCollectionJobService.AttemptView::systemRequest);
 	}
+	@Test void oldShinbukPendingRequestsAreFinishedWithoutAnExternalCall() {
+		long member = actor.memberId();
+		requests.register(member, day, List.of("487915A001", "477802A001"));
+		var result = runner.resume();
+		assertThat(result.succeeded()).isEqualTo(2); assertThat(result.failed()).isEqualTo(2); assertThat(result.deferred()).isZero();
+		verify(provider,never()).observations(eq("487915A001"),any());
+		assertThat(jdbc.queryForObject("select count(*) from weather_daily_request where station_code='487915A001' and state='FAILED' and last_error_code='UNSUPPORTED_WEATHER_STATION' and finished_at is not null",Integer.class)).isEqualTo(2);
+		assertThat(runner.resume().failed()).isZero();
+	}
 	@Test void oneFailureIsDurableAndCanBeRecoveredThroughExistingManualRetry() {
 		doThrow(WeatherException.unavailable()).when(provider).observations("477802A001",day.minusDays(1));
-		var result=runner.run(); assertThat(result.failed()).isEqualTo(1); assertThat(result.succeeded()).isEqualTo(47);
+		var result=runner.run(); assertThat(result.failed()).isEqualTo(1); assertThat(result.succeeded()).isEqualTo(45);
 		long job=jdbc.queryForObject("select id from weather_collection_job where state='FAILED'",Long.class);
 		doReturn(new RdaWeatherClient.Batch(List.of("<recovered/>"),1)).when(provider).observations("477802A001",day.minusDays(1));
 		jdbc.update("insert into member(login_id,password_hash,name,role,nationality_type) values ('weather-test-admin','unused-hash','Admin','ADMIN','DOMESTIC') on duplicate key update id=id");
@@ -70,7 +80,7 @@ class WeatherDailyCollectionDatabaseTests {
 	}
 	@Test void nextDayRefreshUsesNewTicketForThePreviousDaysIncompleteData() {
 		runner.run(); when(clock.instant()).thenReturn(Instant.parse("2026-11-28T08:30:00Z")); runner.run();
-		assertThat(attempts.count()).isEqualTo(96); verify(provider,times(96)).observations(anyString(),any());
+		assertThat(attempts.count()).isEqualTo(92); verify(provider,times(92)).observations(anyString(),any());
 		assertThat(jdbc.queryForObject("select attempt_count from weather_collection_job where station_code='477802A001' and observation_date='2026-11-27'",Integer.class)).isEqualTo(2);
 	}
 	@Test void overlappingServerInstancesUseTheSameKeysAndDoNotRepeatTheInFlightCall() throws Exception {
