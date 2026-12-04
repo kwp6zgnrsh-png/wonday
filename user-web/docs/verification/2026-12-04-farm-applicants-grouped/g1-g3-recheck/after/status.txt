@@ -1,0 +1,43 @@
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/work/exception/WorkApplicantErrorHandler.java
+ M user-web/README.md
+ M user-web/src/domains/farm/api/farmApplicantApi.ts
+ M user-web/src/domains/farm/components/FarmApplicants.tsx
+ M user-web/src/domains/farm/components/FarmEmployerPostingDetail.tsx
+?? farm-api/src/main/java/com/wonday/farm/work/api/PostingApplicantGroupApi.java
+?? farm-api/src/main/java/com/wonday/farm/work/repository/PostingApplicantGroupRepository.java
+?? farm-api/src/main/java/com/wonday/farm/work/service/PostingApplicantGroupService.java
+?? farm-api/src/test/java/com/wonday/farm/work/api/PostingApplicantGroupApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/work/repository/PostingApplicantGroupRepositoryDeclarationTest.java
+?? farm-api/src/test/java/com/wonday/farm/work/service/PostingApplicantGroupServiceTest.java
+?? user-web/docs/farm-posting-applicants-api.md
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/VERIFICATION_REPORT.md
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/after/changed-files.txt
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/after/git.txt
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/after/status.txt
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/before/git.txt
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/before/hashes.txt
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/before/status.txt
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.api.PostingApplicantGroupApiTest.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.api.WorkApplicantApiTest$Errors.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.api.WorkApplicantApiTest$Success.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.repository.PostingApplicantGroupRepositoryDeclarationTest.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.repository.WorkApplicantRepositoryDeclarationTest.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.service.PostingApplicantGroupServiceTest.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Contact.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Detail.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Items.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Ownership.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.service.WorkApplicantQueryServiceTest.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/initial/test-results-xml/TEST-com.wonday.farm.work.validation.WorkApplicantCursorTest.xml
+?? user-web/docs/verification/2026-12-04-farm-applicants-grouped/review-fixes/FIX_NOTES.md
+?? user-web/src/domains/farm/api/farmPostingApplicantsApi.ts
+?? user-web/src/domains/farm/components/FarmPostingApplicants.tsx
+?? user-web/src/domains/farm/hooks/useFarmPostingApplicants.ts
+?? user-web/tests/farm-posting-applicants-api.test.mjs
+?? user-web/tests/farm-posting-applicants-app.test.mjs
+?? user-web/tests/farm-posting-applicants-support.mjs

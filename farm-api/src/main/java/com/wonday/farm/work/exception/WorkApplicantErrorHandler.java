@@ -1,6 +1,7 @@
 package com.wonday.farm.work.exception;
 
 import com.wonday.farm.work.api.WorkApplicantApi;
+import com.wonday.farm.work.api.PostingApplicantGroupApi;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -12,7 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = WorkApplicantApi.class)
+@RestControllerAdvice(assignableTypes = {WorkApplicantApi.class, PostingApplicantGroupApi.class})
 public class WorkApplicantErrorHandler {
 	@ExceptionHandler(WorkApplicantException.class)
 	ResponseEntity<Error> expected(WorkApplicantException exception) { return error(exception.status(), exception.code(), exception.getMessage()); }

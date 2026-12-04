@@ -131,3 +131,6 @@ export function getApplicantContact(memberId:number,postingId:number,scheduleId:
     return {applicationId,workerId,name:v.name,phone:v.phone as string|null,phoneState:String(v.phoneState)} satisfies ApplicantContact;
   });
 }
+
+// 같은 권한·세션·타임아웃 계약을 공고별 묶음 조회에서도 사용한다.
+export { read as readApplicantResource };

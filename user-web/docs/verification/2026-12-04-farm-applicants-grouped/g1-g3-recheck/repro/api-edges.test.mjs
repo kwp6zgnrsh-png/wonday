@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { after, afterEach, beforeEach, test } from "node:test";
+import { EMPLOYER, installDom, installFetch, installTimers, json, viteServer } from "../../../../../tests/farm-login-support.mjs";
+import { ME, URL_, date, gpage, person, withdrawn } from "../../../../../tests/farm-posting-applicants-support.mjs";
+installDom(); const vite = await viteServer(); after(() => vite.close());
+const { getPostingApplicants } = await vite.ssrLoadModule("/src/domains/farm/api/farmPostingApplicantsApi.ts");
+let fx, clock;
+beforeEach(() => { fx = installFetch(); clock = installTimers(); fx.always("GET", ME, () => json(200, EMPLOYER)); });
+afterEach(() => { clock.restore(); assert.deepEqual(fx.unexpected, []); });
+const reply = body => { fx.on("GET", URL_(), json(200, body)); return getPostingApplicants(EMPLOYER.id, 1, "ALL", 20, null); };
+const fail = async p => { try { await p; } catch (e) { assert.equal(e.name, "FarmApplicantError"); return e; } assert.fail("거절되어야 함"); };
+test("P5 G-2 다른 사유의 미선정은 일반 미선정으로 통과", async () => { const r = await reply(gpage([person(1, [date(1, { status: "NOT_SELECTED", workStatus: "NOT_SELECTED", notSelectedReasonCode: "EMPLOYER_REJECTED" })])])); assert.equal(r.items[0].dates[0].workStatus, "NOT_SELECTED"); });
+test("P6 G-2 정상 지원 취소는 통과", async () => { const r = await reply(gpage([person(1, [withdrawn(1)])])); assert.equal(r.items[0].dates[0].workStatus, "WITHDRAWN"); });
+for (const ws of ["CANCELLED", "PENDING", "UNKNOWN"]) test("P7 G-2 WORKER_WITHDRAWN인데 근무 상태 " + ws + " 거절", async () => { await fail(reply(gpage([person(1, [withdrawn(1, { workStatus: ws })])]))); });
+test("P8 G-2 미선정 사유 없는 일반 미선정 통과", async () => { const r = await reply(gpage([person(1, [date(1, { status: "NOT_SELECTED", workStatus: "NOT_SELECTED" })])])); assert.equal(r.items[0].dates[0].workStatus, "NOT_SELECTED"); });

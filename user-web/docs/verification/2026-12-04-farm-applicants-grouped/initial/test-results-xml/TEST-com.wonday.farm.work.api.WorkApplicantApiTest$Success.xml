@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="정상 응답" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:56.183Z" hostname="DESKTOP-AREU9S4" time="0.517">
+  <properties/>
+  <testcase name="세션 principal의 회원 ID만 사용: employerId 쿼리 파라미터 무시" classname="com.wonday.farm.work.api.WorkApplicantApiTest$Success" time="0.052"/>
+  <testcase name="목록 200·no-store: 빈 배열·null 커서·집계·모집 상태·날짜 JSON, 기본 PENDING·20" classname="com.wonday.farm.work.api.WorkApplicantApiTest$Success" time="0.044"/>
+  <testcase name="상세 200: phone 필드 없음, 조건 두 묶음·changedFields·unavailableComparisonFields·comparisonComplete·assignment=null" classname="com.wonday.farm.work.api.WorkApplicantApiTest$Success" time="0.094"/>
+  <testcase name="연락처 200·no-store: 정규화된 전체 번호와 상태만, 주민번호·식별정보 필드 없음" classname="com.wonday.farm.work.api.WorkApplicantApiTest$Success" time="0.071"/>
+  <testcase name="미등록 번호 연락처: phone=null·NOT_REGISTERED" classname="com.wonday.farm.work.api.WorkApplicantApiTest$Success" time="0.016"/>
+  <testcase name="목록 항목 JSON: 마스킹 번호만(phone 필드 없음)·+09:00 마이크로초·null·버전·상태·다음 커서" classname="com.wonday.farm.work.api.WorkApplicantApiTest$Success" time="0.027"/>
+  <system-out><![CDATA[10:29:56.243 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+10:29:56.244 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+10:29:56.244 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+10:29:56.312 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+10:29:56.312 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+10:29:56.327 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 15 ms
+10:29:56.409 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+10:29:56.409 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+10:29:56.411 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+10:29:56.530 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+10:29:56.531 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+10:29:56.532 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+10:29:56.629 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+10:29:56.632 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+10:29:56.633 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+10:29:56.678 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+10:29:56.678 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+10:29:56.678 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

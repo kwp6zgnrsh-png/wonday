@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="필터·개수" tests="25" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:57.367Z" hostname="DESKTOP-AREU9S4" time="0.34">
+  <properties/>
+  <testcase name="[1] limit = &quot;1&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[2] limit = &quot;100&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[1] filter = &quot;PENDING&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[2] filter = &quot;ALL&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[3] filter = &quot;SELECTED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.003"/>
+  <testcase name="[4] filter = &quot;NOT_SELECTED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="필터 생략 → PENDING, limit 생략 → 20(조회 21건)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.007"/>
+  <testcase name="[1] filter = &quot;&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.005"/>
+  <testcase name="[2] filter = &quot;pending&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.005"/>
+  <testcase name="[3] filter = &quot;CONFIRMED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[4] filter = &quot;CANCELLED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.005"/>
+  <testcase name="[5] filter = &quot;UNKNOWN&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.005"/>
+  <testcase name="[6] filter = &quot;ALL &quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[7] filter = &quot;PENDING,SELECTED&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[1] limit = &quot;0&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[2] limit = &quot;-1&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.003"/>
+  <testcase name="[3] limit = &quot;101&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[4] limit = &quot;999&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.003"/>
+  <testcase name="[5] limit = &quot;1000&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.003"/>
+  <testcase name="[6] limit = &quot;1.5&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.005"/>
+  <testcase name="[7] limit = &quot;abc&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.003"/>
+  <testcase name="[8] limit = &quot;&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.004"/>
+  <testcase name="[9] limit = &quot; &quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.011"/>
+  <testcase name="[10] limit = &quot;+1&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.003"/>
+  <testcase name="[11] limit = &quot;1e1&quot;" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Inputs" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

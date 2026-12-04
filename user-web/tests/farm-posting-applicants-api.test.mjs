@@ -1,0 +1,57 @@
+// 공고별 지원자별 보기 API·훅 단위 테스트(검증자 작성, 2026-12-04). 모의 fetch만 사용한다.
+import assert from "node:assert/strict";
+import { after, afterEach, beforeEach, describe, test } from "node:test";
+import { EMPLOYER, WORKER, deferred, flush, html, installDom, installFetch, installTimers, json, lateIgnoringAbort, viteServer } from "./farm-login-support.mjs";
+import { ME, URL_, date, gpage, groupCalls, person, withdrawn } from "./farm-posting-applicants-support.mjs";
+installDom();
+const React = await import("react"), { createRoot } = await import("react-dom/client"), { act, createElement: h } = React;
+const vite = await viteServer(); after(() => vite.close());
+const { getPostingApplicants, postingApplicantFilters } = await vite.ssrLoadModule("/src/domains/farm/api/farmPostingApplicantsApi.ts");
+const { useFarmPostingApplicants } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmPostingApplicants.ts");
+let fx, clock, session;
+const get = (status = "ALL", limit = 20, cursor = null, signal) => getPostingApplicants(EMPLOYER.id, 1, status, limit, cursor, signal);
+const fail = async p => { try { await p; } catch (e) { assert.equal(e.name, "FarmApplicantError"); return e; } assert.fail("거절되어야 함"); };
+const reply = (body, status = "ALL") => { fx.on("GET", URL_({ status }), json(200, body)); return get(status); };
+beforeEach(() => { fx = installFetch(); clock = installTimers(); session = EMPLOYER; fx.always("GET", ME, () => session ? json(200, session) : json(401, {})); });
+afterEach(() => { clock.restore(); assert.deepEqual(fx.unexpected, []); assert.ok(fx.calls.every(c => c.method === "GET" && !c.url.includes("csrf")), "쓰기·CSRF 요청 없음"); });
+describe("API", () => {
+  test("세션 → 조회 → 세션, 요청 옵션", async () => { await reply(gpage([person(1)])); assert.deepEqual(fx.calls.map(c => c.url), [ME, URL_(), ME]); const i = fx.calls[1].init; assert.deepEqual([i.credentials, i.cache, i.redirect, i.body], ["same-origin", "no-store", "error", undefined]); });
+  test("필터 9가지·개수·커서 전달", async () => { assert.equal(postingApplicantFilters.length, 9); for (const status of postingApplicantFilters) await reply(gpage([]), status); fx.on("GET", URL_({ limit: 100, cursor: "ab_-1" }), json(200, gpage([]))); await get("ALL", 100, "ab_-1"); });
+  test("잘못된 입력은 요청 없음", () => { for (const f of [() => getPostingApplicants(EMPLOYER.id, 0, "ALL", 20, null), () => get("X"), () => get("ALL", 0), () => get("ALL", 101), () => get("ALL", 1.5), () => get("ALL", 20, ""), () => get("ALL", 20, "a b"), () => get("ALL", 20, "x".repeat(257))]) assert.throws(f, e => e.status === 400); assert.equal(fx.calls.length, 0); });
+  test("일치하는 날짜가 하나라도 있으면 모든 날짜를 그대로 반환", async () => { const v = await reply(gpage([person(1, [date(1), withdrawn(2, { workScheduleId: 12, workDate: "2026-12-21" })])]), "WITHDRAWN"); assert.deepEqual(v.items[0].dates.map(d => d.workStatus), ["PENDING", "WITHDRAWN"]); });
+  test("응답의 추가 개인정보는 버림", async () => { const v = await reply(gpage([person(1, [date(1)], { phone: "01012345671", resume: "비공개" })])); assert.deepEqual(Object.keys(v.items[0]).sort(), ["dates", "maskedPhone", "name", "phoneState", "workerId"]); });
+  test("번호 상태 3가지", async () => { const v = await reply(gpage([person(1, [date(1)], { maskedPhone: "011-***-1234" }), person(2, [date(2)], { maskedPhone: null, phoneState: "NOT_REGISTERED" }), person(3, [date(3)], { maskedPhone: null, phoneState: "INVALID_FORMAT" })])); assert.equal(v.items.length, 3); });
+  const bad = { "다른 공고": gpage([], { jobPostingId: 2 }), "배열 아님": gpage({}), "hasMore만": gpage([person(1)], { hasMore: true }), "커서만": gpage([person(1)], { nextCursor: "a" }), "빈 페이지인데 다음": gpage([], { hasMore: true, nextCursor: "a" }), "커서 형식": gpage([person(1)], { hasMore: true, nextCursor: "a b" }), "개수 초과": gpage(Array.from({ length: 21 }, (_, i) => person(i + 1))), "같은 사람 2번": gpage([person(1), person(1, [date(2)])]), "같은 지원 2번": gpage([person(1), person(2, [date(1)])]), "같은 일정 2번": gpage([person(1, [date(1), date(2)])]), "날짜 없음": gpage([person(1, [])]),
+    "전체 번호": gpage([person(1, [date(1)], { maskedPhone: "010-1234-5671" })]), "상태와 번호 불일치": gpage([person(1, [date(1)], { phoneState: "NOT_REGISTERED" })]), "이름 null": gpage([person(1, [date(1)], { name: null })]), "없는 날짜": gpage([person(1, [date(1, { workDate: "2026-02-30" })])]), "회차 0": gpage([person(1, [date(1, { applicationRound: 0 })])]), "모르는 지원 상태": gpage([person(1, [date(1, { status: "X" })])]), "모르는 근무 상태": gpage([person(1, [date(1, { workStatus: "X" })])]), "근무 상태 ALL": gpage([person(1, [date(1, { workStatus: "ALL" })])]), "지원 취소인데 사유 없음": gpage([person(1, [withdrawn(1, { notSelectedReasonCode: null })])]), "지원 취소인데 대기": gpage([person(1, [withdrawn(1, { status: "PENDING" })])]), "ID 문자": gpage([person(1, [date(1, { applicationId: "1" })])]) };
+  for (const [l, v] of Object.entries(bad)) test("응답 거절: " + l, async () => { const e = await fail(reply(v)); assert.equal(e.sessionChanged, false); });
+  test("[회귀 G-2] 사유가 WORKER_WITHDRAWN인 미선정은 일반 미선정으로 받지 않아야 함", async () => { await fail(reply(gpage([person(1, [withdrawn(1, { workStatus: "NOT_SELECTED" })])]), "NOT_SELECTED")); });
+  test("필터와 맞는 날짜가 없는 사람 거절", async () => { await fail(reply(gpage([person(1)]), "CONFIRMED")); });
+  test("같은 커서 반복 거절", async () => { fx.on("GET", URL_({ cursor: "abc" }), json(200, gpage([person(1)], { hasMore: true, nextCursor: "abc" }))); await fail(get("ALL", 20, "abc")); });
+  for (const [s, code, changed] of [[401, null, true], [403, "EMPLOYER_ROLE_REQUIRED", true], [403, null, true], [404, "JOB_POSTING_NOT_FOUND", false], [400, "INVALID_CURSOR", false], [500, null, false], [503, null, false]]) test("HTTP " + s + " " + code, async () => { fx.on("GET", URL_(), json(s, code ? { code } : {})); const e = await fail(get()); assert.deepEqual([e.status, e.code, e.sessionChanged], [s, code, changed]); });
+  test("HTML 200·깨진 JSON 거절", async () => { for (const r of [html(200), new Response("{", { status: 200, headers: { "Content-Type": "application/json" } })]) { fx.on("GET", URL_(), r); await fail(get()); } });
+  for (const [l, m] of [["로그아웃", null], ["근로자", { ...WORKER, id: EMPLOYER.id }], ["다른 고용주", { ...EMPLOYER, id: 9 }]]) test("조회 전·후 " + l + " → 자료 없음", async () => { session = m; assert.equal((await fail(get())).sessionChanged, true); assert.equal(groupCalls(fx).length, 0); session = EMPLOYER; fx.on("GET", URL_(), () => { session = m; return json(200, gpage([person(1)])); }); assert.equal((await fail(get())).sessionChanged, true); });
+  test("시간 초과", async () => { fx.on("GET", URL_(), () => deferred().promise); const p = fail(get()); await flush(8); clock.fire(15000); assert.match((await p).message, /시간/); });
+});
+describe("훅", () => {
+  let root, hook, props, visibility;
+  function H() { hook = useFarmPostingApplicants(...props); return null; }
+  const settle = async () => { await act(async () => { await flush(16); }); }, draw = async () => { await act(async () => root.render(h(H))); await settle(); };
+  const fire = async (n, t = window, init = {}) => { await act(async () => { t.dispatchEvent(Object.assign(new window.Event(n), init)); }); }, fs = async (...a) => { await fire(...a); await settle(); };
+  beforeEach(() => { visibility = "visible"; Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility }); props = [EMPLOYER.id, 1, "ALL", 20, null]; root = createRoot(document.createElement("div")); for (const status of ["ALL", "PENDING"]) for (const limit of [20, 50]) fx.always("GET", URL_({ status, limit }), () => json(200, gpage([person(1)]))); });
+  afterEach(async () => { await act(async () => root.unmount()); await settle(); delete document.visibilityState; });
+  for (const [l, hide, show] of [["blur", () => fire("blur"), () => fs("focus")], ["탭 숨김", () => { visibility = "hidden"; return fire("visibilitychange", document); }, () => { visibility = "visible"; return fs("visibilitychange", document); }], ["pagehide", () => fire("pagehide"), () => fs("pageshow", window, { persisted: true })]]) {
+    test(l + ": 즉시 숨김, 복귀는 세션 확인 뒤 재조회", async () => { await draw(); assert.ok(hook.data); await hide(); assert.equal(hook.data, null); await act(async () => hook.refresh()); const n = groupCalls(fx).length; await settle(); assert.equal(groupCalls(fx).length, n, "숨김 중 조회 없음"); const d = deferred(); fx.on("GET", ME, () => d.promise); await show(); assert.equal(hook.data, null, "세션 확인 전"); d.resolve(json(200, EMPLOYER)); await settle(); assert.ok(hook.data); assert.equal(groupCalls(fx).length, n + 1); });
+    for (const [k, m] of [["로그아웃", null], ["다른 회원", { ...EMPLOYER, id: 9 }], ["근로자", { ...WORKER, id: EMPLOYER.id }]]) test(l + " 뒤 " + k + " → 이전 자료 복구 없음", async () => { await draw(); await hide(); session = m; await show(); assert.equal(hook.data, null); assert.equal(hook.error.sessionChanged, true); });
+    test(l + " 전 요청의 늦은 응답은 무시", async () => { const late = lateIgnoringAbort(); fx.on("GET", URL_(), () => late.promise); await draw(); await hide(); late.resolve(json(200, gpage([person(9)]))); await settle(); assert.equal(hook.data, null); await show(); assert.equal(hook.data.items[0].workerId, 501); });
+  }
+  for (const s of [401, 403]) test("새로 조회가 " + s + "이면 이전 자료를 되살리지 않음", async () => { await draw(); fx.on("GET", URL_(), json(s, {})); await act(async () => hook.refresh()); await settle(); assert.equal(hook.data, null); assert.equal(hook.error.sessionChanged, true); });
+  test("필터·개수·회원 변경은 즉시 비우고 이전 응답 무시", async () => { const late = lateIgnoringAbort(); fx.on("GET", URL_(), () => late.promise); await draw(); props = [EMPLOYER.id, 1, "PENDING", 50, null]; await draw(); late.resolve(json(200, gpage([person(9)]))); await settle(); assert.equal(hook.data.items[0].workerId, 501); props = [9, 1, "PENDING", 50, null]; session = { ...EMPLOYER, id: 9 }; const d = deferred(); fx.on("GET", ME, () => d.promise); await draw(); assert.equal(hook.data, null); d.resolve(json(200, session)); await settle(); });
+  test("숨김 중 필터를 바꾸면 복귀 때 새 조건만 조회", async () => { await draw(); await fire("blur"); const n = groupCalls(fx).length; props = [EMPLOYER.id, 1, "PENDING", 20, null]; await draw(); assert.equal(groupCalls(fx).length, n); await fs("focus"); assert.equal(groupCalls(fx).at(-1).url, URL_({ status: "PENDING" })); assert.equal(groupCalls(fx).length, n + 1); });
+  test("화면을 떠나면 요청 중단", async () => { fx.on("GET", URL_(), () => deferred().promise); await draw(); await act(async () => root.unmount()); assert.equal(groupCalls(fx)[0].signal.aborted, true); root = createRoot(document.createElement("div")); });
+});
+
+// 재검증 보완(g1-g3-recheck): 지원 취소·미선정 양방향 대응의 정상 통과 쪽
+for (const ws of ["CANCELLED", "PENDING", "UNKNOWN"]) test("[회귀] 지원 취소 대응: WORKER_WITHDRAWN인데 근무 상태 " + ws + " 거절", async () => { await fail(reply(gpage([person(1, [withdrawn(1, { workStatus: ws })])]))); });
+test("[회귀] 지원 취소 대응: 다른 사유의 미선정은 일반 미선정으로 통과", async () => { const r = await reply(gpage([person(1, [date(1, { status: "NOT_SELECTED", workStatus: "NOT_SELECTED", notSelectedReasonCode: "EMPLOYER_REJECTED" })])])); assert.equal(r.items[0].dates[0].workStatus, "NOT_SELECTED"); });
+test("[회귀] 지원 취소 대응: 정상 지원 취소는 통과", async () => { const r = await reply(gpage([person(1, [withdrawn(1)])])); assert.equal(r.items[0].dates[0].workStatus, "WITHDRAWN"); });
+test("[회귀] 지원 취소 대응: 미선정 사유 없는 일반 미선정 통과", async () => { const r = await reply(gpage([person(1, [date(1, { status: "NOT_SELECTED", workStatus: "NOT_SELECTED" })])])); assert.equal(r.items[0].dates[0].workStatus, "NOT_SELECTED"); });
