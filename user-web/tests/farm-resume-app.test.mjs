@@ -83,3 +83,29 @@ test("[회귀 R-4] 서버 이력서 폼을 열 때 기존 화면 스크롤 복�
   assert.equal(puts().length,0);
  }finally{window.HTMLElement.prototype.scrollTo=old;}
 });
+
+test("이력서 저장은 수정 버튼 초점을 복원하고 MY 지원 건수를 다시 조회하지 않음", async () => {
+  const summaryUrl = "/api/farm/me/applications/summary";
+  const summaryReads = () => fx.calls.filter(call => call.method === "GET" && call.url === summaryUrl).length;
+  fx.always("GET", summaryUrl, () => json(200, { totalCount: 7 }));
+  await nav("홈");
+  await nav("MY");
+  const metric = () => byText(container, ".farm-profile-metrics button", "지원한 일자리");
+  assert.match(metric().textContent, /7/);
+  await edit();
+  await type("저장할 소개");
+  await confirm();
+  const readsBeforeSave = summaryReads();
+  fx.always("GET", summaryUrl, () => json(401, {}));
+  const button = saveBtn();
+  button.focus();
+  await act(async () => button.form.requestSubmit(button));
+  await settle();
+  assert.equal(puts().length, 1);
+  assert.equal(panel().querySelector("form"), null);
+  assert.equal(document.activeElement, byText(panel(), "button", "이력서 수정"));
+  assert.equal(summaryReads(), readsBeforeSave);
+  assert.match(metric().textContent, /7/);
+  await nav("홈");
+  assert.ok(summaryReads() > readsBeforeSave, "실제 화면 이동은 지원 건수를 다시 조회");
+});
