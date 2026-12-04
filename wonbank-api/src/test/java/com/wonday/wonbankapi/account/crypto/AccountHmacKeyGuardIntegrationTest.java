@@ -11,6 +11,7 @@ import java.util.Base64;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,9 +20,6 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.wonday.wonbankapi.account.entity.BankAccount;
 import com.wonday.wonbankapi.account.entity.BankCryptoKeyRegistry;
@@ -31,10 +29,11 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.support.AccountCryptoV1Vectors;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@Testcontainers
+@Tag("integration")
 @DisplayName("계좌 HMAC 키 등록 및 검증 통합 테스트")
 class AccountHmacKeyGuardIntegrationTest {
 
@@ -46,8 +45,7 @@ class AccountHmacKeyGuardIntegrationTest {
 	private static final String HMAC_KEY = randomKey();
 	private static final String OTHER_HMAC_KEY = randomKey();
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_hmac_guard_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_hmac_guard_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

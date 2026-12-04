@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,9 +33,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
@@ -50,6 +48,7 @@ import com.wonday.wonbankapi.funding.service.SimulationFundingProcessor;
 import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository;
 import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
@@ -60,7 +59,7 @@ import jakarta.persistence.PersistenceContext;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("본인 계좌 충전 시 고객 상태 갱신 통합 테스트")
 class SimulationFundingOwnerRefreshIntegrationTest {
 
@@ -70,9 +69,7 @@ class SimulationFundingOwnerRefreshIntegrationTest {
 	private static final String ACCOUNT_REF = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 	private static final String FUNDING_REF = "11111111-2222-4333-8444-555555555555";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName(
-		"wonbank_funding_owner_refresh_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_funding_owner_refresh_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

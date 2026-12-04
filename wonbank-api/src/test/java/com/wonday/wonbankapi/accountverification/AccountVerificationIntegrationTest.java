@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -37,9 +38,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
@@ -63,13 +61,14 @@ import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("외부 서비스 계좌 확인 API 통합 테스트")
 class AccountVerificationIntegrationTest {
 
@@ -85,9 +84,7 @@ class AccountVerificationIntegrationTest {
 	private static final String REQUEST_KEY =
 		"6f846e21-b992-4b61-a14b-63013775f683";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4")
-		.withDatabaseName("wonbank_verification_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_verification_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

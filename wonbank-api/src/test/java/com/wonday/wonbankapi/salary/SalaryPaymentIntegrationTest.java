@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -38,9 +39,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
@@ -61,6 +59,7 @@ import com.wonday.wonbankapi.outbox.dto.TransactionSucceededEvent;
 import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -73,7 +72,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("농업 서버 급여 지급 API 통합 테스트")
 class SalaryPaymentIntegrationTest {
 
@@ -81,8 +80,7 @@ class SalaryPaymentIntegrationTest {
 	private static final String FARM_TOKEN = "salary-farm-test-token";
 	private static final String INSURANCE_TOKEN = "salary-insurance-test-token";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_salary_payment_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_salary_payment_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

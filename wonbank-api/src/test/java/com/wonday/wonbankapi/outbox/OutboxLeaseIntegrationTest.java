@@ -26,6 +26,7 @@ import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,9 +39,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
 import com.wonday.wonbankapi.account.entity.BankAccount;
@@ -56,6 +54,7 @@ import com.wonday.wonbankapi.outbox.entity.OutboxEvent.Status;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.outbox.service.OutboxLeaseService;
 import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -63,15 +62,14 @@ import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@Testcontainers
+@Tag("integration")
 @Import(OutboxLeaseIntegrationTest.ClockConfiguration.class)
 @DisplayName("outbox 선점 및 만료 복구 MySQL 통합 테스트")
 class OutboxLeaseIntegrationTest {
 
 	private static final Instant BASE_INSTANT = Instant.parse("2026-12-01T15:00:00.123456Z");
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_outbox_lease_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_outbox_lease_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {

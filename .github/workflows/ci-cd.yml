@@ -24,6 +24,9 @@ jobs:
           - app: insurance-api
             name: insurance
             database: insurance_db
+          - app: wonbank-api
+            name: wonbank
+            database: wonbank_db
     services:
       mysql:
         image: mysql:8.4
@@ -65,6 +68,10 @@ jobs:
           MYSQL_TEST_PASSWORD: ci-root
           RABBITMQ_PASSWORD: ci-rabbitmq
         run: ./gradlew --no-daemon test bootJar
+      - name: Run wonbank tests and build executable JAR
+        if: matrix.app == 'wonbank-api'
+        working-directory: wonbank-api
+        run: ./gradlew --no-daemon clean test bootJar
       - name: Name release artifact
         working-directory: ${{ matrix.app }}
         env:
@@ -142,6 +149,8 @@ jobs:
         run: |
           mkdir -p release
           cp artifacts/farm-api/farm.jar artifacts/insurance-api/insurance.jar release/
+          cp artifacts/wonbank-api/wonbank.jar release/
+          test -s release/wonbank.jar
           mv artifacts/user-web artifacts/admin-web artifacts/won-banking-web release/
           test -s release/user-web/index.html
           test -s release/admin-web/index.html

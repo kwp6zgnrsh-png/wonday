@@ -10,6 +10,7 @@ import java.time.Duration;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,12 +18,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.wonday.wonbankapi.account.repository.BankAccountRepository;
 import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction.TransactionType;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
@@ -31,7 +30,7 @@ import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
+@Tag("integration")
 @DisplayName("거래 조회 Accept 헤더 실제 HTTP 통합 테스트")
 class InternalTransactionQueryAcceptIntegrationTest {
 
@@ -46,8 +45,7 @@ class InternalTransactionQueryAcceptIntegrationTest {
 		.connectTimeout(Duration.ofSeconds(10))
 		.build();
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_query_accept_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_query_accept_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {
