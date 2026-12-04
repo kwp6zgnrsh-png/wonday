@@ -43,7 +43,13 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
 		          and event.lockedUntil <= :now
 		      )
 		  )
-		order by event.id asc
+		order by
+		    case
+		        when event.status = :processingStatus
+		            then event.lockedUntil
+		        else event.nextAttemptAt
+		    end asc,
+		    event.id asc
 		""")
 	List<Long> findClaimableIds(@Param("readyStatuses") List<Status> readyStatuses,
 		@Param("processingStatus") Status processingStatus, @Param("now") LocalDateTime now, Pageable pageable);

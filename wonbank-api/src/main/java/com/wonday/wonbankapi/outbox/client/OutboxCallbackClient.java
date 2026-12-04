@@ -1,6 +1,5 @@
 package com.wonday.wonbankapi.outbox.client;
 
-import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -8,6 +7,10 @@ import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -115,22 +118,37 @@ public class OutboxCallbackClient {
 			.POST(HttpRequest.BodyPublishers.ofString(claimed.payload(), StandardCharsets.UTF_8))
 			.build();
 
+		CompletableFuture<HttpResponse<Void>> responseFuture = httpClient.sendAsync(request,
+			HttpResponse.BodyHandlers.discarding());
+
 		try {
-			HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
+			// 응답 헤더뿐 아니라 본문 수신 완료까지 제한 시간을 적용한다.
+			HttpResponse<Void> response = responseFuture.get(requestTimeout.toMillis(), TimeUnit.MILLISECONDS);
 
 			int status = response.statusCode();
 
 			if (status != 200 && status != 204) {
 				throw new OutboxDeliveryException("CALLBACK_HTTP_" + status, "외부 서버가 이벤트 수신 완료를 응답하지 않았습니다.");
 			}
-		} catch (HttpTimeoutException exception) {
+		} catch (TimeoutException exception) {
+			// 대기만 종료하지 않고 원래 HTTP 요청도 취소한다.
+			responseFuture.cancel(true);
+
 			throw new OutboxDeliveryException("CALLBACK_TIMEOUT", "외부 통지 응답 제한 시간을 초과했습니다.", exception);
 		} catch (InterruptedException exception) {
+			responseFuture.cancel(true);
 			Thread.currentThread().interrupt();
 
 			throw new OutboxDeliveryException("CALLBACK_INTERRUPTED", "외부 통지 작업이 중단됐습니다.", exception);
-		} catch (IOException exception) {
-			throw new OutboxDeliveryException("CALLBACK_IO_ERROR", "외부 서버와 통신하지 못했습니다.", exception);
+		} catch (ExecutionException exception) {
+			Throwable cause = exception.getCause();
+
+			if (cause instanceof HttpTimeoutException) {
+				throw new OutboxDeliveryException("CALLBACK_TIMEOUT", "외부 통지 응답 제한 시간을 초과했습니다.", cause);
+			}
+
+			throw new OutboxDeliveryException("CALLBACK_IO_ERROR", "외부 서버와 통신하지 못했습니다.",
+				cause == null ? exception : cause);
 		}
 	}
 

@@ -14,16 +14,21 @@ import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -76,11 +81,16 @@ class OutboxCallbackClientTest {
 	private OutboxCallbackClient client;
 	private String baseUrl;
 
+	private CountDownLatch stalledHeadersSent;
+	private CountDownLatch releaseStalledResponse;
+
 	private volatile int responseStatus;
 
 	@BeforeEach
 	void setUp() throws IOException {
 		responseStatus = 204;
+		stalledHeadersSent = new CountDownLatch(1);
+		releaseStalledResponse = new CountDownLatch(1);
 
 		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 
@@ -93,6 +103,7 @@ class OutboxCallbackClientTest {
 		server.createContext("/insurance", this::handle);
 		server.createContext("/redirect", this::handle);
 		server.createContext("/target", this::handle);
+		server.createContext("/stalled", this::handleStalledResponse);
 		server.start();
 
 		httpClient = new OutboxHttpConfig().outboxHttpClient(1L, 5L);
@@ -104,13 +115,17 @@ class OutboxCallbackClientTest {
 
 	@AfterEach
 	void tearDown() throws InterruptedException {
-		// 인터럽트 복구 테스트의 영향이 다른 테스트에 남지 않게 한다.
+		// 인터럽트 테스트의 상태를 다른 테스트에 남기지 않는다.
 		Thread.interrupted();
 
-		httpClient.close();
+		// 실패한 테스트에서도 응답 본문 대기를 먼저 해제한다.
+		releaseStalledResponse.countDown();
+
 		server.stop(0);
 		executor.shutdownNow();
 		executor.awaitTermination(5, TimeUnit.SECONDS);
+
+		httpClient.close();
 	}
 
 	@ParameterizedTest
@@ -137,7 +152,6 @@ class OutboxCallbackClientTest {
 		assertThat(request.contentType()).isEqualTo("application/json");
 		assertThat(request.accept()).isEqualTo("application/json");
 
-		// JSON을 다시 직렬화하지 않고 저장된 문자열을 그대로 전송한다.
 		assertThat(request.body()).isEqualTo(claimed.payload());
 
 		assertThat(objectMapper.readTree(request.body()).path("eventRef").asText()).isEqualTo(EVENT_REF);
@@ -272,26 +286,118 @@ class OutboxCallbackClientTest {
 
 	@ParameterizedTest
 	@MethodSource("communicationFailures")
-	@DisplayName("통신 오류를 분류하고 인터럽트 발생 시 스레드 상태를 복구한다")
-	void classifiesCommunicationFailure(Exception failure, String expectedCode) throws Exception {
+	@DisplayName("비동기 HTTP 요청의 통신 오류를 기존 오류 코드로 분류한다")
+	void classifiesCommunicationFailure(Exception failure, String expectedCode) {
 		HttpClient failingHttpClient = mock(HttpClient.class);
 
-		when(failingHttpClient.send(any(HttpRequest.class),
-			ArgumentMatchers.<HttpResponse.BodyHandler<Void>>any())).thenThrow(failure);
+		CompletableFuture<HttpResponse<Void>> failedResponse = CompletableFuture.failedFuture(failure);
+
+		when(failingHttpClient.sendAsync(any(HttpRequest.class),
+			ArgumentMatchers.<HttpResponse.BodyHandler<Void>>any())).thenReturn(failedResponse);
 
 		OutboxCallbackClient failingClient = newClient(failingHttpClient, settings);
 
+		assertThatThrownBy(
+			() -> failingClient.deliver(claimed(ClientService.FARM, TransactionType.SALARY))).isInstanceOfSatisfying(
+				OutboxDeliveryException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(expectedCode))
+			.hasCause(failure);
+
+		assertThat(Thread.currentThread().isInterrupted()).isFalse();
+		assertThat(received).isEmpty();
+	}
+
+	@Test
+	@DisplayName("전체 응답 대기 시간이 초과되면 원래 HTTP 요청을 취소한다")
+	void cancelsOriginalRequestOnTimeout() throws Exception {
+		HttpClient controlledHttpClient = mock(HttpClient.class);
+
+		@SuppressWarnings("unchecked") CompletableFuture<HttpResponse<Void>> responseFuture = mock(
+			CompletableFuture.class);
+
+		when(controlledHttpClient.sendAsync(any(HttpRequest.class),
+			ArgumentMatchers.<HttpResponse.BodyHandler<Void>>any())).thenReturn(responseFuture);
+
+		TimeoutException timeout = new TimeoutException("응답 본문 수신 중단");
+
+		when(responseFuture.get(5_000L, TimeUnit.MILLISECONDS)).thenThrow(timeout);
+
+		OutboxCallbackClient controlledClient = newClient(controlledHttpClient, settings);
+
+		assertThatThrownBy(
+			() -> controlledClient.deliver(claimed(ClientService.FARM, TransactionType.SALARY))).isInstanceOfSatisfying(
+			OutboxDeliveryException.class,
+			exception -> assertThat(exception.getErrorCode()).isEqualTo("CALLBACK_TIMEOUT")).hasCause(timeout);
+
+		verify(responseFuture).cancel(true);
+		assertThat(received).isEmpty();
+	}
+
+	@Test
+	@DisplayName("응답 대기 중 인터럽트가 발생하면 요청을 취소하고 인터럽트 상태를 복구한다")
+	void cancelsOriginalRequestAndRestoresInterrupt() throws Exception {
+		HttpClient controlledHttpClient = mock(HttpClient.class);
+
+		@SuppressWarnings("unchecked") CompletableFuture<HttpResponse<Void>> responseFuture = mock(
+			CompletableFuture.class);
+
+		when(controlledHttpClient.sendAsync(any(HttpRequest.class),
+			ArgumentMatchers.<HttpResponse.BodyHandler<Void>>any())).thenReturn(responseFuture);
+
+		InterruptedException interruption = new InterruptedException("테스트 작업 중단");
+
+		when(responseFuture.get(5_000L, TimeUnit.MILLISECONDS)).thenThrow(interruption);
+
+		OutboxCallbackClient controlledClient = newClient(controlledHttpClient, settings);
+
 		try {
-			assertThatThrownBy(() -> failingClient.deliver(
+			assertThatThrownBy(() -> controlledClient.deliver(
 				claimed(ClientService.FARM, TransactionType.SALARY))).isInstanceOfSatisfying(
-				OutboxDeliveryException.class,
-				exception -> assertThat(exception.getErrorCode()).isEqualTo(expectedCode)).hasCause(failure);
+					OutboxDeliveryException.class,
+					exception -> assertThat(exception.getErrorCode()).isEqualTo("CALLBACK_INTERRUPTED"))
+				.hasCause(interruption);
 
-			assertThat(Thread.currentThread().isInterrupted()).isEqualTo(failure instanceof InterruptedException);
-
-			assertThat(received).isEmpty();
+			verify(responseFuture).cancel(true);
+			assertThat(Thread.currentThread().isInterrupted()).isTrue();
 		} finally {
 			Thread.interrupted();
+		}
+	}
+
+	@Test
+	@Timeout(15)
+	@DisplayName("헤더 도착 후 본문이 멈춰도 제한 시간 내 실패하고 다음 정상 콜백을 전송한다")
+	void timesOutStalledBodyAndSendsNextCallback() throws Exception {
+		OutboxCallbackSettings stalledSettings = new OutboxCallbackSettings(baseUrl + "/stalled", FARM_TOKEN,
+			baseUrl + "/insurance", INSURANCE_TOKEN);
+
+		OutboxCallbackClient boundedClient = new OutboxCallbackClient(httpClient, stalledSettings, objectMapper, 1L,
+			60L);
+
+		Future<?> stalledDelivery = executor.submit(
+			() -> assertError(() -> boundedClient.deliver(claimed(ClientService.FARM, TransactionType.SALARY)),
+				"CALLBACK_TIMEOUT"));
+
+		try {
+			assertThat(stalledHeadersSent.await(3, TimeUnit.SECONDS)).as("서버가 응답 헤더와 일부 본문을 전송해야 한다").isTrue();
+
+			// 서버가 본문을 끝내지 않은 상태에서 전송 메서드가 반환해야 한다.
+			stalledDelivery.get(4, TimeUnit.SECONDS);
+
+			assertThat(releaseStalledResponse.getCount()).as("서버의 응답 본문은 아직 완료되지 않아야 한다").isEqualTo(1L);
+
+			Future<?> nextDelivery = executor.submit(
+				() -> boundedClient.deliver(claimed(ClientService.INSURANCE, TransactionType.PREMIUM)));
+
+			try {
+				nextDelivery.get(4, TimeUnit.SECONDS);
+			} finally {
+				nextDelivery.cancel(true);
+			}
+
+			assertThat(received).extracting(ReceivedRequest::path).containsExactly("/stalled", "/insurance");
+		} finally {
+			stalledDelivery.cancel(true);
+			releaseStalledResponse.countDown();
 		}
 	}
 
@@ -305,15 +411,9 @@ class OutboxCallbackClientTest {
 
 	private void handle(HttpExchange exchange) throws IOException {
 		try {
-			String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+			recordRequest(exchange);
 
 			String path = exchange.getRequestURI().getPath();
-
-			received.add(new ReceivedRequest(exchange.getRequestMethod(), path,
-				exchange.getRequestHeaders().getFirst("Authorization"),
-				exchange.getRequestHeaders().getFirst("Idempotency-Key"),
-				exchange.getRequestHeaders().getFirst("Content-Type"), exchange.getRequestHeaders().getFirst("Accept"),
-				body));
 
 			if (path.equals("/redirect")) {
 				exchange.getResponseHeaders().set("Location", baseUrl + "/target");
@@ -325,6 +425,36 @@ class OutboxCallbackClientTest {
 		} finally {
 			exchange.close();
 		}
+	}
+
+	private void handleStalledResponse(HttpExchange exchange) throws IOException {
+		try {
+			recordRequest(exchange);
+
+			// 길이 0은 chunked 응답이다. 본문을 닫기 전에는 수신이 끝나지 않는다.
+			exchange.sendResponseHeaders(200, 0);
+			exchange.getResponseBody().write("unfinished".getBytes(StandardCharsets.UTF_8));
+			exchange.getResponseBody().flush();
+
+			stalledHeadersSent.countDown();
+
+			// 테스트가 해제하기 전에는 마지막 chunk를 보내지 않는다.
+			releaseStalledResponse.await();
+		} catch (InterruptedException exception) {
+			Thread.currentThread().interrupt();
+		} finally {
+			exchange.close();
+		}
+	}
+
+	private void recordRequest(HttpExchange exchange) throws IOException {
+		String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+
+		received.add(new ReceivedRequest(exchange.getRequestMethod(), exchange.getRequestURI().getPath(),
+			exchange.getRequestHeaders().getFirst("Authorization"),
+			exchange.getRequestHeaders().getFirst("Idempotency-Key"),
+			exchange.getRequestHeaders().getFirst("Content-Type"), exchange.getRequestHeaders().getFirst("Accept"),
+			body));
 	}
 
 	private ClaimedOutboxEvent claimed(ClientService clientService, TransactionType type) {
@@ -344,7 +474,6 @@ class OutboxCallbackClientTest {
 			type == TransactionType.MOCK_FUNDING ? null : SOURCE_REF, DESTINATION_REF,
 			type == TransactionType.ONE_WON_VERIFICATION ? 1L : 1_000L, "KRW", Status.SUCCEEDED, completedAt);
 
-		// 공백과 줄바꿈도 원문 그대로 전송하는지 확인한다.
 		String payload = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(body);
 
 		return new ClaimedOutboxEvent(400L, EVENT_REF, 300L, OutboxEvent.TRANSACTION_SUCCEEDED, payload, LOCK_TOKEN, 1,
@@ -368,8 +497,7 @@ class OutboxCallbackClientTest {
 
 	private static Stream<Arguments> communicationFailures() {
 		return Stream.of(Arguments.of(new HttpTimeoutException("테스트 타임아웃"), "CALLBACK_TIMEOUT"),
-			Arguments.of(new IOException("테스트 통신 오류"), "CALLBACK_IO_ERROR"),
-			Arguments.of(new InterruptedException("테스트 작업 중단"), "CALLBACK_INTERRUPTED"));
+			Arguments.of(new IOException("테스트 통신 오류"), "CALLBACK_IO_ERROR"));
 	}
 
 	private record ReceivedRequest(String method, String path, String authorization, String idempotencyKey,
