@@ -102,10 +102,13 @@ describe("서버 회원 연결", () => {
       .always("GET", MINE, () => json(200, { jobPostings: [], summary: { postingCount: 0, recruitingPostingCount: 0, applicantCount: 0, pendingCount: 0 }, asOf: "2026-12-01T00:00:00Z" }))
       .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
       .always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }))
+      // 2026-12-03 이력서: 근로자 MY에서 본인 이력서를 조회한다(user-web/docs/farm-resume-api.md). 세션 확인 1회와 조회 전후 /me를 기대값에 더한다.
+      .always("GET", "/api/farm/me/resume", () => json(200, { registered: false, summary: "", experience: "", vehicleOwnership: null, version: 0, updatedAt: null }))
       .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
       .always("GET", "/api/farm/me/applications?status=ALL&limit=20", () => json(200, { items: [], nextCursor: null, hasMore: false }))
       .on("GET", "/api/farm/job-postings?page=0&size=20", json(200, { jobPostings: [], page: 0, size: 20, hasNext: false }));
     const historyCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/applications")).length;
+    const resumeCalls = () => fx.calls.filter(c => c.url === "/api/farm/me/resume").length, RESUME_SESSION_CHECKS = 1;
     const salaryCalls = () => fx.calls.filter(c => c.url === "/api/farm/me/salary-account").length;
     // 2026-12-03 서버 찜: 근로자 찜 건수 조회도 전후 /me 2회를 확인한다. 공고가 0건이라 상태 조회는 없다.
     const favoriteCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/favorites")).length;
@@ -120,7 +123,8 @@ describe("서버 회원 연결", () => {
     assert.ok(workerFavoriteCalls >= 1, "근로자 찜 건수 조회");
     assert.deepEqual([...new Set(fx.calls.filter(c => c.url.startsWith("/api/farm/me/favorites")).map(c => c.method + " " + c.url))], ["GET /api/farm/me/favorites/summary"]);
     const workerAuthCalls = fx.auth().length;
-    assert.equal(workerAuthCalls, 3 + (workerHistoryCalls + salaryCalls() + workerFavoriteCalls) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
+    assert.equal(resumeCalls(), 1, "근로자 MY에서 본인 이력서 조회 1회");
+    assert.equal(workerAuthCalls, 3 + RESUME_SESSION_CHECKS + (workerHistoryCalls + salaryCalls() + resumeCalls() + workerFavoriteCalls) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
     await unmount();
     current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
@@ -129,6 +133,7 @@ describe("서버 회원 연결", () => {
     assert.equal(favoriteCalls(), workerFavoriteCalls, "고용주는 찜 요청 없음");
     const mineCalls = fx.calls.filter(c => c.url === MINE).length;
     assert.ok(mineCalls >= 1, "고용주 재마운트 후 본인 공고 조회");
+    assert.equal(resumeCalls(), 1, "고용주는 이력서 조회 없음");
     assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
     const EMPLOYER_CANCELLATION_MOUNT_CHECKS = 1;
     const EMPLOYER_EARLY_END_MOUNT_CHECKS = 1;
@@ -136,7 +141,8 @@ describe("서버 회원 연결", () => {
       fx.auth(),
       Array(
         4 +
-        (workerHistoryCalls + salaryCalls() + workerFavoriteCalls + mineCalls) * 2 +
+        RESUME_SESSION_CHECKS +
+        (workerHistoryCalls + salaryCalls() + resumeCalls() + workerFavoriteCalls + mineCalls) * 2 +
         EMPLOYER_CANCELLATION_MOUNT_CHECKS +
         EMPLOYER_EARLY_END_MOUNT_CHECKS
       ).fill("GET /me")

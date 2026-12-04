@@ -25,6 +25,8 @@ beforeEach(async()=>{
   .always("GET","/api/farm/job-search/options",()=>json(200,searchOptions()))
   .always("GET","/api/farm/me/applications/summary",()=>json(200,{totalCount:0}))
   .always("GET","/api/farm/me/salary-account",()=>json(200,{registered:false,bankCode:null,maskedAccountNumber:null,accountHolderName:null,version:0}))
+  // main 통합: MY의 서버 이력서 조회도 모의한다. 찜·포커스·정보 보호 기대는 유지한다.
+  .always("GET","/api/farm/me/resume",()=>json(200,{registered:false,summary:"",experience:"",vehicleOwnership:null,version:0,updatedAt:null}))
   .always("GET",base+"/summary",()=>json(200,{totalCount:active?1:0}))
   .always("GET",base+"?limit=20",()=>json(200,{items:active?[{state:state(2),posting:savedPosting}]:[],nextCursor:null,hasMore:false}))
   .always("DELETE",base+"/2",()=>{active=false;version=2;return json(200,state(2));});

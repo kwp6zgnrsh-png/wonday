@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.resume.ResumeApiTest" tests="14" skipped="0" failures="5" errors="0" timestamp="2026-12-03T14:10:00.110Z" hostname="DESKTOP-AREU9S4" time="23.186">
+  <properties/>
+  <testcase name="malformedBodyIs400()" classname="com.wonday.farm.resume.ResumeApiTest" time="3.16"/>
+  <testcase name="[1] summary = &quot;123&quot;" classname="com.wonday.farm.resume.ResumeApiTest" time="0.523">
+    <failure message="org.mockito.exceptions.verification.NeverWantedButInvoked: &#10;resumeService.put(&lt;any long&gt;, &lt;any&gt;);&#10;Never wanted here:&#10;-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)&#10;But invoked here:&#10;-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=0, summary=123, experience=b, vehicleOwnership=OWNED]]&#10;" type="org.mockito.exceptions.verification.NeverWantedButInvoked">org.mockito.exceptions.verification.NeverWantedButInvoked:
+resumeService.put(&lt;any long&gt;, &lt;any&gt;);
+Never wanted here:
+-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+But invoked here:
+-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=0, summary=123, experience=b, vehicleOwnership=OWNED]]
+
+	at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+	at com.wonday.farm.resume.ResumeApiTest.reproR2NonStringSummaryIsRejected(ResumeApiTest.java:36)
+</failure>
+  </testcase>
+  <testcase name="[2] summary = &quot;true&quot;" classname="com.wonday.farm.resume.ResumeApiTest" time="0.119">
+    <failure message="org.mockito.exceptions.verification.NeverWantedButInvoked: &#10;resumeService.put(&lt;any long&gt;, &lt;any&gt;);&#10;Never wanted here:&#10;-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)&#10;But invoked here:&#10;-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=0, summary=true, experience=b, vehicleOwnership=OWNED]]&#10;" type="org.mockito.exceptions.verification.NeverWantedButInvoked">org.mockito.exceptions.verification.NeverWantedButInvoked:
+resumeService.put(&lt;any long&gt;, &lt;any&gt;);
+Never wanted here:
+-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+But invoked here:
+-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=0, summary=true, experience=b, vehicleOwnership=OWNED]]
+
+	at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+	at com.wonday.farm.resume.ResumeApiTest.reproR2NonStringSummaryIsRejected(ResumeApiTest.java:36)
+</failure>
+  </testcase>
+  <testcase name="putUsesSessionOwnerNotBodyOwner()" classname="com.wonday.farm.resume.ResumeApiTest" time="0.13"/>
+  <testcase name="[1] version = &quot;0.9&quot;" classname="com.wonday.farm.resume.ResumeApiTest" time="0.106">
+    <failure message="org.mockito.exceptions.verification.NeverWantedButInvoked: &#10;resumeService.put(&lt;any long&gt;, &lt;any&gt;);&#10;Never wanted here:&#10;-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)&#10;But invoked here:&#10;-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=0, summary=a, experience=b, vehicleOwnership=OWNED]]&#10;" type="org.mockito.exceptions.verification.NeverWantedButInvoked">org.mockito.exceptions.verification.NeverWantedButInvoked:
+resumeService.put(&lt;any long&gt;, &lt;any&gt;);
+Never wanted here:
+-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+But invoked here:
+-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=0, summary=a, experience=b, vehicleOwnership=OWNED]]
+
+	at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+	at com.wonday.farm.resume.ResumeApiTest.reproR2NonIntegerVersionIsRejected(ResumeApiTest.java:35)
+</failure>
+  </testcase>
+  <testcase name="[2] version = &quot;\&quot;0\&quot;&quot;" classname="com.wonday.farm.resume.ResumeApiTest" time="0.068">
+    <failure message="org.mockito.exceptions.verification.NeverWantedButInvoked: &#10;resumeService.put(&lt;any long&gt;, &lt;any&gt;);&#10;Never wanted here:&#10;-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)&#10;But invoked here:&#10;-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=0, summary=a, experience=b, vehicleOwnership=OWNED]]&#10;" type="org.mockito.exceptions.verification.NeverWantedButInvoked">org.mockito.exceptions.verification.NeverWantedButInvoked:
+resumeService.put(&lt;any long&gt;, &lt;any&gt;);
+Never wanted here:
+-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+But invoked here:
+-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=0, summary=a, experience=b, vehicleOwnership=OWNED]]
+
+	at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+	at com.wonday.farm.resume.ResumeApiTest.reproR2NonIntegerVersionIsRejected(ResumeApiTest.java:35)
+</failure>
+  </testcase>
+  <testcase name="[3] version = &quot;1.0&quot;" classname="com.wonday.farm.resume.ResumeApiTest" time="0.087">
+    <failure message="org.mockito.exceptions.verification.NeverWantedButInvoked: &#10;resumeService.put(&lt;any long&gt;, &lt;any&gt;);&#10;Never wanted here:&#10;-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)&#10;But invoked here:&#10;-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=1, summary=a, experience=b, vehicleOwnership=OWNED]]&#10;" type="org.mockito.exceptions.verification.NeverWantedButInvoked">org.mockito.exceptions.verification.NeverWantedButInvoked:
+resumeService.put(&lt;any long&gt;, &lt;any&gt;);
+Never wanted here:
+-&gt; at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+But invoked here:
+-&gt; at com.wonday.farm.resume.ResumeApi.put(ResumeApi.java:16) with arguments: [7, Input[expectedVersion=1, summary=a, experience=b, vehicleOwnership=OWNED]]
+
+	at com.wonday.farm.resume.ResumeService.put(ResumeService.java:22)
+	at com.wonday.farm.resume.ResumeApiTest.reproR2NonIntegerVersionIsRejected(ResumeApiTest.java:35)
+</failure>
+  </testcase>
+  <testcase name="ownReadIsNotCached()" classname="com.wonday.farm.resume.ResumeApiTest" time="0.044"/>
+  <testcase name="serviceErrorsKeepStatusCodeAndNoStore()" classname="com.wonday.farm.resume.ResumeApiTest" time="0.125"/>
+  <testcase name="unregisteredReadShape()" classname="com.wonday.farm.resume.ResumeApiTest" time="0.024"/>
+  <testcase name="bodyMemberIdIsIgnoredAndFieldsAreExact()" classname="com.wonday.farm.resume.ResumeApiTest" time="0.151"/>
+  <testcase name="emptyArrayAndNonJsonBodiesNeverReachService()" classname="com.wonday.farm.resume.ResumeApiTest" time="0.136"/>
+  <testcase name="employerCannotReadWorkerResume()" classname="com.wonday.farm.resume.ResumeApiTest" time="0.06"/>
+  <testcase name="missingOrInvalidPrincipalAndEmployerAreForbidden()" classname="com.wonday.farm.resume.ResumeApiTest" time="0.049"/>
+  <system-out><![CDATA[23:10:12.586 [Test worker] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 9.1.5.Final
+23:10:15.931 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:15.942 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:15.973 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 25 ms
+23:10:19.866 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:19.866 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:19.869 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+23:10:20.628 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:20.629 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:20.630 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+23:10:20.853 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:20.868 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:20.871 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+23:10:21.127 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:21.134 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:21.139 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+23:10:21.451 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:21.451 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:21.457 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 4 ms
+23:10:22.077 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:22.082 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:22.093 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+23:10:22.312 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:22.313 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:22.316 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+23:10:22.413 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:22.415 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:22.417 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 2 ms
+23:10:22.597 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:22.598 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:22.600 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+23:10:22.686 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:22.686 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:22.689 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 2 ms
+23:10:22.922 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:22.922 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:22.926 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+23:10:23.056 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpMediaTypeNotSupportedException: Content-Type 'text/plain' is not supported]
+23:10:23.118 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:23.118 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:23.131 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+23:10:23.243 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+23:10:23.243 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+23:10:23.244 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\HCB\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.18.15\de6980bb799c25bb1fe9e6c434201299cb5e694e\byte-buddy-agent-1.18.15.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

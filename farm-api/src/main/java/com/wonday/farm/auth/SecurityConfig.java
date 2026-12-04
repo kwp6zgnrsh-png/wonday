@@ -98,6 +98,8 @@ public class SecurityConfig {
 					.requestMatchers(HttpMethod.GET, "/api/me/favorites", "/api/me/favorites/*").hasRole("WORKER")
                     .requestMatchers(HttpMethod.PUT, "/api/me/favorites/*").hasRole("WORKER")
                     .requestMatchers(HttpMethod.DELETE, "/api/me/favorites/*").hasRole("WORKER")
+					.requestMatchers(HttpMethod.GET, "/api/me/resume").hasRole("WORKER")
+                    .requestMatchers(HttpMethod.PUT, "/api/me/resume").hasRole("WORKER")
                     .requestMatchers(HttpMethod.GET, "/api/me/salary-account").hasRole("WORKER")
 					.requestMatchers(HttpMethod.PUT, "/api/me/salary-account").hasRole("WORKER")
 					.requestMatchers(HttpMethod.DELETE, "/api/me/salary-account").hasRole("WORKER")
