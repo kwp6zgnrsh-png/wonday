@@ -48,6 +48,9 @@ import { FarmPostingQueryNotice, FarmPostingQueryPages } from "../domains/farm/c
 import FarmServerSearchControls from "../domains/farm/components/FarmServerSearchControls";
 import { emptyServerSearch } from "../domains/farm/model/farmServerSearch";
 import type { FarmServerSearch } from "../domains/farm/model/farmServerSearch";
+import {useFarmPreferences} from "../domains/farm/hooks/useFarmPreferences";
+import {emptyPreferences,hasPreferences,preferencesSearch} from "../domains/farm/api/farmPreferencesApi";
+import {FarmPreferencesEditor,FarmMatchedJobs} from "../domains/farm/components/FarmServerPreferences";
 import { useFarmPostingRegion } from "../domains/farm/hooks/useFarmPostingRegion";
 import { useFarmWorkGroupUpdate } from "../domains/farm/hooks/useFarmWorkGroupUpdate";
 import { useFarmScheduleCancellation } from "../domains/farm/hooks/useFarmScheduleCancellation";
@@ -411,6 +414,12 @@ function App() {
   const [farmFilters, setFarmFilters] = useState<FarmFilters>(emptyFarmFilters);
   const [farmSearchFilters, setFarmSearchFilters] = useState<FarmSearchFilters>(emptyFarmSearchFilters);
   const [farmProfilePage, setFarmProfilePage] = useState<FarmProfilePage>("지원한 일자리");
+  const preferencesMemberId=app==="farm"&&farmLogin&&farmMember?.role==="WORKER"&&!farmAuth.operation?farmMember.id:null;
+  const preferencesEnabled=preferencesMemberId!==null&&(tab==="마이페이지"&&["맞춤 설정","맞춤 일자리"].includes(farmProfilePage)||tab==="일자리"&&farmBrowseMode==="맞춤 일자리");
+  const farmPreferenceActions=useFarmPreferences(preferencesMemberId,preferencesEnabled);
+  const preferencesView=farmPreferenceActions.state.current;
+  const matchedWanted=preferencesMemberId!==null&&(tab==="마이페이지"&&farmProfilePage==="맞춤 일자리"||tab==="일자리"&&farmBrowseMode==="맞춤 일자리");
+  const matchedQuery=useFarmPostingList(matchedWanted&&farmPreferenceActions.ready&&!farmPreferenceActions.state.loading&&!farmPreferenceActions.state.readError&&preferencesView&&hasPreferences(preferencesView)?preferencesMemberId:null,preferencesSearch(preferencesView??emptyPreferences));
   const [applicationListVisit, setApplicationListVisit] = useState(0);
   const applicationCountQuery = useFarmApplicationCount(
     app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation && !detail && !work && ["홈", "마이페이지"].includes(tab) ? farmMember.id : null,
@@ -619,7 +628,7 @@ function App() {
   const listedJobs = isEmployer ? ownedJobs : farmPostingQuery.items.map(item => ({ ...postingCard(item),
     matchingDates: !!(effectiveServerSearch.dates.length || effectiveServerSearch.startTime || effectiveServerSearch.endTime) }));
   const farmFavoriteActions = useFarmFavorites(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null,
-    [...listedJobs.map(job => job.id), ...(detail?.serverPosting ? [detail.id] : [])],
+    [...listedJobs.map(job => job.id), ...matchedQuery.items.map(job=>job.jobPostingId), ...(detail?.serverPosting ? [detail.id] : [])],
     tab === "마이페이지" && !detail && !work && farmProfilePage === "찜한 일자리", JSON.stringify([app, tab, detail?.id, work?.id, farmProfilePage]));
   const farmFavorites = Object.values(farmFavoriteActions.states).filter(state => state.favorite).map(state => state.jobPostingId);
   const favoriteCount = farmFavoriteActions.count ?? "—";
@@ -1334,17 +1343,18 @@ function App() {
                           {!isEmployer && <FarmPostingQueryPages query={farmPostingQuery} hideRefresh />}
                         </>)}
                         {["일자리", "내 공고"].includes(tab) && (<>
-                          {isEmployer ? <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
+                          {isEmployer ? <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : farmBrowseMode !== "맞춤 일자리" ? <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : null}
                           <FarmJobList key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} regionContent={isEmployer ? (employerPostingQuery.data ? <FarmWorkManagement serverMode onOpenWorker={setWork} jobs={ownedJobs} works={[]} selectedFarmId={managementFarmId} onChooseFarm={setManagementFarmId} onOpen={openFarmJob} openDays={countOpenDays} onCreate={() => nav("공고 등록")} /> : <p className="fine">내 공고를 조회한 뒤 농장별 현황을 확인할 수 있어요.</p>) : undefined} employer={isEmployer} jobs={listedJobs} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
                             mode={farmBrowseMode} onModeChange={openFarmList} filters={farmFilters}
                             onFilterChange={setFarmFilters} preferences={farmPreferences}
                             serverSearchKey={JSON.stringify(effectiveServerSearch)}
+                            serverMatchedContent={<FarmMatchedJobs actions={farmPreferenceActions} query={matchedQuery} onSettings={()=>openFarmProfile("맞춤 설정")} onOpen={openFarmJob} onCheckSession={()=>{void farmAuth.refresh();}} favoriteIds={farmFavorites} onToggleFavorite={toggleFarmFavorite}/>}
                             serverSearchContent={!isEmployer && farmMember ? <FarmServerSearchControls key={farmMemberId} memberId={farmMember.id} applied={appliedServerSearch} onCheckSession={() => { void farmAuth.refresh(); }}
                               onApply={value => setServerSearch({ memberId: farmMemberId, value })} /> : undefined}
                             searchFilters={farmSearchFilters} onSearchFilterChange={setFarmSearchFilters}
                             onSettings={() => openFarmProfile("맞춤 설정")} onOpen={openFarmJob}
                             openDays={countOpenDays} availableDates={availableFarmDates} />
-                          {!isEmployer && <FarmPostingQueryPages query={farmPostingQuery} />}
+                          {!isEmployer && farmBrowseMode !== "맞춤 일자리" && <FarmPostingQueryPages query={farmPostingQuery} />}
                         </>)}
                         {isEmployer && tab === "이력서 알림" && <div className="farm-query-notice"><p>지원자 알림 연결을 준비하고 있어요. 날짜별 지원자 명단·상세·연락처는 내 공고 → 공고 상세에서 확인할 수 있어요.</p><button type="button" className="secondary" onClick={() => nav("내 공고")}>내 공고 확인</button></div>}
                         {tab === "공고 등록" && isEmployer && farmMember && (
@@ -1373,7 +1383,7 @@ function App() {
                             ] : [
                               ["지원한 일자리", appliedJobCount],
                               ["찜한 일자리", favoriteCount],
-                              ["맞춤 일자리", matchedFarmJobs.length],
+                              ["맞춤 일자리", isEmployer?matchedFarmJobs.length:"보기", isEmployer?"건":""],
                             ]}
                             activeMetric={farmProfilePage}
                             onMetricSelect={isEmployer ? undefined : (index) => {
@@ -1390,8 +1400,9 @@ function App() {
                             logoutPending={farmAuth.operation === "logout"}
                             onLogout={() => { void handleFarmLogout(); }}>
                             {!isEmployer && <FarmProfileJobs page={farmProfilePage} onPageChange={setFarmProfilePage}
+                              preferencesContent={<FarmPreferencesEditor key={farmMember.id} memberId={farmMember.id} actions={farmPreferenceActions} editing={farmProfilePage==="맞춤 설정"} onEdit={()=>setFarmProfilePage("맞춤 설정")} onClose={()=>setFarmProfilePage("맞춤 일자리")} onSaved={()=>setFarmProfilePage("맞춤 일자리")} onCheckSession={()=>{void farmAuth.refresh();}}/>}
                               saved={<FarmServerFavorites actions={farmFavoriteActions} onOpen={openFarmJob} onBrowse={() => openFarmList()} />}
-                              matched={isEmployer ? (matchedFarmJobs.length ? matchedFarmJobs.map(farmJobCard) : null) : <p className="farm-empty" role="status">맞춤 검색은 준비 중이에요.</p>}
+                              matched={isEmployer ? (matchedFarmJobs.length ? matchedFarmJobs.map(farmJobCard) : null) : <FarmMatchedJobs actions={farmPreferenceActions} query={matchedQuery} onSettings={()=>openFarmProfile("맞춤 설정")} onOpen={openFarmJob} onCheckSession={()=>{void farmAuth.refresh();}} favoriteIds={farmFavorites} onToggleFavorite={toggleFarmFavorite}/>}
                               jobs={listedJobs} preferences={farmPreferences}
                               onSavePreferences={(value) => {
                                 setFarmPreferences(value);

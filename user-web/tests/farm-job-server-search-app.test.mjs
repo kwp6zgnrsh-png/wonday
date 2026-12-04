@@ -63,7 +63,7 @@ describe("근로자 검색", () => {
     await choose(form().querySelectorAll("select")[0], "41"); await press(btn("지역 추가", form())); await search("  사과  사과 ");
     assert.equal(lists().length, n + 1); const s = lists().at(-1); assert.deepEqual(s.getAll("regions"), ["41"]); assert.equal(s.get("q"), "사과"); assert.equal(s.get("page"), "0"); assert.equal(cards().length, 1); assert.match(cards()[0].textContent, /제목에 검색어 없음/);
   });
-  test("상세검색·지역별 일자리에서 같은 검색, 맞춤 일자리만 비활성", async () => { await toList(); const modes = [...container.querySelectorAll(".farm-browse-modes button")]; assert.deepEqual(modes.filter(b => b.disabled).map(b => b.textContent), ["맞춤 일자리"]); await press(modes.find(b => b.textContent === "지역별 일자리")); assert.ok(form()); });
+  test("상세검색·지역별 일자리에서 같은 검색, 메뉴 모두 활성", async () => { await toList(); const modes = [...container.querySelectorAll(".farm-browse-modes button")]; assert.deepEqual(modes.filter(b => b.disabled).map(b => b.textContent), []); await press(modes.find(b => b.textContent === "지역별 일자리")); assert.ok(form()); });
   test("2페이지까지 본 뒤 조건 변경 → 1페이지부터, 이전 카드 즉시 사라짐", async () => {
     reply = s => ok(s.get("page") === "1" ? page([posting(21)], { page: 1 }) : page(range(1, 20), { hasNext: true })); await toList(); await press(btn("다음 공고 불러오기"));
     const d = deferred(); reply = () => d.promise; await search("배"); assert.equal(cards().length, 0); assert.equal(lists().at(-1).get("page"), "0"); d.resolve(ok(page([posting(50)]))); await settle(); assert.equal(cards().length, 1);

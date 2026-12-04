@@ -15,6 +15,9 @@ beforeEach(async()=>{
   .always("GET","/api/farm/me/favorites/summary",()=>json(200,{totalCount:0}))
   .always("GET","/api/farm/me/applications/summary",()=>json(200,{totalCount:0}))
   .always("GET","/api/farm/me/applications?status=ALL&limit=20",()=>json(200,{items:[],nextCursor:null,hasMore:false}))
+  // I-1: 서버 맞춤 설정의 조회·선택지만 모의한다. 이력서·스크롤 검증은 유지한다.
+  .always("GET","/api/farm/me/job-preferences",()=>json(200,{registered:false,regions:[],cropCodes:[],workGroupIds:[],version:0,updatedAt:null}))
+  .always("GET","/api/farm/job-search/options",()=>json(200,{districts:[],crops:[]}))
   .always("GET","/api/farm/me/salary-account",()=>json(200,{registered:false,bankCode:null,maskedAccountNumber:null,accountHolderName:null,version:0}))
   .always("GET",url,()=>json(200,current)).always("PUT",url,call=>{const body=JSON.parse(call.init.body);current={registered:true,summary:body.summary,experience:body.experience,vehicleOwnership:body.vehicleOwnership,version:body.expectedVersion+1,updatedAt:"2026-12-03T00:00:00Z"};return json(200,current);});
  container=document.createElement("div");document.body.append(container);root=createRoot(container);await act(async()=>root.render(h(App)));await settle();

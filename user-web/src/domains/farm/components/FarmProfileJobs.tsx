@@ -5,7 +5,7 @@ import { emptyFarmFilters, hasFarmFilters } from "../model/farmSearch";
 import type { FarmFilters, FarmProfilePage, FarmResume } from "../model/farmSearch";
 import type { FarmJob } from "./FarmDiscovery";
 
-export default function FarmProfileJobs({ page, onPageChange, saved, matched, jobs, preferences, onSavePreferences, resume, onSaveResume, onBrowse, resumeContent }: {
+export default function FarmProfileJobs({ page, onPageChange, saved, matched, jobs, preferences, onSavePreferences, resume, onSaveResume, onBrowse, preferencesContent, resumeContent }: {
   page: FarmProfilePage;
   onPageChange: (page: FarmProfilePage) => void;
   saved: ReactNode;
@@ -16,6 +16,7 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
   resume: FarmResume;
   onSaveResume: (value: FarmResume) => void;
   onBrowse: () => void;
+  preferencesContent?: ReactNode;
   resumeContent?: ReactNode;
 }) {
   const [draft, setDraft] = useState(preferences);
@@ -82,6 +83,7 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
       <section className="farm-profile-section farm-profile-editor-section">
       <h3>맞춤 설정</h3>
       <div className="farm-salary-card">
+      {preferencesContent ?? <>
       {page !== "맞춤 설정" && <button type="button" className="primary" aria-expanded={false} onClick={() => { setDraft(preferences); onPageChange("맞춤 설정"); }}>맞춤 설정</button>}
       {page === "맞춤 설정" && (
         <form ref={settingsForm} aria-label="맞춤 설정" className="farm-profile-form" onSubmit={(event) => { event.preventDefault(); onSavePreferences(draft); }}>
@@ -92,6 +94,7 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
           </div>
         </form>
       )}
+      </>}
       </div>
       </section>
     </div>

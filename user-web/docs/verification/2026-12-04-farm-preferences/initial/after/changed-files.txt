@@ -1,0 +1,5 @@
+user-web/tests/farm-job-list-app.test.mjs: FAILED
+user-web/tests/farm-job-screens.test.mjs: FAILED
+user-web/tests/farm-job-server-search-app.test.mjs: FAILED
+user-web/tests/farm-salary-app.test.mjs: FAILED
+sha256sum: WARNING: 4 computed checksums did NOT match

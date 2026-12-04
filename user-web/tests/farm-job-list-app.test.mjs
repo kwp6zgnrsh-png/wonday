@@ -75,13 +75,13 @@ describe("근로자 홈·일자리에 실제 공고 전달", () => {
     for (const title of LOCAL_TITLES) assert.ok(!text().includes(title), title);
   });
 
-  test("일자리 탭: 같은 조회 결과, '조회한 공고 N건', 서버 검색 안내·맞춤 일자리만 비활성", async () => {
+  test("일자리 탭: 같은 조회 결과, '조회한 공고 N건', 서버 검색 안내·메뉴 모두 활성", async () => {
     fx.on("GET", LIST_URL(), json(200, page([posting(1)])));
     await mount(); await openFarm(); await nav("일자리");
     assert.match(container.querySelector(".farm-list-toolbar").textContent, /조회한 공고 1건/);
-    // 갱신(2026-12-03 서버 검색): 상세검색·지역별은 서버 검색으로 열렸고 맞춤 일자리만 아직 비활성이다. 검색 동작은 farm-job-server-search-app에서 본다.
-    assert.deepEqual([...container.querySelectorAll(".farm-browse-modes button")].filter(b => b.disabled).map(b => b.textContent), ["맞춤 일자리"]);
-    assert.match(text(), /서버에서 검색해요\. 맞춤 일자리는 후속/);
+    // 갱신(2026-12-04 맞춤 일자리 연결): 맞춤 일자리도 열렸다. 맞춤 동작은 farm-preferences-app에서 본다.
+    assert.deepEqual([...container.querySelectorAll(".farm-browse-modes button")].map(b => [b.textContent, b.disabled]), [["일자리 상세검색", false], ["맞춤 일자리", false], ["지역별 일자리", false]]);
+    assert.match(text(), /서버에서 검색해요\. 맞춤 일자리는 저장한 지역·품목·작업군으로 검색해요/);
     assert.equal(jobCalls(fx).length, 1, "탭 이동으로 재요청하지 않음");
   });
 

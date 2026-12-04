@@ -10,6 +10,10 @@ import org.springframework.data.repository.query.Param;
 
 // Spring Data JPA가 메서드 이름으로 로그인 ID 조회와 존재 확인 쿼리를 만든다.
 public interface MemberRepository extends JpaRepository<Member, Long> {
+ @Lock(LockModeType.PESSIMISTIC_WRITE)
+ @Query("select m from Member m where m.id = :memberId")
+ Optional<Member> findByIdForPreferencesUpdate(@Param("memberId") long memberId);
+
 
 	// 계좌 미등록 상태에서도 잠글 수 있는 회원 행을 기준으로 같은 회원의 변경을 직렬화한다.
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
