@@ -47,6 +47,7 @@ import com.wonday.wonbankapi.insurer.config.InsurerAccountSettings;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction.Status;
@@ -99,6 +100,8 @@ class InsuranceTransactionReplayIntegrationTest {
 		properties.add("wonbank.insurer.operating-account-ref", () -> ACCOUNT_A_REF);
 		properties.add("wonbank.member-link.insurance-service-token", () -> INSURANCE_TOKEN);
 		properties.add("wonbank.member-link.farm-service-token", () -> "farm-replay-test-token");
+
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
@@ -137,6 +140,9 @@ class InsuranceTransactionReplayIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private OutboxEventRepository events;
+
 	@MockitoSpyBean
 	private InsurerAccountSettings insurerSettings;
 
@@ -149,6 +155,7 @@ class InsuranceTransactionReplayIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 MySQL 테스트 DB만 정리한다.
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -173,8 +180,8 @@ class InsuranceTransactionReplayIntegrationTest {
 		customerAccountId = accounts.saveAndFlush(customerAccount).getId();
 
 		BankCustomer insurer = customers.saveAndFlush(
-			BankCustomer.createCorporateCustomer("replay-ins", passwordEncoder.encode("TestPassword123!"),
-				"테스트 보험사", "0212345678", createdAt));
+			BankCustomer.createCorporateCustomer("replay-ins", passwordEncoder.encode("TestPassword123!"), "테스트 보험사",
+				"0212345678", createdAt));
 
 		accountAId = createOperatingAccount(insurer, "1005123456789", ACCOUNT_A_REF, 250_000L);
 
@@ -343,6 +350,8 @@ class InsuranceTransactionReplayIntegrationTest {
 	}
 
 	private DatabaseState databaseState() {
+		assertThat(events.count()).as("성공 거래마다 outbox 이벤트가 한 건씩 존재해야 한다").isEqualTo(transactions.count());
+
 		return new DatabaseState(accounts.findById(customerAccountId).orElseThrow().getBalance(),
 			accounts.findById(accountAId).orElseThrow().getBalance(),
 			accounts.findById(accountBId).orElseThrow().getBalance(), transactions.count(), entries.count(),

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.StreamSupport;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +34,7 @@ import com.wonday.wonbankapi.account.repository.BankAccountRepository.TransferTa
 import com.wonday.wonbankapi.customer.entity.BankCustomer;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -71,6 +73,9 @@ class TransferProcessorTest {
 	@Mock
 	private BankEntryRepository entries;
 
+	@Mock
+	private TransactionOutboxService outboxService;
+
 	@Captor
 	private ArgumentCaptor<Iterable<BankEntry>> entryCaptor;
 
@@ -84,8 +89,8 @@ class TransferProcessorTest {
 
 	@BeforeEach
 	void setUp() {
-		processor = new TransferProcessor(accounts, customers, transactions, entries, crypto, TestFixtures.CLOCK,
-			"020");
+		processor = new TransferProcessor(accounts, customers, transactions, entries, crypto, outboxService,
+			TestFixtures.CLOCK, "020");
 
 		sender = TestFixtures.customer(SENDER_ID);
 		recipient = TestFixtures.customer(RECIPIENT_ID);
@@ -103,7 +108,7 @@ class TransferProcessorTest {
 
 	@ParameterizedTest
 	@ValueSource(longs = {101L, 103L})
-	@DisplayName("출금 계좌 ID와 관계없이 작은 ID부터 잠그고 이체와 원장을 저장한다")
+	@DisplayName("작은 계좌 ID부터 잠그고 성공 거래·원장·outbox 순서로 저장한다")
 	void transfersWithConsistentLockOrder(long sourceId) {
 		ReflectionTestUtils.setField(source, "id", sourceId);
 
@@ -138,8 +143,7 @@ class TransferProcessorTest {
 
 		verify(entries).saveAllAndFlush(entryCaptor.capture());
 
-		List<BankEntry> ledger = java.util.stream.StreamSupport.stream(entryCaptor.getValue().spliterator(), false)
-			.toList();
+		List<BankEntry> ledger = StreamSupport.stream(entryCaptor.getValue().spliterator(), false).toList();
 
 		assertThat(ledger).hasSize(2);
 
@@ -156,6 +160,12 @@ class TransferProcessorTest {
 
 		assertThat(debit.getAmountSigned() + credit.getAmountSigned()).isZero();
 
+		InOrder writeOrder = inOrder(transactions, entries, outboxService);
+
+		writeOrder.verify(transactions, times(2)).saveAndFlush(same(transaction));
+		writeOrder.verify(entries).saveAllAndFlush(any());
+		writeOrder.verify(outboxService).recordSucceeded(same(transaction));
+
 		assertThat(response.transferRef()).isEqualTo(TRANSFER_REF);
 		assertThat(response.transactionRef()).isEqualTo(transaction.getTransactionRef());
 		assertThat(response.sourceAccountRef()).isEqualTo(SOURCE_REF);
@@ -163,12 +173,13 @@ class TransferProcessorTest {
 		assertThat(response.destinationLastFour()).isEqualTo(destination.getLastFour());
 		assertThat(response.amount()).isEqualTo(1_000L);
 		assertThat(response.currency()).isEqualTo("KRW");
+
 		assertThat(response.completedAt().getOffset()).isEqualTo(ZoneOffset.ofHours(9));
 		assertThat(response.completedAt().toInstant()).isEqualTo(TestFixtures.nowUtc().toInstant(ZoneOffset.UTC));
 	}
 
 	@Test
-	@DisplayName("같은 고객이 소유한 서로 다른 계좌로 이체할 수 있다")
+	@DisplayName("본인 소유의 서로 다른 계좌 이체도 성공 이벤트를 저장한다")
 	void transfersBetweenOwnAccounts() {
 		ReflectionTestUtils.setField(destination, "customerId", SENDER_ID);
 
@@ -181,6 +192,7 @@ class TransferProcessorTest {
 		assertThat(destination.getBalance()).isEqualTo(1_200L);
 
 		verify(customers, never()).findById(RECIPIENT_ID);
+		verify(outboxService).recordSucceeded(any(BankTransaction.class));
 	}
 
 	@Test
@@ -188,7 +200,7 @@ class TransferProcessorTest {
 	void rejectsUnauthenticatedCustomer() {
 		assertHttpStatus(() -> processor.process(null, REQUEST), 401);
 
-		verifyNoInteractions(customers, accounts, transactions, entries);
+		verifyNoInteractions(customers, accounts, transactions, entries, outboxService);
 	}
 
 	@ParameterizedTest
@@ -200,7 +212,7 @@ class TransferProcessorTest {
 
 		assertHttpStatus(() -> processor.process(SENDER_ID, REQUEST), 403);
 
-		verifyNoInteractions(accounts, transactions, entries);
+		verifyNoInteractions(accounts, transactions, entries, outboxService);
 	}
 
 	@Test
@@ -273,7 +285,7 @@ class TransferProcessorTest {
 	}
 
 	@Test
-	@DisplayName("잔액이 부족하면 거래와 원장을 저장하지 않는다")
+	@DisplayName("잔액이 부족하면 거래·원장·outbox를 저장하지 않는다")
 	void rejectsInsufficientBalance() {
 		source.debit(4_500L);
 
@@ -305,7 +317,7 @@ class TransferProcessorTest {
 	}
 
 	@Test
-	@DisplayName("거래 최초 저장이 실패하면 출금과 입금을 실행하지 않는다")
+	@DisplayName("거래 최초 저장이 실패하면 잔액 변경과 후속 저장을 실행하지 않는다")
 	void insertFailureDoesNotChangeBalances() {
 		prepareLockedAccounts();
 		allowRecipient();
@@ -319,11 +331,11 @@ class TransferProcessorTest {
 		assertThat(source.getBalance()).isEqualTo(5_000L);
 		assertThat(destination.getBalance()).isEqualTo(200L);
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("원장 저장 실패를 호출부로 전달한다")
+	@DisplayName("원장 저장 실패 시 outbox 저장을 실행하지 않는다")
 	void propagatesEntrySaveFailure() {
 		prepareLockedAccounts();
 		allowRecipient();
@@ -336,6 +348,27 @@ class TransferProcessorTest {
 		assertThatThrownBy(() -> processor.process(SENDER_ID, REQUEST)).isSameAs(failure);
 
 		verify(transactions, times(2)).saveAndFlush(any(BankTransaction.class));
+
+		verifyNoInteractions(outboxService);
+	}
+
+	@Test
+	@DisplayName("outbox 저장 실패를 전달하여 전체 트랜잭션의 롤백을 유도한다")
+	void propagatesOutboxSaveFailure() {
+		prepareLockedAccounts();
+		allowRecipient();
+		assignTransactionIdOnSave();
+
+		IllegalStateException failure = new IllegalStateException("테스트용 outbox 저장 실패");
+
+		when(outboxService.recordSucceeded(any(BankTransaction.class))).thenThrow(failure);
+
+		assertThatThrownBy(() -> processor.process(SENDER_ID, REQUEST)).isSameAs(failure);
+
+		InOrder order = inOrder(entries, outboxService);
+
+		order.verify(entries).saveAllAndFlush(any());
+		order.verify(outboxService).recordSucceeded(any(BankTransaction.class));
 	}
 
 	private void allowSender() {
@@ -373,7 +406,6 @@ class TransferProcessorTest {
 			BankTransaction transaction = invocation.getArgument(0);
 
 			if (transaction.getId() == null) {
-				// 최초 거래 저장 전에 잔액이 변경되지 않아야 한다.
 				assertThat(source.getBalance()).isEqualTo(5_000L);
 				assertThat(destination.getBalance()).isEqualTo(200L);
 
@@ -396,7 +428,7 @@ class TransferProcessorTest {
 	private void assertNoWrites() {
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	private void assertHttpStatus(Runnable action, int expectedStatus) {

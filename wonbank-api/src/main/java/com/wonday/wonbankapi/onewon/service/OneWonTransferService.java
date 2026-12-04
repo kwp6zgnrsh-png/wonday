@@ -24,6 +24,7 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerStatus;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
@@ -38,14 +39,22 @@ public class OneWonTransferService {
 	private final BankEntryRepository entries;
 	private final Clock clock;
 	private final String sourceAccountRef;
+	private final TransactionOutboxService outboxService;
 
-	public OneWonTransferService(BankAccountRepository accounts, BankCustomerRepository customers,
-		BankTransactionRepository transactions, BankEntryRepository entries, Clock clock,
-		@Value("${wonbank.one-won.source-account-ref:}") String sourceAccountRef) {
+	public OneWonTransferService(
+		BankAccountRepository accounts,
+		BankCustomerRepository customers,
+		BankTransactionRepository transactions,
+		BankEntryRepository entries,
+		TransactionOutboxService outboxService,
+		Clock clock,
+		@Value("${wonbank.one-won.source-account-ref:}") String sourceAccountRef
+	) {
 		this.accounts = accounts;
 		this.customers = customers;
 		this.transactions = transactions;
 		this.entries = entries;
+		this.outboxService = outboxService;
 		this.clock = clock;
 		this.sourceAccountRef = normalizeConfiguredRef(sourceAccountRef);
 	}
@@ -115,6 +124,8 @@ public class OneWonTransferService {
 
 		entries.saveAllAndFlush(
 			List.of(BankEntry.debit(transaction, recordedAt), BankEntry.credit(transaction, recordedAt)));
+
+		outboxService.recordSucceeded(transaction);
 
 		return transaction;
 	}

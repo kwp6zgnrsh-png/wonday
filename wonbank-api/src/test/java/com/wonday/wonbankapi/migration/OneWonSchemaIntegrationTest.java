@@ -46,6 +46,7 @@ import com.wonday.wonbankapi.onewon.entity.OneWonVerification;
 import com.wonday.wonbankapi.onewon.entity.OneWonVerification.Status;
 import com.wonday.wonbankapi.onewon.repository.OneWonVerificationRepository;
 import com.wonday.wonbankapi.onewon.service.OneWonTransferService;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
@@ -122,6 +123,9 @@ class OneWonSchemaIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private OutboxEventRepository events;
+
 	private TransactionTemplate transaction;
 
 	private BankCustomer customer;
@@ -135,6 +139,7 @@ class OneWonSchemaIntegrationTest {
 		transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 
 		verifications.deleteAll();
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();

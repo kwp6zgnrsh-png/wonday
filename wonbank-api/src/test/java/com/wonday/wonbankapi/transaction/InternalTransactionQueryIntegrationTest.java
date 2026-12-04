@@ -51,6 +51,7 @@ import com.wonday.wonbankapi.insurer.config.InsurerAccountSettings;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction.TransactionType;
@@ -97,6 +98,8 @@ class InternalTransactionQueryIntegrationTest {
 		properties.add("wonbank.insurer.operating-account-ref", () -> INSURER_REF);
 		properties.add("wonbank.member-link.insurance-service-token", () -> INSURANCE_TOKEN);
 		properties.add("wonbank.member-link.farm-service-token", () -> FARM_TOKEN);
+
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
@@ -132,6 +135,9 @@ class InternalTransactionQueryIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private OutboxEventRepository events;
+
 	@MockitoSpyBean
 	private InsurerAccountSettings insurerSettings;
 
@@ -150,6 +156,7 @@ class InternalTransactionQueryIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 테스트 DB만 정리한다.
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -493,6 +500,8 @@ class InternalTransactionQueryIntegrationTest {
 	}
 
 	private DatabaseState databaseState() {
+		assertThat(events.count()).as("성공 거래마다 outbox 이벤트가 한 건씩 존재해야 한다").isEqualTo(transactions.count());
+
 		return new DatabaseState(accounts.findById(payerAccountId).orElseThrow().getBalance(),
 			accounts.findById(workerAccountId).orElseThrow().getBalance(),
 			accounts.findById(insurerAccountId).orElseThrow().getBalance(), transactions.count(), entries.count(),
