@@ -86,6 +86,9 @@ class WeatherDailyCollectionTests {
 		assertThat(key).isEqualTo(WeatherDailyCollection.requestKey(day,"477802A001",day));
 		assertThat(key).isNotEqualTo(WeatherDailyCollection.requestKey(day.plusDays(1),"477802A001",day));
 		assertThat(key).isNotEqualTo(WeatherDailyCollection.requestKey(day,"477802A001",day.minusDays(1)));
+		String scheduled=WeatherDailyCollection.scheduledRequestKey(day,"477802A001",day);
+		assertThat(scheduled).isEqualTo(WeatherDailyCollection.scheduledRequestKey(day,"477802A001",day));
+		assertThat(scheduled).isNotEqualTo(key);
 	}
 	@Test void scheduledTimeIsFixedAndNotAnIntervalLoop() throws Exception {
 		var scheduled=WeatherDailyScheduler.class.getDeclaredMethod("collect").getAnnotation(Scheduled.class);

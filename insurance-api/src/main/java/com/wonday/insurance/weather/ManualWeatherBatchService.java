@@ -34,17 +34,17 @@ class ManualWeatherBatchService {
               r.wait_reason,r.last_error_code,coalesce(r.last_job_id,a.job_id),coalesce(r.last_attempt_id,a.id)
             from weather_daily_request r left join weather_collection_attempt a
               on a.requested_by_member_id=r.requested_by_member_id and a.request_key=r.request_key
-            where r.run_date=? order by r.observation_date,r.station_code
+            where r.run_date=? and r.observation_date in (?,?) order by r.observation_date,r.station_code
             """, (rs,i) -> new Target(rs.getString(1),rs.getObject(2,LocalDate.class),rs.getString(3),
-                rs.getString(4),rs.getString(5),rs.getObject(6,Long.class),rs.getObject(7,Long.class)), date);
+                rs.getString(4),rs.getString(5),rs.getObject(6,Long.class),rs.getObject(7,Long.class)), date,date.minusDays(1),date)
+            .stream().filter(target->stations.names().containsKey(target.stationCode())).toList();
         int total = stations.names().size() * 2;
         int succeeded = (int)targets.stream().filter(t -> t.state().equals("SUCCEEDED")).count();
         int failed = (int)targets.stream().filter(t -> t.state().equals("FAILED")).count();
         int waiting = (int)targets.stream().filter(t -> t.state().equals("WAITING")).count();
-        int pending = (int)targets.stream().filter(t -> t.state().equals("PENDING")).count();
+        int pending = total - targets.size() + (int)targets.stream().filter(t -> t.state().equals("PENDING")).count();
         int running = (int)targets.stream().filter(t -> t.state().equals("RUNNING")).count();
-        // 화면의 페이지 건수가 아닌, 회차에 실제 등록된 전체 대상을 분모로 사용한다.
-        if (!targets.isEmpty()) total = targets.size();
+        // 현재 수동 수집 범위(23개 관측소×2일)만 집계한다. 제외된 관측소의 과거 이력은 그대로 둔다.
         boolean started = !targets.isEmpty();
         String state = !started ? "NOT_STARTED" : succeeded + failed == total ? (failed == 0 ? "SUCCEEDED" : "COMPLETED_WITH_FAILURES") : "RUNNING";
         return new Progress(date, date.atTime(18,0).atOffset(ZoneOffset.ofHours(9)), state, total, succeeded, failed,

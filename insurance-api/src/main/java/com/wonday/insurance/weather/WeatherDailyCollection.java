@@ -35,11 +35,14 @@ class WeatherDailyCollection {
 	Result resumeDate(LocalDate date) { return execute(false, date); }
 	private Result execute(boolean registerRound, LocalDate selectedDate) {
 		LocalDate day = selectedDate == null ? LocalDate.ofInstant(clock.instant(), ZoneId.of("GMT+9")) : selectedDate;
-		if (properties.serviceKey() == null || properties.serviceKey().isBlank() || !running.compareAndSet(false, true)) return new Result(day, 0, 0, 0, true);
+		if (properties.serviceKey() == null || properties.serviceKey().isBlank()) return new Result(day, 0, 0, 0, true);
+		long memberId = actor.memberId();
+		// 외부 수집이 진행 중이어도 17:30 회차는 먼저 영속화한다. 이후 resume이 빠짐없이 처리한다.
+		if (registerRound) requests.registerScheduled(memberId, day, stations.names().keySet());
+		if (!running.compareAndSet(false, true)) return new Result(day, 0, 0, 0, true);
 		try {
-			long memberId = actor.memberId(); int succeeded = 0, failed = 0, deferred = 0;
+			int succeeded = 0, failed = 0, deferred = 0;
 			// 전날 17:30 이후 자료도 확보해야 선행 강수 구간이 끊기지 않는다. 전날 전체와 당일 현재까지를 각각 읽는다.
-			if (registerRound) requests.register(memberId, day, stations.names().keySet());
 			for (var request : selectedDate == null ? requests.pending(memberId) : requests.pendingDate(memberId, day)) {
 				// 제외 전에 실행된 요청은 저장 결과로 복구한다. 새 실행이나 외부 재조회는 하지 않는다.
 				if (!stations.names().containsKey(request.stationCode())) {
@@ -77,6 +80,9 @@ class WeatherDailyCollection {
 	static String requestKey(LocalDate runDate, String code, LocalDate date) {
 		// 서버 재실행·다중 인스턴스도 동일 회차를 재전송한다. 전날 자료의 다음 날 갱신은 별도 회차다.
 		return UUID.nameUUIDFromBytes(("weather-daily-v1|" + runDate + "|" + code + "|" + date).getBytes(StandardCharsets.UTF_8)).toString();
+	}
+	static String scheduledRequestKey(LocalDate runDate, String code, LocalDate date) {
+		return UUID.nameUUIDFromBytes(("weather-scheduled-1730-v1|" + runDate + "|" + code + "|" + date).getBytes(StandardCharsets.UTF_8)).toString();
 	}
 	record Result(LocalDate runDate, int succeeded, int failed, int deferred, boolean skipped) {}
 }

@@ -11,6 +11,8 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -104,6 +106,65 @@ class ManualWeatherBatchTests {
         var noKey=new ManualWeatherBatchService(mock(com.wonday.insurance.member.MemberAccessService.class),actor,mock(GyeonggiStations.class),requests,new WeatherProperties("unused",""),jdbc,clock);
         assertThatThrownBy(()->noKey.start(admin,date,false)).isInstanceOf(WeatherException.class);
         assertThat(jdbc.queryForObject("select count(*) from weather_manual_run",Integer.class)).isZero();verifyNoInteractions(provider);
+    }
+    @Test void scheduledCallbackRegistersTodayEvenWhileHistoricalManualCollectionIsBlocked() throws Exception {
+        when(clock.instant()).thenReturn(Instant.parse("2026-11-27T08:29:00Z"));
+        batches.start(admin,date,false);
+        var entered=new CountDownLatch(1);var release=new CountDownLatch(1);
+        doAnswer(call->{entered.countDown();assertThat(release.await(30,TimeUnit.SECONDS)).isTrue();return new RdaWeatherClient.Batch(List.of("<historical/>"),1);})
+            .when(provider).observations(eq("477802A001"),eq(date.minusDays(1)));
+        try(var pool=Executors.newSingleThreadExecutor()) {
+            var past=pool.submit(worker::resume);
+            try {
+                assertThat(entered.await(15,TimeUnit.SECONDS)).isTrue();
+                when(clock.instant()).thenReturn(Instant.parse("2026-11-27T08:30:00Z"));
+                new WeatherDailyScheduler(collection).collect();
+                assertThat(jdbc.queryForObject("select count(*) from weather_daily_request where run_date='2026-11-27'",Integer.class)).isEqualTo(46);
+            } finally {release.countDown();}
+            past.get(30,TimeUnit.SECONDS);
+        }
+        new WeatherDailyScheduler(collection).resume();
+        assertThat(batches.progress(admin,date).successRate()).isEqualTo(100);
+        assertThat(batches.progress(admin,LocalDate.of(2026,11,27)).successRate()).isEqualTo(100);
+        verify(provider,times(92)).observations(anyString(),any());
+    }
+    @ParameterizedTest
+    @ValueSource(ints={0,1})
+    void afternoonScheduleRefreshesOnlyCurrentDayAfterMorningManualCompletion(int morningCount) {
+        LocalDate today=LocalDate.of(2026,11,27);
+        when(clock.instant()).thenReturn(Instant.parse("2026-11-27T01:00:00Z"));
+        doReturn(new RdaWeatherClient.Batch(List.of("<morning/>"),morningCount)).when(provider).observations(anyString(),eq(today));
+        batches.start(admin,today,false);worker.resume();
+        batches.start(admin,today,false);worker.resume();
+        verify(provider,times(46)).observations(anyString(),any());
+        when(clock.instant()).thenReturn(Instant.parse("2026-11-27T08:30:00Z"));
+        doReturn(new RdaWeatherClient.Batch(List.of("<afternoon/>"),2)).when(provider).observations(anyString(),eq(today));
+        new WeatherDailyScheduler(collection).collect();
+        assertThat(jdbc.queryForObject("select count(*) from weather_collection where observation_date=? and observation_count=2",Integer.class,today)).isEqualTo(23);
+        assertThat(batches.progress(admin,today).successRate()).isEqualTo(100);
+        new WeatherDailyScheduler(collection).collect();batches.start(admin,today,false);worker.resume();
+        verify(provider,times(69)).observations(anyString(),any());
+        verify(provider,times(23)).observations(anyString(),eq(today.minusDays(1)));
+        assertThat(jdbc.queryForObject("select count(*) from weather_collection_attempt",Integer.class)).isEqualTo(69);
+    }
+    @Test void historicalShinbukFailuresDoNotAffectProgressOrLoseTheirKeysAndReferences() {
+        long system=actor.memberId();
+        jdbc.update("insert into weather_collection_job(station_code,observation_date,state,attempt_count,created_at,updated_at) values ('487915A001',?,'FAILED',1,'2026-11-20','2026-11-20')",date);
+        long job=jdbc.queryForObject("select id from weather_collection_job where station_code='487915A001'",Long.class);
+        String retryKey=UUID.randomUUID().toString();
+        jdbc.update("insert into weather_collection_attempt(job_id,attempt_number,requested_by_member_id,request_key,trigger_type,state,started_at,finished_at,error_code) values (?,1,?,?,'COLLECT','FAILED','2026-11-20','2026-11-20','WEATHER_SERVICE_UNAVAILABLE')",job,system,retryKey);
+        long attempt=jdbc.queryForObject("select id from weather_collection_attempt where job_id=?",Long.class,job);
+        requests.register(system,date,List.of("487915A001"));
+        jdbc.update("update weather_daily_request set state='FAILED',last_job_id=?,last_attempt_id=?,last_error_code='UNSUPPORTED_WEATHER_STATION',finished_at='2026-11-20' where station_code='487915A001'",job,attempt);
+        var before=jdbc.queryForList("select id,request_key,last_job_id,last_attempt_id,state,finished_at from weather_daily_request where station_code='487915A001' order by id");
+        assertThat(before).hasSize(2);
+        batches.start(admin,date,false);worker.resume();
+        assertThat(batches.progress(admin,date).total()).isEqualTo(46);
+        assertThat(batches.progress(admin,date).successRate()).isEqualTo(100);
+        assertThat(batches.progress(admin,date).failed()).isZero();
+        batches.start(admin,date,true);worker.resume();
+        assertThat(jdbc.queryForList("select id,request_key,last_job_id,last_attempt_id,state,finished_at from weather_daily_request where station_code='487915A001' order by id")).isEqualTo(before);
+        verify(provider,times(46)).observations(anyString(),any());verify(provider,never()).observations(eq("487915A001"),any());
     }
     @Test void apiRequiresRealAdminAndCsrfAndReturnsAcceptedProgress() throws Exception {
         var workerSession=login(false);var adminSession=login(true);
