@@ -11,14 +11,10 @@ const termsText = initialSections.map(section => section.title + '\n' + section.
 const product = { ...PRODUCT, productCode: 'WONDAY-FARM-WEATHER-ANNUAL', name: 'WON데이 농작업 기상안심보험', premiumTerms: financial.premium };
 const detail = { ...DETAIL, product, termsText, payoutRules: financial.payouts };
 
-async function nextTermsPage(terms) {
-  await terms.locator('.weather-terms-item input').check();
-  await terms.getByRole('button', { name: '다음 →', exact: true }).click();
-}
-
 async function assertReadableTable(terms, testInfo, name) {
-  await nextTermsPage(terms); await nextTermsPage(terms);
-  await expect(terms.locator('h4')).toHaveText('제2장 보험금의 지급');
+  await terms.getByRole('button', { name: '전체보기', exact: true }).click();
+  terms = terms.page().locator('.weather-terms-document');
+  await expect(terms.getByRole('heading', { name: '제2장 보험금의 지급', exact: true })).toBeVisible();
   const wrap = terms.getByRole('region', { name: '보험금 지급 기준표, 좌우로 스크롤' });
   await expect(wrap.locator('table tbody tr')).toHaveCount(4);
   await expect(wrap.locator('table')).toContainText('61.1 이상~66.4 미만');
@@ -33,6 +29,7 @@ async function assertReadableTable(terms, testInfo, name) {
   await expect.poll(() => wrap.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
   await wrap.screenshot({ path: testInfo.outputPath(`${name}-right.png`) });
   expect(await terms.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await terms.getByRole('button', { name: '동의하고 닫기', exact: true }).click();
 }
 
 for (const width of [390, 1280]) {
@@ -59,8 +56,7 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: /상품 자세히 보기/ }).click();
     const viewer = page.locator('.insurance-product-detail .weather-terms-consent');
     await assertReadableTable(viewer, testInfo, 'detail');
-    for (let index = 2; index < 6; index++) await nextTermsPage(viewer);
-    await viewer.locator('.weather-terms-item input').check();
+
     await page.getByRole('button', { name: /상품 가입하기/ }).click();
     await page.locator('.insurance-platform-link').getByRole('button', { name: '확인하고 다음으로' }).click();
     await page.locator('.enrollment-footer').getByRole('button', { name: '확인하고 다음으로' }).click();

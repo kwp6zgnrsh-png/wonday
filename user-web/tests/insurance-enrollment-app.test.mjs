@@ -38,13 +38,13 @@ async function fill(terms = true, platform = true, viewedTerms = []) {
   setInput(form.querySelector('[name=identityPhone]'), ENROLLMENT.identity.phone);
   setInput(form.querySelector('[name=identityNumber]'), ENROLLMENT.identity.identityNumber);
   if (terms) {
-    while (true) {
-      viewedTerms.push(form.querySelector(".weather-terms-consent .privacy-consent-scroll").textContent);
-      const item = form.querySelector(".weather-terms-item input");
-      if (!item.checked) await act(async () => click(item));
-      const next = byText(form, ".weather-terms-consent .privacy-consent-pager button", "다음 →");
-      if (next.disabled) break;
-      await act(async () => click(next));
+    const item = form.querySelector(".weather-terms-item input");
+    if (!item.checked) {
+      await act(async () => click(item));
+      const reader = $(".weather-terms-document .weather-terms-full-scroll");
+      assert.ok(reader);
+      viewedTerms.push(reader.textContent);
+      await act(async () => click($(".weather-terms-confirm")));
     }
   }
   for (const [name, value] of [["platformConsentAccepted", platform]]) {
@@ -93,8 +93,11 @@ test("최종 단계에서 최신 약관과 상품 버전을 다시 조회하고 
   const latest = { ...DETAIL, product: { ...PRODUCT, productVersionId: 53, versionNo: 3 }, termsText: "새 상품 약관\n<script>unsafe()</script>" };
   fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, latest));
   await press(".insurance-platform-link button", "확인하고 다음으로"); await press(".enrollment-footer button", "확인하고 다음으로");
-  assert.ok($(".insurance-enrollment").textContent.includes(latest.termsText));
-  assert.equal($(".insurance-enrollment script"), null); assert.equal(posts().length, 0);
+  await act(async () => click($(".insurance-enrollment .weather-terms-open")));
+  const termsDocument = $(".weather-terms-document");
+  for (const line of latest.termsText.split("\n")) assert.ok(termsDocument.textContent.includes(line));
+  assert.equal(termsDocument.querySelector("script"), null); assert.equal(posts().length, 0);
+  await act(async () => click(termsDocument.querySelector('[aria-label="보험 약관 닫기"]')));
   assert.equal($('[name=termsAccepted]').checked, false); assert.equal($('[name=platformConsentAccepted]').checked, false);
   assert.equal($('[name=identityNumber]').value, "");
   assert.equal(byText(container, "button", "자동 입력하고 가입하기"), undefined);
@@ -342,14 +345,9 @@ test("이전 회원의 늦은 홈 조회 결과는 로그아웃·다른 회원 �
 });
 
 async function agreeProductTerms() {
-  while (true) {
-    const box = $(".insurance-product-detail .weather-terms-item input");
-    assert.ok(box);
-    if (!box.checked) await act(async () => click(box));
-    const next = $(".insurance-product-detail .privacy-consent-pager button:last-child");
-    if (next.disabled) break;
-    await act(async () => click(next));
-  }
+  await act(async () => click($(".insurance-product-detail .weather-terms-item input")));
+  assert.ok($(".weather-terms-document"));
+  await act(async () => click($(".weather-terms-confirm")));
 }
 
 test("확정 상품은 등록 SQL과 같은 약관으로 결제 없이 가입 시각부터 보장하며 미제공 청구 경로를 안내한다", async () => {
@@ -367,7 +365,8 @@ test("확정 상품은 등록 SQL과 같은 약관으로 결제 없이 가입 �
   for (const text of ["플랫폼 취소 기록이 없거나", "고용주가 확인을 거절", "문자·전자우편·배정 내역", "동등한 대체 자료를 심사", "앱의 자동 접수·서류 보완 범위"]) {
     assert.ok(consentText.includes(text), `가입 동의 본문: ${text}`);
   }
-  assert.equal($(".weather-terms-consent .privacy-consent-pager span").textContent.includes("7 / 7"), true);
+  assert.equal(form.querySelector('[name="termsAccepted"]').checked, true);
+  assert.equal($(".weather-terms-document"), null);
   csrf().on("POST", "/api/insurance/contracts", json(201, { ...CONTRACT, termsText: terms, coverageFrom: CONTRACT.acceptedAt }));
   await submit(form);
   assert.equal(posts().length, 1); assert.equal(JSON.parse(posts()[0].init.body).termsAccepted, true);

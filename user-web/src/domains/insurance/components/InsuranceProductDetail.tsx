@@ -18,18 +18,30 @@ export default function InsuranceProductDetail({ productId, onContinue }: {
     <button type="button" className="secondary" onClick={query.retry}>상품 상세 다시 불러오기</button></div>;
   const detail = query.data;
   const product = detail.product;
+  const installments = productInstallments(product.premiumTerms);
+  const annualLimit = productAnnualLimit(detail.payoutRules);
+  const workGroups = productWorkGroups(detail.eligibleWorkGroups).split(" · ");
+  const workGroupLines = [
+    ...["노지", "시설"].map(kind => {
+      const tasks = workGroups.filter(group => group.startsWith(kind + " ")).map(group => group.slice(kind.length + 1));
+      return tasks.length ? kind + " " + tasks.join(" · ") : null;
+    }),
+    ...workGroups.filter(group => !group.startsWith("노지 ") && !group.startsWith("시설 ")),
+  ].filter((line): line is string => line !== null);
   return <div className="insurance-product-detail">
+    <section className="product-detail-summary" aria-label="상품 소개">
     <h3>{product.name}</h3>
     {productIntroduction(product) && <p>{productIntroduction(product)}</p>}
     {productBenefit(product) && <p className="product-benefit">{productBenefit(product)}</p>}
-    <dl>
-      <dt>보험료</dt><dd>{productPremiumLabel(product.premiumTerms)}</dd>
-      {productInstallments(product.premiumTerms) && <><dt>납입 일정</dt><dd>{productInstallments(product.premiumTerms)}</dd></>}
-      {productAnnualLimit(detail.payoutRules) && <><dt>보험금 한도</dt><dd>{productAnnualLimit(detail.payoutRules)}</dd></>}
-      <dt>판매 시작</dt><dd>{productSaleTime(product.salesStartAt)}</dd>
-      <dt>판매 종료</dt><dd>{product.salesEndAt ? productSaleTime(product.salesEndAt) : "종료일 미정"}</dd>
-      <dt>대상 작업군</dt><dd>{productWorkGroups(detail.eligibleWorkGroups)}</dd>
-      <dt>약관 버전</dt><dd>{product.versionNo}</dd>
+    </section>
+    <dl className="product-detail-facts" aria-label="상품 주요 정보">
+      <div className="product-detail-row"><dt>보험료</dt><dd>{productPremiumLabel(product.premiumTerms)}</dd></div>
+      {installments && <div className="product-detail-row"><dt>납입 일정</dt><dd>{installments.split(" · ").map(line => <span className="product-fact-line" key={line}>{line}</span>)}</dd></div>}
+      {annualLimit && <div className="product-detail-row"><dt>보험금 한도</dt><dd><span className="product-fact-line product-limit-label">{annualLimit.slice(0, annualLimit.lastIndexOf(" "))}</span><span className="product-fact-line">{annualLimit.slice(annualLimit.lastIndexOf(" ") + 1)}</span></dd></div>}
+      <div className="product-detail-row"><dt>판매 시작</dt><dd>{productSaleTime(product.salesStartAt)}</dd></div>
+      <div className="product-detail-row"><dt>판매 종료</dt><dd>{product.salesEndAt ? productSaleTime(product.salesEndAt) : "종료일 미정"}</dd></div>
+      <div className="product-detail-row"><dt>대상 작업군</dt><dd>{workGroupLines.map(group => <span className="product-fact-line product-work-group-line" key={group}>{group}</span>)}</dd></div>
+      <div className="product-detail-row"><dt>약관 버전</dt><dd>{product.versionNo}</dd></div>
     </dl>
     <h4>상품 약관</h4>
     <InsuranceTermsViewer key={`${product.productVersionId}:${detail.termsText}`} terms={detail.termsText} onAccepted={accepted => {
