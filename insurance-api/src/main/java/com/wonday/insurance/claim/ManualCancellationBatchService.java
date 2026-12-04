@@ -1,6 +1,7 @@
 package com.wonday.insurance.claim;
 
 import com.wonday.insurance.member.MemberAccessService;
+import com.wonday.insurance.api.ApiTime;
 import com.wonday.insurance.platform.ManualWorkChangeCollection;
 import com.wonday.insurance.platform.PlatformClaimEvents;
 import com.wonday.insurance.platform.PlatformVerificationException;
@@ -40,10 +41,13 @@ class ManualCancellationBatchService {
                 catch(RuntimeException error) { failures.add(id); try {events.defer(id);} catch(RuntimeException ignored) { /* 원래 미처리 행은 보존된다. */ } }
             }
         }
-        boolean more=!events.pendingIdsForDate(date,cutoff,after).isEmpty();
+        var remaining=events.remainingForDate(date,cutoff);
+        boolean more=remaining.total()>0;
         String state=imported.failures().isEmpty() && imported.remainingLinkIds().isEmpty() && failures.isEmpty() && !more ? "COMPLETED" : "PARTIAL";
-        return new Result(date,asOf,state,imported,processed,outcomes,failures,more);
+        return new Result(date,asOf,state,imported,processed,outcomes,failures,more,
+            remaining.total(),remaining.retryWaiting(),ApiTime.fromUtc(remaining.nextRetryAt()));
     }
     record Result(LocalDate date,OffsetDateTime asOf,String state,ManualWorkChangeCollection.Result collection,
-                  int processedEvents,Map<String,Integer> outcomes,List<Long> failedEventIds,boolean hasMoreEvents) {}
+                  int processedEvents,Map<String,Integer> outcomes,List<Long> failedEventIds,boolean hasMoreEvents,
+                  int remainingEvents,int retryWaitingEvents,OffsetDateTime nextRetryAt) {}
 }

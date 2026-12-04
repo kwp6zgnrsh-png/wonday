@@ -23,6 +23,7 @@ class ManualCancellationBatchTests {
         when(events.pendingIdsForDate(date,cutoff,0)).thenReturn(List.of(1L,2L));
         when(intake.processForDate(1,date,cutoff)).thenReturn("RECEIVED");
         when(intake.processForDate(2,date,cutoff)).thenReturn("NO_COVERED_CONTRACT");
+        when(events.remainingForDate(date,cutoff)).thenReturn(new PlatformClaimEvents.Remaining(0,0,null));
         var result=service.run(7,date);
         assertThat(result.asOf().toString()).isEqualTo("2026-11-24T18:00+09:00");
         assertThat(result.outcomes()).containsEntry("RECEIVED",1).containsEntry("NO_COVERED_CONTRACT",1);
@@ -33,6 +34,7 @@ class ManualCancellationBatchTests {
         when(events.pendingIdsForDate(date,cutoff,0)).thenReturn(List.of(1L,2L));
         when(intake.processForDate(1,date,cutoff)).thenThrow(new IllegalStateException("private detail"));
         when(intake.processForDate(2,date,cutoff)).thenReturn("RECEIVED");
+        when(events.remainingForDate(date,cutoff)).thenReturn(new PlatformClaimEvents.Remaining(1,1,LocalDateTime.ofInstant(clock.instant().plusSeconds(60),ZoneOffset.UTC)));
         var result=service.run(7,date);
         assertThat(result.state()).isEqualTo("PARTIAL");assertThat(result.failedEventIds()).containsExactly(1L);
         assertThat(result.outcomes()).containsEntry("RECEIVED",1);verify(events).defer(1);
@@ -40,5 +42,15 @@ class ManualCancellationBatchTests {
     @Test void future18CutoffIsRejectedWithoutCallingFarmOrProcessingEvents() {
         assertThatThrownBy(()->service.run(7,LocalDate.of(2026,11,26))).isInstanceOf(PlatformVerificationException.class);
         verifyNoInteractions(collection,events,intake);
+    }
+    @Test void retryWaitingWithoutRunnableCandidatesStillReturnsPartialAndNextRetryTime() {
+        when(collection.collect()).thenReturn(new ManualWorkChangeCollection.Result(0,0,0,0,List.of(),List.of()));
+        when(events.pendingIdsForDate(date,cutoff,0)).thenReturn(List.of());
+        when(events.remainingForDate(date,cutoff)).thenReturn(new PlatformClaimEvents.Remaining(1,1,LocalDateTime.ofInstant(clock.instant().plusSeconds(60),ZoneOffset.UTC)));
+        var result=service.run(7,date);
+        assertThat(result.state()).isEqualTo("PARTIAL");assertThat(result.hasMoreEvents()).isTrue();
+        assertThat(result.failedEventIds()).isEmpty();assertThat(result.remainingEvents()).isEqualTo(1);
+        assertThat(result.retryWaitingEvents()).isEqualTo(1);assertThat(result.nextRetryAt().toInstant()).isEqualTo(clock.instant().plusSeconds(60));
+        verifyNoInteractions(intake);
     }
 }
