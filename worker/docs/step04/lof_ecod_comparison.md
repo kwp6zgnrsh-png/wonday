@@ -11,7 +11,9 @@
 - 전체 90,886행을 점수 결과에도 보존하고, 해당 모델에서 입력 불완전·정책 제외인 행의 점수는 빈칸으로 둔다. 실제 0은 정상 입력이다.
 - 학습·전처리·점수 기준분포는 2016~2023년 적격 행만 사용한다. 2024~2025년은 평가, 2026년은 별도 추가기간이다.
 
-현재 입력에서 확인한 행 수:
+아래 행 수는 당시 연구 비교 실행의 기록입니다. 현재 동결 ECOD 자산의 범위·사용 행 수는 `worker/code/step07/reference/ecod_model_manifest.json`을 기준으로 확인합니다.
+
+당시 입력에서 확인한 행 수:
 
 | 기간 | 전체 대상 | AI1 사용 | AI2 사용 |
 |---|---:|---:|---:|
@@ -59,60 +61,60 @@
 
 ## 실행 순서
 
-아래 명령은 프로젝트 루트 `/Users/yun/Desktop/wonday`에서 실행한다. Python 3.14의 기존 IF 환경을 그대로 사용한다. 의존성이 없는 환경에서만 `python3.14 -m pip install -r worker/code/step04_comparison/requirements.txt`를 실행한다.
+아래 명령은 프로젝트 루트 `C:\Users\user\wonday`에서 실행한다. 기존 IF 자산을 읽는 연구 재현은 `model_metadata.json`에 기록된 Python·라이브러리 환경을 사용한다. 아래 `python`은 해당 환경의 실행 파일을 뜻한다. 의존성 목록은 `worker/code/step04_comparison/requirements.txt`에 있다. 기본 입력·모델 폴더는 로컬 데이터로 별도 준비해야 하며 Git 동기화만으로 생성되지 않는다.
 
 ### 1. 입력 확인
 
-```bash
-python3.14 worker/code/step04_comparison/compare_models.py check
+```powershell
+python worker/code/step04_comparison/compare_models.py check
 ```
 
 파일과 결측 정책을 검사하고 위 기간별 사용 행 수를 출력한다. 학습하거나 결과를 저장하지 않는다. 기본 입력을 바꾸려면 **모든 단계에 동일하게** `--features /절대경로/weather_ai_features.csv`를 지정한다. 비교 대상 IF도 정확히 그 파일로 계산된 결과여야 한다.
 
 ### 2. LOF 학습
 
-```bash
-python3.14 worker/code/step04_comparison/compare_models.py train --model lof
+```powershell
+python worker/code/step04_comparison/compare_models.py train --model lof
 ```
 
 이 한 번의 명령으로 LOF AI1·AI2를 모두 학습한다.
 
 ### 3. LOF 점수 생성
 
-```bash
-python3.14 worker/code/step04_comparison/compare_models.py score --model lof
+```powershell
+python worker/code/step04_comparison/compare_models.py score --model lof
 ```
 
 ### 4. LOF 결과 검증
 
-```bash
-python3.14 worker/code/step04_comparison/compare_models.py validate --model lof
+```powershell
+python worker/code/step04_comparison/compare_models.py validate --model lof
 ```
 
 ### 5. 고정형 ECOD 학습
 
-```bash
-python3.14 worker/code/step04_comparison/compare_models.py train --model ecod
+```powershell
+python worker/code/step04_comparison/compare_models.py train --model ecod
 ```
 
 이 한 번의 명령으로 ECOD AI1·AI2를 모두 학습한다.
 
 ### 6. ECOD 점수 생성
 
-```bash
-python3.14 worker/code/step04_comparison/compare_models.py score --model ecod
+```powershell
+python worker/code/step04_comparison/compare_models.py score --model ecod
 ```
 
 ### 7. ECOD 결과 검증
 
-```bash
-python3.14 worker/code/step04_comparison/compare_models.py validate --model ecod
+```powershell
+python worker/code/step04_comparison/compare_models.py validate --model ecod
 ```
 
 ### 8. 기존 IF와 비교
 
-```bash
-python3.14 worker/code/step04_comparison/compare_models.py compare
+```powershell
+python worker/code/step04_comparison/compare_models.py compare
 ```
 
 기본 IF 폴더가 다른 경우에만 `--if-dir /절대경로/IF결과폴더`를 지정한다. 해당 폴더에서 모델이나 점수를 생성하지 않고 읽기만 한다.
@@ -138,8 +140,8 @@ python3.14 worker/code/step04_comparison/compare_models.py compare
 
 ## 구현 검증
 
-```bash
-python3.14 -m unittest discover -s worker/code/step04_comparison -p 'test_*.py' -v
+```powershell
+python -m unittest discover -s worker/code/step04_comparison -p 'test_*.py' -v
 ```
 
 작은 합성자료로만 학습한다. 꼬리확률·동점·상수 특성·범위 밖 값, 배치 독립성, 미래자료 누출 방지, IF와 동일한 학습행렬, 모델별 독립 선택, 빈칸·원본 행 보존, 저장·재로딩 일치, 파일 변조 거절, 기존 IF 출력 보호, 세 알고리즘 비교를 검증한다.
