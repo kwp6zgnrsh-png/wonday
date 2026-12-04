@@ -10,7 +10,7 @@
 
 ## 실제 지급·사유별 보조 진단·가격 재현
 
-`RAIN_WIND`는 R1·AI1만, `HEAT`는 R2·AI2만 계산한다. 사유는 고용주가 플랫폼에서 선택한 기록이며 입력에 없으면 오류다. 현재 정책은 `step06/reason_selected_policy.json`이다. 기존 `shared_payout_rules.json`은 경계 참조 및 과거 OR 정책의 재현용으로 보존한다.
+`RAIN_WIND`는 R1·AI1만, `HEAT`는 R2·AI2만 계산한다. 사유는 고용주가 플랫폼에서 선택한 기록이며 입력에 없으면 오류다. 현재 정책은 `step06/reason_selected_policy.json`이다. `shared_payout_rules.json`은 현재 채택안에서 생성한 경계·지급률 참조다. 과거 OR 평가도 같은 경계와 명시적 지급률을 사용하며 현재 지급은 선택 사유 하나만 적용한다.
 
 ```powershell
 python worker/code/step07/evaluate_reason_selected.py --output-dir output/reason_eval_new

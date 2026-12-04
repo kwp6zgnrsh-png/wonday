@@ -166,6 +166,7 @@ def validate_all():
         assert response["status"] == ("CALCULATED" if expected["score"] is not None else "WAITING_FOR_DATA")
         assert response["audit"]["request_payload_sha256"] == hashlib.sha256(raw).hexdigest()
         assert response["model_reference"] == request["model_reference"]
+        assert response["audit"]["threshold_reference_sha256"] == digest(REPO / "worker/code/step06/shared_payout_rules.json")
         assert calls == ([] if response["score"] is None else ["AI1" if request["target_index"] == "R1" else "AI2"])
         assert set(response["component_scores"]) == ({"S_R", "S_W", "AI1"} if request["target_index"] == "R1" else {"S_H", "AI2"})
         results.append(dict(scenario=name, observations=len(request["observations"]), target_index=request["target_index"],

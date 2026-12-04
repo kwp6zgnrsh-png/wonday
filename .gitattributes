@@ -3,6 +3,8 @@
 /worker/code/step05/weights.json text eol=lf
 /worker/code/step06/adopted_payout_rules.json text eol=lf
 /worker/code/step06/shared_payout_rules.json text eol=lf
+/worker/code/step06/reason_selected_policy.json text eol=lf
+/worker/code/step06/payout_rules.py text eol=lf
 /worker/code/step06/build_shared_payout_rules.py text eol=lf
 /worker/code/step06/test_shared_payout_rules.py text eol=lf
 /worker/code/step07/*.py text eol=lf
@@ -17,7 +19,6 @@
 /worker/docs/step07/** text eol=lf
 /worker/docs/step07/results/*.gz binary
 /worker/docs/step06/*.md text eol=lf
-/worker/code/step06/README.md text eol=lf
 /worker/docs/api/** text eol=lf
 
 # Recorded unified diffs retain context-marker whitespace; keep the original evidence.

@@ -1,53 +1,101 @@
-"""Replace per-group frequency matching with one frozen reference-score boundary."""
+"""Build current shared payout rules from the adopted policy, without refitting."""
 import argparse
 from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
-from payout_rules import validate_thresholds
 
-HERE=Path(__file__).resolve().parent
-VERSION='plan2_shared_reference_heat88_20_40_70_v1'
+from payout_rules import SELECTED_POLICY_VERSION, validate_thresholds
 
-
-def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+HERE = Path(__file__).resolve().parent
+VERSION = 'plan2_shared_reference_heat88_20_40_70_v1'
 
 
-def shared_policy(legacy,weights,legacy_sha256,weights_sha256):
-    reference='OPEN_FIELD_HARVEST'
-    cuts=deepcopy(legacy['work_groups'][reference]['R1'])
-    validate_thresholds(cuts)
-    groups=weights['profiles']['plan2']
-    if set(groups)!=set(legacy['work_groups']):raise ValueError('Work-group sets differ')
-    return dict(schema_version=1,rule_version=VERSION,status='research_design',
-        weight_profile='plan2',scheme='graded',rates=[.2,.4,.7],
-        work_start=legacy['work_start'],work_end=legacy['work_end'],
-        claim_policy=deepcopy(legacy['claim_policy']),
-        weights_sha256=weights_sha256,source_rule_sha256=legacy_sha256,
-        reference_work_group=reference,threshold_policy='shared_reference_score_no_group_frequency_matching',
-        threshold_provenance=dict(calibration_period=['2016-01-01','2023-12-31'],
-            method='Reuse the existing training-derived open-field harvest R1 boundaries for every work group.',
-            historical_calibration_algorithm=legacy['algorithm'],
-            note='No new IF calibration or holdout threshold search. This preserves the existing harvest reference and changes how boundaries are shared.'),
-        work_groups={g:dict(R1=deepcopy(cuts),R2=[88.,93.3,98.7],rates=[.2,.4,.7]) for g in groups},
-        interpretation=['Weights retain relative rain/wind sensitivity; shared boundaries do not force equal trigger frequency.',
-            'Shared heat score and boundaries do not encode a facility heat discount.',
-            'This is not a loss-calibrated tariff or evidence that facility risk is always lower.',
-            'Pin rule_version and model versions for each new contract. Do not change existing contract snapshots.'])
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def shared_policy(adopted, weights, adopted_sha256, weights_sha256):
+    """Validate one source of thresholds/rates and expand it to all plan2 groups."""
+    if adopted.get('schema_version') != 2 or adopted.get('weight_profile') != 'plan2':
+        raise ValueError('Expected current adopted plan2 policy schema_version=2')
+    if adopted.get('decision_policy_version') != SELECTED_POLICY_VERSION:
+        raise ValueError('Adopted decision policy version mismatch')
+    rates = adopted['rates']
+    if any(type(v) not in (int, float) for v in rates) or rates != [.2, .4, .7]:
+        raise ValueError('Current adopted policy requires 20/40/70 percent rates')
+    thresholds = adopted['thresholds']
+    if set(thresholds) != {'R1', 'R2'}:
+        raise ValueError('Expected R1 and R2 thresholds')
+    for cuts in thresholds.values():
+        validate_thresholds(cuts)
+    groups = weights['profiles']['plan2']
+    if len(groups) != 6 or adopted['reference_work_group'] not in groups:
+        raise ValueError('Expected six work groups including the reference group')
+    claim = adopted['claim_policy']
+    if (claim.get('reason_to_target') != {'RAIN_WIND': 'R1', 'HEAT': 'R2'}
+            or claim.get('missing_selected_index') != 'pending'
+            or claim.get('multiple_indices_per_claim') is not False):
+        raise ValueError('Expected employer-selected single-index claim policy')
+    return dict(
+        schema_version=1, rule_version=VERSION, status='research_design',
+        weight_profile=adopted['weight_profile'], scheme=adopted['scheme'], rates=list(rates),
+        work_start=adopted['work_start'], work_end=adopted['work_end'],
+        claim_policy=deepcopy(claim), weights_sha256=weights_sha256,
+        source_rule_sha256=adopted_sha256, source_rule_version=adopted['rule_version'],
+        reference_work_group=adopted['reference_work_group'],
+        threshold_policy=adopted['threshold_policy'],
+        threshold_provenance=deepcopy(adopted['threshold_provenance']),
+        work_groups={group: dict(R1=list(thresholds['R1']), R2=list(thresholds['R2']),
+                                rates=list(rates)) for group in groups},
+        interpretation=deepcopy(adopted['interpretation']))
+
+
+def decision_policy(policy, policy_sha256):
+    claim = policy['claim_policy']
+    return dict(
+        decision_policy_version=SELECTED_POLICY_VERSION,
+        threshold_reference_version=policy['rule_version'],
+        threshold_reference_sha256=policy_sha256,
+        reason_to_target=deepcopy(claim['reason_to_target']),
+        reason_source=claim['reason_source'],
+        missing_selected_index=claim['missing_selected_index'],
+        missing_unselected_index=claim['missing_unselected_index'],
+        multiple_indices_per_claim=claim['multiple_indices_per_claim'], rates=list(policy['rates']))
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--legacy-rules',type=Path,default=HERE/'adopted_payout_rules.json')
-    p.add_argument('--weights',type=Path,default=HERE.parent/'step05/weights.json')
-    p.add_argument('--output',type=Path,default=HERE/'shared_payout_rules.json')
-    a=p.parse_args()
-    if a.output.resolve() in {a.legacy_rules.resolve(),a.weights.resolve()}:
-        raise ValueError('Keep legacy evidence and weights intact; use a versioned shared-rule output')
-    result=shared_policy(json.loads(a.legacy_rules.read_text(encoding='utf-8-sig')),
-        json.loads(a.weights.read_text(encoding='utf-8-sig')),digest(a.legacy_rules),digest(a.weights))
-    a.output.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8',newline='\n')
-    print(json.dumps(dict(output=str(a.output),version=result['rule_version'],shared_R1=result['work_groups'][result['reference_work_group']]['R1'])))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--adopted-rules', '--legacy-rules', dest='adopted_rules', type=Path,
+                        default=HERE/'adopted_payout_rules.json')
+    parser.add_argument('--weights', type=Path, default=HERE.parent/'step05/weights.json')
+    parser.add_argument('--output', type=Path, default=HERE/'shared_payout_rules.json')
+    parser.add_argument('--decision-output', type=Path,
+                        help='Optional companion policy; default output also updates its companion')
+    args = parser.parse_args()
+    if args.output.resolve() in {args.adopted_rules.resolve(), args.weights.resolve()}:
+        raise ValueError('Output must not overwrite adopted rules or weights')
+    companion = args.decision_output
+    if companion is None and args.output.resolve() == (HERE/'shared_payout_rules.json').resolve():
+        companion = HERE/'reason_selected_policy.json'
+    if companion is not None and companion.resolve() in {
+            args.output.resolve(), args.adopted_rules.resolve(), args.weights.resolve()}:
+        raise ValueError('Decision output must be separate from inputs and shared output')
+    policy = shared_policy(json.loads(args.adopted_rules.read_text(encoding='utf-8-sig')),
+                           json.loads(args.weights.read_text(encoding='utf-8-sig')),
+                           digest(args.adopted_rules), digest(args.weights))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(policy, ensure_ascii=False, indent=2)+'\n',
+                           encoding='utf-8', newline='\n')
+    if companion is not None:
+        companion.parent.mkdir(parents=True, exist_ok=True)
+        companion.write_text(json.dumps(decision_policy(policy, digest(args.output)),
+                                        ensure_ascii=False, indent=2)+'\n',
+                             encoding='utf-8', newline='\n')
+    print(json.dumps(dict(output=str(args.output), version=policy['rule_version'],
+                         decision_output=str(companion) if companion else None,
+                         rates=policy['rates'])))
 
 
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    main()

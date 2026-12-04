@@ -47,7 +47,7 @@
   },
   "audit": {
     "request_payload_sha256": "c4832e481f1926defb9ad559973123f93b1e288cbc102adcfce825f173ddbcd3",
-    "threshold_reference_sha256": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
+    "threshold_reference_sha256": "fd8d16b77817a0ef2e3f87ba1bec410f679b6e6873166e8b39adb3e62d21c9ae",
     "selected_ecod_model": "AI1"
   }
 }
