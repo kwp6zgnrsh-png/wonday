@@ -27,14 +27,24 @@ class ClaimIntakeService {
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
 	public String process(long eventId) {
+		return process(eventId,null,null);
+	}
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+	public String processForDate(long eventId, java.time.LocalDate date, LocalDateTime cutoff) {
+		return process(eventId,date,cutoff);
+	}
+	private String process(long eventId, java.time.LocalDate selectedDate, LocalDateTime cutoff) {
 		// 이벤트별 독립 트랜잭션이다. 업무 조건 미충족은 제외로 완료하고 시스템 오류는 예외로 롤백한다.
 		PlatformClaimEvents.Event event = events.lockPending(eventId);
 		if (event == null) return "ALREADY_PROCESSED";
+		if (cutoff != null && !events.withinCutoff(eventId,cutoff)) return "OUTSIDE_BATCH_CUTOFF";
+		PlatformClaimEvents.Work scopedWork = selectedDate == null ? null : events.verifiedWork(event);
+		if (scopedWork != null && !selectedDate.equals(scopedWork.workDate())) return "OUTSIDE_SELECTED_WORK_DATE";
 		if (!event.activeLink()) return finish(eventId, "INACTIVE_LINK");
 		if (!"CANCELLED".equals(event.type())) return finish(eventId, "NOT_CANCELLED");
 		if (!"WEATHER".equals(event.reasonCode())) return finish(eventId, "NON_WEATHER_REASON");
 
-		PlatformClaimEvents.Work work = events.verifiedWork(event);
+		PlatformClaimEvents.Work work = scopedWork == null ? events.verifiedWork(event) : scopedWork;
 		// 전날 00:00부터 시작 직전까지 허용한다. '직전 24시간'이 아닌 약정 작업지의 달력 날짜 기준이다.
 		// 신규 약정은 GMT+9를 사용하며, 비교할 때는 전날 자정과 사건·근무 시작 시각을 모두 UTC로 맞춘다.
 		LocalDateTime earliestCancellation = work.workDate().minusDays(1).atStartOfDay(ZoneId.of(work.timeZone()))

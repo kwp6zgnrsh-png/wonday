@@ -63,6 +63,7 @@ import tools.jackson.databind.node.ObjectNode;
 class ClaimIntakeTests {
 	@Autowired ClaimIntakeService intake;
 	@Autowired ClaimIntakeScheduler scheduler;
+	@Autowired ManualCancellationBatchService manualBatch;
 	@Autowired ClaimRepository claims;
 	@MockitoSpyBean PlatformClaimEvents source;
 	@Autowired EntityManager entities;
@@ -714,6 +715,41 @@ class ClaimIntakeTests {
 			.put("agreedLatitude", new BigDecimal("37.123456")).put("agreedLongitude", new BigDecimal("127.654321"));
 	}
 
+	@Test void manualBatchImportsThenCreatesClaimVisibleToWorkerAndAdmin() throws Exception {
+		Account admin=tx(()->account("ADMIN"));
+		expectPollingPage(null,"manual-complete",9001,7001,snapshotWithCoordinates(7001,START));
+		mvc.perform(post("/api/admin/claims/intake-batches").session(login(admin)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"date\":\"2026-11-24\"}"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.state").value("COMPLETED"))
+			.andExpect(jsonPath("$.outcomes.RECEIVED").value(1)).andExpect(jsonPath("$.collection.savedEvents").value(1));
+		assertThat(claims.count()).isEqualTo(1);assertThat(history.count()).isEqualTo(1);
+		mvc.perform(get("/api/claims").session(login(owner))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+		mvc.perform(get("/api/admin/claims").session(login(admin))).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1));
+	}
+	@Test void selectedDayAnd18CutoffLeaveOtherEventsPendingAndRepeatedIntakeIsSafe() {
+		var date=START.toLocalDate();var cutoff=date.atTime(9,0); // UTC = 18:00 KST
+		long matching=event(9001,"1",7001,CANCELLED,snapshotWithCoordinates(7001,START),"CANCELLED","WEATHER");
+		long otherDay=event(9002,"1",7002,CANCELLED,snapshotWithCoordinates(7002,START.plusDays(1)),"CANCELLED","WEATHER");
+		long tooLate=event(9003,"1",7003,START.withHour(19),snapshotWithCoordinates(7003,START),"CANCELLED","WEATHER");
+		long revisedLater=event(9004,"1",7004,CANCELLED,snapshotWithCoordinates(7004,START),"CANCELLED","WEATHER");
+		tx(()->{entities.createNativeQuery("update platform_work_event set source_updated_at='2026-11-24 09:00:00.000001' where id="+revisedLater).executeUpdate();return null;});
+		assertThat(source.pendingIdsForDate(date,cutoff,0)).containsExactly(matching);
+		assertThat(intake.processForDate(otherDay,date,cutoff)).isEqualTo("OUTSIDE_SELECTED_WORK_DATE");
+		assertThat(intake.processForDate(tooLate,date,cutoff)).isEqualTo("OUTSIDE_BATCH_CUTOFF");
+		assertThat(intake.processForDate(revisedLater,date,cutoff)).isEqualTo("OUTSIDE_BATCH_CUTOFF");
+		assertThat(intake.processForDate(matching,date,cutoff)).isEqualTo("RECEIVED");
+		assertThat(intake.processForDate(matching,date,cutoff)).isEqualTo("ALREADY_PROCESSED");
+		assertThat(result(otherDay)).isNull();assertThat(result(tooLate)).isNull();assertThat(result(revisedLater)).isNull();
+		assertThat(claims.count()).isEqualTo(1);assertThat(history.count()).isEqualTo(1);
+	}
+	@Test void intakeBatchRequiresAdminAndCsrfAndRejectsFutureCutoff() throws Exception {
+		String endpoint="/api/admin/claims/intake-batches";
+		mvc.perform(post(endpoint).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}")).andExpect(status().isUnauthorized());
+		mvc.perform(post(endpoint).session(login(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}")).andExpect(status().isForbidden());
+		var admin=login(tx(()->account("ADMIN")));
+		mvc.perform(post(endpoint).session(admin).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}")).andExpect(status().isForbidden());
+		mvc.perform(post(endpoint).session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-26\"}")).andExpect(status().isBadRequest());
+	}
 	private long event(long changeId, String version, long assignmentId, OffsetDateTime occurred,
 		ObjectNode snapshot, String type, String reason) {
 		return tx(() -> {

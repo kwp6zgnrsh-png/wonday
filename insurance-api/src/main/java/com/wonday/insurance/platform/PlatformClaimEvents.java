@@ -26,6 +26,23 @@ public class PlatformClaimEvents {
 	private final ObjectMapper json;
 	private final Validator validator;
 	private final Clock clock;
+	private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+	@Transactional(readOnly=true)
+	public List<Long> pendingIdsForDate(LocalDate date, LocalDateTime cutoff, long afterId) {
+		// 수집 커서는 최신까지 진행해도 원본은 모두 저장한다. 수동 접수는 선택한 근무일/18시 이전 근거만 사용한다.
+		return jdbc.query("""
+			select id from platform_work_event where id>? and intake_processed_at is null and intake_next_attempt_at<=?
+			and occurred_at<=? and source_updated_at<=?
+			and (work_snapshot is null or json_unquote(json_extract(work_snapshot,'$.agreedWorkDate'))=?)
+			order by id limit 100
+			""",(rs,i)->rs.getLong(1),afterId,now(),cutoff,cutoff,date.toString());
+	}
+
+	@Transactional(propagation=Propagation.MANDATORY)
+	public boolean withinCutoff(long eventId, LocalDateTime cutoff) {
+		return jdbc.queryForObject("select count(*) from platform_work_event where id=? and occurred_at<=? and source_updated_at<=?",Integer.class,eventId,cutoff,cutoff)==1;
+	}
 
 	@Transactional(readOnly = true)
 	public List<Long> pendingIds() {
