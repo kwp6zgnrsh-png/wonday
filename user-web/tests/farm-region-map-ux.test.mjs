@@ -142,7 +142,7 @@ test("[보완] 찜 세션 확인 대기는 상태 문구만(오류·버튼 없�
   const gate2 = deferred(); let meCalls = 0; fx.always("GET", ME, () => { meCalls++; return gate2.promise.then(r => json(r, WORKER)); });
   await act(async () => { click(b); click(b); }); await settle();
   const lock = notice() && byText(notice(), "button", "찜 로그인 상태 확인");
-  assert.ok(!lock || lock.disabled, "재확인 중 복구 버튼 잠금 또는 숨김");
+  assert.ok(lock && lock.getAttribute("aria-disabled") === "true", "재확인 중 복구 버튼과 초점 유지, 동작은 잠금");
   const first = meCalls; if (lock) { await act(async () => { click(lock); }); await settle(); } assert.equal(meCalls, first, "재확인 중 추가 조작으로 세션 조회 늘지 않음");
   gate2.resolve(200); await settle();
   assert.equal(notice(), null); assert.equal(waiting(), null, "복구 뒤 안내 없음");
@@ -182,4 +182,48 @@ test("[회귀 O-4] 지역 오류 후 목록 재조회는 이전 오류를 지우
   assert.equal(lists().length, n, "선택지 재조회만으로 임의 지역 검색하지 않음");
   await press(region("이천시"));
   assert.equal(lists().at(-1).get("regions"), "41500");
+});
+
+for (const mode of ["탭 재진입", "지역 목록 재조회"]) test("[회귀 PR141-1] " + mode + "에서 선택한 시·군이 빠지면 표시·검색 모두 경기도 전체로 전환", async () => {
+  await press(btn("지역별 일자리")); await press(region("이천시"));
+  assert.equal(lists().at(-1).get("regions"), "41500");
+  if (mode === "지역 목록 재조회") await press(region("가평군"));
+  else await press(btn("일자리 상세검색"));
+  const catalog = options();
+  fx.always("GET", OPTIONS, () => json(200, { ...catalog, districts: catalog.districts.filter(d => d.code !== "41500") }));
+  listReply = q => q.get("regions") === "41500" ? json(400, { code: "INVALID_SEARCH" }) : json(200, page([posting(1)]));
+  if (mode === "지역 목록 재조회") await press(btn("지역 목록 다시 조회"));
+  else await press(btn("지역별 일자리"));
+  assert.ok(mapEl());
+  assert.equal(container.querySelector('path[aria-pressed="true"]'), null);
+  assert.match(container.querySelector(".farm-region-map-selection").textContent, /경기도 전체/);
+  assert.equal(lists().at(-1).get("regions"), "41");
+  assert.equal(lists().at(-1).get("page"), "0");
+  assert.ok(cards().length > 0, "제거된 코드의 400을 반복하지 않고 전체 검색 복구");
+  const n = lists().length;
+  await press(btn("경기도 전체"));
+  assert.ok(lists().slice(n).every(q => q.get("regions") === "41"), "이후에도 제거된 코드 재사용 없음");
+});
+
+for (const moveFocus of [false, true]) test("[회귀 PR141-2] 찜 재확인 재실패 후 " + (moveFocus ? "사용자가 옮긴 초점 유지" : "복구 버튼 초점 유지"), async () => {
+  const notice = () => container.querySelector('aside[aria-label="찜 처리 안내"]');
+  fx.always("GET", ME, () => json(500, {})); await fire("blur"); await fire("focus");
+  const button = byText(notice(), "button", "찜 로그인 상태 확인");
+  assert.ok(button); button.focus();
+  const gate = deferred(); let calls = 0;
+  fx.always("GET", ME, () => { calls++; return gate.promise.then(() => json(500, {})); });
+  await press(button);
+  assert.equal(byText(notice(), "button", "찜 로그인 상태 확인"), button, "재확인 중 같은 컨트롤 유지");
+  assert.equal(document.activeElement, button);
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.equal(notice().querySelector('[role="alert"]'), null);
+  assert.ok(notice().querySelector('[role="status"]'));
+  const n = calls; await press(button); assert.equal(calls, n, "잠긴 컨트롤의 중복 요청 없음");
+  const target = moveFocus ? btn("지역별 일자리") : button;
+  if (moveFocus) target.focus();
+  gate.resolve(); await settle();
+  assert.equal(document.activeElement, target);
+  assert.equal(byText(notice(), "button", "찜 로그인 상태 확인"), button);
+  assert.equal(button.getAttribute("aria-disabled"), null);
+  assert.ok(notice().querySelector('[role="alert"]'));
 });

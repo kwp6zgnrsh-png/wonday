@@ -27,7 +27,7 @@ export default function FarmFavoriteNotice({actions,titles={}}:{actions:FarmFavo
  });
  if(!actions.ready){
   if(!actions.sessionError)return <p className="farm-favorite-session-status" role="status">찜 상태를 확인하고 있어요.</p>;
-  return <aside className="farm-query-notice" aria-label="찜 처리 안내"><div role="alert">{actions.sessionError.message}</div><button type="button" className="secondary" disabled={actions.sessionChecking} onClick={actions.recheckSession}>찜 로그인 상태 확인</button></aside>;
+  return <aside className="farm-query-notice" aria-label="찜 처리 안내"><div role={actions.sessionChecking?"status":"alert"}>{actions.sessionChecking?"찜 상태를 확인하고 있어요.":actions.sessionError.message}</div><button type="button" className="secondary" aria-disabled={actions.sessionChecking||undefined} onClick={()=>{if(!actions.sessionChecking)actions.recheckSession();}}>찜 로그인 상태 확인</button></aside>;
  }
  const error=actions.countError??actions.statusError;
  const entries=Object.values(actions.entries).filter(e=>e.unresolved||e.error||e.phase==="submitting");

@@ -40,7 +40,8 @@ export function useFarmFavorites(memberId:number|null,postingIds:readonly number
   const show=()=>{
    if(owner.memberId===null||document.visibilityState==="hidden"||checking.current)return;
    const c=new AbortController();checking.current=c;
-   setView(v=>({owner,blocked:true,checking:true,error:v?.owner===owner&&v.error?.sessionChanged?v.error:null}));
+   // 실제 실패 뒤 명시적 재확인에서는 복구 버튼을 유지해 키보드 초점을 보존한다.
+   setView(v=>({owner,blocked:true,checking:true,error:v?.owner===owner?v.error:null}));
    const timer=setTimeout(()=>c.abort(),20000);
    void requireFavoriteWorker(owner.memberId,c.signal).then(()=>{
     if(!active||live.current!==owner||c.signal.aborted||checking.current!==c)return;
