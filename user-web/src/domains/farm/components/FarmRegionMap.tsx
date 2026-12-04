@@ -3,7 +3,8 @@ import type { FarmJob } from "./FarmDiscovery";
 import { getGyeonggiRegion, gyeonggiRegions } from "../../weather/gyeonggiRegions";
 import { gyeonggiMapRegions } from "../model/gyeonggiMapRegions";
 
-export default function FarmRegionMap({ jobs, selected, onChoose, farms, selectedFarm, onChooseFarm }: {
+export default function FarmRegionMap({ jobs, selected, onChoose, farms, selectedFarm, onChooseFarm, showCounts = true }: {
+  showCounts?: boolean;
   farms?: readonly { id: string; label: string; region: string }[];
   selectedFarm?: string;
   onChooseFarm?: (id: string) => void;
@@ -60,7 +61,7 @@ export default function FarmRegionMap({ jobs, selected, onChoose, farms, selecte
     if (region) counts.set(region, (counts.get(region) ?? 0) + 1);
   }
   const infoRegion = hoveredRegion || selected;
-  const selectionLabel = `${selected || "경기도 전체"} · 모집 공고 ${selected ? counts.get(selected) ?? 0 : jobs.length}건`;
+  const selectionLabel = `${selected || "경기도 전체"}${showCounts ? ` · 모집 공고 ${selected ? counts.get(selected) ?? 0 : jobs.length}건` : ""}`;
 
   return <div className="farm-region-map">
     <div className="farm-region-view-toggle" role="group" aria-label="지역 선택 방식">
@@ -70,8 +71,8 @@ export default function FarmRegionMap({ jobs, selected, onChoose, farms, selecte
     {view === "근무지역 선택" ? <label className="farm-region-select" htmlFor={selectId}>
       시·군 선택
       <select id={selectId} value={selected} onChange={(event) => onChoose(event.currentTarget.value)}>
-        <option value="">경기도 전체 ({jobs.length}건)</option>
-        {gyeonggiRegions.map((region) => <option key={region} value={region}>{region} ({counts.get(region) ?? 0}건)</option>)}
+        <option value="">경기도 전체{showCounts ? ` (${jobs.length}건)` : ""}</option>
+        {gyeonggiRegions.map((region) => <option key={region} value={region}>{region}{showCounts ? ` (${counts.get(region) ?? 0}건)` : ""}</option>)}
       </select>
     </label> : <>
       <div className="farm-region-map-viewport" onPointerLeave={() => setHoveredRegion("")}><div className="farm-region-map-zoom" role="group" aria-label="지도 크기">
@@ -106,8 +107,8 @@ export default function FarmRegionMap({ jobs, selected, onChoose, farms, selecte
         <svg ref={mapSvg} className="farm-region-boundary-map" viewBox="0 0 400 460" style={{ width: `${zoom * 100}%` }}
           role="group" aria-label="경기도 시·군 선택 지도">
           {gyeonggiMapRegions.map(({ name, path }) => <path key={name} d={path} fillRule="evenodd"
-            className={(counts.get(name) ? "has-jobs " : "") + (selected === name ? "is-selected" : "")}
-            role="button" tabIndex={0} aria-pressed={selected === name} aria-label={`${name} 모집 공고 ${counts.get(name) ?? 0}건`}
+            className={(showCounts && counts.get(name) ? "has-jobs " : "") + (selected === name ? "is-selected" : "")}
+            role="button" tabIndex={0} aria-pressed={selected === name} aria-label={showCounts ? `${name} 모집 공고 ${counts.get(name) ?? 0}건` : `${name} 선택`}
             onPointerEnter={() => setHoveredRegion(name)} onPointerLeave={() => setHoveredRegion("")}
             onFocus={() => setHoveredRegion(name)} onBlur={() => setHoveredRegion("")}
             onClick={() => onChoose(name)} onKeyDown={(event) => {
@@ -135,7 +136,7 @@ export default function FarmRegionMap({ jobs, selected, onChoose, farms, selecte
           })}
         </svg>
       </div>
-      {infoRegion && <div className="farm-region-hover-info" role="status" aria-live="polite"><strong>{infoRegion}</strong><span>{farms ? "등록 공고" : "모집 공고"} <b>{counts.get(infoRegion) ?? 0}</b>건</span></div>}
+      {infoRegion && <div className="farm-region-hover-info" role="status" aria-live="polite"><strong>{infoRegion}</strong>{showCounts ? <span>{farms ? "등록 공고" : "모집 공고"} <b>{counts.get(infoRegion) ?? 0}</b>건</span> : <span>이 지역의 일자리 보기</span>}</div>}
       </div>
       <details className="farm-region-map-source"><summary>지도 정보</summary>
         <p>통계청 2018년 행정경계를 시·군 단위로 합쳐 표시했어요.</p>

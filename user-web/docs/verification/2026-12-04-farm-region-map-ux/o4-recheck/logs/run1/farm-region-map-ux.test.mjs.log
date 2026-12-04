@@ -1,0 +1,31 @@
+✔ 지역 탭은 경기도 지도를 표시하고 선택한 실제 코드로 첫 페이지 조회 (999.5824ms)
+✔ 지도 지역 검색이 저장된 상세검색어를 덮어쓰지 않음 (571.1334ms)
+✔ 선택지에 없는 지도 지역은 임의 코드로 검색하지 않음 (289.362ms)
+✔ [보완] 2페이지까지 본 뒤 지도 지역을 바꾸면 page=0부터 다시 조회하고 이전 카드는 남지 않음 (718.4768ms)
+✔ [보완] 상세검색의 검색어·날짜를 적용한 뒤에도 지도 요청은 regions·page·size만, 상세검색으로 돌아오면 조건 보존 (609.4363ms)
+✔ [보완] 키보드 Enter·Space로 지도 지역 선택, 선택 상태 표시 (395.6062ms)
+✔ [보완] 목록형 선택(근무지역 선택)에도 건수 없이 실제 코드로 조회, 선택지에 없는 지역은 요청 없음 (292.8263ms)
+✔ [보완] 지도 영역 안내·선택 문구에 현재 페이지 건수를 지역 전체 건수처럼 표시하지 않음(목록 20건이어도) (592.9796ms)
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ [보완] 지역 선택지 조회 실패 시 지도·임의 코드 검색 없음, 다시 조회 버튼 제공 (384.5588ms)
+✔ [보완] 찜 세션 확인 대기는 상태 문구만(오류·버튼 없음), 실제 실패에만 오류·재확인, 재확인 중 중복 호출 없음 (329.1051ms)
+✔ [보완] 지도 선택 뒤 다른 근로자로 바뀐 것이 확인되면 지도·이전 선택을 숨기고 이전 지역(41500)으로 다시 조회하지 않음 (376.0588ms)
+✔ [회귀 O-4] 지역 오류 후 목록 재조회는 이전 오류를 지우고 실패 안내·정상 복구를 구분 (337.3867ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16738.1893
+exit 0

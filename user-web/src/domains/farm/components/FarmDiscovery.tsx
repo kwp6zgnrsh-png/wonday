@@ -109,7 +109,8 @@ function FarmCropBackground() {
         </div>);
 }
 
-export function FarmHome({ displayName, employer, jobs, preferences, availableDates, onSettings, onOpen, applicationCount, favoriteCount, onManage, onCreate, onBookmarks, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false, employerSummary, onRefresh, refreshDisabled }: {
+export function FarmHome({ displayName, employer, jobs, preferences, availableDates, onSettings, onOpen, applicationCount, favoriteCount, onManage, onCreate, onBookmarks, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false, employerSummary, onRefresh, refreshDisabled, serverJobsContent }: {
+  serverJobsContent?: ReactNode;
   onRefresh?: () => void;
   refreshDisabled?: boolean;
   employerSummary?: import("../api/farmEmployerJobApi").EmployerSummary;
@@ -163,13 +164,14 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
         </div>}
       </section>
       <div className="farm-home-content farm-worker-content">
-        <FarmHomeJobs serverMode={serverMode} serverPending={serverPending} onRefresh={onRefresh} refreshDisabled={refreshDisabled} employer={employer} jobs={jobs} preferences={preferences} availableDates={availableDates}
-          onSettings={onSettings} onOpen={onOpen} favoriteIds={favoriteIds} onToggleFavorite={onToggleFavorite} />
+        {serverJobsContent ?? <FarmHomeJobs serverMode={serverMode} serverPending={serverPending} onRefresh={onRefresh} refreshDisabled={refreshDisabled} employer={employer} jobs={jobs} preferences={preferences} availableDates={availableDates}
+          onSettings={onSettings} onOpen={onOpen} favoriteIds={favoriteIds} onToggleFavorite={onToggleFavorite} />}
       </div>
     </div>
   );
 }
-export function FarmJobList({ employer, serverSearchContent, serverMatchedContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+export function FarmJobList({ employer, serverSearchContent, serverRegionContent, serverMatchedContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+  serverRegionContent?: ReactNode;
   serverMode?: boolean;
   serverPending?: boolean;
   employer: boolean;
@@ -215,9 +217,9 @@ export function FarmJobList({ employer, serverSearchContent, serverMatchedConten
           <button key={value} type="button" aria-pressed={value === mode} onClick={() => { if (value !== mode) onModeChange(value); }}>{value}</button>
         ))}
       </div>}
-      {workerServerMode && <p id="farm-server-search-note" className="farm-query-notice">지역·품목·작업군·날짜·시간·검색어로 서버에서 검색해요. 맞춤 일자리는 저장한 지역·품목·작업군으로 검색해요.</p>}
+      {workerServerMode && mode === "일자리 상세검색" && <p id="farm-server-search-note" className="farm-query-notice">지역·품목·작업군·날짜·시간·검색어로 서버에서 검색해요. 맞춤 일자리는 저장한 지역·품목·작업군으로 검색해요.</p>}
       {mode === "일자리 상세검색" && <fieldset className="farm-server-search-fields" disabled={workerServerMode && !serverSearchContent} aria-describedby={workerServerMode ? "farm-server-search-note" : undefined}>{workerServerMode && serverSearchContent ? serverSearchContent : <FarmSearchEditor applied={searchFilters} jobs={jobs} onApply={onSearchFilterChange} regionContent={employer ? regionContent : undefined} onPanelChange={setSearchPanel} />}</fieldset>}
-      {workerServerMode && mode === "지역별 일자리" && serverSearchContent}
+      {workerServerMode && mode === "지역별 일자리" && serverRegionContent}
       {!workerServerMode && mode === "맞춤 일자리" && (
         <section className="farm-search-note" aria-label="맞춤 조건">
           <p>{hasPreferences ? Object.values(preferences).filter(Boolean).join(" · ") : "관심 조건을 저장하면 맞춤 공고를 볼 수 있어요."}</p>

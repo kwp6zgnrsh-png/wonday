@@ -14,9 +14,7 @@
   "claim_policy": {
     "cancellation_required": true,
     "unconfirmed_cancellation": "pending",
-    "missing_either_index": "pending",
     "threshold_comparator": ">=",
-    "simultaneous_hazards": "highest_single_rate",
     "round_krw": "half_up",
     "duplicate_claim_key": [
       "contract_id",
@@ -35,10 +33,20 @@
       "rule_version",
       "scheme",
       "daily_wage"
-    ]
+    ],
+    "reason_to_target": {
+      "RAIN_WIND": "R1",
+      "HEAT": "R2"
+    },
+    "reason_source": "Employer cancellation reason fixed in the platform cancellation event; never inferred from weather scores",
+    "missing_selected_index": "pending",
+    "missing_unselected_index": "irrelevant_not_scored",
+    "multiple_indices_per_claim": false,
+    "stage_selection": "highest_single_rate_within_selected_index"
   },
   "weights_sha256": "004764129dbb77da5dc83bd0880fb021ac9b89f1b28b89693f23eb88d98ae05e",
-  "source_rule_sha256": "c485322908d4263e090aa63a4fd8d5e80e469bed3ca5fe48ae018050fd2313c1",
+  "source_rule_sha256": "385cfe13362590d48d654d25d73b8af1b9426e6ff699d13004cdcad16221d560",
+  "source_rule_version": "plan2_adopted_20_40_70_v2",
   "reference_work_group": "OPEN_FIELD_HARVEST",
   "threshold_policy": "shared_reference_score_no_group_frequency_matching",
   "threshold_provenance": {

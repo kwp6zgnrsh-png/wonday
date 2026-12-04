@@ -35,6 +35,10 @@ import org.springframework.transaction.annotation.Transactional;
 // 시작 전 취소는 cancelBeforeStart, 조기 종료는 endWork에서 업무 조건을 검증한다.
 @Service
 public class WorkChangeRecorder {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
+
 	private final MemberRepository members;
 	private final WorkAssignmentRepository assignments;
 	private final WorkChangeRepository changes;
@@ -101,6 +105,7 @@ public class WorkChangeRecorder {
 		var change = changes.saveAndFlush(new WorkChange(assignmentId, employerId, WorkChange.Type.CANCELLED,
 			input.reason(), input.weather(), input.detail(), now, now));
 		versions.save(new WorkChangeVersion(ownership.getWorkerId(), stream.nextSequence(), change, assignment.getAgreedTimeZone()));
+		if (notifications != null) notifications.assignmentChanged(assignmentId, change.getId(), false);
 		return new RecordedCancellation(change, assignment.getAgreedTimeZone());
 	}
 
@@ -189,6 +194,7 @@ public class WorkChangeRecorder {
 		var change = changes.saveAndFlush(new WorkChange(assignmentId, employerId, WorkChange.Type.EARLY_ENDED,
 			input.reason(), input.weather(), input.detail(), LocalDateTime.ofInstant(effective, ZoneOffset.UTC), now));
 		versions.save(new WorkChangeVersion(ownership.getWorkerId(), stream.nextSequence(), change, assignment.getAgreedTimeZone()));
+		if (notifications != null) notifications.assignmentChanged(assignmentId, change.getId(), true);
 		return new RecordedEarlyEnd(change, assignment.getAgreedTimeZone());
 	}
 

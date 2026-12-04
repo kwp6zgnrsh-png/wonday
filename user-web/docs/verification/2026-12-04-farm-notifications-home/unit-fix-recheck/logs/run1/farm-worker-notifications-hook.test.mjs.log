@@ -1,0 +1,42 @@
+✔ 처음: 목록·건수 각 1회 조회, 쓰기 없음 (3025.6009ms)
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+✔ 비활성(enabled=false)이면 조회하지 않음 (11.45ms)
+✔ 조회 실패(목록 500)는 오류 표시, 건수를 0으로 바꾸지 않음(null) (8.7393ms)
+✔ 조회 실패(건수 500)는 오류 표시, 건수를 0으로 바꾸지 않음(null) (5.9698ms)
+✔ 조회 실패(목록 응답 깨짐)는 오류 표시, 건수를 0으로 바꾸지 않음(null) (6.8668ms)
+✔ 빈 결과는 빈 목록·0건으로 준비 (5.4494ms)
+✔ 커서 다음 페이지·처음부터·UNREAD 전환 (10.6466ms)
+✔ 읽음 성공: true 반환, 이전 성공 기록·목록 readAt 반영, 재조회 (8.255ms)
+✔ 전송 후 500 → 미확정 보존, 다른 알림 성공은 독립, 재확인 전처리 실패로 미확정 해제 없음, 자동 PUT 없음 (21.1311ms)
+✔ 전송 전 실패(CSRF)는 새 미확정을 만들지 않음, 404도 미확정 아님 (6.6546ms)
+✔ 전송 후 20초 시간 초과 → 미확정 (5.3884ms)
+✔ 연속 클릭은 PUT 1회(진행 중에는 다른 읽음도 거절) (8.018ms)
+✔ [회귀 N-1] 일반 blur: 즉시 정보 숨김, 진행 PUT 유지, 늦은 성공은 자동 이동 불가(false), focus 재확인 뒤 성공 표시 (9.0283ms)
+✔ blur 뒤 늦게 온 목록 응답은 무시 (9.616ms)
+✔ pagehide: 진행 PUT 중단·정보 숨김·미확정 보존, 돌아와도 자동 PUT 없음 (7.7738ms)
+✔ 탭 숨김: 진행 PUT 중단·정보 숨김·미확정 보존, 돌아와도 자동 PUT 없음 (7.4123ms)
+✔ 준비 전·숨김 상태의 읽음은 요청 없이 false (5.4608ms)
+✔ 계정 변경(다른 근로자): 진행 PUT 중단, 이전 계정의 성공·미확정 숨김, 돌아오면 그 계정 것만 복원 (11.5302ms)
+✔ 재조회 중 로그아웃 확인 → 세션 오류, 정보 숨김, 쓰기 없음 (4.7781ms)
+✔ 재조회 중 고용주 역할 확인 → 세션 오류, 정보 숨김, 쓰기 없음 (3.8288ms)
+✔ 재조회 중 다른 회원 확인 → 세션 오류, 정보 숨김, 쓰기 없음 (4.467ms)
+✔ 같은 ID의 역할 전환(WORKER→EMPLOYER): 근로자 목록·성공·미확정 숨김, 다시 WORKER면 그 기록만 복원 (9.3865ms)
+✔ 같은 근로자 재인증(blur→focus)은 목록·건수만 다시 조회하고 PUT 없음 (8.4563ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4962.6258
+exit 0

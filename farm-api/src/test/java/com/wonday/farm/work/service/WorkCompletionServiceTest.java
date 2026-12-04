@@ -423,10 +423,10 @@ class WorkCompletionServiceTest {
 		}
 
 		@Test
-		@DisplayName("보험 변경 피드(스트림·버전) 의존성이 없다: 생성자 필드는 회원·근무·변경 저장소와 Clock뿐")
+		@DisplayName("보험 변경 피드(스트림·버전) 의존성이 없다: 허용 의존성은 회원·근무·변경 저장소, Clock과 업무 알림 작성기")
 		void hasNoInsuranceFeedDependency() {
 			assertThat(Arrays.stream(WorkCompletionService.class.getDeclaredFields()).map(Field::getType).map(Class::getSimpleName))
-				.containsExactlyInAnyOrder("MemberRepository", "WorkAssignmentRepository", "WorkChangeRepository", "Clock");
+				.containsExactlyInAnyOrder("MemberRepository", "WorkAssignmentRepository", "WorkChangeRepository", "Clock", "NotificationWriter");
 		}
 
 		@Test

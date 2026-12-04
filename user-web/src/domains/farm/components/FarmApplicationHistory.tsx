@@ -67,15 +67,15 @@ function ApplicationCard({ item, onOpen }: { item: ApplicationItem; onOpen: () =
     {item.displayStatus === "NOT_SELECTED" && <p className="fine">{item.notSelectedReasonCode === "WORKER_WITHDRAWN" ? "지원 취소" : "미선정 사유"}: {reason(item.notSelectedReasonCode)}</p>}
   </article>;
 }
-type Props = { withdrawalActions?: FarmApplicationWithdrawal; onWithdrawalChanged?: () => void; confirmationActions?: FarmConditionConfirmation; changeReasonActions?: FarmChangeReason; memberId: number; onCheckSession: () => void; onOpenPosting: (job: FarmJob) => void };
-export default function FarmApplicationHistory({ memberId, onCheckSession, onOpenPosting, confirmationActions, changeReasonActions, withdrawalActions, onWithdrawalChanged }: Props) {
+type Props = { initialApplicationId?: number; withdrawalActions?: FarmApplicationWithdrawal; onWithdrawalChanged?: () => void; confirmationActions?: FarmConditionConfirmation; changeReasonActions?: FarmChangeReason; memberId: number; onCheckSession: () => void; onOpenPosting: (job: FarmJob) => void };
+export default function FarmApplicationHistory({ memberId, onCheckSession, onOpenPosting, confirmationActions, changeReasonActions, withdrawalActions, onWithdrawalChanged, initialApplicationId }: Props) {
   const [period, setPeriod] = useState<WorkPeriod>("전체 기간");
   const [direction, setDirection] = useState<WorkPeriodDirection>("past");
   const [custom, setCustom] = useState<WorkDateRange>(() => ({ from: today(), to: today() }));
   const [status, setStatus] = useState<ApplicationFilter>("ALL");
   const [limit, setLimit] = useState(20);
   const [sessionError, setSessionError] = useState<FarmApplicationQueryError | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(initialApplicationId ?? null);
   const range = workDateRange(period, custom, today(), direction);
   const rangeError = period === "전체 기간" ? "" : workDateRangeError(range);
   const query = useFarmApplicationPage(rangeError ? null : memberId, {

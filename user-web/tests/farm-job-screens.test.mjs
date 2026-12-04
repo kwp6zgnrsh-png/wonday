@@ -669,13 +669,15 @@ describe("목록 화면 서버 모드", () => {
     assert.deepEqual([...container.querySelectorAll(".farm-job-card strong")].map(s => s.textContent), ["[가상] 공고 1", "정원 찬 공고"]);
   });
 
-  test("FarmJobList serverMode: 지역별은 받은 목록, 맞춤은 전달된 맞춤 내용만(전체 공고·지역 지도·기존 맞춤 설정 없음)", async () => {
+  test("FarmJobList serverMode: 지역별은 전달된 지도와 받은 목록, 맞춤은 전달된 맞춤 내용만", async () => {
     // 갱신(2026-12-04 맞춤 일자리 연결): 맞춤 모드는 서버 맞춤 내용을 그린다.
     await render(h(FarmJobList, listProps({ serverMode: true, mode: "맞춤 일자리", serverMatchedContent: h("p", { id: "matched" }, "맞춤 내용") })));
     assert.ok(container.querySelector("#matched")); assert.equal(container.querySelector(".farm-search-note"), null); assert.equal(container.querySelectorAll(".farm-job-card").length, 0);
     assert.equal(container.querySelector('.farm-browse-modes [aria-pressed="true"]').textContent, "맞춤 일자리");
     for (const mode of ["지역별 일자리"]) {
-      await render(h(FarmJobList, listProps({ serverMode: true, mode })));
+      await render(h(FarmJobList, listProps({ serverMode: true, mode, serverRegionContent: h("p", { id: "server-region-map" }, "지역 지도") })));
+      assert.ok(container.querySelector("#server-region-map"));
+      assert.equal(container.querySelector("fieldset.farm-server-search-fields"), null, mode);
       assert.equal(container.querySelector(".farm-search-note"), null, mode);
       assert.equal(container.querySelectorAll(".farm-job-card").length, 2, mode);
     }
@@ -723,5 +725,21 @@ describe("목록 화면 서버 모드", () => {
     assert.ok([...container.querySelectorAll(".farm-home-job-tabs button")].every(b => !b.disabled));
     assert.match(container.querySelector(".farm-home-results").textContent, /^모집 공고/);
     assert.ok(!container.textContent.includes("현재 조회한 공고 기준"));
+  });
+});
+
+// ── 검증자 보완(2026-12-04): 기존 고용주·홈 지도(showCounts 기본값)의 건수 표시 유지와 서버 지도(showCounts=false)의 건수 숨김. 기존 테스트는 바꾸지 않았다. ──
+describe("[보완] FarmRegionMap 건수 표시 기본값", () => {
+  test("기본(고용주·홈 지도): 지역·전체 건수 표시 유지, showCounts=false: 건수 없음", async () => {
+    const { default: FarmRegionMap } = await vite.ssrLoadModule("/src/domains/farm/components/FarmRegionMap.tsx");
+    const jobs = [{ id: "a", place: "경기도 이천시 가상로 1" }, { id: "b", place: "경기도 이천시 가상로 2" }, { id: "c", place: "경기도 수원시 가상로 3" }];
+    await render(h(FarmRegionMap, { jobs, selected: "이천시", onChoose: () => {} }));
+    assert.equal(container.querySelector('path[aria-label="이천시 모집 공고 2건"]')?.getAttribute("aria-pressed"), "true");
+    assert.ok(container.querySelector('path[aria-label="수원시 모집 공고 1건"]')?.classList.contains("has-jobs"));
+    assert.match(container.querySelector(".farm-region-map-selection").textContent, /이천시 · 모집 공고 2건/);
+    await render(h(FarmRegionMap, { jobs, selected: "이천시", onChoose: () => {}, showCounts: false }));
+    assert.equal(container.querySelector(".farm-region-map-selection").textContent, "이천시");
+    assert.ok(container.querySelector('path[aria-label="이천시 선택"]')); assert.equal(container.querySelectorAll("path.has-jobs").length, 0);
+    assert.doesNotMatch(container.querySelector(".farm-region-map").textContent, /\d+\s*건/);
   });
 });

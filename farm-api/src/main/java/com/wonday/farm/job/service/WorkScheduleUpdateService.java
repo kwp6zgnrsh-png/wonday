@@ -33,6 +33,10 @@ import org.springframework.validation.annotation.Validated;
 @Service
 @Validated
 public class WorkScheduleUpdateService {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
+
 	private final MemberRepository members;
 	private final JobPostingRepository postings;
 	private final WorkScheduleRepository schedules;
@@ -101,6 +105,7 @@ public class WorkScheduleUpdateService {
 		}
 		schedule.updateConditions(conditions);
 		revisions.save(WorkScheduleRevision.updated(schedule, employerId, now));
+		if (notifications != null) notifications.changed(scheduleId, schedule.getTermsVersion());
 		// 기존 지원·일정 ID, 모집 상태, 확정 당시 약정은 변경하지 않는다.
 		return response(schedule);
 	}

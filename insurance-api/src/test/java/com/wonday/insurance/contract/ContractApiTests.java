@@ -111,6 +111,9 @@ class ContractApiTests {
 			.andReturn().getResponse().getContentAsString();
 		long id = ((Number) JsonPath.read(result, "$.id")).longValue();
 		tx(() -> {
+			assertThat(entities.find(InsuranceContract.class, id).isTermsAccepted()).isTrue();
+			assertThat(((Number) entities.createNativeQuery("select terms_accepted from insurance_contract where id = :id", Integer.class)
+				.setParameter("id", id).getSingleResult()).intValue()).isEqualTo(1);
 			assertThat(entities.find(InsuranceContract.class, id).getAcceptedAt()).isEqualTo(LocalDateTime.of(2026, 2, 9, 15, 0));
 			assertThat(entities.find(InsuranceContract.class, id).getCoverageTo()).isEqualTo(LocalDateTime.of(2027, 2, 9, 15, 0));
 			assertThat(entities.createQuery("select m.phone from Member m where m.id = :id", String.class)
@@ -417,7 +420,7 @@ class ContractApiTests {
 		Account account = account();
 		setVersionCoverage("{\"coveragePeriod\":\"P3M\"}", "기존 3개월 약관");
 		long id = tx(() -> {
-			var existing = new InsuranceContract(account.id(), versionId,
+			var existing = new InsuranceContract(account.id(), versionId, true,
 				LocalDateTime.of(2026, 2, 9, 15, 0), LocalDateTime.of(2026, 2, 9, 15, 0),
 				LocalDateTime.of(2026, 5, 9, 15, 0));
 			entities.persist(existing);

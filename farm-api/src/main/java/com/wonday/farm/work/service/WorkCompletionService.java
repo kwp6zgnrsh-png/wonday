@@ -24,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WorkCompletionService {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
+
 	private final MemberRepository members;
 	private final WorkAssignmentRepository assignments;
 	private final WorkChangeRepository changes;
@@ -74,6 +78,7 @@ public class WorkCompletionService {
 
 		// JPA 변경 감지로 한 트랜잭션에서 저장한다. 약정·지원·취소 이력과 보험 변경 피드는 건드리지 않는다.
 		assignment.complete(LocalDateTime.ofInstant(now, ZoneOffset.UTC), employerId);
+		if (notifications != null) notifications.completed(assignmentId);
 		return response(assignment, zone);
 	}
 

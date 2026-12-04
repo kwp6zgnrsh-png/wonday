@@ -29,6 +29,9 @@ import org.springframework.validation.annotation.Validated;
 @Service
 @Validated
 public class WorkScheduleCancelService {
+    private com.wonday.farm.notification.NotificationWriter notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifications(com.wonday.farm.notification.NotificationWriter notifications){this.notifications=notifications;}
 	private final MemberRepository members;
 	private final JobPostingRepository postings;
 	private final WorkScheduleRepository schedules;
@@ -79,6 +82,7 @@ public class WorkScheduleCancelService {
 			throw conflict("SCHEDULE_ALREADY_STARTED", "예정 시작 시각이 되어 날짜 모집을 취소할 수 없습니다.", null);
 		}
 		schedule.cancelRecruitment(LocalDateTime.ofInstant(now.truncatedTo(ChronoUnit.MICROS), ZoneOffset.UTC));
+		if (notifications != null) notifications.cancelledSchedule(scheduleId, schedule.getTermsVersion());
 		// JPA 변경 감지로 상태와 취소 시각만 저장한다. 지원·약정·기존 변경 기록을 삭제하거나 새 개인 취소를 만들지 않는다.
 		return response(schedule);
 	}
