@@ -25,6 +25,7 @@ import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.funding.dto.SimulationFundingRequest;
 import com.wonday.wonbankapi.funding.dto.SimulationFundingResponse;
 import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction.Status;
@@ -47,10 +48,11 @@ public class SimulationFundingProcessor {
 	private final Clock clock;
 	private final EntityManager entityManager;
 	private final String bankCode;
+	private final TransactionOutboxService outboxService;
 
 	public SimulationFundingProcessor(BankAccountRepository accounts, BankCustomerRepository customers,
-		BankTransactionRepository transactions, BankEntryRepository entries, Clock clock, EntityManager entityManager,
-		@Value("${wonbank.account.bank-code}") String bankCode) {
+		BankTransactionRepository transactions, BankEntryRepository entries, TransactionOutboxService outboxService,
+		Clock clock, EntityManager entityManager, @Value("${wonbank.account.bank-code}") String bankCode) {
 		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
 			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
 		}
@@ -59,6 +61,7 @@ public class SimulationFundingProcessor {
 		this.customers = customers;
 		this.transactions = transactions;
 		this.entries = entries;
+		this.outboxService = outboxService;
 		this.clock = clock;
 		this.entityManager = entityManager;
 		this.bankCode = bankCode;
@@ -112,6 +115,8 @@ public class SimulationFundingProcessor {
 		transactions.saveAndFlush(transaction);
 
 		entries.saveAndFlush(BankEntry.credit(transaction, transaction.getCompletedAt()));
+
+		outboxService.recordSucceeded(transaction);
 
 		return response(transaction, account);
 	}

@@ -47,6 +47,7 @@ import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository.VerificationTarget;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.salary.dto.SalaryPaymentRequest;
 import com.wonday.wonbankapi.salary.dto.SalaryPaymentResponse;
 import com.wonday.wonbankapi.support.TestFixtures;
@@ -84,6 +85,9 @@ class SalaryPaymentProcessorTest {
 
 	@Mock
 	private BankEntryRepository entries;
+
+	@Mock
+	private TransactionOutboxService outboxService;
 
 	@Captor
 	private ArgumentCaptor<Iterable<BankEntry>> entryCaptor;
@@ -124,7 +128,7 @@ class SalaryPaymentProcessorTest {
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
-	@DisplayName("역할과 관계없이 고객·연결·계좌·동의를 ID 순서로 잠가 지급한다")
+	@DisplayName("잠금 순서를 지키고 급여 거래·원장·outbox를 순서대로 저장한다")
 	void paysWithConsistentLockOrder(boolean reverseIds) {
 		if (reverseIds) {
 			reverseEmployerIds();
@@ -165,6 +169,12 @@ class SalaryPaymentProcessorTest {
 		assertThat(entryCaptor.getValue()).extracting(BankEntry::getAccountId)
 			.containsExactly(source.getId(), destination.getId());
 
+		InOrder writeOrder = inOrder(transactions, entries, outboxService);
+
+		writeOrder.verify(transactions, times(2)).saveAndFlush(same(saved));
+		writeOrder.verify(entries).saveAllAndFlush(any());
+		writeOrder.verify(outboxService).recordSucceeded(same(saved));
+
 		assertThat(response.workAssignmentId()).isEqualTo(789L);
 		assertThat(response.transactionRef()).isEqualTo(saved.getTransactionRef());
 		assertThat(response.employerAccountRef()).isEqualTo(source.getAccountRef());
@@ -175,13 +185,13 @@ class SalaryPaymentProcessorTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = ServiceCode.class, names = {"INSURANCE"})
+	@EnumSource(value = ServiceCode.class, names = "INSURANCE")
 	@NullSource
 	@DisplayName("농업 이외의 호출자는 저장소 조회 전에 거절한다")
 	void rejectsNonFarmService(ServiceCode serviceCode) {
 		assertHttpStatus(() -> processor.process(serviceCode, REQUEST), 403);
 
-		verifyNoInteractions(customers, links, accounts, grants, transactions, entries);
+		verifyNoInteractions(customers, links, accounts, grants, transactions, entries, outboxService);
 	}
 
 	@Test
@@ -261,12 +271,6 @@ class SalaryPaymentProcessorTest {
 		assertRejectedWithoutWrites(403);
 	}
 
-	static Stream<Arguments> invalidGrantChanges() {
-		return Stream.of("customerId", "linkId", "accountId", "serviceCode", "scope", "consentVersion", "expiresAt",
-				"revokedAt", "grantedAt")
-			.flatMap(field -> Stream.of(Arguments.of(true, field), Arguments.of(false, field)));
-	}
-
 	@ParameterizedTest
 	@ValueSource(booleans = {true, false})
 	@DisplayName("출금 또는 입금 계좌가 개인용 계좌가 아니면 지급하지 않는다")
@@ -281,7 +285,7 @@ class SalaryPaymentProcessorTest {
 	}
 
 	@Test
-	@DisplayName("고용주 잔액이 부족하면 거래와 원장을 저장하지 않는다")
+	@DisplayName("고용주 잔액이 부족하면 거래·원장·이벤트를 저장하지 않는다")
 	void rejectsInsufficientBalance() {
 		prepareLockedGrants();
 
@@ -308,7 +312,7 @@ class SalaryPaymentProcessorTest {
 
 	@ParameterizedTest
 	@ValueSource(booleans = {true, false})
-	@DisplayName("거래 INSERT 대기 중 어느 한 동의라도 만료되면 출금하지 않는다")
+	@DisplayName("INSERT 대기 중 한쪽 동의라도 만료되면 출금·원장·이벤트를 생성하지 않는다")
 	void rechecksExpiryAfterInsert(boolean employerSide) {
 		Instant initialTime = TestFixtures.CLOCK.instant();
 		AtomicReference<Instant> time = new AtomicReference<>(initialTime);
@@ -341,11 +345,12 @@ class SalaryPaymentProcessorTest {
 		assertInitialBalances();
 
 		verify(transactions, times(1)).saveAndFlush(any(BankTransaction.class));
-		verifyNoInteractions(entries);
+
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("거래 최초 저장 실패 시 두 계좌 잔액을 변경하지 않는다")
+	@DisplayName("거래 최초 저장 실패 시 잔액·원장·이벤트를 변경하지 않는다")
 	void transactionInsertFailureDoesNotChangeBalances() {
 		prepareLockedGrants();
 
@@ -356,11 +361,12 @@ class SalaryPaymentProcessorTest {
 		assertThatThrownBy(() -> processor.process(ServiceCode.FARM, REQUEST)).isSameAs(failure);
 
 		assertInitialBalances();
-		verifyNoInteractions(entries);
+
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("원장 저장 실패를 트랜잭션 호출부로 전달한다")
+	@DisplayName("원장 저장 실패를 전달하고 이벤트 저장은 실행하지 않는다")
 	void propagatesEntrySaveFailure() {
 		prepareLockedGrants();
 		assignTransactionIdOnSave();
@@ -370,10 +376,31 @@ class SalaryPaymentProcessorTest {
 		when(entries.saveAllAndFlush(any())).thenThrow(failure);
 
 		assertThatThrownBy(() -> processor.process(ServiceCode.FARM, REQUEST)).isSameAs(failure);
+
+		verifyNoInteractions(outboxService);
+	}
+
+	@Test
+	@DisplayName("이벤트 저장 실패를 트랜잭션 호출부로 전달한다")
+	void propagatesOutboxSaveFailure() {
+		prepareLockedGrants();
+		assignTransactionIdOnSave();
+
+		IllegalStateException failure = new IllegalStateException("테스트용 이벤트 저장 실패");
+
+		when(outboxService.recordSucceeded(any(BankTransaction.class))).thenThrow(failure);
+
+		assertThatThrownBy(() -> processor.process(ServiceCode.FARM, REQUEST)).isSameAs(failure);
+
+		InOrder order = inOrder(entries, outboxService);
+
+		order.verify(entries).saveAllAndFlush(any());
+		order.verify(outboxService).recordSucceeded(any(BankTransaction.class));
 	}
 
 	private SalaryPaymentProcessor processorWithClock(Clock clock) {
-		return new SalaryPaymentProcessor(customers, links, accounts, grants, transactions, entries, clock, "020");
+		return new SalaryPaymentProcessor(customers, links, accounts, grants, transactions, entries, outboxService,
+			clock, "020");
 	}
 
 	private static SalaryPaymentRequest request(long amount) {
@@ -457,6 +484,7 @@ class SalaryPaymentProcessorTest {
 		when(links.findTargetByServiceCodeAndExternalMemberIdAndRevokedAtIsNull(eq(ServiceCode.FARM),
 			anyString())).thenAnswer(invocation -> {
 			String memberId = invocation.getArgument(1);
+
 			return Optional.ofNullable(rows.get(memberId));
 		});
 	}
@@ -468,6 +496,7 @@ class SalaryPaymentProcessorTest {
 
 		when(customers.findForAccountGrantById(anyLong())).thenAnswer(invocation -> {
 			Long id = invocation.getArgument(0);
+
 			return Optional.ofNullable(rows.get(id));
 		});
 	}
@@ -512,6 +541,7 @@ class SalaryPaymentProcessorTest {
 
 		when(accounts.findForBalanceChangeById(anyLong())).thenAnswer(invocation -> {
 			Long id = invocation.getArgument(0);
+
 			return Optional.ofNullable(rows.get(id));
 		});
 	}
@@ -597,11 +627,17 @@ class SalaryPaymentProcessorTest {
 	private void assertNoWrites() {
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	private void assertHttpStatus(Runnable action, int expectedStatus) {
 		assertThatThrownBy(action::run).isInstanceOfSatisfying(ResponseStatusException.class,
 			exception -> assertThat(exception.getStatusCode().value()).isEqualTo(expectedStatus));
+	}
+
+	static Stream<Arguments> invalidGrantChanges() {
+		return Stream.of("customerId", "linkId", "accountId", "serviceCode", "scope", "consentVersion", "expiresAt",
+				"revokedAt", "grantedAt")
+			.flatMap(field -> Stream.of(Arguments.of(true, field), Arguments.of(false, field)));
 	}
 }

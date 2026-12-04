@@ -2,7 +2,7 @@ import { FarmAuthError, getFarmMe } from "./farmAuthApi";
 import { isWorkDate } from "./farmApplicationHistoryApi";
 import type { ConditionValues, ConditionConfirmation, ApplicationDetail } from "./farmApplicationHistoryApi";
 
-export const applicantFilters = ["PENDING", "ALL", "SELECTED", "NOT_SELECTED"] as const;
+export const applicantFilters = ["PENDING", "ALL", "SELECTED", "NOT_SELECTED", "WITHDRAWN"] as const;
 export type ApplicantFilter = typeof applicantFilters[number];
 export type Applicant = { applicationId: number; workerId: number; name: string; maskedPhone: string | null; phoneState: string;
   applicationRound: number; status: string; appliedAt: string | null; legacyAppliedAt: string | null; appliedTimeBasis: string;
@@ -103,7 +103,8 @@ export function getApplicants(memberId: number, postingId: number, scheduleId: n
         !id(v.headcount) || !count(v.confirmedCount) || !count(v.remainingSlots) || v.remainingSlots !== Math.max(v.headcount-v.confirmedCount,0) ||
         !Array.isArray(v.items) || v.items.length > limit || typeof v.hasMore !== "boolean" || !(v.nextCursor === null || str(v.nextCursor) && v.nextCursor.length > 0 && v.nextCursor.length <= 2048) || v.hasMore !== (v.nextCursor !== null)) invalid();
     const items = v.items.map(x => applicant(x,true));
-    if (new Set(items.map(x=>x.applicationId)).size !== items.length || new Set(items.map(x=>x.workerId)).size !== items.length || items.some(x=>status!=="ALL" && x.status!==status) || v.hasMore && !items.length || v.nextCursor !== null && v.nextCursor === cursor) invalid();
+    if (new Set(items.map(x=>x.applicationId)).size !== items.length || new Set(items.map(x=>x.workerId)).size !== items.length || items.some(x=>status!=="ALL" && (status==="WITHDRAWN"
+      ? x.status!=="NOT_SELECTED" || x.notSelectedReasonCode!=="WORKER_WITHDRAWN" : x.status!==status)) || v.hasMore && !items.length || v.nextCursor !== null && v.nextCursor === cursor) invalid();
     return { jobPostingId: postingId, workScheduleId: scheduleId, workDate: v.workDate, recruitmentStatus: String(v.recruitmentStatus), headcount: v.headcount,
       confirmedCount: v.confirmedCount, remainingSlots: v.remainingSlots, items, nextCursor: v.nextCursor as string|null, hasMore: v.hasMore } satisfies ApplicantPage;
   });
@@ -130,3 +131,6 @@ export function getApplicantContact(memberId:number,postingId:number,scheduleId:
     return {applicationId,workerId,name:v.name,phone:v.phone as string|null,phoneState:String(v.phoneState)} satisfies ApplicantContact;
   });
 }
+
+// 같은 권한·세션·타임아웃 계약을 공고별 묶음 조회에서도 사용한다.
+export { read as readApplicantResource };

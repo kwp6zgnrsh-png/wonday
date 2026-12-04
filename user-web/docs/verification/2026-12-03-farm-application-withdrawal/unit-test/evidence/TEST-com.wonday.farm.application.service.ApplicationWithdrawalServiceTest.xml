@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" tests="41" skipped="0" failures="1" errors="0" timestamp="2026-12-03T08:54:04.414Z" hostname="DESKTOP-AREU9S4" time="8.67">
+  <properties/>
+  <testcase name="entityGuardRefusesNonPendingOrPastRound()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.719"/>
+  <testcase name="[1] status = &quot;SELECTED&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.622"/>
+  <testcase name="[2] status = &quot;NOT_SELECTED&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.005"/>
+  <testcase name="[3] status = &quot;CANCELLED&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.008"/>
+  <testcase name="[4] status = &quot;pending&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.005"/>
+  <testcase name="[5] status = &quot;UNKNOWN&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.006"/>
+  <testcase name="ambiguousOrMissingLocalTimeIsUnavailable()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.01"/>
+  <testcase name="missingStartIsUnavailable()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.005"/>
+  <testcase name="employerCannotReadOrWriteWithdrawal()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="databaseReasonConstraintAllowsWorkerWithdrawn()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.182">
+    <failure message="java.lang.AssertionError: &#13;&#10;Expecting actual:&#13;&#10;  &quot;V15__add_recruitment_closures.sql: &#13;&#10;               (BINARY status = BINARY 'NOT_SELECTED' AND&#13;&#10;                BINARY not_selected_reason_code IN (BINARY 'WORK_CANCELLED', BINARY 'RECRUITMENT_CLOSED')&quot;&#13;&#10;to contain:&#13;&#10;  &quot;'WORKER_WITHDRAWN'&quot; " type="java.lang.AssertionError">java.lang.AssertionError:
+Expecting actual:
+  &quot;V15__add_recruitment_closures.sql:
+               (BINARY status = BINARY 'NOT_SELECTED' AND
+                BINARY not_selected_reason_code IN (BINARY 'WORK_CANCELLED', BINARY 'RECRUITMENT_CLOSED')&quot;
+to contain:
+  &quot;'WORKER_WITHDRAWN'&quot;
+	at com.wonday.farm.application.service.ApplicationWithdrawalServiceTest.databaseReasonConstraintAllowsWorkerWithdrawn(ApplicationWithdrawalServiceTest.java:249)
+</failure>
+  </testcase>
+  <testcase name="removedIsRefused()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="reapplicationUsesNewApplicationAndRoundLeavingWithdrawalReceiptUntouched()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.109"/>
+  <testcase name="pastRoundIsRefused()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="pausedDateStillAllowsWithdrawal()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="previewUsesServerClockAndDoesNotCreateReceipt()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="missingWorkerLockIs503AndReadsNothing()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="internalReceiptNamespaceCannotBeSuppliedAsApplyRequestKey()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.002"/>
+  <testcase name="serverStartBoundaryIsExclusiveToTheMicrosecond()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.009"/>
+  <testcase name="selectionFirstWinsInPreviewToo()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="removedDateAndOtherOwnersCannotBeWithdrawn()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="[1] field = &quot;requestFingerprint&quot;, value = &quot;x&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.01"/>
+  <testcase name="[2] field = &quot;jobPostingId&quot;, value = &quot;999&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.009"/>
+  <testcase name="[3] field = &quot;payload&quot;, value = &quot;\&quot;applicationId\&quot;:301&gt;\&quot;applicationId\&quot;:302&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="[4] field = &quot;payload&quot;, value = &quot;\&quot;applicationRound\&quot;:1&gt;\&quot;applicationRound\&quot;:2&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.008"/>
+  <testcase name="[5] field = &quot;payload&quot;, value = &quot;WITHDRAWN&gt;CANCELLED&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.006"/>
+  <testcase name="[6] field = &quot;payload&quot;, value = &quot;\&quot;workScheduleId\&quot;:201&gt;\&quot;workScheduleId\&quot;:202&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="saveFailuresPropagateForRollback()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.01"/>
+  <testcase name="[1] id = 0" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="[2] id = -1" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.002"/>
+  <testcase name="selectedAssignmentWinsRaceEvenIfApplicationWasPending()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.002"/>
+  <testcase name="bothOperationsAreTransactionalReadCommitted()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="withdrawalPreservesOriginalRoundAndTimestampAndCountsAsCurrent()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.009"/>
+  <testcase name="rowOwnedByAnotherWorkerAfterLockIs404()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.002"/>
+  <testcase name="lockOrderThenReceiptThenClockThenWrites()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.081"/>
+  <testcase name="onlyStatusAndReasonChange()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="replayAfterReapplicationAndStartReturnsOriginalReceiptWithoutChangingNewRound()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.007"/>
+  <testcase name="replayIgnoresLaterRemovalSelectionAndTermsLoss()" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.011"/>
+  <testcase name="[1] zone = null" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.004"/>
+  <testcase name="[2] zone = &quot;&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="[3] zone = &quot; &quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.003"/>
+  <testcase name="[4] zone = &quot;Nowhere/City&quot;" classname="com.wonday.farm.application.service.ApplicationWithdrawalServiceTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\HCB\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.18.15\de6980bb799c25bb1fe9e6c434201299cb5e694e\byte-buddy-agent-1.18.15.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

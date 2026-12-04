@@ -122,3 +122,35 @@ test("[회귀 D-5] 숨긴 동안 늦은 조회가 끝나도 복귀 뒤 사용자
   await settle();assert.ok(form());assert.equal(document.activeElement,outside);
  }finally{Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});outside.remove();}
 });
+
+// PR #140: 같은 개수의 다른 값도 최신 기록과 초안을 구분해서 비교한다.
+test("[회귀 PR140] 409 뒤 최신 지역·품목·작업군과 초안이 모두 보이고 재확인 후에만 저장",async()=>{
+ stored=saved(1,fields(["41"]));await draw();await multi(sel()[3],["FACILITY_HARVEST"]);await press(check());
+ fx.on("PUT",URL_,json(409,{code:"PREFERENCES_VERSION_CONFLICT"}));await press(saveBtn());
+ const next=fields(["11"],["VC02100100100102"],["FACILITY_TRANSPLANTING"]);stored=saved(4,next);
+ await press(btn("최신 관심 조건과 비교"));
+ const latest=container.querySelector('[aria-label="최신 서버 관심 조건"]'),draft=container.querySelector('[aria-label="작성 초안"]');
+ assert.match(latest.textContent,/서울특별시/);assert.match(latest.textContent,/딸기/);assert.match(latest.textContent,/시설 정식/);
+ assert.match(draft.textContent,/경기도/);assert.match(draft.textContent,/사과/);assert.match(draft.textContent,/시설 수확/);
+ assert.equal(saveBtn().disabled,true);assert.equal(check().checked,false);assert.equal(puts(fx).length,1);
+ fx.on("PUT",URL_,accept);await press(check());await press(saveBtn());
+ assert.deepEqual(bodyOf(puts(fx)[1]),{expectedVersion:4,...fields(["41"],[CROP],["FACILITY_HARVEST"])});
+});
+test("[회귀 PR140] blur 뒤 지연된 세션 응답으로 맞춤 조회가 시작되지 않음",async()=>{
+ matched=true;stored=saved(1);const old=deferred();fx.on("GET",ME,()=>old.promise);await draw();
+ await fire("blur");old.resolve(json(200,WORKER));await settle();
+ assert.equal(lists().length,0);assert.match(text(),/로그인 상태/);assert.equal(container.querySelector('[aria-label="서버 맞춤 일자리"]'),null);
+ const fresh=deferred();fx.on("GET",ME,()=>fresh.promise);await fire("focus");assert.equal(lists().length,0);
+ fresh.resolve(json(200,WORKER));await settle();assert.ok(lists().length>0);
+});
+
+// pr140-recheck/repro/recheck-while-away.test.mjs의 Q1을 정식 회귀로 전환한다.
+for(const mode of ["맞춤 목록","설정 편집기"])test("[회귀 P140-1] "+mode+"의 로그인 확인 버튼은 focus 이벤트 없이 복구",async()=>{
+ matched=mode==="맞춤 목록";stored=saved(2);await draw();await fire("blur");
+ const n=fx.calls.filter(c=>c.url===ME).length,b=[...container.querySelectorAll("button")].find(x=>/관심 조건 로그인 상태 확인/.test(x.textContent));
+ assert.ok(b);const d=deferred();fx.on("GET",ME,()=>d.promise);await press(b);
+ assert.ok(fx.calls.filter(c=>c.url===ME).length>n,"버튼이 세션 확인을 시작해야 함");assert.equal(form(),null);
+ const count=lists().length;d.resolve(json(200,WORKER));await settle();
+ if(matched){assert.ok(container.querySelector('[aria-label="서버 맞춤 일자리"]'));assert.ok(lists().length>count);}else{assert.ok(form());assert.match(container.querySelector('[aria-label="최신 서버 관심 조건"]').textContent,/버전 2/);}
+ assert.equal(puts(fx).length,0,"복구만으로 저장하지 않음");
+});

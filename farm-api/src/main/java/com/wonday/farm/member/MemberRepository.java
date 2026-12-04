@@ -20,6 +20,10 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 	@Query("select m from Member m where m.id = :memberId")
 	Optional<Member> findByIdForSalaryAccountUpdate(@Param("memberId") long memberId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Member m where m.id = :memberId")
+    Optional<Member> findByIdForResumeUpdate(@Param("memberId") long memberId);
+
 	Optional<Member> findByLoginId(String loginId);
 
 	boolean existsByLoginId(String loginId);

@@ -33,10 +33,12 @@ class WorkApplicantRepositoryDeclarationTest {
 	}
 
 	@Test
-	@DisplayName("목록: 현재 회차만, 지원 상태 필터, 지원 시각·ID 오름차순, 앵커 이후(>) 경계, limit")
+	@DisplayName("목록: 현재 회차만, 지원 취소 사유별 필터, 지원 시각·ID 오름차순, 앵커 이후(>) 경계, limit")
 	void current() {
 		String value = sql("findCurrent");
-		assertThat(value).contains("and app.is_current = 1 and (:filter = 'ALL' or app.status = :filter)",
+		assertThat(value).contains("and app.is_current = 1 and (:filter = 'ALL'",
+            "or (:filter = 'WITHDRAWN' and app.status = 'NOT_SELECTED' and app.not_selected_reason_code = 'WORKER_WITHDRAWN')",
+            "or (:filter <> 'WITHDRAWN' and app.status = :filter and (:filter <> 'NOT_SELECTED' or coalesce(app.not_selected_reason_code, '') <> 'WORKER_WITHDRAWN')))",
 			"coalesce(app.applied_at_utc, app.applied_at) > :afterAt",
 			"(coalesce(app.applied_at_utc, app.applied_at) = :afterAt and app.id > :afterId)",
 			"order by coalesce(app.applied_at_utc, app.applied_at), app.id limit :fetchLimit");

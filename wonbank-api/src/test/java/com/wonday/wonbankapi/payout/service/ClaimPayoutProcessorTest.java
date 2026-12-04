@@ -44,6 +44,7 @@ import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository.VerificationTarget;
+import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.payout.dto.ClaimPayoutRequest;
 import com.wonday.wonbankapi.payout.dto.ClaimPayoutResponse;
 import com.wonday.wonbankapi.support.TestFixtures;
@@ -87,6 +88,9 @@ class ClaimPayoutProcessorTest {
 	@Mock
 	private BankEntryRepository entries;
 
+	@Mock
+	private TransactionOutboxService outboxService;
+
 	@Captor
 	private ArgumentCaptor<Iterable<BankEntry>> entryCaptor;
 
@@ -107,6 +111,7 @@ class ClaimPayoutProcessorTest {
 		insurer = TestFixtures.customer(INSURER_ID, CustomerStatus.ACTIVE, CustomerType.CORPORATE);
 
 		link = new ExternalMemberLink(CUSTOMER_ID, ServiceCode.INSURANCE, "42", TestFixtures.nowUtc().minusDays(1));
+
 		ReflectionTestUtils.setField(link, "id", LINK_ID);
 
 		AccountNumberCrypto crypto = TestFixtures.crypto();
@@ -132,7 +137,7 @@ class ClaimPayoutProcessorTest {
 
 	@ParameterizedTest
 	@ValueSource(longs = {101L, 103L})
-	@DisplayName("계좌 ID 순서로 잠그고 보험사에서 사용자에게 지급한다")
+	@DisplayName("잠금 순서를 지키고 보험금 거래·원장·outbox를 순서대로 저장한다")
 	void paysWithConsistentLockOrder(long sourceId) {
 		ReflectionTestUtils.setField(source, "id", sourceId);
 
@@ -145,13 +150,13 @@ class ClaimPayoutProcessorTest {
 		assertThat(destination.getBalance()).isEqualTo(150_000L);
 		assertThat(source.getBalance() + destination.getBalance()).isEqualTo(300_000L);
 
-		InOrder order = inOrder(customers, links, accounts, grants);
+		InOrder lockOrder = inOrder(customers, links, accounts, grants);
 
-		order.verify(customers).findForAccountGrantById(CUSTOMER_ID);
-		order.verify(links).findForGrantByIdAndCustomerId(LINK_ID, CUSTOMER_ID);
-		order.verify(accounts).findForBalanceChangeById(Math.min(sourceId, destination.getId()));
-		order.verify(accounts).findForBalanceChangeById(Math.max(sourceId, destination.getId()));
-		order.verify(grants).findForPaymentByGrantRefAndCustomerId(GRANT_REF, CUSTOMER_ID);
+		lockOrder.verify(customers).findForAccountGrantById(CUSTOMER_ID);
+		lockOrder.verify(links).findForGrantByIdAndCustomerId(LINK_ID, CUSTOMER_ID);
+		lockOrder.verify(accounts).findForBalanceChangeById(Math.min(sourceId, destination.getId()));
+		lockOrder.verify(accounts).findForBalanceChangeById(Math.max(sourceId, destination.getId()));
+		lockOrder.verify(grants).findForPaymentByGrantRefAndCustomerId(GRANT_REF, CUSTOMER_ID);
 
 		ArgumentCaptor<BankTransaction> transactionCaptor = ArgumentCaptor.forClass(BankTransaction.class);
 
@@ -165,7 +170,7 @@ class ClaimPayoutProcessorTest {
 		assertThat(saved.getSourceAccountId()).isEqualTo(sourceId);
 		assertThat(saved.getDestinationAccountId()).isEqualTo(destination.getId());
 
-		// 보험사에서 출금하므로 사용자 출금 동의는 사용하지 않는다.
+		// 보험사 출금이므로 사용자 출금 동의는 사용하지 않는다.
 		assertThat(saved.getDebitGrantId()).isNull();
 		assertThat(saved.getCreditGrantId()).isEqualTo(GRANT_ID);
 
@@ -178,6 +183,12 @@ class ClaimPayoutProcessorTest {
 
 		assertThat(entryCaptor.getValue()).extracting(BankEntry::getAccountId)
 			.containsExactly(sourceId, destination.getId());
+
+		InOrder writeOrder = inOrder(transactions, entries, outboxService);
+
+		writeOrder.verify(transactions, times(2)).saveAndFlush(same(saved));
+		writeOrder.verify(entries).saveAllAndFlush(any());
+		writeOrder.verify(outboxService).recordSucceeded(same(saved));
 
 		assertThat(response.payoutId()).isEqualTo(456L);
 		assertThat(response.transactionRef()).isEqualTo(saved.getTransactionRef());
@@ -193,7 +204,7 @@ class ClaimPayoutProcessorTest {
 	void rejectsFarmService() {
 		assertHttpStatus(() -> processor.process(ServiceCode.FARM, REQUEST), 403);
 
-		verifyNoInteractions(customers, links, accounts, grants, transactions, entries);
+		verifyNoInteractions(customers, links, accounts, grants, transactions, entries, outboxService);
 	}
 
 	@Test
@@ -265,7 +276,7 @@ class ClaimPayoutProcessorTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = Scope.class, names = {"PAYOUT_RECEIVE"}, mode = EnumSource.Mode.EXCLUDE)
+	@EnumSource(value = Scope.class, names = "PAYOUT_RECEIVE", mode = EnumSource.Mode.EXCLUDE)
 	@DisplayName("보험금 수령 목적이 아닌 동의는 사용할 수 없다")
 	void rejectsDifferentGrantScope(Scope scope) {
 		prepareLockedGrant();
@@ -379,7 +390,7 @@ class ClaimPayoutProcessorTest {
 	}
 
 	@Test
-	@DisplayName("거래 저장 대기 중 수령 동의가 만료되면 지급 전에 거절한다")
+	@DisplayName("저장 대기 중 동의가 만료되면 지급·원장·이벤트 생성 전에 거절한다")
 	void rechecksExpiryAfterTransactionInsert() {
 		Instant initialTime = TestFixtures.CLOCK.instant();
 		AtomicReference<Instant> time = new AtomicReference<>(initialTime);
@@ -411,11 +422,12 @@ class ClaimPayoutProcessorTest {
 		assertThat(destination.getBalance()).isEqualTo(50_000L);
 
 		verify(transactions, times(1)).saveAndFlush(any(BankTransaction.class));
-		verifyNoInteractions(entries);
+
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("거래 최초 저장 실패 시 두 계좌 잔액을 변경하지 않는다")
+	@DisplayName("거래 최초 저장 실패 시 잔액·원장·이벤트를 변경하지 않는다")
 	void transactionInsertFailureDoesNotChangeBalances() {
 		prepareEligibleResources();
 
@@ -428,11 +440,11 @@ class ClaimPayoutProcessorTest {
 		assertThat(source.getBalance()).isEqualTo(250_000L);
 		assertThat(destination.getBalance()).isEqualTo(50_000L);
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	@Test
-	@DisplayName("원장 저장 실패는 호출부로 전달한다")
+	@DisplayName("원장 저장 실패를 전달하고 이벤트 저장은 실행하지 않는다")
 	void propagatesEntrySaveFailure() {
 		prepareEligibleResources();
 		assignTransactionIdOnSave();
@@ -442,10 +454,30 @@ class ClaimPayoutProcessorTest {
 		when(entries.saveAllAndFlush(any())).thenThrow(failure);
 
 		assertThatThrownBy(() -> processor.process(ServiceCode.INSURANCE, REQUEST)).isSameAs(failure);
+
+		verifyNoInteractions(outboxService);
+	}
+
+	@Test
+	@DisplayName("이벤트 저장 실패를 트랜잭션 호출부로 전달한다")
+	void propagatesOutboxSaveFailure() {
+		prepareEligibleResources();
+		assignTransactionIdOnSave();
+
+		IllegalStateException failure = new IllegalStateException("테스트용 이벤트 저장 실패");
+
+		when(outboxService.recordSucceeded(any(BankTransaction.class))).thenThrow(failure);
+
+		assertThatThrownBy(() -> processor.process(ServiceCode.INSURANCE, REQUEST)).isSameAs(failure);
+
+		InOrder order = inOrder(entries, outboxService);
+
+		order.verify(entries).saveAllAndFlush(any());
+		order.verify(outboxService).recordSucceeded(any(BankTransaction.class));
 	}
 
 	private ClaimPayoutProcessor processorWithClock(Clock clock) {
-		return new ClaimPayoutProcessor(customers, links, accounts, grants, transactions, entries,
+		return new ClaimPayoutProcessor(customers, links, accounts, grants, transactions, entries, outboxService,
 			new InsurerAccountSettings(INSURER_REF), clock, "020");
 	}
 
@@ -543,7 +575,7 @@ class ClaimPayoutProcessorTest {
 	private void assertNoWrites() {
 		verify(transactions, never()).saveAndFlush(any(BankTransaction.class));
 
-		verifyNoInteractions(entries);
+		verifyNoInteractions(entries, outboxService);
 	}
 
 	private void assertHttpStatus(Runnable action, int expectedStatus) {

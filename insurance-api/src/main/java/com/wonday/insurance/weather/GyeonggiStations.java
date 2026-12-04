@@ -19,7 +19,7 @@ class GyeonggiStations {
 					|| values.putIfAbsent(pair[0], pair[1]) != null) throw new IllegalStateException("Invalid station scope");
 			});
 		}
-		if (values.size() != 24) throw new IllegalStateException("Expected 24 Gyeonggi stations");
+		if (values.size() != 23) throw new IllegalStateException("Expected 23 Gyeonggi stations");
 		names = java.util.Collections.unmodifiableMap(values);
 	}
 	Map<String, String> names() { return names; }

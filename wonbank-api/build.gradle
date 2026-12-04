@@ -33,7 +33,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-    // 마이그레이션은 개발 DB 대신 매번 새 MySQL 8.4 컨테이너에서 검증한다.
+    // JVM당 MySQL 컨테이너 하나를 기동하고 테스트 클래스별 DB에서 검증한다.
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
     testImplementation 'org.testcontainers:testcontainers-mysql'
     testCompileOnly 'org.projectlombok:lombok'
@@ -41,6 +41,33 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
-tasks.named('test') {
+tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    // 공유 DB의 클래스별 격리와 테스트 내부의 명시적 동시성 검증을 유지한다.
+    maxParallelForks = 1
+    forkEvery = 0
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
 }
+
+tasks.register('unitTest', Test) {
+    description = 'Runs tests without MySQL containers or a Spring Boot application.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        excludeTags 'integration'
+    }
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Runs MySQL and Spring Boot integration tests.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'integration'
+    }
+    shouldRunAfter tasks.named('unitTest')
+}
+
+// test와 check는 기존처럼 단위·통합 테스트 전체를 검증한다.

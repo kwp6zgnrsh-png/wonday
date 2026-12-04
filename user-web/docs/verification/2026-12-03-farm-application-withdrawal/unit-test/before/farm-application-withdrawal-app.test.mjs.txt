@@ -1,0 +1,50 @@
+// App → 내 지원 상세 → 선정 전 지원 취소 → 동일 상세 재조회. HTTP는 전부 모의한다.
+import assert from "node:assert/strict";
+import {after,afterEach,beforeEach,test} from "node:test";
+import {CSRF,WORKER,byText,click,flush,installDom,installFetch,json,viteServer} from "./farm-login-support.mjs";
+import {LIST_URL,detail as postingDetail,page as postingPage,posting} from "./farm-job-support.mjs";
+import {DETAIL,LIST,SUMMARY_URL,detail,item,page} from "./farm-app-history-support.mjs";
+installDom();
+const React=await import("react"),{createRoot}=await import("react-dom/client"),{act,createElement:h}=React;
+const vite=await viteServer();after(()=>vite.close());
+const {default:App}=await vite.ssrLoadModule("/src/app/App.tsx");
+const {agriworkName}=await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
+const url="/api/farm/me/applications/1/withdrawal";
+const receipt={applicationId:1,jobPostingId:10,workScheduleId:101,applicationRound:1,status:"WITHDRAWN",withdrawnAt:"2026-12-03T01:02:03.123456Z"};
+const preview={applicationId:1,jobPostingId:10,workScheduleId:101,applicationRound:1,title:"[가상] 사과 수확 1",workDate:"2026-12-10",plannedStartAt:"2026-12-10T09:00:00",plannedEndAt:"2026-12-10T17:00:00",timeZone:"Asia/Seoul",canWithdraw:true,unavailableReason:null,asOf:"2026-12-03T01:00:00Z",receipt:null};
+let fx,root,container,withdrawn;
+const background=[/^GET https:\/\/api\.open-meteo\.com\//,/^GET \/api\/insurance\/auth\/me$/];
+async function settle(){await act(async()=>{await flush(24);});}
+async function press(el){assert.ok(el,"누를 요소");await act(async()=>click(el));await settle();}
+beforeEach(async()=>{
+ localStorage.clear();sessionStorage.clear();withdrawn=false;fx=installFetch();
+ fx.always("GET","/api/farm/auth/me",()=>json(200,WORKER)).always("GET","/api/farm/auth/csrf",()=>json(200,CSRF))
+  .always("GET",LIST_URL(),()=>json(200,postingPage([posting(1)])))
+  .always("GET",SUMMARY_URL,()=>json(200,{totalCount:1}))
+  .always("GET","/api/farm/me/salary-account",()=>json(200,{registered:false,bankCode:null,maskedAccountNumber:null,accountHolderName:null,version:0}))
+  .always("GET",LIST(),()=>json(200,page([item(1,withdrawn?{applicationStatus:"NOT_SELECTED",displayStatus:"NOT_SELECTED",notSelectedReasonCode:"WORKER_WITHDRAWN"}:{})])))
+  .always("GET",DETAIL(1),()=>json(200,detail(1,withdrawn?{applicationStatus:"NOT_SELECTED",displayStatus:"NOT_SELECTED",notSelectedReasonCode:"WORKER_WITHDRAWN"}:{})))
+  .always("GET",url,()=>json(200,withdrawn?{...preview,canWithdraw:false,unavailableReason:"ALREADY_WITHDRAWN",receipt}:preview))
+  .always("POST",url,()=>{withdrawn=true;return json(200,receipt);})
+  .always("GET","/api/farm/job-postings/10",()=>json(200,postingDetail(10)));
+ container=document.createElement("div");document.body.append(container);root=createRoot(container);
+ await act(async()=>root.render(h(App)));await settle();
+});
+afterEach(async()=>{await act(async()=>root.unmount());container.remove();assert.deepEqual(fx.unexpected.filter(u=>!background.some(p=>p.test(u))),[]);});
+test("실제 내 지원 위치 유지·취소 표시·목록 재조회, 재확인은 새 지원을 변경하지 않음",async()=>{
+ await press(byText(container,".studio-links button",agriworkName));
+ await press(byText(container,".bottom-nav button","내 근무"));
+ await press(container.querySelector(".farm-work-summary"));
+ const host=container.querySelector(".farm-application-detail");
+ const past=byText(host,"button","과거 지원 회차 보기"),trigger=byText(host,"button","이 날짜 지원 취소");
+ assert.ok(trigger);assert.ok(past);assert.ok(trigger.compareDocumentPosition(past)&Node.DOCUMENT_POSITION_FOLLOWING);
+ await press(trigger);assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
+ await press(byText(document,"button","이 날짜 지원 취소 확정"));
+ assert.equal(container.querySelector(".farm-application-detail"),host,"정상 재조회 동안 같은 상세 DOM 유지");
+ assert.match(host.textContent,/지원 취소 완료/);
+ assert.ok(fx.calls.filter(c=>c.url===LIST()).length>=2,"현재 목록도 다시 조회");
+ assert.match(host.querySelector(".badge").textContent,/지원 취소/);
+ await press(byText(host,"button","같은 지원으로 취소 결과 확인"));
+ assert.deepEqual(fx.calls.filter(c=>c.method==="POST").map(c=>c.url),[url,url]);
+ assert.match(host.textContent,/지원 취소 완료/);
+});

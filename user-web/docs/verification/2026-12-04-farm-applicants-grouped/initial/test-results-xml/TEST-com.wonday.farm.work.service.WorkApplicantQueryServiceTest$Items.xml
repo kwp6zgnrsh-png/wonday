@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="목록 항목" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:57.123Z" hostname="DESKTOP-AREU9S4" time="0.119">
+  <properties/>
+  <testcase name="canViewContact: 현재 PENDING·SELECTED만 true, NOT_SELECTED·UNKNOWN 상태는 false, 과거 행은 false" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Items" time="0.043"/>
+  <testcase name="이름 전체·마스킹 번호·연락처 상태·회차·지원 상태·근무 상태·+09:00 지원 시각·버전 비교 전달" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Items" time="0.018"/>
+  <testcase name="미등록·형식 오류 번호는 마스킹 null과 상태를 그대로 전달(가상 번호로 보완하지 않음)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Items" time="0.011"/>
+  <testcase name="UTC 누락 기존 행: appliedAt=null·legacyAppliedAt 원본·LEGACY_LOCAL_UNKNOWN_ZONE, 확정 근무 ID·근무 상태 전달" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Items" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

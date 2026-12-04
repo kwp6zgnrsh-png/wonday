@@ -42,6 +42,9 @@ export function FarmPreferencesEditor({actions,memberId,editing,onEdit,onClose,o
  const locked=state.saving||state.unresolved,blocked=!actions.ready||options.error?.sessionChanged;
  const districts=options.data?.districts??[],provinces=[...new Map(districts.map(d=>[d.provinceCode,d.provinceName])).entries()];
  const regionName=(code:string)=>code.length===2?(provinces.find(([id])=>id===code)?.[1]??code)+" 전체":districts.find(d=>d.code===code)?.name??code;
+ const cropName=(code:string)=>options.data?.crops.find(c=>c.code===code)?.name??code;
+ const groupName=(code:string)=>postingWorkGroups.find(([id])=>id===code)?.[1]??code;
+ const values=(value:PreferencesFields)=><><p>지역: {value.regions.map(regionName).join(", ")||"미선택"}</p><p>품목: {value.cropCodes.map(cropName).join(", ")||"미선택"}</p><p>작업군: {value.workGroupIds.map(groupName).join(", ")||"미선택"}</p></>;
  function change(value:PreferencesFields){try{const normalized=normalizeServerSearch({...emptyServerSearch,...value});actions.remember({regions:normalized.regions,cropCodes:normalized.cropCodes,workGroupIds:normalized.workGroupIds});setError("");}catch(e){setError(e instanceof Error?e.message:"관심 조건을 확인해 주세요.");}}
  const arm=(button:HTMLButtonElement)=>{pendingFocus.current=document.activeElement===button?button:null;};
  async function save(retry=false){const ticket=epoch.current;const result=await (retry?actions.retry():actions.save(draft));if(result&&ticket===epoch.current&&latest.current.ready&&latest.current.editing)onSaved();}
@@ -54,7 +57,8 @@ export function FarmPreferencesEditor({actions,memberId,editing,onEdit,onClose,o
    {state.readError&&<p role="alert">{state.readError.message}</p>}
    {state.notice&&<p role="status">{state.notice}</p>}
    {state.lastSuccess&&<p role="status">저장 응답을 확인한 버전 {state.lastSuccess.version}</p>}
-   {state.current&&<p>저장 조건: 지역 {state.current.regions.length}개 · 품목 {state.current.cropCodes.length}개 · 작업군 {state.current.workGroupIds.length}개</p>}
+   {state.current&&<div role="group" aria-label="최신 서버 관심 조건"><p>저장 조건: 지역 {state.current.regions.length}개 · 품목 {state.current.cropCodes.length}개 · 작업군 {state.current.workGroupIds.length}개 · 버전 {state.current.version}</p>{values(state.current)}</div>}
+   <div role="group" aria-label="작성 초안"><p>작성 초안</p>{values(draft)}</div>
    <button type="button" className="secondary" disabled={state.saving||state.loading} onClick={()=>{void actions.load();}}>최신 관심 조건과 비교</button>
    {!editing?<button ref={editButton} type="button" className="primary" disabled={state.saving} onClick={e=>{arm(e.currentTarget);onEdit();}}>맞춤 설정</button>:<form ref={form} aria-label="서버 관심 조건 편집" className="farm-profile-form" onSubmit={e=>{e.preventDefault();if(locked||state.loading||state.readError||state.needsComparison||confirmed!==signature||!validPreferences(draft)||!state.current)return;void save();}}>
     {options.loading&&<p role="status">지역·품목 선택지를 불러오고 있어요.</p>}

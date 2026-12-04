@@ -5,7 +5,7 @@ import { emptyFarmFilters, hasFarmFilters } from "../model/farmSearch";
 import type { FarmFilters, FarmProfilePage, FarmResume } from "../model/farmSearch";
 import type { FarmJob } from "./FarmDiscovery";
 
-export default function FarmProfileJobs({ page, onPageChange, saved, matched, jobs, preferences, onSavePreferences, resume, onSaveResume, onBrowse, preferencesContent }: {
+export default function FarmProfileJobs({ page, onPageChange, saved, matched, jobs, preferences, onSavePreferences, resume, onSaveResume, onBrowse, preferencesContent, resumeContent }: {
   page: FarmProfilePage;
   onPageChange: (page: FarmProfilePage) => void;
   saved: ReactNode;
@@ -17,12 +17,15 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
   onSaveResume: (value: FarmResume) => void;
   onBrowse: () => void;
   preferencesContent?: ReactNode;
+  resumeContent?: ReactNode;
 }) {
   const [draft, setDraft] = useState(preferences);
   const settingsForm = useRef<HTMLFormElement>(null);
   const resumeForm = useRef<HTMLFormElement>(null);
+  const resumeHost = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const form = page === "맞춤 설정" ? settingsForm.current : page === "이력서·경력" ? resumeForm.current : null;
+    const form = page === "맞춤 설정" ? settingsForm.current : page === "이력서·경력"
+      ? resumeForm.current ?? resumeHost.current?.querySelector<HTMLFormElement>('form[aria-label="이력서·경력"]') : null;
     const screen = form?.closest<HTMLElement>(".farm-screen");
     if (!form || !screen) return;
     const formBounds = form.getBoundingClientRect();
@@ -47,7 +50,8 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
       ))}
       <section className="farm-profile-section farm-profile-editor-section">
       <h3>이력서·경력</h3>
-      <div className="farm-salary-card">
+      <div ref={resumeHost} className="farm-salary-card">
+      {resumeContent ?? <>
       {page !== "이력서·경력" && <button type="button" className="primary" aria-expanded={false} onClick={() => onPageChange("이력서·경력")}>이력서 수정</button>}
       {page === "이력서·경력" && (
         <form ref={resumeForm} aria-label="이력서·경력" className="farm-profile-form" onSubmit={(event) => {
@@ -73,6 +77,7 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
           <button type="submit" className="primary">이력서 저장</button>
         </form>
       )}
+      </>}
       </div>
       </section>
       <section className="farm-profile-section farm-profile-editor-section">

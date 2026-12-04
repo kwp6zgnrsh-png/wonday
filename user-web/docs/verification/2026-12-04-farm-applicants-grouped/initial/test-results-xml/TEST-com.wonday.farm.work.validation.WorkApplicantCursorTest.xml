@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="WORK-01 지원자 목록 커서" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:58.087Z" hostname="DESKTOP-AREU9S4" time="0.104">
+  <properties/>
+  <testcase name="커서 생략(null)은 첫 페이지" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.001"/>
+  <testcase name="[1] anchor = &quot;0&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.005"/>
+  <testcase name="[2] anchor = &quot;-1&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.001"/>
+  <testcase name="[3] anchor = &quot;007&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.002"/>
+  <testcase name="[4] anchor = &quot;1.0&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.002"/>
+  <testcase name="[5] anchor = &quot;x&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.001"/>
+  <testcase name="[6] anchor = &quot;&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.002"/>
+  <testcase name="[7] anchor = &quot;9223372036854775808&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.006"/>
+  <testcase name="[8] anchor = &quot;123456789012345678901&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.002"/>
+  <testcase name="다른 고용주·공고·일정·필터의 커서는 거부" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.002"/>
+  <testcase name="정상 인코딩·디코딩: 버전 1·고용주·공고·일정·필터·앵커, Base64URL 패딩 없음" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.003"/>
+  <testcase name="256자 초과 거부, Base64 디코딩 불가·구분자 개수·버전 오류 거부" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.007"/>
+  <testcase name="서명 토큰이 아니다: 같은 범위 값으로 직접 만든 커서는 형식상 통과(앵커 소유 확인은 서비스·저장소 몫)" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.001"/>
+  <testcase name="[1] token = &quot;&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.004"/>
+  <testcase name="[2] token = &quot; &quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.002"/>
+  <testcase name="[3] token = &quot;a b&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.001"/>
+  <testcase name="[4] token = &quot;ab+c&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.002"/>
+  <testcase name="[5] token = &quot;ab/c&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.003"/>
+  <testcase name="[6] token = &quot;abc=&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.001"/>
+  <testcase name="[7] token = &quot;가나&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.004"/>
+  <testcase name="[8] token = &quot;%41&quot;" classname="com.wonday.farm.work.validation.WorkApplicantCursorTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

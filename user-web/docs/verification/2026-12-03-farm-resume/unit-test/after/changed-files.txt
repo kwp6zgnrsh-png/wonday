@@ -1,0 +1,11 @@
+farm-api/src/test/java/com/wonday/farm/resume/ResumeApiTest.java: FAILED
+farm-api/src/test/java/com/wonday/farm/resume/ResumeServiceTest.java: FAILED
+user-web/tests/farm-condition-confirmation-app.test.mjs: FAILED
+user-web/tests/farm-login-app.test.mjs: FAILED
+user-web/tests/farm-resume-api.test.mjs: FAILED
+user-web/tests/farm-resume-app.test.mjs: FAILED
+user-web/tests/farm-resume-hook.test.mjs: FAILED
+user-web/tests/farm-resume-screen.test.mjs: FAILED
+user-web/tests/farm-salary-app.test.mjs: FAILED
+user-web/tests/insurance-auth-app.test.mjs: FAILED
+sha256sum: WARNING: 10 computed checksums did NOT match

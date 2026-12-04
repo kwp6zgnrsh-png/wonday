@@ -1,0 +1,24 @@
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/member/MemberRepository.java
+ M farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java
+ M user-web/README.md
+ M user-web/src/app/App.tsx
+ M user-web/src/domains/farm/components/FarmProfileJobs.tsx
+ M user-web/src/domains/farm/styles/Farm.css
+?? farm-api/src/main/java/com/wonday/farm/resume/ResumeApi.java
+?? farm-api/src/main/java/com/wonday/farm/resume/ResumeException.java
+?? farm-api/src/main/java/com/wonday/farm/resume/ResumeService.java
+?? farm-api/src/main/java/com/wonday/farm/resume/WorkerResume.java
+?? farm-api/src/main/java/com/wonday/farm/resume/WorkerResumeRepository.java
+?? farm-api/src/main/resources/db/migration/V21__add_worker_resume.sql
+?? farm-api/src/test/java/com/wonday/farm/resume/ResumeApiTest.java
+?? farm-api/src/test/java/com/wonday/farm/resume/ResumeServiceTest.java
+?? user-web/docs/farm-resume-api.md
+?? user-web/docs/verification/2026-12-03-farm-resume/implementation-checks.md
+?? user-web/src/domains/farm/api/farmResumeApi.ts
+?? user-web/src/domains/farm/components/FarmServerResume.tsx
+?? user-web/src/domains/farm/hooks/useFarmResume.ts
+?? user-web/tests/farm-resume-api.test.mjs
+?? user-web/tests/farm-resume-app.test.mjs
+?? user-web/tests/farm-resume-hook.test.mjs
+?? user-web/tests/farm-resume-screen.test.mjs

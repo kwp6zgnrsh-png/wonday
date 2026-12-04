@@ -1,0 +1,13 @@
+ M farm-api/src/main/java/com/wonday/farm/auth/SecurityConfig.java
+ M farm-api/src/main/java/com/wonday/farm/work/exception/WorkApplicantErrorHandler.java
+ M user-web/README.md
+ M user-web/src/domains/farm/api/farmApplicantApi.ts
+ M user-web/src/domains/farm/components/FarmApplicants.tsx
+ M user-web/src/domains/farm/components/FarmEmployerPostingDetail.tsx
+?? farm-api/src/main/java/com/wonday/farm/work/api/PostingApplicantGroupApi.java
+?? farm-api/src/main/java/com/wonday/farm/work/repository/PostingApplicantGroupRepository.java
+?? farm-api/src/main/java/com/wonday/farm/work/service/PostingApplicantGroupService.java
+?? user-web/docs/farm-posting-applicants-api.md
+?? user-web/src/domains/farm/api/farmPostingApplicantsApi.ts
+?? user-web/src/domains/farm/components/FarmPostingApplicants.tsx
+?? user-web/src/domains/farm/hooks/useFarmPostingApplicants.ts

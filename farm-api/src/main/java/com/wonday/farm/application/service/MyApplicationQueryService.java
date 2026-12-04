@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class MyApplicationQueryService {
-	private static final Set<String> FILTERS = Set.of("ALL", "PENDING", "CONFIRMED", "NOT_SELECTED",
+	private static final Set<String> FILTERS = Set.of("ALL", "PENDING", "CONFIRMED", "NOT_SELECTED", "WITHDRAWN",
 		"CANCELLED", "EARLY_ENDED", "COMPLETED");
 	private final MemberRepository members;
 	private final MyApplicationQueryRepository repository;

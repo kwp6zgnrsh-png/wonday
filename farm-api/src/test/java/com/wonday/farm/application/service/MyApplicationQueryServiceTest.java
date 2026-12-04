@@ -120,7 +120,7 @@ class MyApplicationQueryServiceTest {
 		}
 
 		@ParameterizedTest
-		@ValueSource(strings = {"ALL", "PENDING", "CONFIRMED", "NOT_SELECTED", "CANCELLED", "EARLY_ENDED", "COMPLETED"})
+		@ValueSource(strings = {"ALL", "PENDING", "CONFIRMED", "NOT_SELECTED", "WITHDRAWN", "CANCELLED", "EARLY_ENDED", "COMPLETED"})
 		@DisplayName("허용 필터 7종은 그대로 SQL 필터로 전달")
 		void filters(String filter) {
 			given(repository.findCurrent(anyLong(), anyString(), any(), any(), anyInt())).willReturn(List.of());

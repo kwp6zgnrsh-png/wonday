@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-03T09:40:09.740Z" hostname="DESKTOP-AREU9S4" time="6.291">
+  <properties/>
+  <testcase name="bodyAndParametersCannotChangeTargetOrWorker()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.544"/>
+  <testcase name="previewUsesPrincipalAndDoesNotCallMutation()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.009"/>
+  <testcase name="invalidIdDoesNotCallService()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.391"/>
+  <testcase name="[1] id = &quot;0&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.034"/>
+  <testcase name="[2] id = &quot;-1&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.008"/>
+  <testcase name="[3] id = &quot;01&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.009"/>
+  <testcase name="[4] id = &quot;+1&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.01"/>
+  <testcase name="[5] id = &quot;1.5&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.01"/>
+  <testcase name="[6] id = &quot;abc&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.008"/>
+  <testcase name="[7] id = &quot;1e3&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.009"/>
+  <testcase name="[8] id = &quot;٣&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.011"/>
+  <testcase name="[9] id = &quot;12345678901234567890&quot;" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.008"/>
+  <testcase name="missingPrincipalIs403()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.009"/>
+  <testcase name="otherMethodsAreNotMapped()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.016"/>
+  <testcase name="errorsUseFixedCodesWithoutInternalText()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.03"/>
+  <testcase name="bodylessPostReturnsStoredReceiptAndNoStore()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.019"/>
+  <testcase name="previewJsonMatchesFrontendTimeContract()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.015"/>
+  <testcase name="ownershipErrorDoesNotDiscloseOtherMemberData()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.005"/>
+  <testcase name="receiptJsonHasExactFieldsAndMicros()" classname="com.wonday.farm.application.api.ApplicationWithdrawalApiTest" time="0.006"/>
+  <system-out><![CDATA[18:40:13.533 [Test worker] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 9.1.5.Final
+18:40:14.491 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:14.494 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:14.505 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 8 ms
+18:40:15.080 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.080 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.080 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.107 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.107 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.107 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.617 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.617 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.618 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+18:40:15.684 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.684 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.685 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.709 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.709 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.710 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+18:40:15.730 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.730 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.731 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+18:40:15.753 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.753 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.754 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+18:40:15.777 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.777 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.778 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.800 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.800 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.800 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.822 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.822 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.823 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+18:40:15.845 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.846 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.846 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.867 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.867 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.868 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+18:40:15.887 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.887 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.887 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.897 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'PUT' is not supported]
+18:40:15.901 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'DELETE' is not supported]
+18:40:15.903 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'PATCH' is not supported]
+18:40:15.913 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.914 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.914 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.955 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.955 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.956 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:15.985 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:15.985 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:15.985 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:40:16.010 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:16.010 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:16.011 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+18:40:16.025 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:40:16.025 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:40:16.025 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\HCB\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.18.15\de6980bb799c25bb1fe9e6c434201299cb5e694e\byte-buddy-agent-1.18.15.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

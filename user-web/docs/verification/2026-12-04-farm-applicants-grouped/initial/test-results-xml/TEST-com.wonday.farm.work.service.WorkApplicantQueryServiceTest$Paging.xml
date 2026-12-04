@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="페이지·커서·집계" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T01:29:57.710Z" hostname="DESKTOP-AREU9S4" time="0.123">
+  <properties/>
+  <testcase name="남은 자리 = max(정원-확정, 0): 확정 초과(5/3)여도 음수 아님, 정원 꽉 참은 0" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.002"/>
+  <testcase name="여러 페이지: 1쪽 커서 → 앵커를 소유권 범위로 다시 조회 → 그 정렬 시각·ID를 다음 조회 경계로 전달 → 2쪽 커서" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.018"/>
+  <testcase name="다른 고용주·공고·일정·필터의 커서는 INVALID_CURSOR, 앵커 조회 없음" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.007"/>
+  <testcase name="정확히 size건이면 마지막 페이지(nextCursor=null), 반환 개수는 요청 크기 이하" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.002"/>
+  <testcase name="size+1건 → size건만 반환·hasMore=true·다음 커서는 마지막 표시 항목(같은 고용주·공고·일정·필터)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.005"/>
+  <testcase name="빈 결과: items=[]·nextCursor=null·hasMore=false, 정원·확정·남은 자리는 일정 전체 집계" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.003"/>
+  <testcase name="본인 범위에 없는 앵커(빈 결과)는 INVALID_CURSOR, 목록 조회 없음" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.003"/>
+  <testcase name="집계는 필터와 무관: PENDING·ALL·SELECTED 모두 같은 일정 전체 집계(countOccupyingAssignments(일정)) 사용" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.004"/>
+  <testcase name="앵커가 과거 회차로 바뀌어도 저장된 원래 지원 시각을 경계로 사용(거부하지 않음)" classname="com.wonday.farm.work.service.WorkApplicantQueryServiceTest$Paging" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

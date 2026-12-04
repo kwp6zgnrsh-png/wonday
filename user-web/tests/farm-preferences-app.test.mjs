@@ -30,6 +30,8 @@ beforeEach(() => {
     if (u.startsWith("/api/farm/me/favorites/status?")) fx.always("GET", u, () => ok({ items: new URL("http://l" + u).searchParams.get("postingIds").split(",").map(Number).map(jobPostingId => ({ jobPostingId, available: true, favorite: false, version: 0, favoritedAt: null, updatedAt: null })) }));
     if (u.startsWith("/api/farm/job-postings?")) fx.always("GET", u, () => listReply(new URL("http://x" + u).searchParams)); return realFetch(i, init); };
   fx.always("GET", ME, () => session ? json(200, session) : json(401, {})).always("GET", CSRF_URL, () => json(200, CSRF)).always("GET", URL_, () => ok(stored)).always("GET", OPTIONS, () => ok(options()))
+    // I-1: MY가 함께 조회하는 서버 이력서를 명시적으로 모의한다. 예상 밖 요청 검사는 유지한다.
+    .always("GET", "/api/farm/me/resume", () => ok({ registered: false, summary: "", experience: "", vehicleOwnership: null, version: 0, updatedAt: null }))
     .always("GET", "/api/farm/me/favorites/summary", () => ok({ totalCount: 0 })).always("GET", "/api/farm/me/applications/summary", () => ok({ totalCount: 0 })).always("GET", "/api/farm/me/salary-account", () => ok({ registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }));
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); await settle(); clock.restore(); assert.deepEqual(fx.unexpected.filter(u => /\/api\/farm\/(?!job-postings\/mine)/.test(u)), []); });

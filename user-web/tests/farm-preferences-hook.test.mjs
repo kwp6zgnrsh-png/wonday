@@ -86,3 +86,41 @@ test("[회귀 D-3] 화면을 나갔다 돌아올 때 세션을 다시 확인하�
   assert.equal(hook.ready, false); assert.deepEqual(renders.filter(r => r.ready || r.current), [], "확인 전 이전 자료 노출");
 });
 test("회원 없음·비활성은 요청 없음", async () => { const n = fx.calls.length; member = null; await render(); assert.equal(hook.ready, false); assert.equal(await save(), null); assert.equal(fx.calls.length, n); });
+
+// PR #140: blur 뒤 늦은 세션 응답은 복귀 확인을 대신할 수 없다.
+test("[회귀 PR140] blur 뒤 늦은 세션 확인은 자료를 열지 않고 focus의 새 확인을 기다림",async()=>{
+ stored=saved(2,A);await load();
+ const old=lateIgnoringAbort();fx.on("GET",ME,()=>old.promise);await fire("focus");
+ const n=gets(fx).length;await fire("blur");old.resolve(json(200,WORKER));await settle();
+ assert.equal(hook.ready,false);assert.equal(s().current,null);assert.equal(gets(fx).length,n);
+ const fresh=deferred();fx.on("GET",ME,()=>fresh.promise);await fire("focus");assert.equal(hook.ready,false);
+ fresh.resolve(json(200,WORKER));await settle();assert.equal(hook.ready,true);assert.equal(s().current.version,2);
+});
+
+// P140-1: 명시적인 재확인은 포커스 이벤트가 없어도 복귀 검증을 시작한다.
+test("[회귀 P140-1] blur 뒤 명시적 재확인은 새 확인을 기다리고 연속 호출을 합침",async()=>{
+ stored=saved(2,A);await load();await fire("blur");const n=fx.calls.filter(c=>c.url===ME).length,d=deferred();
+ fx.on("GET",ME,()=>d.promise);await run(async()=>{hook.recheckSession();hook.recheckSession();});
+ assert.equal(fx.calls.filter(c=>c.url===ME).length,n+1);assert.equal(hook.ready,false);assert.equal(s().current,null);
+ d.resolve(json(200,WORKER));await settle();assert.equal(hook.ready,true);assert.equal(s().current.version,2);assert.equal(puts(fx).length,0);
+});
+for(const [name,next] of [["로그아웃",null],["다른 회원",{...WORKER,id:9}],["역할 변경",{...EMPLOYER,id:WORKER.id}]])test("[회귀 P140-1] focus 없는 명시적 확인의 "+name+"은 이전 자료를 복원하지 않음",async()=>{
+ stored=saved(2,A);await load();await fire("blur");session=next;await run(async()=>hook.recheckSession());
+ assert.equal(hook.ready,false);assert.equal(s().current,null);assert.equal(s().lastSuccess,null);assert.equal(hook.sessionError.sessionChanged,true);assert.equal(puts(fx).length,0);
+});
+test("[회귀 P140-1] focus 없는 확인은 진행 PUT·초안을 중단하거나 재전송하지 않음",async()=>{
+ const d=deferred();fx.on("PUT",URL_,()=>d.promise);await act(async()=>{void hook.save(A);});await settle();
+ const signal=puts(fx)[0].init.signal;await fire("blur");await run(async()=>hook.recheckSession());
+ assert.equal(signal.aborted,false);assert.equal(puts(fx).length,1);assert.deepEqual(s().draft,A);
+ stored=saved(1,A);d.resolve(ok(stored));await settle();assert.equal(s().lastSuccess.version,1);assert.equal(puts(fx).length,1);
+});
+
+
+// 재검증 보완(p140-1-recheck): hidden 중 명시적 확인
+test("[회귀 P140-1] 문서가 hidden이면 명시적 확인도 요청하지 않고, visible 복귀 때 새 확인", async () => {
+  stored = saved(2, A); await load(); await fire("blur"); const n = fx.calls.filter(c => c.url === ME).length;
+  Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+  try { await run(async () => hook.recheckSession()); assert.equal(fx.calls.filter(c => c.url === ME).length, n, "hidden인데 요청"); assert.equal(hook.ready, false); }
+  finally { Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); }
+  await fire("visibilitychange", document); await settle(); assert.ok(fx.calls.filter(c => c.url === ME).length > n, "visible 복귀 확인 없음"); assert.equal(hook.ready, true);
+});

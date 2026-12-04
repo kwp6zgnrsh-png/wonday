@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,9 +24,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
@@ -36,7 +34,11 @@ import com.wonday.wonbankapi.customer.entity.BankCustomer.CustomerRole;
 import com.wonday.wonbankapi.customer.entity.BankCustomer.NationalityType;
 import com.wonday.wonbankapi.customer.repository.BankCustomerRepository;
 import com.wonday.wonbankapi.idempotency.repository.IdempotencyRequestRepository;
+import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
+import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.repository.BankEntryRepository;
 import com.wonday.wonbankapi.transaction.repository.BankTransactionRepository;
 
@@ -44,20 +46,16 @@ import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("모의 자금 공급 금액 입력 검증 통합 테스트")
 class SimulationFundingAmountIntegrationTest {
 
 	private static final String URL = "/api/admin/simulation-fundings";
-
 	private static final String ACCOUNT_REF = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-
 	private static final String FUNDING_REF = "11111111-2222-4333-8444-555555555555";
-
 	private static final String PASSWORD = "TestPassword123!";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("wonbank_funding_amount_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_funding_amount_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {
@@ -79,6 +77,8 @@ class SimulationFundingAmountIntegrationTest {
 
 		properties.add("wonbank.member-link.farm-service-token", () -> "");
 		properties.add("wonbank.member-link.insurance-service-token", () -> "");
+
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
@@ -100,6 +100,9 @@ class SimulationFundingAmountIntegrationTest {
 	private IdempotencyRequestRepository requests;
 
 	@Autowired
+	private OutboxEventRepository events;
+
+	@Autowired
 	private PasswordEncoder passwordEncoder;
 
 	@Autowired
@@ -113,6 +116,7 @@ class SimulationFundingAmountIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 테스트 DB만 정리한다.
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -144,9 +148,8 @@ class SimulationFundingAmountIntegrationTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"10000.75", "10000.0", "1e4", "\"10000\"", "null", "true", "[]", "{}", "0", "-1",
 		"9223372036854775808", "-9223372036854775809"})
-	@DisplayName("유효한 계좌여도 잘못된 금액은 400으로 거절하고 기록을 남기지 않는다")
+	@DisplayName("잘못된 금액은 400으로 거절하고 금융 기록과 이벤트를 남기지 않는다")
 	void rejectsInvalidAmountWithoutWriting(String amountToken) throws Exception {
-
 		AuthState auth = login();
 
 		reject(auth, requestBody(amountToken));
@@ -156,7 +159,7 @@ class SimulationFundingAmountIntegrationTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"10000.75", "10000.0", "1e4", "\"10000\"", "null", "9223372036854775808"})
-	@DisplayName("정상 충전 후 같은 참조값의 잘못된 금액도 400으로 거절한다")
+	@DisplayName("정상 충전 후 잘못된 금액은 400으로 거절하고 기존 거래와 이벤트를 유지한다")
 	void rejectsInvalidAmountAfterSuccessfulFunding(String amountToken) throws Exception {
 
 		AuthState auth = login();
@@ -169,26 +172,40 @@ class SimulationFundingAmountIntegrationTest {
 
 		assertState(10_000L, 1L);
 
+		OutboxEvent original = events.findAll().getFirst();
+		String originalEventRef = original.getEventRef();
+		String originalPayload = original.getPayload();
+
 		reject(auth, requestBody(amountToken));
 
 		assertState(10_000L, 1L);
 
 		assertThat(transactions.findAll().getFirst().getTransactionRef()).isEqualTo(transactionRef);
 
+		OutboxEvent afterInvalidRequest = events.findAll().getFirst();
+
+		assertThat(afterInvalidRequest.getEventRef()).isEqualTo(originalEventRef);
+		assertThat(afterInvalidRequest.getPayload()).isEqualTo(originalPayload);
+
 		// 잘못된 요청 이후에도 기존 정상 요청은 재조회할 수 있다.
 		MvcResult replay = send(auth, requestBody("10000"));
 
 		assertThat(replay.getResponse().getStatus()).isEqualTo(200);
-
 		assertThat(readString(replay, "$.transactionRef")).isEqualTo(transactionRef);
 
 		assertThat(objectMapper.readTree(replay.getResponse().getContentAsString())).isEqualTo(
 			objectMapper.readTree(first.getResponse().getContentAsString()));
+
 		assertState(10_000L, 1L);
+
+		OutboxEvent afterReplay = events.findAll().getFirst();
+
+		assertThat(afterReplay.getEventRef()).isEqualTo(originalEventRef);
+		assertThat(afterReplay.getPayload()).isEqualTo(originalPayload);
 	}
 
 	@Test
-	@DisplayName("유효한 참조값과 계좌가 있어도 금액이 누락되면 400으로 거절한다")
+	@DisplayName("금액이 누락되면 400으로 거절하고 금융 기록과 이벤트를 생성하지 않는다")
 	void rejectsMissingAmount() throws Exception {
 		AuthState auth = login();
 
@@ -209,7 +226,6 @@ class SimulationFundingAmountIntegrationTest {
 	}
 
 	private MvcResult send(AuthState auth, String body) throws Exception {
-
 		return mockMvc.perform(authorizedPost(auth, body)).andReturn();
 	}
 
@@ -237,6 +253,15 @@ class SimulationFundingAmountIntegrationTest {
 		assertThat(transactions.count()).isEqualTo(expectedCount);
 		assertThat(entries.count()).isEqualTo(expectedCount);
 		assertThat(requests.count()).isEqualTo(expectedCount);
+		assertThat(events.count()).isEqualTo(expectedCount);
+
+		for (BankTransaction transaction : transactions.findAll()) {
+			OutboxEvent event = events.findByTransactionIdAndEventType(transaction.getId(),
+				OutboxEvent.TRANSACTION_SUCCEEDED).orElseThrow();
+
+			assertThat(event.getStatus()).isEqualTo(OutboxEvent.Status.PENDING);
+			assertThat(event.getAttemptCount()).isZero();
+		}
 	}
 
 	private AuthState login() throws Exception {
@@ -271,7 +296,6 @@ class SimulationFundingAmountIntegrationTest {
 	}
 
 	private String readString(MvcResult result, String path) throws Exception {
-
 		return JsonPath.read(result.getResponse().getContentAsString(), path);
 	}
 

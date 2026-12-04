@@ -115,7 +115,8 @@ class WeatherApiTests {
 	@Test void sourceListIsAvailableBeforeCoordinatesAndSelectionRequiresTheCompleteCatalog() throws Exception {
 		Account worker=account(false);
 		mvc.perform(get("/api/weather/stations").session(worker.session())).andExpect(status().isOk())
-			.andExpect(jsonPath("$.length()").value(24)).andExpect(jsonPath("$[0].stationCode").value("011104F031"))
+			.andExpect(jsonPath("$.length()").value(23)).andExpect(jsonPath("$[0].stationCode").value("011104F031"))
+			.andExpect(jsonPath("$[?(@.stationCode == '487915A001')]").isEmpty())
 			.andExpect(jsonPath("$[0].coordinatesAvailable").value(false));
 		mvc.perform(get("/api/weather/stations/nearest").session(worker.session()).param("latitude","37").param("longitude","127"))
 			.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("STATION_METADATA_INCOMPLETE"));
@@ -132,6 +133,23 @@ class WeatherApiTests {
 			.andExpect(status().isOk()).andExpect(jsonPath("$.station.stationCode").value("011104F031"))
 			.andExpect(jsonPath("$.station.metadataSyncedAt").value("2026-11-28T15:51:38.072115+09:00"))
 			.andExpect(jsonPath("$.distanceMeters").value(0)).andExpect(jsonPath("$.selectionRule").value("nearest-gyeonggi-haversine-v1"));
+		verifyNoInteractions(provider);
+	}
+	@Test void shinbukIsNotSelectedEvenWhenItsStoredCoordinatesMatchExactly() throws Exception {
+		new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+			new org.springframework.core.io.ClassPathResource("db/migration/V12__seed_fixed_gyeonggi_stations.sql"))
+			.execute(jdbc.getDataSource());
+		Account worker=account(false);
+		mvc.perform(get("/api/weather/stations/nearest").session(worker.session()).param("latitude","37.923650").param("longitude","127.225730"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.station.stationCode").value(org.hamcrest.Matchers.not("487915A001")));
+		assertThat(jdbc.queryForObject("select count(*) from weather_station where station_code='487915A001'",Integer.class)).isEqualTo(1);
+		verifyNoInteractions(provider);
+	}
+	@Test void shinbukManualCollectionIsRejectedWithoutCallingTheProvider() throws Exception {
+		Account admin=account(true);
+		mvc.perform(post(ROOT).session(admin.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"stationCode\":\"487915A001\",\"date\":\"2026-11-25\"}"))
+			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("UNSUPPORTED_WEATHER_STATION"));
 		verifyNoInteractions(provider);
 	}
 	@Test void retiredSyncEndpointCannotChangeTheFixedCatalog() throws Exception {

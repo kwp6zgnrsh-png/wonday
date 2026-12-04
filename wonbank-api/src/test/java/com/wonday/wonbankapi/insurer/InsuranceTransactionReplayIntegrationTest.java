@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -28,9 +29,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.server.ResponseStatusException;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
 import com.wonday.wonbankapi.account.entity.BankAccount;
@@ -47,6 +45,8 @@ import com.wonday.wonbankapi.insurer.config.InsurerAccountSettings;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
+import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction.Status;
@@ -58,7 +58,7 @@ import tools.jackson.databind.ObjectMapper;
 // 재조회는 현재 공용 계좌 설정을 읽지 않아야 한다.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers
+@Tag("integration")
 @DisplayName("보험 거래의 공용 계좌 설정 변경 후 재조회 통합 테스트")
 class InsuranceTransactionReplayIntegrationTest {
 
@@ -75,9 +75,7 @@ class InsuranceTransactionReplayIntegrationTest {
 
 	private static final String PAYOUT_V1 = "624048551b67f2a7ee57d803cf5dcaad5579d621ce2dcdd7ac24a047f553413c";
 
-	@Container
-	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName(
-		"wonbank_insurance_replay_test");
+	static final TestDatabase MYSQL = TestDatabase.create("wonbank_insurance_replay_test");
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry properties) {
@@ -99,6 +97,8 @@ class InsuranceTransactionReplayIntegrationTest {
 		properties.add("wonbank.insurer.operating-account-ref", () -> ACCOUNT_A_REF);
 		properties.add("wonbank.member-link.insurance-service-token", () -> INSURANCE_TOKEN);
 		properties.add("wonbank.member-link.farm-service-token", () -> "farm-replay-test-token");
+
+		properties.add("wonbank.outbox.enabled", () -> false);
 	}
 
 	@Autowired
@@ -137,6 +137,9 @@ class InsuranceTransactionReplayIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private OutboxEventRepository events;
+
 	@MockitoSpyBean
 	private InsurerAccountSettings insurerSettings;
 
@@ -149,6 +152,7 @@ class InsuranceTransactionReplayIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 MySQL 테스트 DB만 정리한다.
+		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
@@ -173,8 +177,8 @@ class InsuranceTransactionReplayIntegrationTest {
 		customerAccountId = accounts.saveAndFlush(customerAccount).getId();
 
 		BankCustomer insurer = customers.saveAndFlush(
-			BankCustomer.createCorporateCustomer("replay-ins", passwordEncoder.encode("TestPassword123!"),
-				"테스트 보험사", "0212345678", createdAt));
+			BankCustomer.createCorporateCustomer("replay-ins", passwordEncoder.encode("TestPassword123!"), "테스트 보험사",
+				"0212345678", createdAt));
 
 		accountAId = createOperatingAccount(insurer, "1005123456789", ACCOUNT_A_REF, 250_000L);
 
@@ -343,6 +347,8 @@ class InsuranceTransactionReplayIntegrationTest {
 	}
 
 	private DatabaseState databaseState() {
+		assertThat(events.count()).as("성공 거래마다 outbox 이벤트가 한 건씩 존재해야 한다").isEqualTo(transactions.count());
+
 		return new DatabaseState(accounts.findById(customerAccountId).orElseThrow().getBalance(),
 			accounts.findById(accountAId).orElseThrow().getBalance(),
 			accounts.findById(accountBId).orElseThrow().getBalance(), transactions.count(), entries.count(),

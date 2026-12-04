@@ -23,11 +23,13 @@ export function useFarmPreferences(memberId:number|null,enabled:boolean){
  useLayoutEffect(()=>{live.current=owner;return()=>{if(live.current===owner)live.current=null;};},[owner]);
  useEffect(()=>{
   if(!enabled||memberId===null){verified.current=false;return;}
-  let active=true;
+  let active=true,away=false;
   const mask=()=>{verified.current=false;setView(old=>({owner,blocked:true,error:old?.owner===owner?old.error:null}));};
-  const hide=()=>{checking.current?.abort();checking.current=null;cancel();flushSync(mask);};
+  // 창 이탈은 세션 확인만 폐기한다. 이미 진행 중인 PUT의 수명은 유지한다.
+  const blur=()=>{away=true;checking.current?.abort();checking.current=null;mask();};
+  const hide=()=>{away=true;checking.current?.abort();checking.current=null;cancel();flushSync(mask);};
   const show=()=>{
-   if(document.visibilityState==="hidden"||checking.current)return;
+   if(away||document.visibilityState==="hidden"||checking.current)return;
    const c=new AbortController();checking.current=c;mask();const timer=setTimeout(()=>c.abort(),20000);
    void requirePreferencesWorker(memberId,c.signal).then(()=>{
     if(!active||c.signal.aborted||checking.current!==c||live.current!==owner)return;
@@ -39,11 +41,13 @@ export function useFarmPreferences(memberId:number|null,enabled:boolean){
     setView(old=>({owner,blocked:true,error:old?.owner===owner&&old.error?.sessionChanged?old.error:failure}));
    }).finally(()=>{clearTimeout(timer);if(checking.current===c)checking.current=null;});
   };
-  recheck.current=show;show();const visible=()=>{if(document.visibilityState==="hidden")hide();else show();};
-  window.addEventListener("blur",mask);window.addEventListener("focus",show);window.addEventListener("pagehide",hide);window.addEventListener("pageshow",show);document.addEventListener("visibilitychange",visible);
+  const resume=()=>{away=false;show();};
+  // 명시적인 확인 버튼은 focus 이벤트가 없어도 새 검증을 시작한다.
+  recheck.current=resume;show();const visible=()=>{if(document.visibilityState==="hidden")hide();else resume();};
+  window.addEventListener("blur",blur);window.addEventListener("focus",resume);window.addEventListener("pagehide",hide);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",visible);
   return()=>{active=false;verified.current=false;checking.current?.abort();checking.current=null;cancel();queued.current=false;
-   if(recheck.current===show)recheck.current=null;
-   window.removeEventListener("blur",mask);window.removeEventListener("focus",show);window.removeEventListener("pagehide",hide);window.removeEventListener("pageshow",show);document.removeEventListener("visibilitychange",visible);
+   if(recheck.current===resume)recheck.current=null;
+   window.removeEventListener("blur",blur);window.removeEventListener("focus",resume);window.removeEventListener("pagehide",hide);window.removeEventListener("pageshow",resume);document.removeEventListener("visibilitychange",visible);
   };
  },[owner,memberId,enabled,cancel]);
  const load=useCallback(async()=>{
