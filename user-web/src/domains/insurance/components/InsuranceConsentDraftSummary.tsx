@@ -12,7 +12,7 @@ export default function InsuranceConsentDraftSummary() {
     void insuranceGet<PlatformConsentDraft | null>("/member/consent-draft", controller.signal).then(setDraft).catch(() => { if (!controller.signal.aborted) setError("초안 선택을 조회하지 못했어요."); });
     return () => controller.abort();
   }, [open]);
-  return <section><button className="text-button" type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}>가입 때 확인한 동의서 초안 선택</button>
-    {open && <>{error ? <p role="alert">{error}</p> : draft === undefined ? <p role="status">불러오는 중이에요.</p> : !draft ? <p>보관된 초안 선택이 없어요.</p> : <><p>{draft.version} · 실제 연동 동의와 별도로 보관한 초안입니다.</p><ul>{Object.entries(labels).map(([key,label]) => <li key={key}>{label}: {draft.items[key] ? "체크함" : "체크하지 않음"}</li>)}</ul></>}</>}
+  return <section className="insurance-consent-summary"><button className="insurance-consent-summary-toggle" type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>가입 때 확인한 동의서 초안 선택</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+    {open && <div className="insurance-consent-summary-body">{error ? <p role="alert">{error}</p> : draft === undefined ? <p role="status">불러오는 중이에요.</p> : !draft ? <p>보관된 초안 선택이 없어요.</p> : <><p>{draft.version} · 실제 연동 동의와 별도로 보관한 초안입니다.</p><ul>{Object.entries(labels).map(([key,label]) => <li key={key}>{label}: {draft.items[key] ? "체크함" : "체크하지 않음"}</li>)}</ul></>}</div>}
   </section>;
 }

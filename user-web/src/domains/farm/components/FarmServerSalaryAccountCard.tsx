@@ -12,10 +12,14 @@ export default function FarmServerSalaryAccountCard({ memberId, initiallyEditing
   const query = useFarmSalaryAccount(memberId);
   const [editing, setEditing] = useState(initiallyEditing);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [editorRevision, setEditorRevision] = useState(0);
   const titleId = useId();
   const section = useRef<HTMLElement>(null);
   const initialEdit = useRef(initiallyEditing);
   const account = query.account;
+  const [autoOpened, setAutoOpened] = useState(false);
+  if (account?.registered === false && !autoOpened) { setAutoOpened(true); setEditing(true); }
+  const showEditor = editing || account?.registered === false;
   useEffect(() => {
     if (!initialEdit.current) return;
     onInitialEditConsumed?.();
@@ -45,20 +49,20 @@ export default function FarmServerSalaryAccountCard({ memberId, initiallyEditing
       {!query.sessionBlocked && query.needsRefresh && !query.loading && <p className="fine" role="status">추가 저장·해제 전에 최신 계좌를 조회하고 확인해 주세요. 요청은 자동으로 다시 보내지 않아요.</p>}
       {!query.sessionBlocked && account && <>
         {query.needsRefresh && <p className="fine">아래는 이전 조회 정보예요.</p>}
-            {account.registered && (!editing || query.needsRefresh) && <div className="farm-salary-summary">
+            {account.registered && (!showEditor || query.needsRefresh) && <div className="farm-salary-summary">
               <strong>{bankName(account.bankCode)}</strong><span>{account.maskedAccountNumber}</span><span>{account.accountHolderName}</span>
             </div>}
-            {!confirmRemoval ? (!editing || query.needsRefresh) && <div className="farm-salary-actions">
-              {account.registered && (!editing || query.needsRefresh) && <button type="button" className="secondary" disabled={query.busy || query.needsRefresh} onClick={() => setConfirmRemoval(true)}>계좌 해제</button>}
-              <button type="button" className="primary" aria-expanded={editing} disabled={query.busy || query.needsRefresh} onClick={() => setEditing(value => !value)}>{account.registered ? "계좌 수정" : "계좌 등록"}</button>
+            {!confirmRemoval ? (!showEditor || query.needsRefresh) && <div className="farm-salary-actions">
+              {account.registered && (!showEditor || query.needsRefresh) && <button type="button" className="secondary" disabled={query.busy || query.needsRefresh} onClick={() => setConfirmRemoval(true)}>계좌 해제</button>}
+              <button type="button" className="primary" aria-expanded={showEditor} disabled={query.busy || query.needsRefresh} onClick={() => setEditing(value => !value)}>{account.registered ? "계좌 수정" : "계좌 등록"}</button>
             </div> : <div className="farm-salary-removal" role="group" aria-label="계좌 해제 확인">
               <p>급여 수령 계좌 연결을 해제할까요?</p>
               <div className="farm-salary-actions"><button type="button" className="secondary" disabled={query.busy} onClick={() => setConfirmRemoval(false)}>취소</button>
                 <button type="button" className="primary" disabled={query.busy || query.needsRefresh} onClick={() => { void remove(); }}>계좌 해제 확인</button></div>
             </div>}
-        <p className="farm-signup-account-reward">우리은행 계좌 등록하면 꿀머니 지급</p>
-        {editing && !query.needsRefresh && <>
-          <AccountEditor key={memberId} account={account} busy={query.busy} onSave={save} onCancel={() => setEditing(false)} />
+        <div className="farm-salary-reward-info"><div className="farm-salary-reward-description"><span className="farm-salary-reward-condition">우리은행 계좌로 월 급여 <strong>100만원 이상 3개월</strong> 수령 시,</span><span className="farm-salary-reward-points"><strong>5,000P</strong> 지급</span></div></div>
+        {showEditor && !query.needsRefresh && <>
+          <AccountEditor key={memberId+":"+editorRevision} account={account} busy={query.busy} onSave={save} onCancel={() => {setEditing(false);setEditorRevision(value=>value+1);}} />
         </>}
       </>}
       {query.phase === "saving" && <p role="status">계좌를 저장하고 있어요.</p>}
@@ -110,7 +114,7 @@ function AccountEditor({ account, busy, onSave, onCancel }: {
       setNumber("");
     });
   }}>
-    <fieldset className="farm-salary-fields farm-my-account-fields" disabled={busy} aria-describedby={noteId}>
+    <fieldset className="farm-salary-fields farm-my-account-fields" disabled={busy}>
       <legend>계좌 정보</legend>
       <div className="farm-bank-field"><span id={noteId + "-bank"}>은행명</span>
         <details className="farm-multi-select farm-bank-picker" ref={picker}>
@@ -134,7 +138,6 @@ function AccountEditor({ account, busy, onSave, onCancel }: {
       {account.registered && <p className="fine">기존 번호는 불러오지 않아요. 교체할 계좌번호 전체를 새로 입력해 주세요.</p>}
       <label>예금주<input name="accountHolderName" value={holder} onChange={event => setHolder(event.currentTarget.value)} maxLength={100} placeholder="예금주 이름" autoComplete="off" required /></label>
       <DemoAccountVerification key={JSON.stringify([code, number.replace(/-/g, ""), holder])} ready={bankReady && /^[0-9]{1,30}$/.test(number.replace(/-/g, "")) && !!holder.trim()} />
-      <p id={noteId} className="farm-salary-note">계좌 정보 저장 기능이에요. 급여 지급이나 은행 인증 완료를 의미하지 않아요.</p>
       {error && <p className="farm-salary-error" role="alert">{error}</p>}
       <div className="farm-salary-actions">
         <button type="button" className="secondary" onClick={() => { setNumber(""); onCancel(); }}>취소</button>

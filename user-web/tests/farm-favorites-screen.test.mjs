@@ -75,3 +75,15 @@ test("창 이탈 안내는 실제 확인 대기·오류와 구분하고 개인�
  assert.doesNotMatch(container.textContent,/확인하고 있어요|비밀|사과 공고/);
  assert.equal(container.querySelector('[role=alert]'),null);assert.equal(btn("찜 로그인 상태 확인"),undefined);
 });
+
+for (const [label, state] of [["확인 대기", { sessionAway:false, sessionChecking:true }], ["창 이탈", { sessionAway:true, sessionChecking:false }]])
+ test("[main 통합] MY 안내 숨김: " + label + "에는 대기 안내만 숨기고 실제 오류는 표시", async () => {
+  manager={...manager,ready:false,...state,sessionError:null,countError:new Error("이전 계정의 건수 오류")};
+  await render(h(Notice,{actions:manager,hideChecking:true,titles:{101:"개인 공고"}}));
+  assert.equal(container.textContent,"");
+  manager={...manager,sessionAway:false,sessionChecking:false,sessionError:new Error("현재 로그인 확인 실패")};
+  await render(h(Notice,{actions:manager,hideChecking:true,titles:{101:"개인 공고"}}));
+  assert.match(container.querySelector('[role=alert]').textContent,/현재 로그인 확인 실패/);
+  assert.ok(btn("찜 로그인 상태 확인"));
+  assert.doesNotMatch(container.textContent,/이전 계정의 건수 오류|개인 공고/);
+ });

@@ -96,9 +96,11 @@
 }
 .studio-links > button.active {
   border-color: #8a9a65;
+  background: #e8efdc;
 }
 .studio:is(.insurance, .banking-background) .studio-links > button.active {
   border-color: #087bd5;
+  background: #e4f1fc;
 }
 .studio-links .agriwork-shortcut-symbol {
   display: block;
@@ -114,7 +116,7 @@
   min-width: 0;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  font-weight: 600;
+  font-weight: 400;
 }
 .studio-side footer {
   display: flex;
@@ -1986,7 +1988,7 @@ html { scrollbar-gutter: stable; }
 .insurance-server-login input[aria-invalid="true"] { border-color: #c54747; }
 .insurance-field-error { display: block; margin-top: 6px; color: #b33030; font-size: 12px; line-height: 1.5; }
 .insurance-server-signup { display: grid; gap: 12px; }
-.insurance-server-signup label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; }
+.insurance-server-signup label { display: grid; gap: 7px; font-size: 14px; font-weight: 400; }
 .insurance-server-signup input, .insurance-server-signup select { min-height: 46px; border-radius: 12px; padding: 12px 14px; }
 .insurance-server-signup .farm-signup-reveal:not([hidden]) { animation: farm-signup-appear 140ms ease-out; }
 .insurance .phone :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) { background: #f0f7ff; border: 1px solid #c4ddf2; color: #163e63; }
@@ -2181,7 +2183,8 @@ html { scrollbar-gutter: stable; }
 
 /* Shared insurance notices, MY actions and product pricing. */
 .insurance .product-track .product .product-description { margin-top: 12px; line-height: 1.9; }
-.insurance .product-track .product .product-premium-amount { margin: 18px 0 20px; font-size: calc(26px * var(--font-scale, 1)); font-weight: 800; line-height: 1.3; color: #0067aa; text-align: left; }
+.insurance .product-track .product .product-benefit { color: #123f69; }
+.insurance .product-track .product .product-premium-amount { margin: 12px 0 16px; font-size: calc(26px * var(--font-scale, 1)); font-weight: 800; line-height: 1.3; color: #123f69; text-align: left; }
 .claim-status-toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
 .insurance .phone .insurance-notice { margin: 0; padding: 18px 14px; background: #f3f8fc; border: 1px solid #dce8f1; border-radius: 12px; color: #58758c; font-size: calc(15px * var(--font-scale, 1)); line-height: 1.65; text-align: center; }
 .insurance .phone .insurance-notice > p { margin: 0; color: inherit; font-size: inherit; line-height: inherit; }
@@ -2290,3 +2293,128 @@ html { scrollbar-gutter: stable; }
 .phone .consent-choice-options input[type="radio"] { width: 16px; height: 16px; min-height: 16px; flex: 0 0 16px; margin: 0; padding: 0; }
 
 .insurance .product-card-top { align-items: flex-start; justify-content: space-between; }
+
+/* Product detail cards inside the bottom sheet. */
+.insurance .insurance-product-detail .product-detail-summary {
+  padding: 18px; border: 1px solid #cce0ef; border-radius: 16px;
+  background: #edf6fc; margin: 0 0 14px;
+}
+.insurance .insurance-product-detail .product-detail-summary h3 {
+  margin: 0 0 10px; color: #123f69; line-height: 1.5;
+}
+.insurance .insurance-product-detail .product-detail-summary p {
+  margin: 0; color: #64788b; line-height: 1.8;
+}
+.insurance .insurance-product-detail .product-detail-summary .product-benefit {
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid #d4e5f1;
+  color: #123f69; font-weight: 600;
+}
+.insurance .insurance-product-detail .product-detail-facts {
+  display: block; margin: 0 0 24px; padding: 4px 16px;
+  border: 1px solid #dce6ee; border-radius: 16px; background: #fff;
+}
+.insurance .product-detail-facts .product-detail-row {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px; padding: 14px 0; align-items: baseline;
+}
+.insurance .product-detail-facts .product-detail-row + .product-detail-row {
+  border-top: 1px solid #edf1f5;
+}
+.insurance .product-detail-facts dt { color: #64788b; line-height: 1.7; }
+.insurance .product-detail-facts dd {
+  margin: 0; color: #123f69; text-align: left; line-height: 1.7;
+  word-break: keep-all; overflow-wrap: anywhere; min-width: 0;
+}
+.insurance .product-detail-facts .product-fact-line { display: block; }
+.insurance .product-detail-facts .product-limit-label { white-space: nowrap; letter-spacing: -0.04em; }
+
+.insurance .product-detail-facts .product-work-group-line { white-space: nowrap; letter-spacing: -0.04em; }
+
+.insurance .weather-terms-summary { display: flex; align-items: center; gap: 12px; }
+.insurance .weather-terms-summary .weather-terms-item {
+  flex: 1; flex-direction: row; justify-content: flex-start; margin: 0; color: #123f69;
+  min-width: 0; cursor: pointer; font-weight: 600;
+}
+.insurance .weather-terms-open {
+  flex: 0 0 auto; border: 0; background: transparent; color: #123f69;
+  padding: 10px 0 10px 8px; font-size: 13px; text-decoration: underline;
+}
+
+.weather-terms-document { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; min-height: 0; background: #edf2f7; color: #163e63; outline: none; }
+.phone .weather-terms-document { z-index: 110; }
+.phone .weather-terms-document .weather-terms-full-scroll { flex: 1; min-height: 0; max-height: none; overflow: auto; }
+.weather-terms-document .insurance-product-terms { white-space: pre-wrap; }
+.weather-terms-document .weather-terms-table-wrap { overflow-x: auto; }
+.weather-terms-document .weather-terms-table-wrap table { min-width: 520px; }
+/* Readable insurance policy document, separate from platform consent styling. */
+.phone .weather-terms-document .consent-document-scroll { padding: 16px 14px 24px; background: #f2f6fa; }
+.weather-terms-contents { margin-bottom: 14px; padding: 14px 16px; border: 1px solid #dae5ee; border-radius: 14px; background: #fff; }
+.weather-terms-contents summary { color: #123f69; font-size: 14px; font-weight: 700; cursor: pointer; }
+.weather-terms-contents summary span { margin-left: 8px; color: #718499; font-size: 12px; font-weight: 400; }
+.weather-terms-contents nav { display: grid; gap: 4px; margin-top: 12px; }
+.weather-terms-contents nav button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #f1f7fc; color: #315570; text-align: left; font-size: 13px; line-height: 1.6; }
+.phone .weather-terms-document .consent-document-paper { padding: 0; background: transparent; box-shadow: none; }
+.phone .weather-terms-document .consent-document-section {
+  margin: 0; padding: 20px 18px; border: 1px solid #dae5ee; border-radius: 16px;
+  background: #fff; scroll-margin-top: 14px; min-width: 0;
+}
+.phone .weather-terms-document .consent-document-section + .consent-document-section { margin-top: 16px; padding-top: 20px; border-top: 1px solid #dae5ee; }
+.phone .weather-terms-document .weather-terms-chapter-label { color: #647f98; font-size: .75em; font-weight: 700; letter-spacing: .08em; margin-bottom: 8px; }
+.phone .weather-terms-document h2.weather-terms-chapter-title { margin: 0 0 20px; padding-bottom: 16px; border-bottom: 1px solid #e2ebf2; color: #123f69; font-size: 1.2em; font-weight: 800; line-height: 1.6; word-break: keep-all; }
+.phone .weather-terms-document .consent-document-section h3 { margin: 24px 0 10px; color: #123f69; font-size: 1em; font-weight: 700; line-height: 1.75; word-spacing: 0; }
+.phone .weather-terms-document .consent-document-section :is(p, li) { color: #455c70; font-size: inherit; line-height: 1.9; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -.015em; }
+.phone .weather-terms-document .consent-document-section p { margin: 0 0 14px; }
+.phone .weather-terms-document .consent-document-section p:last-child { margin-bottom: 0; }
+.phone .weather-terms-document .consent-document-section ul { margin: 12px 0 18px; padding-left: 20px; }
+.phone .weather-terms-document .consent-document-section li + li { margin-top: 12px; }
+.phone .weather-terms-document .consent-document-section li::marker { color: #387aa9; }
+.phone .weather-terms-document .consent-document-section:first-child { background: #edf6ff; border-color: #c9dfef; }
+.phone .weather-terms-document .consent-document-section .notice { padding: 14px; margin: 16px 0; border: 1px solid #d2e4f2; border-radius: 10px; background: #f1f7fc; color: #234e72; }
+.phone .weather-terms-document .weather-terms-table-wrap { margin: 18px 0; border: 1px solid #d4e2ee; border-radius: 10px; overflow-x: auto; }
+.phone .weather-terms-document .weather-terms-table-wrap table { margin: 0; min-width: 520px; border-collapse: separate; border-spacing: 0; table-layout: auto; font-size: .9em; }
+.phone .weather-terms-document .weather-terms-table-wrap :is(th, td) { padding: 12px; border: 0; border-right: 1px solid #e0e9f1; border-bottom: 1px solid #e0e9f1; font-size: inherit; line-height: 1.7; white-space: nowrap; }
+.phone .weather-terms-document .weather-terms-table-wrap th { background: #e8f2fa; color: #123f69; font-weight: 700; }
+.phone .weather-terms-document .weather-terms-table-wrap tbody tr:nth-child(even) td { background: #f7fafc; }
+.phone .weather-terms-document .weather-terms-table-wrap tr:last-child td { border-bottom: 0; }
+.phone .weather-terms-document .weather-terms-table-wrap :is(th, td):last-child { border-right: 0; }
+.phone .weather-terms-document .terms-plain-content { white-space: normal; }
+.phone .weather-terms-document .terms-plain-content p { white-space: pre-wrap; }
+.phone .weather-terms-document .terms-plain-content :is(p, h3) { text-indent: 0; padding-left: 0; margin-left: 0; white-space: normal; }
+.phone .weather-terms-document .terms-definition strong { display: block; margin-bottom: 5px; color: #123f69; font-weight: 700; }
+.phone .weather-terms-document .terms-definition span { display: block; }
+/* Align signup fields and keep validation close to the submit action. */
+.studio.insurance .phone .insurance-server-signup { gap: 18px; }
+.studio.insurance .phone .insurance-server-signup > label,
+.studio.insurance .phone .insurance-server-signup .farm-signup-reveal > label { margin: 0; gap: 8px; }
+.studio.insurance .phone .insurance-server-signup label > :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+  width: 100%; min-height: 50px; margin: 0; box-sizing: border-box;
+}
+.studio.insurance .phone .insurance-server-signup > .platform-privacy-consent { margin: 0; padding: 16px; }
+.studio.insurance .phone .insurance-server-signup > .platform-privacy-consent > label.check-row { margin: 0; align-items: center; }
+.studio.insurance .phone .insurance-signup-actions { display: grid; gap: 18px; }
+.studio.insurance .phone .insurance-server-signup .insurance-signup-actions .farm-auth-error {
+  margin: 0; padding: 0; color: #c33333; font-size: 13px; line-height: 1.5;
+}
+.studio.insurance .phone .insurance-signup-actions > button { margin: 0; }
+.studio.insurance .phone .insurance-server-signup > .fine { margin: 0; line-height: 1.7; }
+/* Keep the signup sheet handle and close control visible while scrolling. */
+.studio.insurance .sheet:has(> .insurance-signup-sheet-top) { padding-top: 0; }
+.insurance-signup-sheet-top { position: sticky; top: 0; z-index: 3; height: 52px; flex-shrink: 0; background: #fff; isolation: isolate; }
+.insurance-signup-sheet-top::before { content: ""; position: absolute; inset: 0 -25px; background: #fff; z-index: -1; }
+.insurance-signup-sheet-top .sheet-handle { position: absolute; top: 13px; left: 50%; margin: 0; transform: translateX(-50%); }
+.insurance-signup-sheet-top .sheet-close { display: grid; place-items: center; top: 19px; right: -5px; width: 32px; height: 32px; padding: 0; margin: 0; border: 0; background: transparent; }
+.studio .phone :is(button.claim-history-confirm, .claim-documents-body > button.primary) { display: flex; align-items: center; justify-content: center; text-align: center; }
+
+.studio .phone .claim-documents > .claim-documents-toggle { position: relative; display: flex; align-items: center; justify-content: center; padding-inline: 44px; text-align: center; }
+.claim-documents-toggle .claim-documents-chevron { position: absolute; right: 18px; top: 50%; margin-top: -9px; flex-shrink: 0; transition: transform .15s ease; }
+.claim-documents-toggle[aria-expanded="true"] .claim-documents-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .claim-documents-toggle .claim-documents-chevron { transition: none; } }
+.insurance .insurance-consent-summary { margin: 18px 0; padding: 16px; border: 1px solid #d5e4f0; border-radius: 16px; background: #fff; }
+.studio .phone .insurance-consent-summary-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: #123f69; font-size: 14px; font-weight: 700; line-height: 1.6; text-align: left; }
+.insurance-consent-summary-toggle svg { flex: 0 0 18px; transition: transform .15s ease; }
+.insurance-consent-summary-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.insurance .insurance-consent-summary-body { margin-top: 14px; padding: 12px; border: 1px solid #e0eaf3; border-radius: 10px; background: #f4f8fc; }
+.insurance .insurance-consent-summary-body p { margin: 0; color: #64788b; font-size: 13px; line-height: 1.7; }
+.insurance .insurance-consent-summary-body ul { margin: 12px 0 0; padding-left: 18px; color: #315570; font-size: 13px; line-height: 1.8; }
+.insurance .insurance-consent-summary-body li + li { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .insurance-consent-summary-toggle svg { transition: none; } }

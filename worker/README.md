@@ -8,8 +8,8 @@
 | 준비된 특징 → ECOD·지급액 | [새 날씨 특징 입력](docs/step07/NEW_WEATHER_INPUT.md) |
 | 현재 지급 경계·지급률 | [Step06](docs/step06/FINAL_POLICY.md) |
 | 성능·금액표 재현 | [Step07 실행 안내](code/step07/README.md) |
-| 최종 성능 해석 | [최종 보고서](docs/step07/FINAL_REPORT.md) |
-| 평균·최대 잠재 보험금·보험료 | [동일 표본 72개 통합표](docs/step07/COMMON_COHORT_TABLES.md) |
+| 최종 성능 해석 | [메인 위험 탐지 평가](docs/step07/MAIN_MODEL_EVALUATION.md) |
+| 현재 연간 보험금·통합 보험료 | [Step07 문서 안내](docs/step07/README.md) |
 | 이번 정리 내역 | [정리 기록](docs/CLEANUP_20261201.md) |
 | 보험 서버와 연결할 API 제안 | [요청·응답 명세와 OpenAPI](docs/api/WEATHER_ASSESSMENT_API_V1.md) |
 

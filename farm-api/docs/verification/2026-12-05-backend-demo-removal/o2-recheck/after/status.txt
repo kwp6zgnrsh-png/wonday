@@ -1,0 +1,7 @@
+ M farm-api/docs/backend-demo-removal.md
+ M farm-api/src/main/java/com/wonday/farm/change/service/WorkChangeRecorder.java
+ M farm-api/src/test/java/com/wonday/farm/change/service/WorkChangeRecorderCompletionTest.java
+ M farm-api/src/test/java/com/wonday/farm/change/service/WorkChangeRecorderTest.java
+ M farm-api/src/test/java/com/wonday/farm/notification/WorkerNotificationEventsTest.java
+ M user-web/docs/farm-app-history-api.md
+ M user-web/docs/farm-signup-api.md

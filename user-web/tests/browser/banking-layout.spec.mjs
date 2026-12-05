@@ -71,7 +71,24 @@ test('PIN 입력 중 Tab으로 외부 툴바로 이동해 Enter로 앱 선택 �
 });
 
 for(const mode of ['', '?global'])test('앱 선택 복귀 '+(mode||'banking'),async({page})=>{
+ await page.setViewportSize({width:390,height:844});
  await page.goto('/tests/browser/banking-harness.html'+mode);
  await page.getByRole('button',{name:'앱 선택 화면으로 돌아가기',exact:true}).click();
  await expect(page.getByRole('status')).toHaveText('앱 선택 화면이 열렸어요');
 });
+
+for (const width of [390, 800]) {
+  test(`글로벌 권한 안내에서 실제 앱 선택 화면으로 복귀한다 (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.route('**/api/**', route => new URL(route.request().url()).pathname.startsWith('/api/') ? route.fulfill({ status: 401, json: {} }) : route.continue());
+    await page.route('https://api.open-meteo.com/**', route => route.abort());
+    await page.goto('/');
+    await expect(page.locator('.studio-side')).toBeHidden();
+    await page.locator('.home-apps button').filter({ hasText: '우리WON글로벌' }).click();
+    const returnButton = page.getByRole('button', { name: '앱 선택 화면으로 돌아가기', exact: true });
+    await expect(returnButton).toBeVisible();
+    await returnButton.click();
+    await expect(page.locator('.phone.launcher')).toBeVisible();
+    await expect(page.locator('.home-apps button').filter({ hasText: '우리WON글로벌' })).toBeVisible();
+  });
+}

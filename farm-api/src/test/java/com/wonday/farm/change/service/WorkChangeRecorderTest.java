@@ -18,7 +18,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
@@ -41,18 +40,14 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.NullSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Transactional;
 
-// 변경 최초 저장과 사유 보완의 저장 경계. Repository는 mock이고 Clock은 고정이다.
-// 호출 순서(스트림 보장 → 잠금 → 중복 확인 → 저장)는 확인하지만, 실제 MySQL의 행 잠금·커밋 순서·롤백·
-// 유니크 제약 동작은 증명하지 않는다 (통합 검증 대상). 취소/조기 종료 가능 여부(실제 작업 시작 판단)는
-// 정책 미정이며 호출자 책임이라 여기서 판단하지 않는다.
+// 사유 보완의 소유권·사유 검증·불변 버전 보존을 확인한다. Repository는 mock이고 Clock은 고정이다.
+// 취소·조기 종료의 최초 저장은 각 정식 경로의 전용 테스트에서 검증한다.
+// 실제 MySQL의 행 잠금·커밋 순서·롤백·유니크 제약은 통합 검증 대상이다.
 class WorkChangeRecorderTest {
 	private static final long EMPLOYER_ID = 10L;
 	private static final long WORKER_ID = 5L;
@@ -80,211 +75,58 @@ class WorkChangeRecorderTest {
 		given(changes.findForUpdate(ASSIGNMENT_ID)).willReturn(Optional.empty());
 		stored = assignment(ASSIGNMENT_ID);
 		given(assignments.findByIdForUpdate(ASSIGNMENT_ID)).willReturn(Optional.of(stored));
-		given(changes.saveAndFlush(any())).willAnswer(invocation -> {
-			WorkChange saved = invocation.getArgument(0);
-			ReflectionTestUtils.setField(saved, "id", CHANGE_ID);
-			return saved;
-		});
-	}
-
-	@Nested
-	class FirstRecord {
-		@Test
-		void cancellationUsesServerTimeTruncatedToMicrosAsEffectiveAndRecordedAt() {
-			long id = recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null,
-				Reason.FARM_CIRCUMSTANCES, null, "농장 사정");
-
-			assertThat(id).isEqualTo(CHANGE_ID);
-			WorkChange saved = savedChange();
-			assertThat(saved.getEffectiveAt()).isEqualTo(NOW_UTC);
-			assertThat(saved.getRecordedAt()).isEqualTo(NOW_UTC);
-			assertThat(saved.getUpdatedAt()).isEqualTo(NOW_UTC);
-		}
-
-		@Test
-		void earlyEndUsesTheGivenActualEndInstantStoredAsUtc() {
-			recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.EARLY_ENDED,
-				OffsetDateTime.parse("2026-11-30T15:00:00.000001+09:00"), Reason.WEATHER, WeatherReason.RAIN, null);
-
-			WorkChange saved = savedChange();
-			assertThat(saved.getEffectiveAt()).isEqualTo(LocalDateTime.parse("2026-11-30T06:00:00.000001"));
-			assertThat(saved.getRecordedAt()).isEqualTo(NOW_UTC);
-		}
-
-		@Test
-		void storesAllFieldsWithSourceVersionOne() {
-			recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.EARLY_ENDED,
-				OffsetDateTime.parse("2026-11-30T15:00+09:00"), Reason.WEATHER, WeatherReason.HEAT, "폭염");
-
-			WorkChange saved = savedChange();
-			assertThat(saved.getAssignmentId()).isEqualTo(ASSIGNMENT_ID);
-			assertThat(saved.getActorId()).isEqualTo(EMPLOYER_ID);
-			assertThat(saved.getChangeType()).isEqualTo(Type.EARLY_ENDED);
-			assertThat(saved.getReasonCode()).isEqualTo(Reason.WEATHER);
-			assertThat(saved.getWeatherReasonCode()).isEqualTo(WeatherReason.HEAT);
-			assertThat(saved.getReasonDetail()).isEqualTo("폭염");
-			assertThat(saved.getSourceVersion()).isEqualTo(1);
-		}
-
-		@Test
-		void savesAVersionWithTheNextStreamSequenceAndAgreedTimeZone() {
-			recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null, Reason.OTHER, null, null);
-
-			WorkChangeVersion version = savedVersions().getValue();
-			assertThat(stream.getLastSequence()).isEqualTo(5);
-			assertThat(version.getSequenceNo()).isEqualTo(5);
-			assertThat(version.getWorkerId()).isEqualTo(WORKER_ID);
-			assertThat(version.getChangeId()).isEqualTo(CHANGE_ID);
-			assertThat(version.getSourceVersion()).isEqualTo(1);
-			assertThat(version.getAssignmentId()).isEqualTo(ASSIGNMENT_ID);
-			assertThat(version.getChangeType()).isEqualTo(Type.CANCELLED);
-			assertThat(version.getReasonCode()).isEqualTo(Reason.OTHER);
-			assertThat(version.getEventTimeZone()).isEqualTo("GMT+9");
-			assertThat(version.getEffectiveAt()).isEqualTo(NOW_UTC);
-			assertThat(version.getRecordedAt()).isEqualTo(NOW_UTC);
-			assertThat(version.getUpdatedAt()).isEqualTo(NOW_UTC);
-		}
-
-		@Test
-		void locksTheWorkerStreamBeforeCheckingForDuplicatesAndSaving() {
-			recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null, Reason.OTHER, null, null);
-
-			var order = inOrder(members, assignments, streams, changes, versions);
-			order.verify(members).findById(EMPLOYER_ID);
-			order.verify(assignments).findOwnership(ASSIGNMENT_ID);
-			order.verify(streams).ensureExists(WORKER_ID);
-			order.verify(streams).lockWorker(WORKER_ID);
-			order.verify(assignments).findByIdForUpdate(ASSIGNMENT_ID);
-			order.verify(changes).findForUpdate(ASSIGNMENT_ID);
-			order.verify(changes).saveAndFlush(any());
-			order.verify(versions).save(any());
-		}
-
-		@Test
-		void duplicateFirstRecordIsConflictAndConsumesNoSequence() {
-			given(changes.findForUpdate(ASSIGNMENT_ID)).willReturn(Optional.of(existing()));
-
-			assertError(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null,
-				Reason.OTHER, null, null), HttpStatus.CONFLICT, "WORK_CHANGE_ALREADY_EXISTS");
-			verify(changes, never()).saveAndFlush(any());
-			verify(versions, never()).save(any());
-			assertThat(stream.getLastSequence()).isEqualTo(4);
-		}
-
-		@Test
-		void missingStreamRowAfterEnsureIsUnavailable() {
-			given(streams.lockWorker(WORKER_ID)).willReturn(Optional.empty());
-
-			assertError(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null,
-				Reason.OTHER, null, null), HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE");
-			verify(changes, never()).saveAndFlush(any());
-		}
-
-		@Test
-		void assignmentVanishingAfterOwnershipCheckIsUnavailable() {
-			given(assignments.findByIdForUpdate(ASSIGNMENT_ID)).willReturn(Optional.empty());
-
-			assertError(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null,
-				Reason.OTHER, null, null), HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE");
-			verify(changes, never()).saveAndFlush(any());
-		}
-
-		@ParameterizedTest(name = "agreedTimeZone={0}")
-		@NullSource
-		@org.junit.jupiter.params.provider.ValueSource(strings = {"", "Seoul"})
-		void invalidAgreedTimeZoneIsUnavailableAndNothingIsSaved(String zone) {
-			ReflectionTestUtils.setField(stored, "agreedTimeZone", zone);
-
-			assertError(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null,
-				Reason.OTHER, null, null), HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE");
-			verify(changes, never()).saveAndFlush(any());
-			verify(versions, never()).save(any());
-		}
-
-		@Test
-		void usesReadCommittedTransaction() throws Exception {
-			var method = WorkChangeRecorder.class.getMethod("recordValidatedChange", long.class, long.class, Type.class,
-				OffsetDateTime.class, Reason.class, WeatherReason.class, String.class);
-
-			assertThat(method.getAnnotation(Transactional.class).isolation()).isEqualTo(Isolation.READ_COMMITTED);
-		}
-	}
-
-	@Nested
-	class TypeAndEndTime {
-		@Test
-		void missingTypeIsInvalid() {
-			assertInvalidWithoutLookup(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, null, null,
-				Reason.OTHER, null, null));
-		}
-
-		@Test
-		void earlyEndWithoutActualEndIsInvalid() {
-			assertInvalidWithoutLookup(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.EARLY_ENDED,
-				null, Reason.OTHER, null, null));
-		}
-
-		@Test
-		void cancellationWithActualEndIsInvalid() {
-			// 취소 발생 시각은 서버가 부여한다. 호출자가 보낸 시각으로 대체할 수 없다.
-			assertInvalidWithoutLookup(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED,
-				OffsetDateTime.parse("2026-11-30T15:00+09:00"), Reason.OTHER, null, null));
-		}
-
-		@Test
-		void actualEndWithSubMicrosecondPrecisionIsInvalid() {
-			// DATETIME(6)에 저장하면 잘릴 값은 받지 않는다.
-			assertInvalidWithoutLookup(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.EARLY_ENDED,
-				OffsetDateTime.parse("2026-11-30T15:00:00.000000001+09:00"), Reason.OTHER, null, null));
-		}
 	}
 
 	@Nested
 	class ReasonValidation {
+		private WorkChange current;
+
+		@BeforeEach
+		void changeExists() {
+			current = existing();
+			given(changes.findForUpdate(ASSIGNMENT_ID)).willReturn(Optional.of(current));
+		}
+
 		@Test
 		void missingReasonIsInvalid() {
-			assertInvalidWithoutLookup(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED,
-				null, null, null, null));
+			assertInvalidWithoutLookup(() -> recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, null, null, null));
 		}
 
 		@ParameterizedTest(name = "reason={0}")
 		@EnumSource(value = Reason.class, names = {"FARM_CIRCUMSTANCES", "OTHER"})
 		void weatherDetailOnlyAllowedForWeatherReason(Reason reason) {
-			assertInvalidWithoutLookup(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED,
-				null, reason, WeatherReason.RAIN, null));
+			assertInvalidWithoutLookup(() -> recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, reason, WeatherReason.RAIN, null));
 		}
 
 		@ParameterizedTest(name = "weather={0}")
 		@EnumSource(WeatherReason.class)
 		void everyWeatherDetailIsAcceptedWithWeatherReason(WeatherReason weather) {
-			recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null, Reason.WEATHER, weather, null);
+			recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, Reason.WEATHER, weather, null);
 
-			assertThat(savedChange().getWeatherReasonCode()).isEqualTo(weather);
+			assertThat(current.getWeatherReasonCode()).isEqualTo(weather);
 		}
 
 		@Test
 		void weatherReasonWithoutWeatherDetailIsAccepted() {
 			// 현재 코드·V5 CHECK 모두 WEATHER의 세부 사유를 선택값으로 둔다.
-			recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null, Reason.WEATHER, null, null);
+			recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, Reason.WEATHER, null, null);
 
-			assertThat(savedChange().getWeatherReasonCode()).isNull();
+			assertThat(current.getWeatherReasonCode()).isNull();
 		}
 
 		@Test
 		void detailUpTo65535Utf8BytesIsAccepted() {
 			// 한글 한 글자 = UTF-8 3바이트. 21845자 = 65535바이트 (MySQL TEXT 최대).
-			recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null, Reason.OTHER, null,
+			recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, Reason.OTHER, null,
 				"가".repeat(21845));
 
-			assertThat(savedChange().getReasonDetail()).hasSize(21845);
+			assertThat(current.getReasonDetail()).hasSize(21845);
 		}
 
 		@Test
 		void detailOver65535Utf8BytesIsInvalidEvenIfCharacterCountIsSmall() {
-			assertInvalidWithoutLookup(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED,
-				null, Reason.OTHER, null, "가".repeat(21846)));
-			assertInvalidWithoutLookup(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED,
-				null, Reason.OTHER, null, "a".repeat(65536)));
+			assertInvalidWithoutLookup(() -> recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, Reason.OTHER, null, "가".repeat(21846)));
+			assertInvalidWithoutLookup(() -> recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, Reason.OTHER, null, "a".repeat(65536)));
 		}
 	}
 
@@ -322,8 +164,7 @@ class WorkChangeRecorderTest {
 		void missingAssignmentIsNotFound() {
 			given(assignments.findOwnership(ASSIGNMENT_ID)).willReturn(Optional.empty());
 
-			assertError(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null,
-				Reason.OTHER, null, null), HttpStatus.NOT_FOUND, "WORK_ASSIGNMENT_NOT_FOUND");
+			assertError(() -> recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, Reason.OTHER, null, null), HttpStatus.NOT_FOUND, "WORK_ASSIGNMENT_NOT_FOUND");
 			verifyNoInteractions(streams, changes, versions);
 		}
 
@@ -337,8 +178,7 @@ class WorkChangeRecorderTest {
 		}
 
 		private void assertDeniedBeforeLocking() {
-			assertThatThrownBy(() -> recorder.recordValidatedChange(EMPLOYER_ID, ASSIGNMENT_ID, Type.CANCELLED, null,
-				Reason.OTHER, null, null)).isInstanceOf(AccessDeniedException.class);
+			assertThatThrownBy(() -> recorder.reviseReason(EMPLOYER_ID, ASSIGNMENT_ID, Reason.OTHER, null, null)).isInstanceOf(AccessDeniedException.class);
 			verifyNoInteractions(streams, changes, versions);
 		}
 	}
@@ -465,12 +305,6 @@ class WorkChangeRecorderTest {
 
 	private WorkChangeRecorder recorder(Clock clock) {
 		return new WorkChangeRecorder(members, assignments, changes, streams, versions, clock);
-	}
-
-	private WorkChange savedChange() {
-		var captor = ArgumentCaptor.forClass(WorkChange.class);
-		verify(changes).saveAndFlush(captor.capture());
-		return captor.getValue();
 	}
 
 	private ArgumentCaptor<WorkChangeVersion> savedVersions() {

@@ -103,7 +103,7 @@ python worker/code/step07/build_main_model_report.py
 '''
     (DOCS/'MAIN_MODEL_EVALUATION.md').write_text(text,encoding='utf8',newline='\n')
     notice='> **메인 성능은 전체 위험 탐지, 실제 지급은 사유 선택입니다.** [메인 평가](MAIN_MODEL_EVALUATION.md)·[사유별 보조 진단](REASON_SELECTED_EVALUATION.md)·[현재 보험금](EXPECTED_BENEFITS.md)을 따르세요. 기존 모델 지표는 유지하며 아래 3개월 금액은 과거 연구입니다.\n\n'
-    for name in ['FINAL_REPORT.md','COMMON_COHORT_TABLES.md','NOTION.md']:
+    for name in ['FINAL_REPORT.md','COMMON_COHORT_TABLES.md']:
         path=DOCS/name
         body=path.read_text(encoding='utf8')
         if body.startswith(('> **현재 판정은 사유별 단일 지수입니다.**','> **메인 성능은 전체 위험 탐지, 실제 지급은 사유 선택입니다.**')):

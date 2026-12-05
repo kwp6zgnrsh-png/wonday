@@ -672,7 +672,7 @@ describe("목록 화면 서버 모드", () => {
     assert.equal(modes.length, 3);
     // 갱신(2026-12-04 맞춤 일자리 연결): 맞춤 일자리도 열렸다. 서버 검색 내용이 없으면 예전처럼 화면 안 검색은 쓸 수 없다.
     assert.deepEqual(modes.filter(b => b.disabled).map(b => b.textContent), []);
-    assert.match(container.textContent, /서버에서 검색해요\. 맞춤 일자리는 저장한 지역·품목·작업군으로 검색해요/);
+    assert.doesNotMatch(container.textContent, /서버에서 검색해요\. 맞춤 일자리는 저장한 지역·품목·작업군으로 검색해요/);
     assert.equal(container.querySelector("fieldset.farm-server-search-fields").disabled, true);
     assert.match(container.querySelector(".farm-list-toolbar").textContent, /조회한 공고 2건/);
     assert.deepEqual([...container.querySelectorAll(".farm-job-card strong")].map(s => s.textContent), ["[가상] 공고 1", "정원 찬 공고"]);

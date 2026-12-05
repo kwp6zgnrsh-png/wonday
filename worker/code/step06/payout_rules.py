@@ -1,9 +1,8 @@
-"""Experimental payout candidates. Missing weather is pending, never zero risk."""
+"""Current selected-index claims and explicit-rule historical evaluation helpers."""
 
 from decimal import Decimal, ROUND_HALF_UP
 import math
 
-RATES = (0.3, 0.6, 1.0)
 SELECTED_POLICY_VERSION = 'reason_selected_index_20_40_70_v1'
 
 
@@ -75,7 +74,7 @@ def weather_rate(rule, r1, r2, scheme="graded"):
         return None
     if scheme == "full":
         return float(values[0] >= rule["R1"][0] or values[1] >= rule["R2"][0])
-    rates = tuple(rule.get("rates", RATES))
+    rates = tuple(rule["rates"])
     if len(rates) != 3 or any(type(rate) not in (int, float) or not math.isfinite(rate)
                               or not 0 < rate <= 1 for rate in rates) or not rates[0] < rates[1] < rates[2]:
         raise ValueError("Expected three strictly increasing payout rates in (0, 1]")

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="완료·조기 종료 충돌" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.238Z" hostname="DESKTOP-AREU9S4" time="0.017">
+  <properties/>
+  <testcase name="earlyEndedIs409AndRecordUnchanged()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$States" time="0.005"/>
+  <testcase name="completedAtIs409()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$States" time="0.004"/>
+  <testcase name="completedByAloneIs409()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$States" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -197,7 +197,7 @@ class AuthApiTests {
 		}
 
 		@Test
-		void demoPageIsNotServedWithoutDemoProfile() throws Exception {
+		void removedDemoPageIsNotServed() throws Exception {
 			mvc.perform(get("/demo/login")).andExpect(status().isUnauthorized());
 		}
 	}

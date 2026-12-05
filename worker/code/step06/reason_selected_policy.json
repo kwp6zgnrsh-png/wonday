@@ -1,11 +1,18 @@
 {
   "decision_policy_version": "reason_selected_index_20_40_70_v1",
   "threshold_reference_version": "plan2_shared_reference_heat88_20_40_70_v1",
-  "threshold_reference_sha256": "59324c342401d0a4317074264b3934858ef16371ffa983025e6835374cd79770",
-  "reason_to_target": {"RAIN_WIND": "R1", "HEAT": "R2"},
+  "threshold_reference_sha256": "fd8d16b77817a0ef2e3f87ba1bec410f679b6e6873166e8b39adb3e62d21c9ae",
+  "reason_to_target": {
+    "RAIN_WIND": "R1",
+    "HEAT": "R2"
+  },
   "reason_source": "Employer cancellation reason fixed in the platform cancellation event; never inferred from weather scores",
   "missing_selected_index": "pending",
   "missing_unselected_index": "irrelevant_not_scored",
   "multiple_indices_per_claim": false,
-  "rates": [0.2, 0.4, 0.7]
+  "rates": [
+    0.2,
+    0.4,
+    0.7
+  ]
 }

@@ -24,6 +24,7 @@ class WeatherDailyCollectionTests {
 		for(var date:java.util.List.of(day.minusDays(1),day))for(var code:stations.names().keySet())
 			rows.add(new WeatherDailyRequests.Request(rows.size()+1,day,code,date,WeatherDailyCollection.requestKey(day,code,date)));
 		when(requests.pending(77L)).thenReturn(rows);
+		when(collecting.collect(anyLong(),anyString(),any(),anyString())).thenReturn(new WeatherCollectionView(1,"station",day,"RECEIVED",1,"hash",null));
 		return new WeatherDailyCollection(stations, new WeatherProperties("https://unused.test", key), actor, collecting, clock, requests);
 	}
 	@Test void usesKoreanDateAndCollectsYesterdayAndTodayForAll23Stations() throws Exception {
@@ -31,7 +32,7 @@ class WeatherDailyCollectionTests {
 		doAnswer(call -> {
 			assertThat((String) call.getArgument(1)).isNotEqualTo("487915A001");
 			assertThat((LocalDate) call.getArgument(2)).isIn(LocalDate.of(2026,11,26), LocalDate.of(2026,11,27));
-			assertThat(keys.add(call.getArgument(3))).isTrue(); return null;
+			assertThat(keys.add(call.getArgument(3))).isTrue(); return new WeatherCollectionView(1,"station",call.getArgument(2),"RECEIVED",1,"hash",null);
 		}).when(collecting).collect(eq(77L), anyString(), any(), anyString());
 		var result = runner.run(); assertThat(result.runDate()).isEqualTo(LocalDate.of(2026,11,27)); assertThat(result.succeeded()).isEqualTo(46); assertThat(result.failed()).isZero();
 		verify(collecting, times(46)).collect(eq(77L), anyString(), any(), anyString());
@@ -50,7 +51,7 @@ class WeatherDailyCollectionTests {
 			doThrow(new WeatherException(org.springframework.http.HttpStatus.CONFLICT,"WEATHER_COLLECTION_IN_PROGRESS","safe",3L,attemptId))
 				.when(collecting).collect(anyLong(),anyString(),any(),anyString());
 			assertThat(runner.resume().deferred()).isEqualTo(1);
-			verify(requests).defer(1,attemptId==null?"TARGET_BUSY":"SAME_REQUEST_RUNNING","WEATHER_COLLECTION_IN_PROGRESS",3L,attemptId);
+			verify(requests).deferRequest(argThat(r->r.id()==1),eq(attemptId==null?"TARGET_BUSY":"SAME_REQUEST_RUNNING"),eq("WEATHER_COLLECTION_IN_PROGRESS"),eq(3L),eq(attemptId));
 		}
 		verify(requests,never()).finish(anyLong(),anyBoolean(),any(),any(),any());
 	}
@@ -85,6 +86,9 @@ class WeatherDailyCollectionTests {
 		assertThat(key).isEqualTo(WeatherDailyCollection.requestKey(day,"477802A001",day));
 		assertThat(key).isNotEqualTo(WeatherDailyCollection.requestKey(day.plusDays(1),"477802A001",day));
 		assertThat(key).isNotEqualTo(WeatherDailyCollection.requestKey(day,"477802A001",day.minusDays(1)));
+		String scheduled=WeatherDailyCollection.scheduledRequestKey(day,"477802A001",day);
+		assertThat(scheduled).isEqualTo(WeatherDailyCollection.scheduledRequestKey(day,"477802A001",day));
+		assertThat(scheduled).isNotEqualTo(key);
 	}
 	@Test void scheduledTimeIsFixedAndNotAnIntervalLoop() throws Exception {
 		var scheduled=WeatherDailyScheduler.class.getDeclaredMethod("collect").getAnnotation(Scheduled.class);

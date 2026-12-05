@@ -10,6 +10,7 @@ type Props = {
   onInsurance?: (english: boolean) => void;
   onRegisterSalaryAccount?: () => void;
   onPayPremium?: () => void;
+  onOpenFarm?: () => void;
 };
 
 export default function BankingScreen(props: Props) {
@@ -59,6 +60,7 @@ export default function BankingScreen(props: Props) {
           if (message.type === 'wonday:open-insurance') callbacks.current.onInsurance?.(message.english === true);
           if (message.type === 'wonday:register-salary-account') callbacks.current.onRegisterSalaryAccount?.();
           if (message.type === 'wonday:pay-premium') callbacks.current.onPayPremium?.();
+          if (message.type === 'wonday:open-farm') callbacks.current.onOpenFarm?.();
         } };
         if (key === 'addEventListener') return (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => subscribe(type === 'keydown' ? shadow : window, type, listener, options);
         if (key === 'removeEventListener') return (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => (type === 'keydown' ? shadow : window).removeEventListener(type, listener, options);

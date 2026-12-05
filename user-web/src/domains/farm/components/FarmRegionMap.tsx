@@ -3,8 +3,9 @@ import type { FarmJob } from "./FarmDiscovery";
 import { getGyeonggiRegion, gyeonggiRegions } from "../../weather/gyeonggiRegions";
 import { gyeonggiMapRegions } from "../model/gyeonggiMapRegions";
 
-export default function FarmRegionMap({ jobs, selected, onChoose, farms, selectedFarm, onChooseFarm, showCounts = true }: {
+export default function FarmRegionMap({ jobs, selected, onChoose, farms, selectedFarm, onChooseFarm, showCounts = true, showSelection = true }: {
   showCounts?: boolean;
+  showSelection?: boolean;
   farms?: readonly { id: string; label: string; region: string }[];
   selectedFarm?: string;
   onChooseFarm?: (id: string) => void;
@@ -143,6 +144,6 @@ export default function FarmRegionMap({ jobs, selected, onChoose, farms, selecte
         <a href="https://github.com/southkorea/southkorea-maps/tree/master/kostat/2018" target="_blank" rel="noreferrer">경계 데이터 출처</a>
       </details>
     </>}
-    <p className="farm-region-map-selection" role="status">{selectionLabel}</p>
+    {showSelection && <p className="farm-region-map-selection" role="status">{selectionLabel}</p>}
   </div>;
 }

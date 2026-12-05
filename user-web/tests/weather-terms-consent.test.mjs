@@ -19,38 +19,29 @@ const initialTerms = initialSections.map(section => section.title + "\n" + secti
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")).join("\n\n");
 afterEach(async () => { if (root) await act(async () => root.unmount()); container?.remove(); });
 
-test("상단 클릭은 안내만 표시하며 모든 페이지에 개별 동의한 뒤에만 완료된다", async () => {
+test("체크 클릭으로 전체 약관을 열고 명시적으로 동의한 뒤에만 완료된다", async () => {
   let accepted = false;
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   await act(async () => root.render(h(Terms, { serverTerms: "서버 약관 <script>unsafe()</script>\n제1장 보장 내용\n보장 안내\n제2장 지급 기준\n지급 안내", onAccepted: value => { accepted = value; } })));
   const summary = () => container.querySelector('[name="termsAccepted"]');
   assert.equal(summary().checked, false);
-  assert.ok(container.textContent.includes("서버 약관 <script>unsafe()</script>"));
-  assert.equal(container.querySelector("script"), null);
+  assert.equal(document.querySelector(".weather-terms-document"), null);
   await act(async () => click(summary()));
+  const dialog = document.querySelector(".weather-terms-document");
+  assert.equal(dialog.parentElement, document.body);
+  assert.equal(dialog.getAttribute("aria-modal"), "true");
   assert.equal(summary().checked, false);
-  assert.ok(container.querySelector('[role="status"]').textContent.includes("각 항목에 동의"));
-  await act(async () => click(container.querySelector(".privacy-consent-pager button:last-child")));
-  assert.match(container.querySelector('.privacy-consent-pager span').textContent, /1 \/ 3/);
-  assert.ok(container.querySelector('[role="alert"]'));
-  let pages = 0;
-  do {
-    assert.equal(container.querySelectorAll(".privacy-consent-sections article").length, 1);
-    await act(async () => click(container.querySelector(".weather-terms-item input")));
-    pages++;
-    const next = container.querySelector(".privacy-consent-pager button:last-child");
-    if (next.disabled) break;
-    assert.equal(accepted, false);
-    await act(async () => click(next));
-  } while (pages < 20);
-  assert.equal(pages, 3);
+  assert.equal(accepted, false);
+  assert.ok(dialog.textContent.includes("서버 약관 <script>unsafe()</script>"));
+  assert.equal(dialog.querySelector("script"), null);
+  assert.equal(dialog.querySelectorAll(".consent-document-section").length, 3);
+  assert.ok(dialog.textContent.includes("보장 안내") && dialog.textContent.includes("지급 안내"));
+  await act(async () => click(dialog.querySelector(".weather-terms-confirm")));
   assert.equal(accepted, true); assert.equal(summary().checked, true);
-  await act(async () => click(container.querySelector(".privacy-consent-pager button:first-child")));
-  assert.equal(container.querySelector(".weather-terms-item input").checked, true);
-  await act(async () => click(container.querySelector(".weather-terms-item input")));
+  assert.equal(document.querySelector(".weather-terms-document"), null);
+  await act(async () => click(summary()));
   assert.equal(accepted, false); assert.equal(summary().checked, false);
 });
-
 test("긴 서버 약관도 내용을 누락하지 않고 페이지로 분리한다", () => {
   const terms = "제1장 보장 내용\n" + "모든 약관 본문을 유지합니다. ".repeat(500);
   const pages = weatherTermsPages(terms);
@@ -116,12 +107,10 @@ for (const [name, Component, props] of [
   test(`${name}에서 현재 판매 약관의 지급 경계·지급률·보험금을 표로 표시한다`, async () => {
     container = document.createElement("div"); document.body.append(container); root = createRoot(container);
     await act(async () => root.render(h(Component, props)));
-    for (let page = 0; page < 2; page++) {
-      await act(async () => click(container.querySelector(".weather-terms-item input")));
-      await act(async () => click(container.querySelector(".privacy-consent-pager button:last-child")));
-    }
-    assert.equal(container.querySelector("h4").textContent, "제2장 보험금의 지급");
-    const table = container.querySelector(".weather-terms-table-wrap table");
+    await act(async () => click(container.querySelector(".weather-terms-item input")));
+    const dialog = document.querySelector(".weather-terms-document");
+    assert.ok([...dialog.querySelectorAll(".weather-terms-chapter-title")].some(heading => heading.textContent === "제2장 보험금의 지급"));
+    const table = dialog.querySelector(".weather-terms-table-wrap table");
     assert.ok(table, "지급 기준을 실제 HTML table로 표시");
     assert.deepEqual([...table.querySelectorAll("th")].map(cell => cell.textContent), ["단계", "R1", "R2", "지급률", "일별 보험금"]);
     assert.deepEqual([...table.querySelectorAll("tbody tr")].map(row => [...row.cells].map(cell => cell.textContent)), [
@@ -136,24 +125,15 @@ for (const [name, Component, props] of [
   });
 }
 
-test("상품 상세에서도 하나의 약관 페이지만 보이며 좌우 버튼으로 이동한다", async () => {
+test("상품 상세는 전체 약관을 한 화면에서 보여 주고 닫아도 자동 동의하지 않는다", async () => {
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   await act(async () => root.render(h(Viewer, { terms: "제1장 보장\n첫 페이지 내용\n제2장 지급\n둘째 페이지 내용" })));
-  assert.ok(container.textContent.includes("첫 페이지 내용"));
-  assert.ok(!container.textContent.includes("둘째 페이지 내용"));
-  await act(async () => click(container.querySelector(".privacy-consent-pager button:last-child")));
-  assert.ok(container.textContent.includes("첫 페이지 내용"));
-  assert.ok(!container.textContent.includes("둘째 페이지 내용"));
-  assert.ok(container.querySelector('[role="alert"]'));
-  const checkbox = () => container.querySelector('.weather-terms-item input[type="checkbox"]');
-  assert.equal(checkbox().checked, false);
-  await act(async () => click(checkbox()));
-  assert.equal(checkbox().checked, true);
-  await act(async () => click(container.querySelector(".privacy-consent-pager button:last-child")));
-  assert.ok(container.textContent.includes("둘째 페이지 내용"));
-  assert.ok(!container.textContent.includes("첫 페이지 내용"));
-  assert.equal(checkbox().checked, false);
-  await act(async () => click(container.querySelector(".privacy-consent-pager button:first-child")));
-  assert.ok(container.textContent.includes("첫 페이지 내용"));
-  assert.equal(checkbox().checked, true);
+  await act(async () => click(container.querySelector(".weather-terms-open")));
+  const dialog = document.querySelector(".weather-terms-document");
+  assert.ok(dialog.textContent.includes("첫 페이지 내용"));
+  assert.ok(dialog.textContent.includes("둘째 페이지 내용"));
+  assert.equal(dialog.querySelector(".privacy-consent-pager"), null);
+  await act(async () => click(dialog.querySelector('[aria-label="보험 약관 닫기"]')));
+  assert.equal(document.querySelector(".weather-terms-document"), null);
+  assert.equal(container.querySelector(".weather-terms-item input").checked, false);
 });

@@ -20,21 +20,23 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
   resumeContent?: ReactNode;
 }) {
   const [draft, setDraft] = useState(preferences);
+  const profileRoot = useRef<HTMLDivElement>(null);
   const settingsForm = useRef<HTMLFormElement>(null);
   const resumeForm = useRef<HTMLFormElement>(null);
   const resumeHost = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const form = page === "맞춤 설정" ? settingsForm.current : page === "이력서·경력"
-      ? resumeForm.current ?? resumeHost.current?.querySelector<HTMLFormElement>('form[aria-label="이력서·경력"]') : null;
-    const screen = form?.closest<HTMLElement>(".farm-screen");
-    if (!form || !screen) return;
-    const formBounds = form.getBoundingClientRect();
-    const screenBounds = screen.getBoundingClientRect();
-    const inset = Math.max(12, (screen.clientHeight - formBounds.height) / 2);
-    screen.scrollTo({ top: screen.scrollTop + formBounds.top - screenBounds.top - inset, behavior: "instant" });
+    const editor = page === "맞춤 설정" ? "preferences" : page === "이력서·경력" ? "resume" : null;
+    if (!editor) return;
+    const frame = requestAnimationFrame(() => {
+      const section = profileRoot.current?.querySelector<HTMLElement>('[data-profile-editor="' + editor + '"]');
+      const screen = section?.closest<HTMLElement>(".farm-screen");
+      if (!section || !screen) return;
+      screen.scrollTo({ top: screen.scrollTop + section.getBoundingClientRect().top - screen.getBoundingClientRect().top - 12, behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [page]);
   return (
-    <div className="farm-profile-jobs" aria-label="내 일자리와 프로필 설정">
+    <div ref={profileRoot} className="farm-profile-jobs" aria-label="내 일자리와 프로필 설정">
       {page === "제안받은 일자리" && <p className="farm-empty">받은 일자리 제안이 없어요.</p>}
       {page === "찜한 일자리" && (saved || (
         <div className="farm-empty">
@@ -48,7 +50,7 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
           <button className="secondary" onClick={() => { setDraft(preferences); onPageChange("맞춤 설정"); }}>관심 조건 설정</button>
         </div>
       ))}
-      <section className="farm-profile-section farm-profile-editor-section">
+      <section className="farm-profile-section farm-profile-editor-section" data-profile-editor="resume">
       <h3>이력서·경력</h3>
       <div ref={resumeHost} className="farm-salary-card">
       {resumeContent ?? <>
@@ -80,7 +82,7 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
       </>}
       </div>
       </section>
-      <section className="farm-profile-section farm-profile-editor-section">
+      <section className="farm-profile-section farm-profile-editor-section" data-profile-editor="preferences">
       <h3>맞춤 설정</h3>
       <div className="farm-salary-card">
       {preferencesContent ?? <>

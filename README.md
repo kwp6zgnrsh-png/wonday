@@ -565,9 +565,9 @@ python scripts/test_insurance_auth_browser.py
 
 `worker/`에는 Python 기상 분석 코드와 로컬 데이터가 있다. STEP03 실행 코드는 `worker/code/step03/`에 있으며, [기상 분석 안내](worker/docs/weather_analysis.md)와 [STEP03 사용법](worker/docs/step03/README.md)을 참고한다.
 
-STEP07의 현재 ECOD 모델·6개 작업군 지급 기준·성능과 Recall 해석은 [최종 보고서](worker/docs/step07/FINAL_REPORT.md), 평균·최대 잠재 보험금과 보험료의 동일 표본 비교는 [2020~2025년·12개 관측소 통합표](worker/docs/step07/COMMON_COHORT_TABLES.md)에 정리했다. [10년 전체 유효 표본의 과거 가격 분석](worker/docs/step07/TEN_YEAR_PRICING.md)도 별도 보존했다. [실행 안내](worker/code/step07/README.md)의 고정 입력으로 같은 결과를 재현할 수 있다. 실제 취소·손실 검증이나 판매 요율의 운영 반영을 뜻하지 않는다.
+STEP07의 현재 성능·사유별 진단·연간 보험금·통합 보험료는 [문서 안내](worker/docs/step07/README.md)에서 구분해 읽는다. [상세 과거 보고서](worker/docs/step07/FINAL_REPORT.md)와 [2020~2025년·12개 관측소 3개월 통합표](worker/docs/step07/COMMON_COHORT_TABLES.md)는 과거 검증 근거로 보존한다. [10년 전체 유효 표본의 과거 가격 분석](worker/docs/step07/TEN_YEAR_PRICING.md)도 별도 보존했다. [실행 안내](worker/code/step07/README.md)의 고정 입력으로 같은 결과를 재현할 수 있다. 실제 취소·손실 검증이나 판매 요율의 운영 반영을 뜻하지 않는다.
 
-Step06의 현재 지급 기준은 [최종 정책](worker/docs/step06/FINAL_POLICY.md)을 따른다. 노션 복사용 문서는 [Step06](worker/docs/step06/NOTION.md), [Step07](worker/docs/step07/NOTION.md)로 분리했다. 작업군별 금액표는 한 작업군으로60일 일하는 시나리오이며, 여러 작업을 하는 개인은 날짜별로 별도 산정해야 한다.
+Step06의 입력·경계 출처·20/40/70 지급표·계산·실행·검증은 [통합 지급 기준 문서](worker/docs/step06/FINAL_POLICY.md) 한 곳에서 관리한다. [Step07 문서 안내](worker/docs/step07/README.md)는 별도다. 60일 금액표는 과거 연구이며 현재는 연간 기획과 날짜별 약정 작업군·취소 사유에 따라 해석한다.
 
 ## **종료와 문제 해결**
 

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.work.api.PostingApplicantGroupApiTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:51.186Z" hostname="DESKTOP-AREU9S4" time="0.221">
+  <properties/>
+  <testcase name="errorsAreMappedWithoutDetails()" classname="com.wonday.farm.work.api.PostingApplicantGroupApiTest" time="0.044"/>
+  <testcase name="noSessionIsForbiddenBeforeService()" classname="com.wonday.farm.work.api.PostingApplicantGroupApiTest" time="0.005"/>
+  <testcase name="usesSessionEmployerAndReturnsNoStoreJson()" classname="com.wonday.farm.work.api.PostingApplicantGroupApiTest" time="0.009"/>
+  <testcase name="badPathAndParametersAreRejected()" classname="com.wonday.farm.work.api.PostingApplicantGroupApiTest" time="0.014"/>
+  <testcase name="missingQueryPassesNulls()" classname="com.wonday.farm.work.api.PostingApplicantGroupApiTest" time="0.003"/>
+  <testcase name="securitySourceRequiresEmployerBeforeTheFallbackAndReturnsJson403()" classname="com.wonday.farm.work.api.PostingApplicantGroupApiTest" time="0.002"/>
+  <testcase name="writesAreNotAccepted()" classname="com.wonday.farm.work.api.PostingApplicantGroupApiTest" time="0.005"/>
+  <system-out><![CDATA[13:07:51.280 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.280 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.280 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.337 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.337 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.337 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.341 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.341 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.341 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.357 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.357 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.357 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.373 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.373 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.373 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.389 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.389 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.389 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.389 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.389 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.389 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.405 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'POST' is not supported]
+13:07:51.405 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'PUT' is not supported]
+13:07:51.405 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'PATCH' is not supported]
+13:07:51.405 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'DELETE' is not supported]
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

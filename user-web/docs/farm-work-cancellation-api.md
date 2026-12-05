@@ -108,7 +108,6 @@ npm.cmd run dev -- --port 5181
 ~~~
 
 브라우저 주소는 http://localhost:5181 이다. 농업 서버 포트는 실제 실행값으로 맞춘다.
-자료가 필요하면 기존 farm-demo `/demo/work-cancellation` 준비 기능을 재사용할 수 있다. 프런트는 해당 공고를 소유한 고용주로 로그인한다.
 
 ## 확인 범위와 후속 검증
 

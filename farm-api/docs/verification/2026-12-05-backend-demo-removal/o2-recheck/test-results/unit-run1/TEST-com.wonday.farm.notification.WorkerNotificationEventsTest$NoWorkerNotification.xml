@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="근로자 알림을 만들지 않는 경로 (정적 확인)" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:30.006Z" hostname="DESKTOP-AREU9S4" time="0.039">
+  <properties/>
+  <testcase name="지원 취소·조건 재확인 서비스에는 알림 작성기가 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$NoWorkerNotification" time="0.007"/>
+  <testcase name="본인 지원 접수는 근로자 수신 알림을 만들지 않음(고용주 APPLICATION_RECEIVED만)" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$NoWorkerNotification" time="0.001"/>
+  <testcase name="사유 보완(reviseReason)은 알림을 호출하지 않음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$NoWorkerNotification" time="0.028"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

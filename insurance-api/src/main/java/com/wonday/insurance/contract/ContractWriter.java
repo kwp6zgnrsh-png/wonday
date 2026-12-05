@@ -38,6 +38,6 @@ class ContractWriter {
 		// 신규 계약의 1년 보장은 GMT+9 달력 기준이다. 기존 계약의 저장된 만기는 변경하지 않는다.
 		LocalDateTime end = now.atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.of("GMT+9"))
 			.plus(product.coveragePeriod()).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
-		return contracts.saveAndFlush(new InsuranceContract(memberId, product.versionId(), now, now, end)).getId();
+		return contracts.saveAndFlush(new InsuranceContract(memberId, product.versionId(), request.termsAccepted(), now, now, end)).getId();
 	}
 }

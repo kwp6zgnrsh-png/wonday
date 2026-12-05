@@ -3,7 +3,6 @@ package com.wonday.farm.auth;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -21,57 +20,12 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		// Spring Security 필터에서 요청별 접근 권한과 로그인·로그아웃을 처리한다.
 		return http
 			.authorizeHttpRequests(auth -> {
 				// 서버 내부의 오류 처리를 허용해 CSRF 차단 시 설정된 403 응답을 유지한다.
 				auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
-				// 데모 모드에서는 로그인 전에도 데모 페이지를 열 수 있다.
-				if (environment.matchesProfiles("farm-demo")) {
-                    auth.requestMatchers(HttpMethod.GET, "/demo/farm-job-list").permitAll();
-					auth.requestMatchers(HttpMethod.GET, "/demo/job-work-group").permitAll();
-					auth.requestMatchers(HttpMethod.GET, "/demo/login", "/demo/signup", "/demo/jobs", "/demo/worker-jobs", "/demo/job-location", "/demo/salary-account", "/demo/worker-verification", "/demo/insurance-salary-account").permitAll();
-					auth.requestMatchers(HttpMethod.GET, "/demo/work-completion").permitAll();
-					auth.requestMatchers(HttpMethod.GET, "/demo/job-apply").permitAll();
-					auth.requestMatchers(HttpMethod.GET, "/demo/my-applications").permitAll();
-					auth.requestMatchers(HttpMethod.GET, "/demo/work-applicants").permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/demo/work-selection").permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/demo/work-cancellation").permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/demo/work-early-end").permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/demo/work-change-reason").permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/demo/work-cancel-all").permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/demo/recruitment-close").permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/demo/api/recruitment-close/postings/*/schedules/*/history").hasRole("EMPLOYER");
-                    auth.requestMatchers(HttpMethod.POST, "/demo/api/recruitment-close/fixtures",
-                        "/demo/api/recruitment-close/fixtures/*/schedules/*/pending",
-                        "/demo/api/recruitment-close/fixtures/*/schedules/*/selection").hasRole("EMPLOYER");
-                    auth.requestMatchers(HttpMethod.GET, "/demo/api/work-selection/fixtures").hasAnyRole("EMPLOYER", "WORKER");
-                    auth.requestMatchers(HttpMethod.POST, "/demo/api/work-selection/fixtures").hasAnyRole("EMPLOYER", "WORKER");
-                    auth.requestMatchers(HttpMethod.POST, "/demo/api/work-early-end/fixtures").hasRole("EMPLOYER");
-                    auth.requestMatchers(HttpMethod.POST, "/demo/api/work-change-reason/fixtures").hasRole("EMPLOYER");
-                    auth.requestMatchers(HttpMethod.POST, "/demo/api/work-cancel-all/fixtures",
-                        "/demo/api/work-cancel-all/fixtures/*/schedules/*/pending",
-                        "/demo/api/work-cancel-all/fixtures/*/schedules/*/selection").hasRole("EMPLOYER");
-					auth.requestMatchers(HttpMethod.POST, "/demo/api/work-applicants/fixtures").hasRole("EMPLOYER");
-                    auth.requestMatchers(HttpMethod.POST, "/demo/api/work-cancellation/fixtures").hasRole("EMPLOYER");
-					auth.requestMatchers(HttpMethod.POST, "/demo/api/my-applications/fixtures").hasRole("WORKER");
-					auth.requestMatchers(HttpMethod.GET, "/demo/api/applications/postings/*/history").hasRole("WORKER");
-					auth.requestMatchers(HttpMethod.POST, "/demo/api/applications/fixtures").hasRole("WORKER");
-					// 완료 확인 목록·상세는 고용주 본인 세션으로만 제공한다.
-					auth.requestMatchers(HttpMethod.GET, "/demo/api/employer/work-assignments",
-						"/demo/api/employer/work-assignments/*").hasRole("EMPLOYER");
-					// 가입 계좌의 실제 저장 여부만 본인 세션으로 확인한다. 기본 프로필에는 열리지 않는다.
-					auth.requestMatchers(HttpMethod.GET, "/demo/api/signup/salary-account").hasAnyRole("EMPLOYER", "WORKER");
-
-					// 보험용 계좌 상태는 토큰 없이 근로자 본인 세션으로만 확인한다.
-					auth.requestMatchers(HttpMethod.GET, "/demo/api/insurance/salary-account").hasRole("WORKER");
-
-					// 보험 V2 간이 확인은 근로자 세션과 기존 CSRF 보호를 사용한다.
-					auth.requestMatchers(HttpMethod.POST, "/demo/api/insurance/v2/worker-verifications").hasRole("WORKER");
-					// 약정 확인은 데모 프로필에서만 세션으로 허용한다. 보험 서버 전용 경로는 그대로 둔다.
-					auth.requestMatchers(HttpMethod.GET, "/demo/api/work-assignments", "/demo/api/work-assignments/*").hasRole("WORKER");
-				}
 				// 로그인 전에 토큰을 발급할 수 있게 하고, 본인 조회는 농업 계정 역할로 제한한다.
 				auth.requestMatchers(HttpMethod.GET, "/", "/api/auth/csrf").permitAll()
 					.requestMatchers(HttpMethod.POST, LoginRequestFilter.LOGIN_PATH).permitAll()
@@ -89,7 +43,7 @@ public class SecurityConfig {
 					.requestMatchers(HttpMethod.PUT, "/api/work-assignments/*/change/reason").hasRole("EMPLOYER")
 					// 조기 종료는 고용주 세션과 기존 CSRF 보호를 사용한다.
 					.requestMatchers(HttpMethod.POST, "/api/work-assignments/*/early-end").hasRole("EMPLOYER")
-					// 정식 내 지원 조회는 demo 프로필과 무관하게 근로자 본인 세션을 사용한다.
+					// 내 지원 조회는 근로자 본인 세션을 사용한다.
 					.requestMatchers(HttpMethod.GET, "/api/me/applications", "/api/me/applications/*",
 						"/api/me/applications/*/history", "/api/me/applications/*/withdrawal").hasRole("WORKER")
 					// 보험 가입 상태는 근로자 본인 세션으로만 확인하며 서비스 토큰을 공개하지 않는다.
@@ -138,13 +92,7 @@ public class SecurityConfig {
 			.exceptionHandling(exceptions -> exceptions
 				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
 				.accessDeniedHandler((request, response, exception) -> {
-                    if (request.getServletPath().equals("/demo/api/work-selection/fixtures")
-                            && !(exception instanceof CsrfException)) {
-                        response.setStatus(HttpStatus.FORBIDDEN.value());
-                        response.setHeader("Cache-Control", "no-store");
-                        response.setContentType("application/json;charset=UTF-8");
-                        response.getWriter().write("{\"code\":\"FARM_ROLE_REQUIRED\",\"message\":\"농업 계정으로 로그인해 주세요.\"}");
-                    } else if (request.getMethod().equals("POST")
+                    if (request.getMethod().equals("POST")
                             && (request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/applications/[^/]+/selection")
                                 || request.getServletPath().matches("/api/me/applications/[^/]+/condition-confirmation"))
                             && !(exception instanceof CsrfException)) {
@@ -155,11 +103,10 @@ public class SecurityConfig {
                         response.getWriter().write(worker
                             ? "{\"code\":\"WORKER_ROLE_REQUIRED\",\"message\":\"근로자 본인만 조건을 재확인할 수 있습니다.\"}"
                             : "{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 본인 공고의 지원자만 선정할 수 있습니다.\"}");
-                    } else if (((request.getMethod().equals("GET")
-							&& (request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/applications(/[^/]+(/contact)?)?")
-                            || request.getServletPath().matches("/api/job-postings/[^/]+/applicant-groups")))
-							|| (request.getMethod().equals("POST") && request.getServletPath().equals("/demo/api/work-applicants/fixtures")))
-							&& !(exception instanceof CsrfException)) {
+                    } else if (request.getMethod().equals("GET")
+                            && (request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/applications(/[^/]+(/contact)?)?")
+                                || request.getServletPath().matches("/api/job-postings/[^/]+/applicant-groups"))
+                            && !(exception instanceof CsrfException)) {
 						response.setStatus(HttpStatus.FORBIDDEN.value());
 						response.setHeader("Cache-Control", "no-store");
 						response.setContentType("application/json;charset=UTF-8");
@@ -171,49 +118,28 @@ public class SecurityConfig {
 						response.setHeader("Cache-Control", "no-store");
 						response.setContentType("application/json;charset=UTF-8");
 						response.getWriter().write("{\"code\":\"WORKER_ROLE_REQUIRED\",\"message\":\"근로자 본인만 지원 내역을 조회할 수 있습니다.\"}");
-					} else if (request.getMethod().equals("POST")
-							&& request.getServletPath().equals("/demo/api/my-applications/fixtures")
-							&& !(exception instanceof CsrfException)) {
-						response.setStatus(HttpStatus.FORBIDDEN.value());
-						response.setHeader("Cache-Control", "no-store");
-						response.setContentType("application/json;charset=UTF-8");
-						response.getWriter().write("{\"code\":\"WORKER_ROLE_REQUIRED\",\"message\":\"근로자 본인만 시연 데이터를 준비할 수 있습니다.\"}");
 					} else if (request.getServletPath().equals("/api/me/salary-account") && !(exception instanceof CsrfException)) {
 						response.setStatus(HttpStatus.FORBIDDEN.value());
 						response.setHeader("Cache-Control", "no-store");
 						response.setContentType("application/json;charset=UTF-8");
 						response.getWriter().write("{\"code\":\"WORKER_ROLE_REQUIRED\",\"message\":\"근로자 본인만 급여 계좌를 관리할 수 있습니다.\"}");
-					} else if (((request.getMethod().equals("POST")
-								&& (request.getServletPath().matches("/api/job-postings/[^/]+/applications")
-									|| request.getServletPath().equals("/demo/api/applications/fixtures")))
-							|| (request.getMethod().equals("GET")
-								&& request.getServletPath().matches("/demo/api/applications/postings/[^/]+/history")))
-							&& !(exception instanceof CsrfException)) {
+					} else if (request.getMethod().equals("POST")
+                            && request.getServletPath().matches("/api/job-postings/[^/]+/applications")
+                            && !(exception instanceof CsrfException)) {
 						response.setStatus(HttpStatus.FORBIDDEN.value());
 						response.setHeader("Cache-Control", "no-store");
 						response.setContentType("application/json;charset=UTF-8");
 						response.getWriter().write("{\"code\":\"WORKER_ROLE_REQUIRED\",\"message\":\"근로자 계정만 공고에 지원할 수 있습니다.\"}");
-					} else if (request.getMethod().equals("GET")
-							&& request.getServletPath().matches("/demo/api/employer/work-assignments(/[^/]+)?")
-							&& !(exception instanceof CsrfException)) {
-						response.setStatus(HttpStatus.FORBIDDEN.value());
-						response.setHeader("Cache-Control", "no-store");
-						response.setContentType("application/json;charset=UTF-8");
-						response.getWriter().write("{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 본인 공고의 확정 근무만 조회할 수 있습니다.\"}");
-                    } else if ((request.getServletPath().matches("/api/work-assignments/[^/]+/cancellation")
-                                || request.getServletPath().equals("/demo/api/work-cancellation/fixtures"))
-                            && request.getMethod().equals("POST") && !(exception instanceof CsrfException)) {
+					} else if (request.getMethod().equals("POST")
+                            && request.getServletPath().matches("/api/work-assignments/[^/]+/cancellation")
+                            && !(exception instanceof CsrfException)) {
                         response.setStatus(HttpStatus.FORBIDDEN.value());
                         response.setHeader("Cache-Control", "no-store");
                         response.setContentType("application/json;charset=UTF-8");
                         response.getWriter().write("{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 계정만 본인 공고의 확정 근무를 취소할 수 있습니다.\"}");
-					} else if (((request.getMethod().equals("GET")
-								&& request.getServletPath().matches("/api/work-assignments/[^/]+/change"))
-							|| (request.getMethod().equals("PUT")
-								&& request.getServletPath().matches("/api/work-assignments/[^/]+/change/reason"))
-							|| (request.getMethod().equals("POST")
-								&& request.getServletPath().equals("/demo/api/work-change-reason/fixtures")))
-							&& !(exception instanceof CsrfException)) {
+					} else if (((request.getMethod().equals("GET") && request.getServletPath().matches("/api/work-assignments/[^/]+/change"))
+                            || (request.getMethod().equals("PUT") && request.getServletPath().matches("/api/work-assignments/[^/]+/change/reason")))
+                            && !(exception instanceof CsrfException)) {
 						boolean writing = !request.getMethod().equals("GET");
 						response.setStatus(HttpStatus.FORBIDDEN.value());
 						response.setHeader("Cache-Control", "no-store");
@@ -221,28 +147,16 @@ public class SecurityConfig {
 						response.getWriter().write(writing
 							? "{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 계정만 본인 공고의 변경 사유를 보완할 수 있습니다.\"}"
 							: "{\"code\":\"FARM_ROLE_REQUIRED\",\"message\":\"고용주 또는 근로자 계정만 본인의 변경 기록을 조회할 수 있습니다.\"}");
-					} else if (((request.getMethod().equals("GET")
-								&& request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/recruitment-close/preview"))
-							|| (request.getMethod().equals("POST")
-								&& request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/recruitment-close"))
-                            || (request.getMethod().equals("GET")
-                                && request.getServletPath().matches("/demo/api/recruitment-close/postings/[^/]+/schedules/[^/]+/history"))
-                            || (request.getMethod().equals("POST")
-                                && (request.getServletPath().equals("/demo/api/recruitment-close/fixtures")
-                                    || request.getServletPath().matches("/demo/api/recruitment-close/fixtures/[^/]+/schedules/[^/]+/(pending|selection)"))))
-							&& !(exception instanceof CsrfException)) {
+					} else if (((request.getMethod().equals("GET") && request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/recruitment-close/preview"))
+                            || (request.getMethod().equals("POST") && request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/recruitment-close")))
+                            && !(exception instanceof CsrfException)) {
 						response.setStatus(HttpStatus.FORBIDDEN.value());
 						response.setHeader("Cache-Control", "no-store");
 						response.setContentType("application/json;charset=UTF-8");
 						response.getWriter().write("{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 본인 공고의 모집만 마감할 수 있습니다.\"}");
-					} else if (((request.getMethod().equals("GET")
-								&& request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/work-cancellations/preview"))
-							|| (request.getMethod().equals("POST")
-								&& request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/work-cancellations"))
-                            || (request.getMethod().equals("POST")
-                                && (request.getServletPath().equals("/demo/api/work-cancel-all/fixtures")
-                                    || request.getServletPath().matches("/demo/api/work-cancel-all/fixtures/[^/]+/schedules/[^/]+/(pending|selection)"))))
-							&& !(exception instanceof CsrfException)) {
+					} else if (((request.getMethod().equals("GET") && request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/work-cancellations/preview"))
+                            || (request.getMethod().equals("POST") && request.getServletPath().matches("/api/job-postings/[^/]+/schedules/[^/]+/work-cancellations")))
+                            && !(exception instanceof CsrfException)) {
 						response.setStatus(HttpStatus.FORBIDDEN.value());
 						response.setHeader("Cache-Control", "no-store");
 						response.setContentType("application/json;charset=UTF-8");
@@ -254,9 +168,8 @@ public class SecurityConfig {
 						response.setContentType("application/json;charset=UTF-8");
 						response.getWriter().write("{\"code\":\"EMPLOYER_ROLE_REQUIRED\",\"message\":\"고용주 계정만 근무를 완료할 수 있습니다.\"}");
 					} else if (request.getMethod().equals("POST")
-							&& (request.getServletPath().matches("/api/work-assignments/[^/]+/early-end")
-								|| request.getServletPath().equals("/demo/api/work-early-end/fixtures"))
-							&& !(exception instanceof CsrfException)) {
+                            && request.getServletPath().matches("/api/work-assignments/[^/]+/early-end")
+                            && !(exception instanceof CsrfException)) {
 						response.setStatus(HttpStatus.FORBIDDEN.value());
 						response.setHeader("Cache-Control", "no-store");
 						response.setContentType("application/json;charset=UTF-8");
