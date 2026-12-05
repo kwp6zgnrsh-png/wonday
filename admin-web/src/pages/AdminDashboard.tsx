@@ -43,8 +43,8 @@ function SelectedClaim({ claim, onDenied, onNavigate }: Props & { claim: ClaimSu
     </div>
   </article>;
 }
-function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate, adminId }: Props & {
-  data: Dashboard; days: number; onDays: (days: number) => void; refresh: () => void; onDenied: Denied; adminId: number;
+function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate, adminId, refreshing, refreshError }: Props & {
+  data: Dashboard; days: number; onDays: (days: number) => void; refresh: () => void; onDenied: Denied; adminId: number; refreshing: boolean; refreshError: AdminApiError | null;
 }) {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -77,7 +77,7 @@ function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate, adm
     <DashboardWeatherCard adminId={adminId} onDenied={onDenied} onOpenJobs={() => onNavigate("weather")}/>
   </>;
   return <DashboardLayout className="admin-live-dashboard" cards={cards}
-    toolbar={<div className="live-dashboard-toolbar"><p>조회 시각: {claimTime(data.generatedAt)}</p><button className="secondary small dashboard-heading-refresh" onClick={refresh}><Icon name="refresh" size={15}/> 대시보드 새로고침</button></div>}
+    toolbar={<div className="live-dashboard-toolbar"><div><p>조회 시각: {claimTime(data.generatedAt)}{refreshing && <span role="status"> · 집계 갱신 중 · 기존 {data.days}일 자료 표시</span>}</p>{refreshError && <p role="alert">최근 {days}일 집계를 갱신하지 못했어요. 표시된 자료는 마지막 확인 결과입니다. {refreshError.message}</p>}</div><button className="secondary small dashboard-heading-refresh" disabled={refreshing} onClick={refresh}><Icon name="refresh" size={15}/> 대시보드 새로고침</button></div>}
 
     heading={<div className="customer-list-heading"><div className="customer-list-title"><h2>최근 고객 접수</h2><span>{shown.length}건</span></div><button className="workspace-link" onClick={() => onNavigate("claims")}>전체 접수 보기 <Icon name="arrow" size={16} /></button></div>}
     filters={<div className="customer-filters" aria-label="최근 접수 상태 필터">{[["all", "전체 접수"], ["REVIEWING", "심사 중"], ["ON_HOLD", "심사 보류"], ["APPROVED", "지급 대기"], ["PAID", "지급 완료"], ["REJECTED", "미지급"]].map(([status, label]) => <button key={status} className={filter === status ? "active" : ""} aria-pressed={filter === status} onClick={() => changeFilter(status)}>{label}<span>{data.recentClaims.filter(claim => status === "all" || claim.status === status).length}</span></button>)}</div>}
@@ -90,13 +90,20 @@ function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate, adm
 function DashboardResults({ days, onDays, onDenied, onNavigate, adminId }: Props & { days: number; onDays: (days: number) => void; onDenied: Denied; adminId: number }) {
   const load = useCallback((signal: AbortSignal) => getAdminDashboard(days, signal), [days]);
   const query = useAdminQuery(load, onDenied);
-  if (query.status === "loading") return <section className="panel"><p role="status">대시보드 집계를 불러오는 중이에요.</p><PeriodSelect value={days} onChange={onDays} options={[7, 14]} label="접수 추이 조회 기간" /></section>;
-  if (query.status === "error") return <section className="panel admin-query-error"><p role="alert">{query.error.message}</p><button className="secondary" onClick={query.refresh}>다시 조회</button></section>;
-  return <DashboardReady data={query.data} days={days} onDays={onDays} refresh={query.refresh} onDenied={onDenied} onNavigate={onNavigate} adminId={adminId} />;
+  const [previous, setPrevious] = useState<Dashboard | null>(null);
+  if (query.status === "ready" && previous !== query.data) setPrevious(query.data);
+  // 집계 갱신으로 카드를 재생성하면 진행 중인 접수 POST가 끊긴다. 권한 상실만 기존 자료를 제거한다.
+  if (query.status === "error" && (query.error.status === 401 || query.error.status === 403)) return <section className="panel admin-query-error"><p role="alert">{query.error.message}</p></section>;
+  const data = query.status === "ready" ? query.data : previous;
+  if (!data) {
+    if (query.status === "error") return <section className="panel admin-query-error"><p role="alert">{query.error.message}</p><button className="secondary" onClick={query.refresh}>다시 조회</button></section>;
+    return <section className="panel"><p role="status">대시보드 집계를 불러오는 중이에요.</p><PeriodSelect value={days} onChange={onDays} options={[7, 14]} label="접수 추이 조회 기간" /></section>;
+  }
+  return <DashboardReady data={data} days={days} onDays={onDays} refresh={query.refresh} onDenied={onDenied} onNavigate={onNavigate} adminId={adminId} refreshing={query.status === "loading"} refreshError={query.status === "error" ? query.error : null} />;
 }
 function DashboardWorkspace(props: Props & { onDenied: Denied; adminId: number }) {
   const [days, setDays] = useState(7);
-  return <DashboardResults key={days} days={days} onDays={setDays} {...props} />;
+  return <DashboardResults days={days} onDays={setDays} {...props} />;
 }
 export default function AdminDashboard(props: Props) {
   const access = useAdminQuery(getAdminIdentity);

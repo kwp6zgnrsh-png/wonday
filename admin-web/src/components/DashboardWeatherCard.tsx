@@ -19,6 +19,7 @@ export default function DashboardWeatherCard({ adminId, onDenied, onOpenJobs }: 
   const intake = useCancellationBatch(date, adminId, onDenied), result = intake.result;
   const received = result?.outcomes.RECEIVED ?? 0;
   const collectionIssues = result ? result.collection.remainingLinkIds.length + result.collection.failures.length : 0;
+  const canRunNow = collectionIssues > 0 || !!result && result.remainingEvents > result.retryWaitingEvents;
   const retryAt = result?.nextRetryAt ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(result.nextRetryAt)) : null;
   function chooseDate(value: string) {
     const url = new URL(window.location.href); url.searchParams.set("weatherRunDate", value);
@@ -42,7 +43,7 @@ export default function DashboardWeatherCard({ adminId, onDenied, onOpenJobs }: 
       <div className="preview-intake-status" data-state={result?.state === "PARTIAL" ? "partial" : intake.phase} role={intake.error ? "alert" : "status"} aria-live="polite">
         {intake.error ?? (intake.phase === "running" ? "선택한 날짜의 취소 기록을 확인하고 있어요." : result ? <>
           <span>{received ? `취소 ${received}건 접수 처리` : result.state === "PARTIAL" ? "접수 처리 0건" : "추가 접수 없음"} · {result.state === "PARTIAL" ? "일부 미완료" : "처리 완료"}</span>
-          {result.state === "PARTIAL" && <small>{collectionIssues > 0 && `미완료 연동 ${collectionIssues}건 · `}{result.failedEventIds.length > 0 && `처리 실패 ${result.failedEventIds.length}건 · `}미처리 {result.remainingEvents}건{result.retryWaitingEvents > 0 && ` (재시도 대기 ${result.retryWaitingEvents}건)`}{retryAt ? ` · ${retryAt} 이후 다시 실행해 주세요.` : " · 다시 실행해 남은 기록을 확인해 주세요."}</small>}
+          {result.state === "PARTIAL" && <small>{collectionIssues > 0 && `미완료 연동 ${collectionIssues}건 · `}{result.failedEventIds.length > 0 && `처리 실패 ${result.failedEventIds.length}건 · `}미처리 {result.remainingEvents}건{result.retryWaitingEvents > 0 && ` (재시도 대기 ${result.retryWaitingEvents}건)`}{canRunNow ? " · 지금 다시 실행해 남은 수집·접수를 진행할 수 있어요." : !retryAt ? " · 다시 실행해 남은 기록을 확인해 주세요." : ""}{retryAt && ` · 재시도 대기 건은 ${retryAt} 이후 다시 확인해 주세요.`}</small>}
         </> : canRunCancellationBatch(date) ? "선택한 날짜의 취소 기록을 확인하고 접수합니다." : "선택한 근무일의 한국시간 18시 이후에 실행할 수 있어요.")}
       </div>
     </div>

@@ -48,6 +48,22 @@ test("부분 결과와 재시도 대기를 완료로 표시하지 않고 반복 
   assert.ok(!$(".preview-intake-status").textContent.includes("처리 완료")); assert.equal(fx.calls.filter(c => c.method === "POST").length, 1);
   fx.on("POST", ROOT, json(200, cancellationResult(DATE, 0))); await press("button", "취소 수집·접수"); assert.match($(".preview-intake-status").textContent, /추가 접수 없음 · 처리 완료/);
 });
+
+for (const kind of ["ready-events", "remaining-link"]) test(`재시도 대기와 ${kind}가 함께 있으면 즉시 실행과 대기 건의 시각을 구분`, async () => {
+  const result = partialResult();
+  if (kind === "ready-events") result.remainingEvents = 2;
+  else { result.collection.completedLinks = 0; result.collection.remainingLinkIds = [1]; }
+  fx.on("POST", ROOT, json(200, result)); await mount(); await press("button", "취소 수집·접수");
+  const text = $(".preview-intake-status").textContent;
+  assert.match(text, /지금 다시 실행/); assert.match(text, /재시도 대기 건은/); assert.match(text, /이후/);
+  assert.equal($(".preview-intake-button").disabled, false);
+});
+
+test("대기 이벤트만 남으면 대기 건에 한정해서 다음 시각을 안내", async () => {
+  fx.on("POST", ROOT, json(200, partialResult())); await mount(); await press("button", "취소 수집·접수");
+  const text = $(".preview-intake-status").textContent;
+  assert.match(text, /재시도 대기 건은/); assert.ok(!text.includes("지금 다시 실행"));
+});
 test("수집 연동 실패도 일부 미완료로 남고 오류 코드를 사용자 문구로 표시", async () => {
   const result = cancellationResult(); result.state = "PARTIAL"; result.collection.completedLinks = 0; result.collection.failures = [{ linkId: 1, code: "WORK_COLLECTION_FAILED" }];
   fx.on("POST", ROOT, json(200, result)); await mount(); await press("button", "취소 수집·접수");
