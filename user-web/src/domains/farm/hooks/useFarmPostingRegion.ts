@@ -12,6 +12,7 @@ const empty = (): Entry => ({ current: null, success: null, request: null, draft
   unresolved: false, needsComparison: false, error: null, readError: null, notice: null });
 export function useFarmPostingRegion(memberId: number | null) {
   const owner = useMemo(() => ({ memberId }), [memberId]), hidden = useRef(false);
+  const foreground = useRef(document.visibilityState !== "hidden");
   const ledger = useRef<Record<string, Entry>>({}), tasks = useRef(new Map<string, { controller: AbortController; sent: boolean; write: boolean }>());
   const checking = useRef<AbortController | null>(null), check = useRef<(() => void) | null>(null);
   const [records, setRecords] = useState<Record<string, Entry>>({});
@@ -25,7 +26,7 @@ export function useFarmPostingRegion(memberId: number | null) {
     }
   }, [publish]);
   const restoreVerifiedSession = useCallback((member: FarmSessionMember | null) => {
-    if (!member || member.id !== owner.memberId || member.role !== "EMPLOYER" || document.visibilityState === "hidden") return;
+    if (!member || member.id !== owner.memberId || member.role !== "EMPLOYER" || !foreground.current || document.visibilityState === "hidden") return;
     checking.current?.abort(); checking.current = null; hidden.current = false;
     ledger.current = Object.fromEntries(Object.entries(ledger.current).map(([id, entry]) => [id, id.startsWith(member.id + ":")
       ? { ...entry, error: entry.error?.sessionChanged ? null : entry.error, readError: entry.readError?.sessionChanged ? null : entry.readError } : entry]));
@@ -38,9 +39,11 @@ export function useFarmPostingRegion(memberId: number | null) {
   useEffect(() => {
     let live = true;
     const mask = () => setView(p => ({ owner, blocked: true, error: p?.owner === owner && p.error?.sessionChanged ? p.error : null }));
-    const hide = () => { hidden.current = true; checking.current?.abort(); checking.current = null; cancel(); flushSync(mask); };
+    const pause = () => { foreground.current = false; hidden.current = true; checking.current?.abort(); checking.current = null; cancel(undefined, true); flushSync(mask); };
+    // 일반 blur는 승인된 저장을 유지하고 실제 페이지 이탈·탭 숨김은 기존대로 요청을 정리한다.
+    const hide = () => { foreground.current = false; hidden.current = true; checking.current?.abort(); checking.current = null; cancel(); flushSync(mask); };
     const show = () => {
-      if (memberId === null || document.visibilityState === "hidden" || checking.current) return;
+      if (memberId === null || document.visibilityState === "hidden" || !foreground.current || checking.current) return;
       const c = new AbortController(); checking.current = c; mask();
       const timer = globalThis.setTimeout(() => c.abort(), 20000);
       void requireSearchMember(memberId, "EMPLOYER", c.signal).then(() => {
@@ -58,15 +61,16 @@ export function useFarmPostingRegion(memberId: number | null) {
       }).finally(() => { globalThis.clearTimeout(timer); if (checking.current === c) checking.current = null; });
     };
     check.current = show;
-    const visible = () => { if (document.visibilityState === "hidden") hide(); else show(); };
-    window.addEventListener("blur", hide); window.addEventListener("pagehide", hide); window.addEventListener("focus", show); window.addEventListener("pageshow", show);
+    const resume = () => { if (document.visibilityState === "hidden") return; foreground.current = true; show(); };
+    const visible = () => { if (document.visibilityState === "hidden") hide(); else resume(); };
+    window.addEventListener("blur", pause); window.addEventListener("pagehide", hide); window.addEventListener("focus", resume); window.addEventListener("pageshow", resume);
     document.addEventListener("visibilitychange", visible);
     return () => { live = false; checking.current?.abort(); checking.current = null; cancel(); if (check.current === show) check.current = null;
-      window.removeEventListener("blur", hide); window.removeEventListener("pagehide", hide); window.removeEventListener("focus", show); window.removeEventListener("pageshow", show);
+      window.removeEventListener("blur", pause); window.removeEventListener("pagehide", hide); window.removeEventListener("focus", resume); window.removeEventListener("pageshow", resume);
       document.removeEventListener("visibilitychange", visible); };
   }, [memberId, owner, cancel]);
   const ready = memberId !== null && (view?.owner !== owner || !view.blocked);
-  const active = () => ready && !hidden.current && document.visibilityState !== "hidden";
+  const active = () => ready && foreground.current && !hidden.current && document.visibilityState !== "hidden";
   async function load(posting: number) {
     if (!active() || memberId === null || tasks.current.has(key(posting))) return null;
     const id = key(posting), before = ledger.current[id] ?? empty(), task = { controller: new AbortController(), sent: false, write: false };

@@ -174,7 +174,7 @@ describe("검색 지역 보완 창", () => {
   test("저장 중 부모 재조회 → PUT 유지·성공 뒤 창 없음", async () => { const d = await inflight(); loading = true; await render(); loading = false; source = {}; await render(); assert.ok(!putCalls(fx)[0].signal.aborted); d.resolve(ok(stored())); await settle(); assert.equal(dialogs(), 0); assert.match(text(), /저장했어요/); });
   test("입력 중 부모 재조회 → 창은 닫히고 초안은 보관", async () => { await open(); await fill(); source = {}; await render(); assert.equal(dialogs(), 0); await open(); assert.equal(district().value, "41500"); assert.equal(box().checked, false); });
   test("준비 중 부모 재조회 → 늦은 응답이 창을 열지 않음", async () => { await render(); const late = lateIgnoringAbort(); get(late.promise); await press(trigger()); source = {}; await render(); late.resolve(ok(region())); await settle(); assert.equal(dialogs(), 0); await open(); assert.equal(dialogs(), 1); });
-  for (const ev of ["blur", "pagehide"]) test(ev + " → 창 닫힘·PUT 중단, 복귀 뒤 자동 창·PUT 없음·미확정", async () => { await inflight(); await windowEvent(ev); assert.ok(putCalls(fx)[0].signal.aborted); assert.equal(dialogs(), 0); await windowEvent("focus"); assert.equal(dialogs(), 0); assert.match(text(), /미확정/); assert.equal(putCalls(fx).length, 1); });
+  for (const ev of ["pagehide"]) test(ev + " → 창 닫힘·PUT 중단, 복귀 뒤 자동 창·PUT 없음·미확정", async () => { await inflight(); await windowEvent(ev); assert.ok(putCalls(fx)[0].signal.aborted); assert.equal(dialogs(), 0); await windowEvent("focus"); assert.equal(dialogs(), 0); assert.match(text(), /미확정/); assert.equal(putCalls(fx).length, 1); });
   test("저장 중 세션 확인 일시 실패 → PUT 유지, 창 재표시 없음", async () => { const d = await inflight(); fx.on("GET", ME_URL, json(503, {})); await windowEvent("focus"); assert.equal(dialogs(), 0); assert.ok(!putCalls(fx)[0].signal.aborted); d.resolve(ok(stored())); await settle(); await press(btn("로그인 상태 확인", panel())); assert.match(text(), /저장했어요/); assert.equal(dialogs(), 0); assert.equal(putCalls(fx).length, 1); });
   for (const [l, who] of [["다른 고용주", { ...EMPLOYER, id: 9 }], ["같은 ID 근로자", { ...WORKER, id: ID }], ["로그아웃", null]]) test("저장 중 " + l + " → 초안·주소·결과 숨김, 늦은 성공 무시", async () => { await toConfirm(); const late = lateIgnoringAbort(); onPut(late.promise); await save(); await waitPut(1); member = who; await windowEvent("focus"); assert.ok(putCalls(fx)[0].signal.aborted); late.resolve(ok(stored())); await settle(); assert.equal(dialogs(), 0); assert.doesNotMatch(text(), /이천|미확정|저장했어요/); });
   test("패널 해제 → PUT 중단·소유권 정리", async () => { await inflight(); await draw(h("div")); assert.ok(putCalls(fx)[0].signal.aborted); assert.ok(!farmEmployerModalOwners.has(document)); });
@@ -237,6 +237,94 @@ describe("검색 지역 보완 창", () => {
   test("[D-4 보강] 이전 성공 뒤 409 → 조회 중 변경 → 성공 안내와 마지막 선택을 함께 보존", async () => { await toConfirm(); onPut(ok(stored())); await save(); await toConfirm(OTHER, stored()); onPut(json(409, {})); await save(); const d = deferred(); get(d.promise); await press(btn(COMPARE, dialog())); await choose(district(), LAST); d.resolve(ok(stored("41110", 3))); await settle(); assert.equal(district().value, LAST); assert.match(text(), /최근 저장 응답/); assert.equal(putCalls(fx).length, 2); });
   test("[D-4 보강] 미확정 비교 중에는 선택을 바꿀 수 없고, 같은 값 확인·재확인 본문 유지", async () => { const d = await pendingCompare(unknown); assert.ok(district().disabled); d.resolve(ok(region())); await settle(); assert.equal(district().value, "41500"); locked(); onPut(ok(stored())); await press(btn(RETRY, dialog())); assert.equal(putCalls(fx)[1].init.body, putCalls(fx)[0].init.body); });
   for (const [l, who] of [["다른 고용주", { ...EMPLOYER, id: 9 }], ["같은 ID 근로자", { ...WORKER, id: ID }], ["로그아웃", null]]) test("[D-4 보강] 조회 중 변경 뒤 " + l + " → 숨김·늦은 응답 무시·소유권 해제", async () => { await conflict(); const late = lateIgnoringAbort(); get(late.promise); await press(btn(COMPARE, dialog())); await choose(district(), LAST); member = who; await windowEvent("focus"); late.resolve(ok(stored("41110", 3))); await settle(); assert.equal(dialogs(), 0); assert.ok(!farmEmployerModalOwners.has(document)); assert.doesNotMatch(text(), /장안구|수원시|이천|41111/); });
+  test("창 전환은 지역 선택을 보관하고 같은 고용주 확인 후 편집기로 복원, 확인 체크는 초기화", async () => {
+    await toConfirm();
+    await windowEvent("blur");
+    assert.equal(dialogs(), 0); assert.doesNotMatch(text(), new RegExp(ADDRESS));
+    assert.ok(farmEmployerModalOwners.has(document), "숨긴 편집기 소유권 유지");
+    assert.equal(document.querySelectorAll("[inert]").length, 0, "배경 비활성화와 포커스 트랩 해제");
+    const d=deferred(); fx.on("GET",ME_URL,d.promise);
+    await windowEvent("focus"); assert.equal(dialogs(), 0);
+    d.resolve(ok(EMPLOYER)); await settle();
+    assert.equal(dialogs(),1); assert.equal(district().value,CHOICE.districtCode);
+    assert.equal(box().checked,false); assert.equal(btn("저장 내용 확인",dialog()).disabled,true);
+    assert.equal(putCalls(fx).length,0); assert.equal(regionGets(),1,"복귀가 지역 GET을 자동 재전송하지 않음");
+  });
+  test("탭 숨김에도 지역 선택은 보관하고 visible 복귀 확인 뒤 복원", async () => {
+    await open(); await fill();
+    visibility="hidden"; await act(async()=>document.dispatchEvent(new window.Event("visibilitychange"))); await settle();
+    assert.equal(dialogs(),0); assert.doesNotMatch(text(),new RegExp(ADDRESS));
+    visibility="visible"; await act(async()=>document.dispatchEvent(new window.Event("visibilitychange"))); await settle();
+    assert.equal(dialogs(),1); assert.equal(district().value,CHOICE.districtCode); assert.equal(putCalls(fx).length,0);
+  });
+  test("저장 중 blur는 PUT을 유지하고 완료 뒤 같은 회원 복귀에서 성공을 복구", async () => {
+    const d=await inflight(); await windowEvent("blur");
+    assert.equal(putCalls(fx)[0].signal.aborted,false); assert.equal(dialogs(),0);
+    d.resolve(ok(stored())); await settle(); assert.equal(changed,1);
+    assert.doesNotMatch(text(),/최근 저장 응답/);
+    await windowEvent("focus"); assert.match(text(),/최근 저장 응답/); assert.equal(putCalls(fx).length,1);
+  });
+  test("복귀 확인 500은 초안을 가린 채 보관하고 재확인 성공 뒤 복원", async () => {
+    await open(); await fill(); await windowEvent("blur");
+    fx.on("GET",ME_URL,json(500,{})); await windowEvent("focus");
+    assert.equal(dialogs(),0); assert.doesNotMatch(text(),new RegExp(ADDRESS));
+    await press(btn("로그인 상태 확인",panel())); await settle();
+    assert.equal(dialogs(),1); assert.equal(district().value,CHOICE.districtCode); assert.equal(putCalls(fx).length,0);
+  });
+  for(const [label,who] of [["다른 고용주",{...EMPLOYER,id:9}],["근로자 역할",{...WORKER,id:ID}],["로그아웃",null]])
+    test("편집 중 창 전환 후 "+label+" 확인은 이전 창·주소·지역을 복원하지 않음",async()=>{
+      await open(); await fill(); await windowEvent("blur"); member=who; await windowEvent("focus");
+      assert.equal(dialogs(),0); assert.ok(!farmEmployerModalOwners.has(document));
+      assert.doesNotMatch(text(),new RegExp(ADDRESS)); assert.equal(putCalls(fx).length,0);
+      member=EMPLOYER; await windowEvent("focus"); assert.equal(dialogs(),0,"인증 거절 후 자동 편집 복원 없음");
+    });
+  test("미확정 저장의 창 전환은 초안을 유지하고 복귀가 자동 PUT을 보내지 않음", async () => {
+    await unknown(); const first=putCalls(fx)[0]; await windowEvent("blur"); await windowEvent("focus");
+    assert.equal(dialogs(),1); assert.equal(district().value,CHOICE.districtCode); assert.ok(district().disabled);
+    assert.equal(putCalls(fx).length,1);
+    onPut(ok(stored())); await press(btn(RETRY,dialog())); assert.equal(putCalls(fx)[1].init.body,first.init.body);
+  });
+
+  test("[PR158 P2] 지역 인증 반복 500·작업군 인증 성공: 숨긴 편집 닫기로 소유권 해제, 늦은 지역 인증은 창을 다시 열지 않음", async () => {
+    await open(); await fill(); await windowEvent("blur");
+    fx.on("GET",ME_URL,json(500,{})); await windowEvent("focus");
+    const groupButton=()=>btn("작업군 수정",$(".farm-work-group-update"));
+    const hidden=()=>{assert.equal(dialog(),null);assert.doesNotMatch(text(),new RegExp(ADDRESS));assert.doesNotMatch(text(),/이천시|41500/);};
+    hidden(); assert.equal(groupButton().disabled,false,"작업군 인증은 성공");
+    assert.ok(farmEmployerModalOwners.has(document)); assert.equal(document.querySelectorAll("[inert]").length,0);
+    fx.on("GET",ME_URL,json(500,{})); await press(btn("로그인 상태 확인",panel())); hidden();
+    const late=deferred(); fx.on("GET",ME_URL,late.promise); await press(btn("로그인 상태 확인",panel()));
+    const closeButton=btn("보관한 지역 편집 닫기",panel()); assert.ok(closeButton); await press(closeButton);
+    assert.ok(!farmEmployerModalOwners.has(document)); assert.equal(document.activeElement,panel()); hidden();
+    fx.on("GET",wg.MINE_URL,json(200,wg.mine())); await press(groupButton());
+    assert.equal(dialogs(),1); assert.ok($('[role="dialog"][aria-label="공고 작업군 수정"]'));
+    late.resolve(ok(EMPLOYER)); await settle();
+    assert.equal(dialogs(),1); assert.equal(dialog(),null,"사용자가 닫은 지역 창은 인증 성공에도 미복원");
+    assert.equal(putCalls(fx).length,0); await key("Escape"); assert.equal(dialogs(),0);
+    get(); await press(trigger()); assert.equal(district().value,CHOICE.districtCode,"명시적으로 다시 열면 보관 초안 복구");
+    assert.equal(box().checked,false); assert.equal(putCalls(fx).length,0);
+  });
+  test("[PR158 P2] 숨긴 편집 닫기는 승인된 PUT을 취소하지 않고 배경 성공을 확인 전까지 가림", async () => {
+    const d=await inflight(); const original=putCalls(fx)[0]; await windowEvent("blur");
+    fx.on("GET",ME_URL,json(500,{})); await windowEvent("focus");
+    await press(btn("보관한 지역 편집 닫기",panel()));
+    assert.equal(original.signal.aborted,false); assert.ok(!farmEmployerModalOwners.has(document));
+    assert.doesNotMatch(text(),new RegExp(ADDRESS)); d.resolve(ok(stored())); await settle();
+    assert.equal(changed,1); assert.equal(dialogs(),0); assert.doesNotMatch(text(),/최근 저장 응답/);
+    await press(btn("로그인 상태 확인",panel())); assert.equal(dialogs(),0); assert.match(text(),/최근 저장 응답/);
+    assert.equal(putCalls(fx).length,1); assert.equal(putCalls(fx)[0].init.body,original.init.body);
+  });
+  test("[PR158 P2] 미확정 편집을 숨긴 채 닫아도 초안·최초 본문을 보존하고 자동 PUT 없이 수동 재확인", async () => {
+    await unknown(); const original=putCalls(fx)[0]; await windowEvent("blur");
+    fx.on("GET",ME_URL,json(500,{})); await windowEvent("focus");
+    await press(btn("보관한 지역 편집 닫기",panel())); assert.ok(!farmEmployerModalOwners.has(document));
+    await press(btn("로그인 상태 확인",panel())); assert.equal(dialogs(),0); assert.equal(putCalls(fx).length,1);
+    assert.match(text(),/미확정/); get(); await press(btn(COMPARE,panel()));
+    assert.equal(district().value,CHOICE.districtCode); assert.equal(district().disabled,true);
+    onPut(ok(stored())); await press(btn(RETRY,dialog()));
+    assert.equal(putCalls(fx).length,2); assert.equal(putCalls(fx)[1].init.body,original.init.body);
+  });
+
 });
 
 // PR #126 P2 재검증 보강(검증자 작성, 2026-12-03). 기존 검사는 그대로 두고 뒤에만 더했다.

@@ -1,0 +1,12 @@
+# 실행 전 의존성 확인 (테스트 미실행)
+cwd: /c/Users/HCB/.codex/worktrees/farm-region-editor-focus/wonday/user-web
+node_modules: missing
+../node_modules: missing
+../../node_modules: missing
+../../../node_modules: missing
+/c/Users/HCB/node_modules: missing
+vite: NOT FOUND (MODULE_NOT_FOUND)
+react: NOT FOUND (MODULE_NOT_FOUND)
+react-dom: NOT FOUND (MODULE_NOT_FOUND)
+jsdom: NOT FOUND (MODULE_NOT_FOUND)
+node v26.13.1

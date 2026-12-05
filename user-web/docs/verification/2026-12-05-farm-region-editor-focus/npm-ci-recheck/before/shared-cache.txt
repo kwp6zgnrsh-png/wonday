@@ -1,0 +1,2 @@
+stat: cannot stat 'user-web/node_modules/.vite': No such file or directory
+stat: cannot stat 'user-web/node_modules/.vite-temp': No such file or directory

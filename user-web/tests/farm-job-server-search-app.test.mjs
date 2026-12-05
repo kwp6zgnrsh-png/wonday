@@ -104,7 +104,38 @@ describe("고용주 검색 지역 보완", () => {
   });
   test("저장 401 → 로그인 확인 → 같은 고용주 복구, 초안은 남고 PUT·창 자동 실행 없음", async () => { await toDetail(); await toConfirm(); onPut(json(401, {})); await save(); assert.ok(!dialog()); await press(btn("로그인 상태 확인")); if (!panel()) await toDetailAgain(); assert.equal(putCalls(fx).length, 1); assert.ok(!dialog()); fx.on("GET", REGION_URL(), ok(region())); await press(btn("최신 검색 지역과 비교", panel()) ?? trigger()); assert.equal(dialog().querySelector("[name=districtCode]").value, "41500"); });
   test("화면 이탈 → 중단, 돌아오면 미확정", async () => { await inflight(true); await press(btn("입력창 닫기", dialog())); await nav("내 공고"); assert.ok(putCalls(fx)[0].signal.aborted); await toDetailAgain(); assert.match(ptext(), /미확정/); assert.equal(putCalls(fx).length, 1); });
-  for (const ev of ["blur", "pagehide"]) test(ev + " → 중단·창 닫힘, 복귀 뒤 미확정만", async () => { const d = await inflight(true); await windowEvent(ev); assert.ok(putCalls(fx)[0].signal.aborted); d.resolve(ok(stored())); await settle(); if (ev === "pagehide") await act(async () => { const e = new window.Event("pageshow"); Object.defineProperty(e, "persisted", { value: true }); window.dispatchEvent(e); }); else await windowEvent("focus"); await settle(30); assert.ok(!dialog()); assert.match(ptext(), /미확정/); assert.doesNotMatch(ptext(), /저장했어요/); });
+  test("pagehide → 중단·창 닫힘, 복귀 뒤 미확정만", async () => {
+    const d=await inflight(true); await windowEvent("pagehide"); assert.ok(putCalls(fx)[0].signal.aborted);
+    d.resolve(ok(stored())); await settle();
+    await act(async()=>{const e=new window.Event("pageshow");Object.defineProperty(e,"persisted",{value:true});window.dispatchEvent(e);});
+    await settle(30); assert.ok(!dialog()); assert.match(ptext(),/미확정/); assert.doesNotMatch(ptext(),/저장했어요/);
+  });
+  test("[PR158 CI] blur 중 승인된 PUT 유지·개인정보 숨김, 같은 고용주 복귀 후 최초 성공 표시", async () => {
+    const d=await inflight(true), original=putCalls(fx)[0]; await windowEvent("blur");
+    assert.equal(original.signal.aborted,false); assert.ok(!dialog()); assert.doesNotMatch(ptext(),/최근 저장 응답|41500|이천시/);
+    const gate=deferred(); meGate=gate; await windowEvent("focus");
+    assert.equal(original.signal.aborted,false); assert.ok(!dialog()); assert.equal(putCalls(fx).length,1);
+    meGate=null; gate.resolve(); await settle(30); d.resolve(ok(stored())); await settle(30);
+    assert.match(ptext(),/저장했어요/); assert.ok(!dialog()); assert.equal(putCalls(fx).length,1);
+    assert.equal(putCalls(fx)[0].init.body,original.init.body);
+  });
+  test("[PR158 CI] 저장 전 확인창의 blur는 초안을 복구하고 재동의 전 새 PUT 없음", async () => {
+    await toDetail(); await toConfirm(); await windowEvent("blur"); assert.ok(!dialog());
+    const gate=deferred(); meGate=gate; await windowEvent("focus"); assert.ok(!dialog()); assert.equal(putCalls(fx).length,0);
+    meGate=null; gate.resolve(); await settle(30);
+    assert.ok(dialog()); assert.equal(dialog().querySelector("[name=districtCode]").value,CHOICE.districtCode);
+    assert.equal(dialog().querySelector("input[type=checkbox]").checked,false);
+    assert.equal(btn("저장 내용 확인",dialog()).disabled,true); assert.equal(putCalls(fx).length,0);
+  });
+  test("[PR158 CI] blur 뒤 통신 결과 미확정도 최초 본문 유지·자동 PUT 없이 사용자 재확인", async () => {
+    const d=await inflight(true), original=putCalls(fx)[0]; await windowEvent("blur");
+    assert.equal(original.signal.aborted,false); d.resolve(json(503,{})); await settle();
+    assert.doesNotMatch(ptext(),/미확정|최근 저장 응답/); await windowEvent("focus"); await settle(30);
+    assert.ok(dialog()); assert.match(ptext(),/미확정/); assert.equal(putCalls(fx).length,1);
+    onPut(ok(stored())); await press(btn("같은 요청으로 검색 지역 결과 확인",dialog()));
+    assert.equal(putCalls(fx).length,2); assert.equal(putCalls(fx)[1].init.body,original.init.body);
+    assert.match(ptext(),/저장했어요/);
+  });
   test("409 뒤 '최신 검색 지역과 비교' 조회 중 작업군 수정 창을 열어도 창은 하나", async () => { await toDetail(); await toConfirm(); onPut(json(409, { code: "SEARCH_REGION_VERSION_CONFLICT" })); await save(); await press(btn("돌아가기", dialog())); const d = deferred(); fx.on("GET", REGION_URL(), d.promise); await press(btn("최신 검색 지역과 비교", panel())); const b = btn("작업군 수정", $(".farm-work-group-update")); if (!b.disabled) await press(b); d.resolve(ok(region())); await settle(); const n = container.querySelectorAll("[role=dialog]").length; assert.ok(n <= 1, "열린 창 " + n + "개"); });
   test("근로자 화면에는 보완 패널이 없음", async () => { member = WORKER; await start(); await nav("일자리"); assert.ok(!panel()); assert.ok(!fx.calls.some(c => c.url.includes("search-region"))); });
 

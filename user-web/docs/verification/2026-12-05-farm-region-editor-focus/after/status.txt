@@ -1,0 +1,5 @@
+ M user-web/src/domains/farm/components/FarmPostingRegionPanel.tsx
+ M user-web/src/domains/farm/hooks/useFarmPostingRegion.ts
+ M user-web/tests/farm-job-server-search-hook.test.mjs
+ M user-web/tests/farm-job-server-search-screen.test.mjs
+?? user-web/docs/farm-region-editor-focus.md
