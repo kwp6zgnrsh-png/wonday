@@ -36,6 +36,7 @@ beforeEach(() => { localStorage.clear(); fx = installFetch(); clock = installTim
 afterEach(async () => {
   if (root) { await act(async () => { root.unmount(); }); root = null; container.remove(); }
   clock.restore();
+});
 const fire = async (name, target = window) => { await act(async () => { target.dispatchEvent(new window.Event(name)); }); await settle(); };
 const T7 = detail(7).title;
 // 날씨(open-meteo) 요청은 이 파일의 기존 모의가 599로 기록만 하는 공고 외 요청이라 제외한다.
