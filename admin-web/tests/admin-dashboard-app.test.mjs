@@ -6,6 +6,7 @@ import { CUSTOMER_DETAIL, CUSTOMER_CONTRACT } from "./customer-fixtures.mjs";
 import { CONTRACT, CONTRACT_DETAIL } from "./contract-fixtures.mjs";
 import { dashboardFixture } from "./dashboard-fixtures.mjs";
 import { batch, BATCH_DATE } from "./weather-batch-fixtures.mjs";
+import { cancellationResult } from "./cancellation-batch-fixtures.mjs";
 installDom(); const React = await import("react"); const { createRoot } = await import("react-dom/client");
 const { act, createElement: h } = React; const vite = await viteServer(); after(() => vite.close());
 const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
@@ -69,9 +70,40 @@ test("7일·14일 변경은 서버 기간과 날짜 표를 함께 바꾸고 이�
   const old = fx.calls.find(call => call.url.endsWith("days=7")); await period(14); assert.equal(old.signal.aborted, true);
   reply.resolve(json(200, dashboardFixture())); await settle(); assert.match($(".live-daily-claims").textContent, /2026-11-18 ~ 2026-12-01/); assert.equal($(".live-daily-claims tbody").children.length, 14);
 });
-test("새로고침은 기존 집계를 로딩 상태로 바꾸고 최신 서버 집계로 교체", async () => {
-  await mount(); const reply = deferred(); fx.on("GET", "/api/insurance/admin/dashboard?days=7", reply.promise); await press("button", "대시보드 새로고침"); assert.equal($(".admin-live-dashboard"), null);
+test("새로고침은 기존 카드를 유지하며 갱신 중 안내 후 최신 서버 집계로 교체", async () => {
+  await mount(); const reply = deferred(); fx.on("GET", "/api/insurance/admin/dashboard?days=7", reply.promise); await press("button", "대시보드 새로고침"); assert.ok($(".admin-live-dashboard")); assert.match($(".live-dashboard-toolbar").textContent, /집계 갱신 중/);
   reply.resolve(json(200, { ...dashboardFixture(), generatedAt: "2026-12-01T12:34:00+09:00" })); await settle(); assert.match($(".live-dashboard-toolbar").textContent, /12:34/);
+});
+
+for (const status of [200, 503]) test(`접수 진행 중 집계 새로고침 ${status}에서도 최초 POST와 카드 상태를 유지`, async () => {
+  const post = deferred(), aggregate = deferred(); post.promise.ignoreAbort = true;
+  fx.always("GET", "/api/insurance/auth/csrf", () => json(200, { headerName: "X-CSRF-TOKEN", token: "csrf" }));
+  fx.on("POST", "/api/insurance/admin/claims/intake-batches", post.promise);
+  await mount(); await press("button", "취소 수집·접수"); const card = $(".weather-preview-card"), call = fx.calls.find(c => c.method === "POST");
+  fx.on("GET", "/api/insurance/admin/dashboard?days=7", aggregate.promise); await press("button", "대시보드 새로고침");
+  try {
+    assert.equal(call.signal.aborted, false); assert.equal($(".weather-preview-card"), card); assert.equal($(".preview-intake-button").disabled, true);
+    aggregate.resolve(status === 200 ? json(200, dashboardFixture()) : empty(503)); await settle();
+    assert.equal($(".weather-preview-card"), card); assert.equal($(".preview-intake-button").disabled, true);
+    await press("button", "취소 확인 중…"); assert.equal(fx.calls.filter(c => c.method === "POST").length, 1);
+    post.resolve(json(200, cancellationResult())); await settle(); assert.match($(".preview-intake-status").textContent, /취소 2건 접수 처리 · 처리 완료/);
+    assert.equal(fx.calls.filter(c => c.method === "POST").length, 1);
+    if (status === 503) assert.ok($(".live-dashboard-toolbar [role=alert]"));
+  } finally { aggregate.resolve(empty(503)); post.resolve(json(200, cancellationResult())); await settle(); }
+});
+
+test("접수 진행 중 집계 기간을 바꿔도 요청과 결과를 유지", async () => {
+  const post = deferred(), aggregate = deferred(); post.promise.ignoreAbort = true;
+  fx.always("GET", "/api/insurance/auth/csrf", () => json(200, { headerName: "X-CSRF-TOKEN", token: "csrf" }));
+  fx.on("POST", "/api/insurance/admin/claims/intake-batches", post.promise);
+  await mount(); await press("button", "취소 수집·접수"); const card = $(".weather-preview-card"), call = fx.calls.find(c => c.method === "POST");
+  fx.on("GET", "/api/insurance/admin/dashboard?days=14", aggregate.promise); await period(14);
+  try {
+    assert.equal(call.signal.aborted, false); assert.equal($(".weather-preview-card"), card);
+    aggregate.resolve(json(200, dashboardFixture(14))); await settle(); assert.equal($(".weather-preview-card"), card);
+    post.resolve(json(200, cancellationResult())); await settle(); assert.match($(".preview-intake-status").textContent, /처리 완료/);
+    assert.equal(fx.calls.filter(c => c.method === "POST").length, 1);
+  } finally { aggregate.resolve(json(200, dashboardFixture(14))); post.resolve(json(200, cancellationResult())); await settle(); }
 });
 for (const status of [401, 403]) test(`${status} 새로고침의 지연 JSON 오류도 접근 재확인으로 전환`, async () => {
   await mount(); fx.on("GET", "/api/insurance/admin/dashboard?days=7", call => stalledJson(status, call.signal)); await press("button", "대시보드 새로고침");
