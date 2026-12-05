@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {after,beforeEach,test} from 'node:test';
+import {installFetch,json,empty,viteServer} from './support.mjs';
+import {COLLECTION,JOB} from './weather-fixtures.mjs';
+import {evidence,historyFixture} from './weather-evidence-fixtures.mjs';
+const vite=await viteServer();after(()=>vite.close());const api=await vite.ssrLoadModule('/src/api/adminWeatherEvidenceApi.ts');let fx;
+beforeEach(()=>{fx=installFetch();});
+test('관측자료는 실제 원본 대상·시각·결측·0값을 보존한다',async()=>{fx.on('GET','/api/insurance/admin/weather/collections/501/observations',json(200,evidence()));const data=await api.getWeatherObservations(501,JOB);assert.equal(data.observations.length,144);assert.equal(data.observations[49].temperatureC,null);assert.equal(data.observations[0].rainfallMm,0);});
+for(const [name,change] of [['관측소',v=>v.collection.stationCode='OTHER'],['개수',v=>v.observations.pop()],['중복 시각',v=>v.observations[1]=v.observations[0]],['결측을 숫자로 표시',v=>v.observations[49].temperatureC=0],['잘못된 습도',v=>v.observations[0].humidityPct=101]])test(name+' 오류 응답을 성공으로 표시하지 않는다',async()=>{const value=evidence();change(value);fx.on('GET','/api/insurance/admin/weather/collections/501/observations',json(200,value));await assert.rejects(api.getWeatherObservations(501,JOB));});
+test('수집 이력은 시작과 저장 완료를 보존하고 다른 날짜·중복 이벤트를 거부한다',async()=>{const url='/api/insurance/admin/weather/batches/history?date='+JOB.observationDate;fx.on('GET',url,json(200,historyFixture()));assert.equal((await api.getWeatherHistory(JOB.observationDate)).events.length,2);for(const change of [v=>v.events[0].observationDate='2020-01-01',v=>v.events.push(v.events[1])]){const v=historyFixture();change(v);fx.on('GET',url,json(200,v));await assert.rejects(api.getWeatherHistory(JOB.observationDate));}});
+test('원본 XML은 문자열로만 반환하고 파싱해서 실행하지 않는다',async()=>{fx.on('GET','/api/insurance/admin/weather/collections/501',json(200,{collection:COLLECTION,pages:['<source>&lt;script&gt;</source>']}));assert.equal((await api.getWeatherSource(501,JOB)).pages[0],'<source>&lt;script&gt;</source>');});
+for(const status of [401,403])test('조회 권한 '+status+'를 유지한다',async()=>{fx.on('GET','/api/insurance/admin/weather/collections/501/observations',empty(status));await assert.rejects(api.getWeatherObservations(501,JOB),e=>e.status===status);});

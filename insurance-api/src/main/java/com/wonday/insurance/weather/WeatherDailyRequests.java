@@ -27,6 +27,11 @@ class WeatherDailyRequests {
 			insert into weather_daily_request(run_date,station_code,observation_date,requested_by_member_id,request_key,state,created_at)
 			values (?,?,?,?,?,'PENDING',?) on duplicate key update id=id
 			""", runDate, code, date, memberId, WeatherDailyCollection.requestKey(runDate,code,date), now);
+		jdbc.update("""
+			insert into weather_daily_request_key(request_id,requested_by_member_id,request_key)
+			select id,requested_by_member_id,request_key from weather_daily_request where run_date=?
+			on duplicate key update request_id=weather_daily_request_key.request_id
+			""",runDate);
 	}
 	public void registerScheduled(long memberId, LocalDate runDate, Collection<String> codes) {
 		register(memberId,runDate,codes);
@@ -69,10 +74,20 @@ class WeatherDailyRequests {
 		}
 	}
 	private void reset(long id, String key) {
+		rememberKey(id);
 		jdbc.update("""
 			update weather_daily_request set request_key=?,state='PENDING',wait_reason=null,last_error_code=null,
 			last_job_id=null,last_attempt_id=null,last_checked_at=null,finished_at=null where id=?
 			""",key,id);
+		rememberKey(id);
+	}
+	private void rememberKey(long id) {
+		// 재시도/예약 갱신으로 키를 교체해도 이 시도가 속한 회차를 잃지 않는다.
+		jdbc.update("""
+			insert into weather_daily_request_key(request_id,requested_by_member_id,request_key)
+			select id,requested_by_member_id,request_key from weather_daily_request where id=?
+			on duplicate key update request_id=weather_daily_request_key.request_id
+			""",id);
 	}
 	@Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
 	public List<Request> pendingDate(long memberId, LocalDate date) {
