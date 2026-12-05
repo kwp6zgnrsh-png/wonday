@@ -59,7 +59,16 @@ describe("검색 조건 화면", () => {
     assert.equal(applied.length, 0, "적용 전에는 검색하지 않음"); await submit();
     assert.deepEqual(applied, [{ regions: ["11", "41500"], cropCodes: ["FT01010100010100"], workGroupIds: ["FACILITY_HARVEST", "OPEN_FIELD_HARVEST"], dates: ["2026-12-20", "2026-12-21"], startTime: "09:00", endTime: "18:00", q: "apple 100%" }]);
   });
-  test("시도 전체를 추가하면 하위 선택이 정리된다", async () => { await show(); await choose(selects()[0], "41"); await choose(selects()[1], "41500"); await press(btn("지역 추가")); await choose(selects()[1], ""); await press(btn("지역 추가")); await submit(); assert.deepEqual(applied[0].regions, ["41"]); });
+  test("시도 전체를 추가하면 하위 선택이 정리된다", async () => { await show(); await choose(selects()[0], "41"); await choose(selects()[1], "41500"); await press(btn("지역 추가")); await choose(selects()[0], "41"); await choose(selects()[1], ""); await press(btn("지역 추가")); await submit(); assert.deepEqual(applied[0].regions, ["41"]); });
+  for(const entry of ["지역 추가","직접 적용"]) test("[PR147] "+entry+" 후 삭제한 지역은 재검색에 포함되지 않음",async()=>{
+    await show();await choose(selects()[0],"41");await choose(selects()[1],"41500");
+    if(entry==="지역 추가")await press(btn("지역 추가"));else await submit();
+    await press(btn("경기도 이천시 ×"));
+    await press(btn("적용"));assert.deepEqual(applied.at(-1).regions,[]);
+    await press(container.querySelector('[aria-label="공고 검색"]'));assert.deepEqual(applied.at(-1).regions,[]);
+    assert.equal(selects()[0].value,"");assert.equal(selects()[1].value,"");
+    assert.match(container.querySelector('.farm-search-condition-summary').textContent,/근무지역 0/);
+  });
   test("선택한 지역·날짜를 하나씩 뺄 수 있다", async () => { await show({ ...empty, regions: ["41500", "11"], dates: ["2026-12-20"] }); await press(btn("경기도 이천시 ×")); await press(btn("2026-12-20 ×")); await submit(); assert.deepEqual(applied[0].regions, ["11"]); assert.deepEqual(applied[0].dates, []); });
   test("조건 초기화 → 빈 조건을 바로 적용", async () => { await show({ ...empty, regions: ["41"], q: "사과" }); await press(btn("초기화", container.querySelector(".farm-search-summary-toolbar"))); assert.deepEqual(applied, [empty]); assert.equal($("input[aria-label='공고 검색어']").value, ""); });
   for (const [l, v] of [["시간 역전", { startTime: "18:00", endTime: "09:00" }], ["검색어 초과", { q: "a b c d e f g h i j k" }]]) test("잘못된 조건(" + l + ") → 안내만, 적용·입력 삭제 없음", async () => { await show({ ...empty, ...v }); await submit(); assert.equal(applied.length, 0); assert.ok(alert()); if (v.q) assert.equal($("input[aria-label='공고 검색어']").value, v.q); });

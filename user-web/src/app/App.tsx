@@ -428,7 +428,12 @@ function App() {
   const [farmSearchFilters, setFarmSearchFilters] = useState<FarmSearchFilters>(emptyFarmSearchFilters);
   const [farmProfilePage, setFarmProfilePage] = useState<FarmProfilePage>("지원한 일자리");
   const preferencesMemberId=app==="farm"&&farmLogin&&farmMember?.role==="WORKER"&&!farmAuth.operation?farmMember.id:null;
-  const preferencesEnabled=preferencesMemberId!==null&&(tab==="마이페이지"&&["맞춤 설정","맞춤 일자리"].includes(farmProfilePage)||tab==="일자리"&&farmBrowseMode==="맞춤 일자리");
+  const myPreferencesRequested=tab==="마이페이지"&&["맞춤 설정","맞춤 일자리"].includes(farmProfilePage);
+  const [myPreferencesOwner,setMyPreferencesOwner]=useState<number|null>(null);
+  if(myPreferencesOwner!==null&&(tab!=="마이페이지"||myPreferencesOwner!==preferencesMemberId))setMyPreferencesOwner(null);
+  else if(myPreferencesRequested&&preferencesMemberId!==null&&myPreferencesOwner!==preferencesMemberId)setMyPreferencesOwner(preferencesMemberId);
+  // MY 안에서 다른 카드로 이동해도 전송 중인 저장 결과는 수신한다.
+  const preferencesEnabled=preferencesMemberId!==null&&(myPreferencesRequested||tab==="마이페이지"&&myPreferencesOwner===preferencesMemberId||tab==="일자리"&&farmBrowseMode==="맞춤 일자리");
   const farmPreferenceActions=useFarmPreferences(preferencesMemberId,preferencesEnabled);
   const preferencesView=farmPreferenceActions.state.current;
   const matchedWanted=preferencesMemberId!==null&&(tab==="마이페이지"&&farmProfilePage==="맞춤 일자리"||tab==="일자리"&&farmBrowseMode==="맞춤 일자리");
@@ -1432,7 +1437,7 @@ function App() {
                             logoutPending={farmAuth.operation === "logout"}
                             onLogout={() => { void handleFarmLogout(); }}>
                             {!isEmployer && <FarmProfileJobs page={farmProfilePage} onPageChange={setFarmProfilePage}
-                              preferencesContent={<FarmPreferencesEditor key={farmMember.id} memberId={farmMember.id} actions={farmPreferenceActions} editing={farmProfilePage==="맞춤 설정"} onEdit={()=>setFarmProfilePage("맞춤 설정")} onClose={()=>setFarmProfilePage("맞춤 일자리")} onSaved={()=>setFarmProfilePage("맞춤 일자리")} onCheckSession={()=>{void farmAuth.refresh();}}/>}
+                              preferencesContent={<FarmPreferencesEditor key={farmMember.id} memberId={farmMember.id} actions={farmPreferenceActions} editing={farmProfilePage==="맞춤 설정"} onEdit={()=>setFarmProfilePage("맞춤 설정")} onClose={()=>setFarmProfilePage("맞춤 일자리")} onSaved={()=>setFarmProfilePage(current=>current==="맞춤 설정"?"맞춤 일자리":current)} onCheckSession={()=>{void farmAuth.refresh();}}/>}
                               saved={<FarmServerFavorites actions={farmFavoriteActions} onOpen={openFarmJob} onBrowse={() => openFarmList()} />}
                               matched={isEmployer ? (matchedFarmJobs.length ? matchedFarmJobs.map(farmJobCard) : null) : <FarmMatchedJobs actions={farmPreferenceActions} query={matchedQuery} onSettings={()=>openFarmProfile("맞춤 설정")} onOpen={openFarmJob} onCheckSession={()=>{void farmAuth.refresh();}} favoriteIds={farmFavorites} onToggleFavorite={toggleFarmFavorite}/>}
                               jobs={listedJobs} preferences={farmPreferences}

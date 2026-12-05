@@ -35,7 +35,7 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
   const sessionBlocked = options.error?.sessionChanged === true;
   function apply(value: FarmServerSearch) {
     if (sessionBlocked) { setError("로그인 상태를 확인한 뒤 검색해 주세요."); return; }
-    try { const normalized = normalizeServerSearch(value); setError(""); setDraft(normalized); setDay(""); onApply(normalized); return true; }
+    try { const normalized = normalizeServerSearch(value); setError(""); setDraft(normalized); setDay(""); setProvince(""); setDistrict(""); onApply(normalized); return true; }
     catch (e) { setError(e instanceof Error ? e.message : "검색 조건을 확인해 주세요."); }
   }
   return <form ref={formRef} className="farm-search-editor farm-server-search" role="search" aria-label="공고 서버 상세검색"
@@ -62,14 +62,14 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
     </div>
     {options.loading && <p role="status">검색 선택지를 불러오고 있어요.</p>}
     {options.error && <><p role="alert">{options.error.message}</p><button type="button" className="secondary" onClick={options.error.sessionChanged ? onCheckSession : options.retry}>{options.error.sessionChanged ? "로그인 상태 확인" : "검색 선택지 다시 조회"}</button></>}
-    <fieldset hidden={panel !== 0} disabled={!options.data}><legend>근무지역<button type="button" className="farm-search-section-reset" disabled={!draft.regions.length} onClick={()=>{setDraft(v=>({...v,regions:[]}));setProvince("");setDistrict("");}}>초기화</button></legend><div className="form-grid">
+    <fieldset hidden={panel !== 0} disabled={!options.data}><legend>근무지역<button type="button" className="farm-search-section-reset" disabled={!draft.regions.length&&!province} onClick={()=>{setDraft(v=>({...v,regions:[]}));setProvince("");setDistrict("");}}>초기화</button></legend><div className="form-grid">
       <label>시·도<select value={province} onChange={e => { setProvince(e.currentTarget.value); setDistrict(""); }}>
         <option value="">시·도 선택</option>{provinces.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
       <label>시·군·구<select value={district} disabled={!province} onChange={e => setDistrict(e.currentTarget.value)}>
         <option value="">전체</option>{districts.filter(d => d.provinceCode === province).map(d => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>
-    </div><button type="button" className="secondary" disabled={!province} onClick={() => { try { const regions = normalizeServerSearch({ ...emptyServerSearch, regions: [...draft.regions, district || province] }).regions; setDraft({ ...draft, regions }); setError(""); } catch (e) { setError(e instanceof Error ? e.message : "지역을 확인해 주세요."); } }}>지역 추가</button>
+    </div><button type="button" className="secondary" disabled={!province} onClick={() => { try { const regions = normalizeServerSearch({ ...emptyServerSearch, regions: [...draft.regions, district || province] }).regions; setDraft({ ...draft, regions }); setProvince(""); setDistrict(""); setError(""); } catch (e) { setError(e instanceof Error ? e.message : "지역을 확인해 주세요."); } }}>지역 추가</button>
       <div className="farm-active-filters farm-preference-region-tags">{draft.regions.map(code => <button type="button" key={code}
-        onClick={() => setDraft(v => ({ ...v, regions: v.regions.filter(c => c !== code) }))}>{label(code)} ×</button>)}</div>
+        onClick={() => {setDraft(v => ({ ...v, regions: v.regions.filter(c => c !== code) }));setProvince("");setDistrict("");}}>{label(code)} ×</button>)}</div>
     </fieldset>
     <fieldset hidden={panel !== 1} disabled={!options.data}><legend>품목<button type="button" className="farm-search-section-reset" disabled={!draft.cropCodes.length} onClick={()=>setDraft(v=>({...v,cropCodes:[]}))}>초기화</button></legend>
      <FarmCropPicker crops={crops} selected={draft.cropCodes} onChange={cropCodes=>setDraft(v=>({...v,cropCodes}))} onError={setError}/>

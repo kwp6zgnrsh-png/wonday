@@ -1,7 +1,7 @@
 // App 전체에서 맞춤 설정·맞춤 일자리 연결을 확인한다(검증자 작성, 2026-12-04). 모든 fetch는 모의 함수다.
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
-import { CSRF, EMPLOYER, WORKER, byText, click, deferred, flush, installDom, installFetch, json, viteServer } from "./farm-login-support.mjs";
+import { CSRF, EMPLOYER, WORKER, byText, click, deferred, flush, installDom, installFetch, json, setInput, viteServer } from "./farm-login-support.mjs";
 import { installApplyTimers } from "./farm-apply-support.mjs";
 import { DETAIL_URL, detail, page, posting, range } from "./farm-job-support.mjs";
 import { options } from "./farm-job-server-search-support.mjs";
@@ -143,3 +143,18 @@ async function pickGroups(codes){
 }
 
 async function choose(el,value){await act(async()=>{Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set.call(el,value);el.dispatchEvent(new window.Event('change',{bubbles:true}));});await settle();}
+
+test("[PR147] 관심 조건 저장 중 계좌 카드로 이동하면 늦은 저장 성공이 계좌 입력을 가리지 않음",async()=>{
+ await openSettings();await press(form().querySelector('.farm-preferences-confirm input'));
+ const response=deferred();fx.on("PUT",URL_,()=>response.promise);await press(btn("관심 조건 저장",form()));
+ await press(byText(container,'.farm-profile-menu-grid button','급여 수령 계좌'));
+ await press(byText(container,'.farm-bank-options button','우리은행'));
+ const holder=container.querySelector('input[name="accountHolderName"]');
+ await act(async()=>setInput(holder,"입력 중인 예금주"));await settle();
+ assert.equal(puts(fx)[0].signal.aborted,false,"카드 전환은 전송 중인 저장을 취소하지 않음");
+ response.resolve(ok(saved(1,fields([],[],[]))));await settle();
+ assert.equal(container.querySelector('.farm-profile').dataset.profilePanel,'salary');
+ assert.equal(container.querySelector('.farm-profile-salary-panel').hidden,false);
+ assert.equal(container.querySelector('input[name="accountHolderName"]').value,"입력 중인 예금주");
+ assert.equal(puts(fx).length,1);
+});

@@ -67,7 +67,7 @@ describe("편집기", () => {
   for (const [l, reply] of [["실패", () => json(500, {})], ["대기", () => deferred().promise]])
     test("선택지 조회 " + l + ": 지역·품목만 막히고 저장된 지역 빼기·작업군·저장은 가능", async () => {
       optionsReply = reply; stored = saved(1, fields(["41", "11"])); await draw(); assert.ok(sel()[0].matches(":disabled")); assert.ok(form().querySelector(".farm-crop-picker").closest("fieldset").matches(":disabled")); assert.ok(!sel()[2].matches(":disabled"));
-      assert.deepEqual([...form().querySelectorAll(".farm-crop-picker + .farm-preference-region-tags button")].map(()=>CROP), [CROP], "저장 품목 유지"); assert.ok(!/undefined/.test(text())); await press(btn("11 전체 ×")); await pickGroups( ["FACILITY_HARVEST"]); await press(check()); fx.on("PUT", URL_, accept); await press(saveBtn());
+      assert.deepEqual([...form().querySelectorAll(".farm-crop-picker + .farm-preference-region-tags button")].map(()=>CROP), [CROP], "저장 품목 유지"); assert.ok(!/undefined/.test(text())); assert.equal(btn("11 전체 ×").matches(":disabled"),false,"저장된 지역 삭제는 선택지 조회와 독립");await press(btn("11 전체 ×")); await pickGroups( ["FACILITY_HARVEST"]); await press(check()); fx.on("PUT", URL_, accept); await press(saveBtn());
       assert.deepEqual(bodyOf(puts(fx)[0]), { expectedVersion: 1, ...fields(["41"], [CROP], ["FACILITY_HARVEST"]) });
     });
   test("선택지 다시 조회로 복구", async () => { optionsReply = () => json(500, {}); await draw(); optionsReply = () => ok(options()); await press(btn("선택지 다시 조회")); assert.ok(!sel()[0].matches(":disabled")); });

@@ -246,7 +246,7 @@ export function FarmJobList({ onRefresh, employer, serverSearchContent, serverRe
 }
 
 export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount, salaryAccountContent, onEditProfile, registerSalaryAccount = false, logoutPending = false }: {
-  onEditProfile?: (page: "이력서·경력" | "맞춤 설정") => void;
+  onEditProfile?: (page: "이력서·경력" | "맞춤 설정" | "급여 수령 계좌") => void;
   registerSalaryAccount?: boolean;
   employer: boolean;
   displayName?: string;
@@ -301,7 +301,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
   const [previousContext, setPreviousContext] = useState("");
   if (previousContext !== context) {
     setPreviousContext(context);
-    if (registerSalaryAccount) setProfilePanel("salary");
+    if (registerSalaryAccount || activeMetric === "급여 수령 계좌") setProfilePanel("salary");
     else if (activeMetric === "이력서·경력") setProfilePanel("resume");
     else if (activeMetric === "맞춤 설정") setProfilePanel("preferences");
     else if (activeMetric === "찜한 일자리" || activeMetric === "맞춤 일자리") setProfilePanel("jobs");
@@ -361,6 +361,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           onClick={() => {
             if (key === "insurance") { onInsurance(); return; }
             setProfilePanel(key);
+            if (key === "salary") onEditProfile?.("급여 수령 계좌");
             if (key === "resume") onEditProfile?.("이력서·경력");
             if (key === "preferences") onEditProfile?.("맞춤 설정");
             requestAnimationFrame(() => {
