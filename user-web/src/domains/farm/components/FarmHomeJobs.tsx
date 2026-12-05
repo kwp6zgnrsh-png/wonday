@@ -122,9 +122,9 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
               <span className="farm-home-job-facts"><span>작업품목</span><span>{job.crop} · {job.type}</span></span>
               <span className="farm-home-job-facts"><span>근무시간</span><span>{job.serverPosting ? "상세에서 확인" : job.start + "–" + job.end} · 하루 {job.count}명</span></span>
               {job.serverEmployerPosting && <span className="farm-home-job-facts"><span>지원 현황</span><span>지원자 {job.applicantCount}명 · 지원 대기 {job.pendingCount}명</span></span>}
-              <span className="farm-home-job-wage">일급 <strong>{won.format(job.wage)}원</strong></span>
               </button>
               <div className="farm-job-list-actions">
+                <span className="farm-home-job-wage">일급 <strong>{won.format(job.wage)}원</strong></span>
                 {onToggleFavorite && <FarmFavoriteButton postingId={job.serverPosting ? job.id : undefined} title={job.title} selected={favoriteIds.includes(job.id)} onClick={() => onToggleFavorite(job)} />}
               </div>
             </article>;

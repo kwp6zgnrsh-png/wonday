@@ -829,7 +829,8 @@
 .farm-home-job-item > .farm-job-list-actions { padding: 0 14px 8px 16px; border-left: 4px solid var(--farm-green); }
 .farm-home-job-item .farm-home-job-row { padding-bottom: 8px; }
 .farm-home-job-item { position: relative; }
-.farm-home-job-item > .farm-job-list-actions { justify-content: flex-end; }
+.farm-home-job-item > .farm-job-list-actions { align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.farm-home-job-item > .farm-job-list-actions .farm-home-job-wage { flex: 1; min-width: 0; }
 
 .farm-ui .login-page .segmented { background: var(--farm-mint); }
 
