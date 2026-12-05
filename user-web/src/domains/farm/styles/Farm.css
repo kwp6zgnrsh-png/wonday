@@ -1749,15 +1749,15 @@
 /* 실제 공고 지원: 기존 날짜 행·주요 버튼의 형태를 유지한다. */
 .farm-ui .farm-server-apply { padding: 0; margin-top: 14px; border-top: 0; }
 .farm-ui .farm-server-apply .primary { width: 100%; }
-.farm-ui .farm-posting-apply-panel { margin-top: 18px; background: var(--farm-green); border-radius: 20px; }
+.farm-ui .farm-posting-apply-panel { margin-block: 20px 28px; padding-block: 20px; background: #e8f2e5; border-radius: 0; border-block: 1px solid #cbdcc7; }
 .farm-ui .farm-posting-apply-panel > h3,
-.farm-ui .farm-posting-apply-panel > .farm-query-caption { color: #fff; }
+.farm-ui .farm-posting-apply-panel > .farm-query-caption { color: var(--farm-dark); }
 .farm-ui .farm-posting-apply-panel > .farm-empty { background: #fff; color: var(--farm-ink); }
-.farm-ui .farm-posting-apply-panel button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.farm-ui .farm-posting-apply-panel .farm-server-date { background: #fff; }
-.farm-ui .farm-posting-apply-panel .farm-server-date[aria-pressed="true"] { background: #fff; border-color: #bce99e; box-shadow: inset 0 0 0 2px #bce99e; }
+.farm-ui .farm-posting-apply-panel button:focus-visible { outline: 2px solid var(--farm-green); outline-offset: 3px; }
+.farm-ui .farm-posting-apply-panel .farm-server-date { background: #fff; border-color: #65866b; }
+.farm-ui .farm-posting-apply-panel .farm-server-date[aria-pressed="true"] { background: #fff; border-color: #246847; box-shadow: inset 0 0 0 2px #246847; }
 .farm-ui .farm-posting-apply-panel .farm-server-date:disabled { opacity: 1; color: #6b7770; }
-.farm-ui .farm-posting-apply-panel .farm-server-apply .primary { background: #fff; color: var(--farm-green); }
+.farm-ui .farm-posting-apply-panel .farm-server-apply .primary { background: #fff; color: var(--farm-green); border: 1px solid #b8d2b5; border-radius: 14px; }
 .farm-ui .farm-posting-apply-panel .farm-server-apply .primary:disabled { background: #fff; color: #6b7770; opacity: 1; }
 .farm-ui .farm-server-application { margin: 14px var(--farm-inset); }
 .farm-ui .farm-server-application .farm-auth-error { margin: 10px 0; }
