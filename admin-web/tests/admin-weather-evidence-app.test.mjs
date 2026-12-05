@@ -20,3 +20,25 @@ test('이번 회차가 실패하면 같은 작업의 이전 성공 원본을 이
 test('원본 조회 403은 기존 표와 이력을 함께 제거한다',async()=>{await mount();await press('.preview-work-list button',STATION.name);fx.on('GET','/api/insurance/admin/weather/collections/501',empty(403));await press('.data-detail-tabs button','원본 XML');assert.ok($('.admin-access-error'));assert.equal($('.preview-data-detail'),null);});
 test('이력 조회 실패는 수집 완료 수치를 지우거나 실제 수집 실패로 바꾸지 않는다',async()=>{fx.on('GET','/api/insurance/admin/weather/batches/history?date='+JOB.observationDate,empty(503));await mount();assert.match($('.preview-summary').textContent,/100%/);assert.match(container.textContent,/수집 이력 조회 실패/);assert.equal(container.querySelectorAll('.preview-work-list>button').length,46);});
 test('이전 관측소의 늦은 관측 응답은 다음 선택의 표를 덮어쓰지 않는다',async()=>{const p=progress();p.targets[1]={...p.targets[1],jobId:302,attemptId:702,collectionId:502,stationCode:'OTHER',observationDate:JOB.observationDate};fx.on('GET','/api/insurance/admin/weather/batches?date='+JOB.observationDate,json(200,p));const late=deferred();late.promise.ignoreAbort=true;fx.on('GET','/api/insurance/admin/weather/collections/501/observations',late.promise);const c={...COLLECTION,id:502,stationCode:'OTHER'},b=evidence(c);b.observations.forEach(r=>{r.temperatureC=19;r.quality.temp='OBSERVED';});fx.always('GET','/api/insurance/admin/weather/collection-jobs/302',()=>json(200,{...SUCCESS_JOB,id:302,stationCode:'OTHER',lastCollectionId:502})).always('GET','/api/insurance/admin/weather/collection-jobs/302/attempts?limit=20',()=>json(200,page([]))).always('GET','/api/insurance/admin/weather/collections/502/observations',()=>json(200,b));await mount();await press('.preview-work-list button',STATION.name);await press('button','전체 내역');await press('.preview-work-list button','OTHER');late.resolve(json(200,evidence()));await settle();assert.match($('.observations-table').textContent,/19.00/);assert.doesNotMatch($('.observations-table').textContent,/30.00/);});
+
+for(const readFails of [false,true]) test(`재수집 응답 유실 후 상태 조회 ${readFails?'실패와 복구':'지연'} 동안 추가 POST를 막는다`,async()=>{
+ const path='/api/insurance/admin/weather/batches',failed=progress();
+ failed.state='COMPLETED_WITH_FAILURES';failed.succeeded=45;failed.failed=1;failed.successRate=98;
+ failed.targets[0]={...failed.targets[0],state:'FAILED',collectionId:null,errorCode:'WEATHER_SERVICE_UNAVAILABLE'};
+ fx.always('GET',path+'?date='+JOB.observationDate,()=>json(200,failed))
+   .always('GET','/api/insurance/auth/csrf',()=>json(200,{headerName:'X-CSRF-TOKEN',token:'csrf'}))
+   .on('POST',path,new TypeError('Response lost after registration'));
+ await mount();assert.equal($('.preview-collect').disabled,false);
+ await press('.preview-collect','실패한 자료 재수집');assert.equal($('.preview-collect').disabled,true);
+ await press('.preview-collect','실패한 자료 재수집');
+ const delayed=deferred();fx.on('GET',path+'?date='+JOB.observationDate,delayed.promise);
+ await press('.text-button','수집 상태 새로고침');assert.equal($('.preview-collect').disabled,true);
+ await press('.preview-collect','실패한 자료 재수집');
+ assert.equal(fx.calls.filter(c=>c.method==='POST'&&c.url===path).length,1);
+ delayed.resolve(readFails?empty(503):json(200,failed));await settle();
+ if(readFails){assert.equal($('.preview-collect').disabled,true);await press('.preview-collect','실패한 자료 재수집');assert.equal(fx.calls.filter(c=>c.method==='POST'&&c.url===path).length,1);await press('.text-button','수집 상태 새로고침');}
+ assert.equal($('.preview-collect').disabled,false);assert.equal($('.weather-query-error'),null);
+ assert.equal(fx.calls.filter(c=>c.method==='POST'&&c.url===path).length,1);
+ fx.on('POST',path,json(202,progress()));await press('.preview-collect','실패한 자료 재수집');
+ assert.equal(fx.calls.filter(c=>c.method==='POST'&&c.url===path).length,2);
+});

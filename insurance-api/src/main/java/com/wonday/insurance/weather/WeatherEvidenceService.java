@@ -33,8 +33,8 @@ class WeatherEvidenceService {
             throw new WeatherException(HttpStatus.BAD_REQUEST,"INVALID_WEATHER_DATE","A present or past date is required");
         var codes=List.copyOf(scope.names().keySet());
         var args=new ArrayList<Object>(); args.add(date); args.add(date.minusDays(1)); args.add(date); args.addAll(codes);
-        // Include prior retries since round registration and the referenced result even if reused.
-        // Job uniqueness (station/date) retains failed attempts after the round's key is reset.
+        // A station/date job is shared by adjacent rounds. Only this round's preserved
+        // request keys and explicitly reused attempt belong to its history.
         var rows=jdbc.query("""
             select distinct a.id,a.job_id,j.station_code,j.observation_date,a.state,a.started_at,a.finished_at,
               a.error_code,a.collection_id,c.observation_count
@@ -43,8 +43,10 @@ class WeatherEvidenceService {
             join weather_collection_attempt a on a.job_id=j.id
             left join weather_collection c on c.id=a.collection_id
             where r.run_date=? and r.observation_date in (?,?) and r.station_code in (%s)
-              and (a.started_at>=r.created_at or a.id=r.last_attempt_id
-                or (a.requested_by_member_id=r.requested_by_member_id and a.request_key=r.request_key))
+              and (a.id=r.last_attempt_id
+                or (a.requested_by_member_id=r.requested_by_member_id and a.request_key=r.request_key)
+                or exists (select 1 from weather_daily_request_key k where k.request_id=r.id
+                  and k.requested_by_member_id=a.requested_by_member_id and k.request_key=a.request_key))
             order by a.started_at desc,a.id desc limit 501
             """.formatted(String.join(",",Collections.nCopies(codes.size(),"?"))),
             (rs,i)->new Attempt(rs.getLong(1),rs.getLong(2),rs.getString(3),rs.getObject(4,LocalDate.class),rs.getString(5),
