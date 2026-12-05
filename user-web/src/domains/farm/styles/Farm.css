@@ -12,7 +12,7 @@
   --farm-dark: #183c28;
   --farm-muted: #50655a;
   --farm-line: #e1ebe1;
-  --farm-paper: #f4f8f3;
+  --farm-paper: #fcfdfb;
   --farm-mint: #e5f3e1;
   --farm-bright: #77c56d;
   --farm-warm: #f5be65;
@@ -2141,3 +2141,9 @@
 .farm-ui .farm-screen > .farm-query-pages:empty { display: none; }
 .farm-ui .farm-screen:has(.farm-server-search) { padding-bottom: 8px; }
 .farm-ui .farm-screen:has(.farm-server-search) .farm-list > .farm-empty { margin-bottom: 8px; }
+.studio.farm-ui { --studio-home-background: linear-gradient(to bottom, #fdfefb 0%, #f7faf2 55%, #eef4e6 100%); }
+.farm-ui .farm-server-search > fieldset > legend,
+.farm-ui .farm-server-search .farm-search-summary-title,
+.farm-ui .farm-list-results-band { background: #f1f7ef; }
+
+.farm-region-filter-label { display: inline-block; flex-shrink: 0; white-space: nowrap; line-height: 1.2; text-align: center; }

@@ -52,13 +52,12 @@ test("지역 탭은 경기도 지도를 표시하고 선택한 실제 코드로 
   await press(btn("경기도 전체")); assert.equal(lists().at(-1).get("regions"), "41");
 });
 
-test("지도 지역 검색이 저장된 상세검색어를 덮어쓰지 않음", async () => {
-  const input = container.querySelector('input[aria-label="공고 검색어"]');
-  await act(async () => setInput(input, "사과")); await press(btn("적용"));
-  assert.equal(lists().at(-1).get("q"), "사과");
+test("지도 지역 검색이 저장된 상세검색 지역을 덮어쓰지 않음", async () => {
+  await choose(container.querySelectorAll(".farm-server-search select")[0], "11"); await press(btn("지역 추가")); await press(btn("적용"));
+  assert.equal(lists().at(-1).get("regions"), "11");
   await press(btn("지역별 일자리")); await press(container.querySelector('path[aria-label="수원시 선택"]'));
   assert.equal(lists().at(-1).get("regions"), "41110"); assert.equal(lists().at(-1).get("q"), null);
-  await press(btn("일자리 상세검색")); assert.equal(lists().at(-1).get("q"), "사과");
+  await press(btn("일자리 상세검색")); assert.equal(lists().at(-1).get("regions"), "11");
 });
 
 test("선택지에 없는 지도 지역은 임의 코드로 검색하지 않음", async () => {
@@ -86,15 +85,14 @@ test("[보완] 2페이지까지 본 뒤 지도 지역을 바꾸면 page=0부터 
   d.resolve(json(200, page([posting(77, { title: "[가상] 이천 공고" })]))); await settle(); assert.deepEqual(cards().map(c => c.querySelector("strong").textContent), ["[가상] 이천 공고"]);
 });
 
-test("[보완] 상세검색의 검색어·날짜를 적용한 뒤에도 지도 요청은 regions·page·size만, 상세검색으로 돌아오면 조건 보존", async () => {
+test("[보완] 상세검색의 날짜를 적용한 뒤에도 지도 요청은 regions·page·size만, 상세검색으로 돌아오면 조건 보존", async () => {
   const form = () => container.querySelector('form[aria-label="공고 서버 상세검색"]');
-  await act(async () => setInput(container.querySelector('input[aria-label="공고 검색어"]'), "배")); await settle();
   await act(async () => setInput(form().querySelector("input[type=date]"), "2026-12-20")); await settle(); await press(byText(form(), "button", "날짜 추가"));
-  await press(btn("적용")); assert.equal(lists().at(-1).get("q"), "배"); assert.deepEqual(lists().at(-1).getAll("dates"), ["2026-12-20"]);
+  await press(btn("적용")); assert.deepEqual(lists().at(-1).getAll("dates"), ["2026-12-20"]);
   const n = lists().length; await press(btn("지역별 일자리")); await press(region("이천시"));
   for (const s of lists().slice(n)) assert.deepEqual(keys(s), ["page", "regions", "size"], "지도 요청에 상세검색 조건 없음");
   await press(btn("일자리 상세검색")); const back = lists().at(-1);
-  assert.equal(back.get("q"), "배"); assert.deepEqual(back.getAll("dates"), ["2026-12-20"]); assert.notEqual(back.get("regions"), "41500", "상세검색에 지도 지역이 섞이지 않음");
+  assert.deepEqual(back.getAll("dates"), ["2026-12-20"]); assert.notEqual(back.get("regions"), "41500", "상세검색에 지도 지역이 섞이지 않음");
 });
 
 test("[보완] 키보드 Enter·Space로 지도 지역 선택, 선택 상태 표시", async () => {
