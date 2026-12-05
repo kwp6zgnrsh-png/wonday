@@ -67,3 +67,11 @@ test("회원 확인 실패는 오류와 로그인 확인 버튼을 제공하고 
 test("실패 뒤 세션 재확인 중에는 복구 버튼을 잠그고 중복 호출하지 않음",async()=>{let n=0;manager={...manager,ready:false,sessionChecking:true,sessionError:new Error("계정 확인 필요"),recheckSession:()=>n++};await render(h(Notice,{actions:manager}));assert.equal(btn("찜 로그인 상태 확인").getAttribute("aria-disabled"),"true");assert.equal(container.querySelector('[role=alert]'),null);assert.ok(container.querySelector('[role=status]'));await act(async()=>btn("찜 로그인 상태 확인").click());assert.equal(n,0);});
 for(const [name,reply,expected] of [["성공",()=>state,"H3"],["실패",()=>null,"BUTTON"]])test("찜 해제 "+name+" 뒤 포커스 위치",async()=>{manager={...manager,items:[listItem("ENDED")],toggle:async()=>reply()};await render(listView());const b=container.querySelector(".farm-list-favorite");b.focus();await act(async()=>b.click());await act(async()=>{await flush(8);});assert.equal(document.activeElement.tagName,expected);});
 test("해제 처리 중 사용자가 다른 곳으로 옮긴 포커스는 빼앗지 않음",async()=>{let done;manager={...manager,items:[listItem("ENDED")],toggle:()=>new Promise(r=>{done=r;})};await render(listView());const b=container.querySelector(".farm-list-favorite");b.focus();await act(async()=>b.click());const other=btn("찜 목록 새로 조회");other.focus();await act(async()=>{done(state);await flush(8);});assert.equal(document.activeElement,other);});
+
+test("창 이탈 안내는 실제 확인 대기·오류와 구분하고 개인정보·복구 버튼을 숨김",async()=>{
+ manager={...manager,ready:false,sessionAway:true,sessionChecking:false,countError:new Error("비밀")};
+ await render(h(Notice,{actions:manager,titles:{101:"사과 공고"}}));
+ assert.match(container.querySelector('[role=status]').textContent,/창으로 돌아오면 찜 상태를 자동 확인/);
+ assert.doesNotMatch(container.textContent,/확인하고 있어요|비밀|사과 공고/);
+ assert.equal(container.querySelector('[role=alert]'),null);assert.equal(btn("찜 로그인 상태 확인"),undefined);
+});

@@ -16,6 +16,7 @@ const vite = await viteServer();
 after(() => vite.close());
 const P = await vite.ssrLoadModule("/src/domains/farm/model/farmJobPresentation.ts");
 const { default: FarmPostingDetail } = await vite.ssrLoadModule("/src/domains/farm/components/FarmPostingDetail.tsx");
+const { FarmFavoriteContext } = await vite.ssrLoadModule("/src/domains/farm/model/farmFavoriteContext.ts");
 const { default: FarmCursorList } = await vite.ssrLoadModule("/src/domains/farm/components/FarmCursorList.tsx");
 const { FarmJobCard, FarmJobList } = await vite.ssrLoadModule("/src/domains/farm/components/FarmDiscovery.tsx");
 const { default: FarmHomeJobs } = await vite.ssrLoadModule("/src/domains/farm/components/FarmHomeJobs.tsx");
@@ -31,6 +32,14 @@ async function render(element) {
 const button = text => byText(container, "button", text);
 const press = async el => { await act(async () => { click(el); }); await settle(); };
 const dateRows = () => [...container.querySelectorAll(".farm-server-date")];
+const assertDisplayedDetailLocked = () => {
+  assert.ok(container.textContent.includes(detail(7).title), "기존 공고 제목 유지");
+  assert.equal(dateRows().length, detail(7).schedules.length, "실제 일정 행 유지");
+  assert.ok(dateRows().every(row => row.disabled), "표시된 일정 선택 잠금");
+  const submit = container.querySelector(".farm-server-apply button");
+  assert.ok(submit, "실제 지원 버튼 유지");
+  assert.equal(submit.disabled, true, "표시된 지원 버튼 잠금");
+};
 
 beforeEach(() => { localStorage.clear(); fx = installFetch(); clock = installTimers(); });
 afterEach(async () => {
@@ -743,3 +752,124 @@ describe("[보완] FarmRegionMap 건수 표시 기본값", () => {
     assert.doesNotMatch(container.querySelector(".farm-region-map").textContent, /\d+\s*건/);
   });
 });
+
+test("Alt+Tab 중 공개 공고 상세 유지·지원 잠금, 복귀 조회 완료 뒤에만 지원 가능",async()=>{
+ meAlways(fx).always("GET",DETAIL_URL(7),()=>json(200,detail(7)));
+ await render(h(FarmPostingDetail,{memberId:WORKER.id,postingId:7,onCheckSession:()=>{}}));await press(dateRows()[0]);
+ const submit=()=>container.querySelector(".farm-server-apply button");
+ assert.equal(submit().disabled,false);
+ await act(async()=>window.dispatchEvent(new window.Event("blur")));await settle();
+ assert.ok(container.querySelector(".farm-job-detail"));assert.ok(dateRows().length>0);assert.equal(submit().disabled,true);
+ const gate=deferred();fx.on("GET",DETAIL_URL(7),()=>gate.promise);
+ await act(async()=>window.dispatchEvent(new window.Event("focus")));await settle();
+ assertDisplayedDetailLocked();assert.deepEqual(nonGet(fx),[]);
+ gate.resolve(json(200,detail(7)));await settle();assert.equal(submit().disabled,false);assert.deepEqual(nonGet(fx),[]);
+});
+
+test("지원 성공 결과는 창 이탈 중 숨기고 복귀 확인 뒤 복원, 자동 POST 없음",async()=>{
+ meAlways(fx).always("GET",DETAIL_URL(7),()=>json(200,detail(7)))
+  .always("GET",CSRF_URL,()=>json(200,CSRF)).on("POST",APPLY_URL(7),receiptFor(7));
+ await render(h(FarmPostingDetail,{memberId:WORKER.id,postingId:7,onCheckSession:()=>{}}));
+ await press(dateRows()[0]);await press(container.querySelector(".farm-server-apply button"));
+ assert.ok(container.querySelector(".farm-application-receipt"));const n=postCalls(fx).length;
+ await act(async()=>window.dispatchEvent(new window.Event("blur")));await settle();
+ assert.equal(container.querySelector(".farm-application-receipt"),null);
+ const gate=deferred();fx.on("GET",DETAIL_URL(7),()=>gate.promise);
+ await act(async()=>window.dispatchEvent(new window.Event("focus")));await settle();
+ assertDisplayedDetailLocked();assert.equal(container.querySelector(".farm-application-receipt"),null);
+ assert.equal(postCalls(fx).length,n);
+ gate.resolve(json(200,detail(7)));await settle();
+ assert.ok(container.querySelector(".farm-application-receipt"));assert.equal(postCalls(fx).length,n);
+});
+
+test("[D-1] 미확정 지원은 찜 세션 복귀 확인 중에도 동일 키·본문을 보존하고 자동 재조회·재접수하지 않음", async () => {
+  meAlways(fx).always("GET", DETAIL_URL(7), () => json(200, detail(7)))
+    .always("GET", CSRF_URL, () => json(200, CSRF))
+    .on("POST", APPLY_URL(7), json(500, {})).on("POST", APPLY_URL(7), receiptFor(7));
+  const screen = ready => h(FarmFavoriteContext.Provider, { value: { ready } },
+    h(FarmPostingDetail, { memberId: WORKER.id, postingId: 7, onCheckSession: () => {} }));
+  await render(screen(true)); await press(dateRows()[0]); await press(container.querySelector(".farm-server-apply button"));
+  const first = postCalls(fx)[0];
+  const gets = () => fx.calls.filter(c => c.url === DETAIL_URL(7)).length;
+  assert.ok(button("같은 요청으로 접수 확인")); assert.equal(gets(), 1);
+  await act(async () => window.dispatchEvent(new window.Event("blur"))); await render(screen(false));
+  assert.equal(button("같은 요청으로 접수 확인"), undefined);
+  await act(async () => {
+    window.dispatchEvent(new window.Event("focus"));
+    window.dispatchEvent(new window.Event("pageshow"));
+    document.dispatchEvent(new window.Event("visibilitychange"));
+  }); await settle();
+  assert.equal(gets(), 1); assert.equal(postCalls(fx).length, 1);
+  assert.equal(button("같은 요청으로 접수 확인"), undefined, "세션 확인 대기 중 개인정보·복구 조작 숨김");
+  assertDisplayedDetailLocked();
+  await render(screen(true));
+  assert.ok(button("같은 요청으로 접수 확인")); assert.equal(gets(), 1);
+  await press(button("같은 요청으로 접수 확인"));
+  const second = postCalls(fx)[1];
+  assert.equal(headerOf(second, "Idempotency-Key"), headerOf(first, "Idempotency-Key"));
+  assert.equal(second.init.body, first.init.body);
+  assert.match(container.querySelector(".farm-application-receipt").textContent, /지원 접수 완료/);
+});
+
+test("[D-1] focus·visible 연속 복귀와 상세 조회 대기 중 추가 복귀는 GET 한 번만 시작", async () => {
+  meAlways(fx).always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+  await render(h(FarmPostingDetail, { memberId: WORKER.id, postingId: 7, onCheckSession: () => {} }));
+  await press(dateRows()[0]);
+  const gate = deferred(); fx.on("GET", DETAIL_URL(7), () => gate.promise);
+  const gets = () => fx.calls.filter(c => c.url === DETAIL_URL(7)).length;
+  await act(async () => {
+    window.dispatchEvent(new window.Event("focus"));
+    document.dispatchEvent(new window.Event("visibilitychange"));
+    window.dispatchEvent(new window.Event("pageshow"));
+  }); await settle();
+  assert.equal(gets(), 2, "초기 조회 1회 + 복귀 조회 1회");
+  await act(async () => window.dispatchEvent(new window.Event("focus"))); await settle();
+  assert.equal(gets(), 2); assertDisplayedDetailLocked();
+  gate.resolve(json(200, detail(7))); await settle();
+  assert.equal(container.querySelector(".farm-server-apply button").disabled, false);
+  assert.deepEqual(postCalls(fx), []);
+});
+
+for (const status of [401, 403])
+  test("[O-1 개인정보] 복귀 조회 " + status + "는 보관 공고와 이전 지원 결과를 다시 표시하지 않음", async () => {
+    meAlways(fx).always("GET", DETAIL_URL(7), () => json(200, detail(7)))
+      .always("GET", CSRF_URL, () => json(200, CSRF)).on("POST", APPLY_URL(7), receiptFor(7));
+    await render(h(FarmPostingDetail, { memberId: WORKER.id, postingId: 7, onCheckSession: () => {} }));
+    await press(dateRows()[0]); await press(container.querySelector(".farm-server-apply button"));
+    assert.ok(container.querySelector(".farm-application-receipt"));
+    await act(async () => window.dispatchEvent(new window.Event("blur"))); await settle();
+    const gate = deferred(); fx.on("GET", DETAIL_URL(7), () => gate.promise);
+    await act(async () => window.dispatchEvent(new window.Event("focus"))); await settle();
+    assertDisplayedDetailLocked();
+    assert.equal(container.querySelector(".farm-application-receipt"), null);
+    gate.resolve(empty(status)); await settle();
+    assert.equal(dateRows().length, 0);
+    assert.ok(!container.textContent.includes(detail(7).title));
+    assert.equal(container.querySelector(".farm-application-receipt"), null);
+    assert.ok(button("로그인 상태 다시 확인"));
+    assert.equal(postCalls(fx).length, 1);
+  });
+
+for (const switchKind of ["member", "posting"])
+  test("[O-1 소유권] 보관 상세는 " + switchKind + " 변경의 초기 조회나 늦은 응답에 재사용하지 않음", async () => {
+    let member = WORKER;
+    fx.always("GET", "/api/farm/auth/me", () => json(200, member))
+      .always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    const screen = (memberId, postingId) => h(FarmPostingDetail, { memberId, postingId, onCheckSession: () => {} });
+    await render(screen(WORKER.id, 7)); assert.equal(dateRows().length, 2);
+    const old = lateIgnoringAbort(); fx.on("GET", DETAIL_URL(7), old.promise);
+    await act(async () => window.dispatchEvent(new window.Event("focus"))); await settle();
+    assertDisplayedDetailLocked();
+    const next = deferred();
+    const nextMemberId = switchKind === "member" ? WORKER.id + 1 : WORKER.id;
+    const nextPostingId = switchKind === "posting" ? 8 : 7;
+    member = { ...WORKER, id: nextMemberId };
+    fx.on("GET", DETAIL_URL(nextPostingId), () => next.promise);
+    await render(screen(nextMemberId, nextPostingId));
+    assert.equal(dateRows().length, 0); assert.ok(!container.textContent.includes(detail(7).title));
+    old.resolve(json(200, detail(7))); await settle();
+    assert.equal(dateRows().length, 0); assert.ok(!container.textContent.includes(detail(7).title));
+    next.resolve(json(200, detail(nextPostingId, { title: "새 소유 범위 공고" }))); await settle();
+    assert.ok(container.textContent.includes("새 소유 범위 공고"));
+    assert.equal(dateRows().length, 2); assert.deepEqual(postCalls(fx), []);
+  });
