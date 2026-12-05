@@ -7,7 +7,7 @@ export class AdminApiError extends Error {
   }
 }
 // 관리자 요청은 같은 권한 오류·시간 초과·화면 이동 취소 규칙을 사용한다. POST는 호출부가 CSRF·요청 키를 제공한다.
-type RequestOptions = { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string; successStatus?: 200 | 204;
+type RequestOptions = { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string; successStatus?: 200 | 202 | 204;
   error?: (message: string, status: number, code: string | null, body: unknown) => AdminApiError };
 export async function adminRequest<T>(path: string, parse: (value: unknown) => T, signal?: AbortSignal, messages: Record<string, string> = {}, options: RequestOptions = {}): Promise<T> {
   const controller = new AbortController(); const abort = () => controller.abort();

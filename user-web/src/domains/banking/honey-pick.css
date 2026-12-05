@@ -219,19 +219,9 @@
   padding-block: 12px;
   border-bottom: 1px solid #dce1e7;
 }
-.honey-point-mark { display: grid; place-items: center; width: 34px; aspect-ratio: 1; border-radius: 50%; background: #e8edf1; color: #273b56; font-size: 8px; font-weight: 800; text-align: center; }
-.honey-point-mark[data-color="naver"] { color: #102c16; background: #65d76d; }
-.honey-point-mark[data-color="ssg"] { color: #fff; background: #30333e; }
-.honey-point-mark[data-color="payco"] { color: #fff; background: #ba2f26; }
-.honey-point-mark[data-color="cj"] { color: #fff; background: #523396; }
-.honey-point-mark[data-color="cashback"] { color: #fff; background: #bc3545; }
-.honey-point-mark[data-color="beauty"] { background: #f6f2e9; color: #5e5550; }
-.honey-point-mark[data-color="smile"] { color: #ffe979; background: #354396; }
-.honey-point-mark[data-color="happy"], .honey-point-mark[data-color="city"] { color: #1645b3; background: #edf2ff; }
-.honey-point-mark[data-color="lpoint"] { color: #fff; background: #176bc0; }
-.honey-point-mark[data-color="moneytree"] { color: #fff; background: #ac4929; font-size: 14px; }
-.honey-point-mark[data-color="oil"] { color: #9df17e; background: #1c377c; }
-.honey-point-mark[data-color="bc"], .honey-point-mark[data-color="coupang"] { color: #a62c24; background: #f8eae8; }
+.honey-point-mark { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: #fff; }
+.honey-point-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.honey-point-mark[data-partner="oil"] img, .honey-point-mark[data-partner="bc"] img { width: 90%; height: 90%; }
 .honey-point-name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .honey-point-details small { display: block; color: #69737d; font-size: 12px; margin-top: 3px; }
 .honey-point-badge { padding: 2px 5px; border-radius: 10px; background: #edf5ff; color: #215db5; white-space: nowrap; font-size: 10px; }
@@ -421,3 +411,9 @@
 .honey-group-offer-image{display:block;align-self:center;width:100%;height:270px;object-fit:contain;margin:18px auto 8px}.honey-screen .honey-offer-card{border-color:#dce1e5;border-radius:17px;padding:20px;gap:10px}.honey-offer-card>strong{font-size:18px;font-weight:650}.honey-offer-copy{font-size:15px;line-height:1.5}.honey-group-offer-tabs{margin:18px 0 24px}
 
 .honey-reference-pager>button{display:flex!important;align-items:center;justify-content:center;line-height:1}.honey-reference-pager>button svg{display:block;width:14px;height:14px;flex-shrink:0}.honey-reference-pager>span{display:flex;align-items:center;justify-content:center;align-self:stretch;line-height:1}
+
+
+/* Keep the insurance pill and the other service tabs on the same text centerline. */
+.honey-tabs[aria-label="우리금융그룹 서비스"] { min-height: 52px; align-items: center; }
+.honey-tabs[aria-label="우리금융그룹 서비스"] > button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; height: 52px; margin: 0; padding: 0 7px; line-height: 20px; }
+.honey-tabs[aria-label="우리금융그룹 서비스"] > button:nth-child(2) { height: 38px; margin: 0 2px; padding: 0 13px; }

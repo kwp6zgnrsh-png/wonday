@@ -1,5 +1,5 @@
 import FarmTimePicker from "./FarmTimePicker";
-import FarmIcon from "./FarmIcon";
+
 import FarmCropPicker from "./FarmCropPicker";
 import { useLayoutEffect, useRef, useState } from "react";
 import { postingWorkGroups } from "../model/farmJobCreateModel";
@@ -17,7 +17,7 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
   useLayoutEffect(() => {
     if (!panelVisit || options.loading) return;
     const frame = requestAnimationFrame(() => {
-      const target = formRef.current?.querySelector<HTMLElement>(".farm-search-input-row");
+      const target = formRef.current?.querySelector<HTMLElement>(".farm-search-filter-toolbar");
       const screen = target?.closest<HTMLElement>(".farm-screen");
       if (!target || !screen) return;
       screen.scrollTo({ top: screen.scrollTop + target.getBoundingClientRect().top - screen.getBoundingClientRect().top, behavior: "smooth" });
@@ -50,10 +50,6 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
         if(target&&screen)screen.scrollTo({top:screen.scrollTop+target.getBoundingClientRect().top-screen.getBoundingClientRect().top-12,behavior:'smooth'});
       });
     }}>
-    <div className="farm-search-input-row">
-      <input aria-label="공고 검색어" value={draft.q} onChange={e=>{const q=e.currentTarget.value;setDraft(v=>({...v,q}));}} placeholder="검색어를 입력해 주세요"/>
-      <button type="submit" aria-label="공고 검색" title="검색" disabled={sessionBlocked}><FarmIcon name="search"/></button>
-    </div>
     <div className="farm-search-filter-toolbar">
     <div className="farm-segmented farm-search-panel-tabs" role="group" aria-label="검색 조건 분류">
       {["근무지역", "품목", "작업군", "근무일·시간"].map((name,index)=><button type="button" key={name} aria-pressed={panel===index} onClick={()=>{setPanel(index);setPanelVisit(n=>n+1);}}>{name}</button>)}
@@ -94,7 +90,7 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
         {name:"작업군",values:draft.workGroupIds.map(code=>postingWorkGroups.find(([id])=>id===code)?.[1]??code)},
         {name:"근무일",values:[...new Set([...draft.dates,...(day?[day]:[])])]},
       ].map(({name,values},index)=><div className="farm-search-condition-item" key={name}>
-        <button type="button" aria-expanded={conditionSummary===index} onClick={()=>setConditionSummary(conditionSummary===index?null:index)}>{name} <b>{values.length}</b><span className="farm-condition-triangle" aria-hidden="true">▾</span></button>
+        <button type="button" aria-expanded={conditionSummary===index} onClick={()=>setConditionSummary(conditionSummary===index?null:index)}>{index===0?<span className="farm-region-filter-label">근무<br/>지역</span>:name} <b>{values.length}</b><span className="farm-condition-triangle" aria-hidden="true">▾</span></button>
         {conditionSummary===index&&<div className="farm-search-condition-values" role="region" aria-label={"선택한 "+name}>
           {values.length?values.map(value=><span key={value}>{value}</span>):<span>선택한 조건이 없어요.</span>}
           {index===3&&(draft.startTime||draft.endTime)&&<span>{draft.startTime||"시작 제한 없음"} ~ {draft.endTime||"종료 제한 없음"}</span>}
