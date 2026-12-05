@@ -58,7 +58,7 @@ public class WorkChangeRecorder {
 	}
 
 	// CHANGE-01·02의 최초 취소와 동일 내용 재요청을 처리한다.
-	// 기존 demo 준비·조기 종료 저장 경로의 동작은 바꾸지 않고, 사용자 요청에만 시작 전 검사를 적용한다.
+	// 신규 취소는 시작 전에만 허용하고 동일 내용 재요청은 최초 결과를 유지한다.
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public RecordedCancellation cancelBeforeStart(long employerId, long assignmentId, WorkChange.Reason reason,
 			WorkChange.WeatherReason weatherReason, String detail) {
@@ -110,35 +110,6 @@ public class WorkChangeRecorder {
 	}
 
 	public record RecordedCancellation(WorkChange change, String timeZone) {}
-
-	// 내부 시연·검증된 변경 저장용이다. 정식 시작 전 취소 API는 cancelBeforeStart를 사용한다.
-	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public long recordValidatedChange(long actorId, long assignmentId, WorkChange.Type type,
-			OffsetDateTime actualEndAt, WorkChange.Reason reason, WorkChange.WeatherReason weatherReason, String detail) {
-		validateReason(reason, weatherReason, detail);
-		if (type == null || (type == WorkChange.Type.EARLY_ENDED && actualEndAt == null)
-				|| (type == WorkChange.Type.CANCELLED && actualEndAt != null)
-				|| (actualEndAt != null && actualEndAt.getNano() % 1000 != 0)) {
-			throw InsuranceApiException.invalidRequest();
-		}
-		var ownership = requireOwner(actorId, assignmentId);
-		streams.ensureExists(ownership.getWorkerId());
-		var stream = streams.lockWorker(ownership.getWorkerId()).orElseThrow(InsuranceApiException::unavailable);
-		// 발행 순번 잠금을 유지하되, 근무 행 → 변경 행 순서를 완료 API와 맞춘다.
-		var assignment = assignments.findByIdForUpdate(assignmentId).orElseThrow(InsuranceApiException::unavailable);
-		requireNotCompleted(assignment);
-		if (changes.findForUpdate(assignmentId).isPresent()) {
-			throw new InsuranceApiException(HttpStatus.CONFLICT, "WORK_CHANGE_ALREADY_EXISTS", "이미 근무 변경이 기록되어 있습니다.");
-		}
-		InsuranceTime.zone(assignment.getAgreedTimeZone());
-		LocalDateTime now = LocalDateTime.ofInstant(clock.instant().truncatedTo(ChronoUnit.MICROS), ZoneOffset.UTC);
-		LocalDateTime effectiveAt = type == WorkChange.Type.CANCELLED ? now
-			: LocalDateTime.ofInstant(actualEndAt.toInstant(), ZoneOffset.UTC);
-		var change = changes.saveAndFlush(new WorkChange(assignmentId, actorId, type, reason, weatherReason, detail,
-			effectiveAt, now));
-		versions.save(new WorkChangeVersion(ownership.getWorkerId(), stream.nextSequence(), change, assignment.getAgreedTimeZone()));
-		return change.getId();
-	}
 
 	// CHANGE-03: 같은 결과 확인과 신규 조기 종료의 시간 검사를 구분한다.
 	@Transactional(isolation = Isolation.READ_COMMITTED)

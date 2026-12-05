@@ -33,4 +33,18 @@ DB 마이그레이션과 기존 데이터는 변경하지 않는다. 이미 만�
 
 정식 인가 규칙 42개와 오류 응답·CSRF·세션/토큰 분리는 단위·정적 확인 범위로 검증했다. 실제 HTTP·Security 필터·DB·통합 테스트는 실행하지 않았다.
 
-관찰 O-1의 남은 demo 로그인·고정 시연 계정 SQL 안내는 문서 두 곳에서 정리했다. O-2의 기존 WorkChangeRecorder 메서드는 현재 외부 API를 제공하지 않고 테스트가 참조하는 기존 메서드이므로 이번 제거 작업에서는 유지한다. O-3의 테스트 프로필 이름과 O-4의 빈 로컬 폴더는 동작 및 Git 변경에 영향을 주지 않는다.
+관찰 O-1의 남은 demo 로그인·고정 시연 계정 SQL 안내는 문서 두 곳에서 정리했다. O-3의 테스트 프로필 이름과 O-4의 빈 로컬 폴더는 동작 및 Git 변경에 영향을 주지 않는다.
+
+### O-2 후속 정리 및 재검증
+
+운영 호출자가 없는 WorkChangeRecorder.recordValidatedChange 메서드를 제거했다. cancelBeforeStart·endWork·reviseReason의 처리 로직은 유지한다.
+
+- WorkChangeRecorderTest: 삭제 메서드에만 해당하는 최초 저장·유형/종료 시각 테스트를 제거했다. 공통 사유 검증·소유권 검사는 유지되는 reviseReason 경로로 옮기고, 사유 보완의 불변 버전·시각·순번 검증은 보존했다.
+- WorkChangeRecorderCompletionTest: 완료된 근무의 최초 변경 차단·잠금 순서·순번 보존 검증을 정식 cancelBeforeStart·endWork 경로로 전환했다. 사유 정정 검증은 유지했다.
+- WorkerNotificationEventsTest: 삭제 메서드의 알림 비발행 검사는 제거하고 reviseReason 검사는 유지했다. 정식 취소·조기 종료 알림 검증은 변경하지 않았다.
+
+앞선 컴파일·48개 통과 기록은 O-2 정리 이전 결과다. 별도 검증자의 [O-2 재검증 보고서](verification/2026-12-05-backend-demo-removal/o2-recheck/RECHECK_REPORT.md)와 JUnit XML·로그에서 컴파일·강제 재컴파일 성공 및 지정 5개 클래스 148개 통과(실패·오류·건너뜀 0개)를 확인했다. 이전 48개와 합산하지 않는다. 실제 HTTP·Security 필터·DB·통합 테스트는 실행하지 않았다.
+
+[P3 문서 정적 확인](verification/2026-12-05-backend-demo-removal/p3-doc-static/STATIC_REPORT.md)은 수동 절차와 소스의 일치를 확인한 결과이며 수동 실행 성공 기록이 아니다. 이후 문서만 추가 정리해 제거 메서드를 유지한다고 설명하던 세 곳(O2-1), 화면의 지원 번호·수정 버튼 이름(H-1), 계좌 포함 가입의 1원 체험 인증 누락(S-1)을 보완했다. 기존 독립 검증 보고서와 로그는 수정하지 않았다. 정식 경로의 추가 예외 사례(O2-2)와 고용주 가입 계좌 문구(S-2)는 이번 변경의 결함이 아닌 후속 보완 관찰로 남긴다.
+
+이번 결과 확인에서는 테스트·컴파일·서버·DB를 다시 실행하지 않았으며 운영 코드·테스트도 변경하지 않았다.

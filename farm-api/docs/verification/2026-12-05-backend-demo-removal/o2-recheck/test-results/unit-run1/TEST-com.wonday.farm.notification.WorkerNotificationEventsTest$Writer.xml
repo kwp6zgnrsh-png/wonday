@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="NotificationWriter 근로자 경로: 수신자·사건 키·flush·근무일" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:28.151Z" hostname="DESKTOP-AREU9S4" time="0.196">
+  <properties/>
+  <testcase name="모집 마감·날짜 모집 취소·대기자 취소 키" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Writer" time="0.013"/>
+  <testcase name="조건 변경: 현재 회차 PENDING만 조회해 terms:&lt;일정&gt;:&lt;버전&gt;:&lt;지원&gt; 키로 각각 1건" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Writer" time="0.004"/>
+  <testcase name="개인 취소·조기 종료·완료: 약정의 지원 ID로 1건, 변경 ID·약정 ID 키" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Writer" time="0.007"/>
+  <testcase name="근로자 알림 SQL은 연락처·이력서·사유 컬럼을 읽지 않음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Writer" time="0.004"/>
+  <testcase name="선정: selected:&lt;약정&gt; 키, SELECTED, 근로자 본인 수신·이름 없음, flush 먼저" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Writer" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

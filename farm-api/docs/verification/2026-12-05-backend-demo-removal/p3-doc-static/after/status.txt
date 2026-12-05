@@ -1,0 +1,43 @@
+ M farm-api/docs/backend-demo-removal.md
+ M farm-api/src/main/java/com/wonday/farm/change/service/WorkChangeRecorder.java
+ M farm-api/src/test/java/com/wonday/farm/change/service/WorkChangeRecorderCompletionTest.java
+ M farm-api/src/test/java/com/wonday/farm/change/service/WorkChangeRecorderTest.java
+ M farm-api/src/test/java/com/wonday/farm/notification/WorkerNotificationEventsTest.java
+ M user-web/docs/farm-app-history-api.md
+ M user-web/docs/farm-signup-api.md
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/RECHECK_REPORT.md
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/after/changed-files.txt
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/after/diffstat.txt
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/after/git.txt
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/after/status.txt
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/before/git.txt
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/before/hashes.txt
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/before/status-full.txt
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/before/status.txt
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/logs/compile-rerun.cmd
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/logs/compile.cmd
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/logs/unit-run1.cmd
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Authority.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Replay.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$States.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Store.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$FirstRecord.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$Revision.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Authority.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Deadline.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Replay.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$States.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Store.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderTest$Ownership.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.change.service.WorkChangeRecorderTest$Revision.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.notification.WorkerNotificationEventsTest$Assignment.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.notification.WorkerNotificationEventsTest$CancelAll.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.notification.WorkerNotificationEventsTest$NoWorkerNotification.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.notification.WorkerNotificationEventsTest$RecruitmentClose.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.notification.WorkerNotificationEventsTest$ScheduleChanges.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.notification.WorkerNotificationEventsTest$Selection.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.notification.WorkerNotificationEventsTest$WorkGroup.xml
+?? farm-api/docs/verification/2026-12-05-backend-demo-removal/o2-recheck/test-results/unit-run1/TEST-com.wonday.farm.notification.WorkerNotificationEventsTest$Writer.xml

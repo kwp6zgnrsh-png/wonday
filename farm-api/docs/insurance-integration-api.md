@@ -100,7 +100,7 @@ Authorization: Bearer {token}
 
 - WORK-04의 확정 저장 시 날짜·시간대·약정 조건과 정확한 UTC 확정 시각을 함께 기록해야 한다.
 - 신규 확정은 공고의 좌표 누락을 먼저 거절하고, 저장된 주소·위도·경도를 약정에 함께 복사해야 한다. 확정 생성 API 자체는 아직 구현하지 않았다.
-- CHANGE 기능은 실제 시작 여부와 취소/조기 종료 가능 여부를 검증한 후 `WorkChangeRecorder.recordValidatedChange`를 호출한다.
+- 정식 시작 전 취소는 `WorkChangeRecorder.cancelBeforeStart`, 조기 종료는 `WorkChangeRecorder.endWork`에서 서버 시각·현재 근무 상태·동일 재요청을 검증하고 변경 원본과 보험 조회용 버전을 기록한다. 간이화면 전용 미사용 저장 메서드는 제거했다.
 - 사유 보완은 `WorkChangeRecorder.reviseReason`을 사용한다.
 - 최초 취소 발생 시각은 서버가 부여한다. 조기 종료 발생 시각은 검증된 실제 종료 시각이다.
 - 근무 상태 변경과 버전 저장은 같은 트랜잭션으로 연결하고, 저장·폴링의 스트림 잠금 규칙을 지켜야 한다. 여러 근로자를 한 트랜잭션으로 처리할 때는 근로자 ID 오름차순으로 잠근다.

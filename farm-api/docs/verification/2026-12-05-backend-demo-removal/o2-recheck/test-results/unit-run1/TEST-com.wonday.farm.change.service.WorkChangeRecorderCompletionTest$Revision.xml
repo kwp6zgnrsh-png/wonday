@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="사유 정정" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.819Z" hostname="DESKTOP-AREU9S4" time="0.02">
+  <properties/>
+  <testcase name="호출 순서: 스트림 잠금 → 확정 근무 행 잠금 → 변경 행 잠금 → 버전 저장" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$Revision" time="0.005"/>
+  <testcase name="미완료 근무의 정정은 기존대로 버전 2·순번 5 (직접 영향 회귀)" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$Revision" time="0.002"/>
+  <testcase name="완료된 근무의 사유 정정은 409 WORK_ALREADY_COMPLETED, 변경 행·버전·순번 그대로" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$Revision" time="0.004"/>
+  <testcase name="처리자만 남은 비정상 행도 정정 거절" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$Revision" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

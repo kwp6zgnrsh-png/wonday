@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="시작·실제 종료 범위" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.962Z" hostname="DESKTOP-AREU9S4" time="0.058">
+  <properties/>
+  <testcase name="usesAgreedTimeZone()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.002"/>
+  <testcase name="exactlyAtStartAllowedWithActualEqualStartAndNow()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.002"/>
+  <testcase name="actualEndRange()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.003"/>
+  <testcase name="missingAgreementTimesIs503()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.003"/>
+  <testcase name="daylightGapOrOverlapIs503()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.002"/>
+  <testcase name="beforeStartIs409NotStarted()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.003"/>
+  <testcase name="actualEqualToNowAllowedFutureRejectedWithoutTruncatingNow()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.003"/>
+  <testcase name="endNotAfterStartIs503()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.004"/>
+  <testcase name="lateEntryAfterAgreedEndCanRecordEarlierActualEnd()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.002"/>
+  <testcase name="usesAgreementNotCurrentSchedule()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.002"/>
+  <testcase name="[1] zone = &quot;&quot;" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.002"/>
+  <testcase name="[2] zone = &quot; &quot;" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.002"/>
+  <testcase name="[3] zone = &quot;Mars/Olympus&quot;" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.003"/>
+  <testcase name="[4] zone = &quot;GMT+99&quot;" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Times" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

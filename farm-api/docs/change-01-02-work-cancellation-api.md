@@ -101,7 +101,7 @@ Cookie: FARMSESSION={고용주 로그인 세션}
 
 ## 저장과 보험 주기 조회
 
-기존 WorkChangeRecorder에 사용자 취소 전용 진입점을 추가했다. 기존 recordValidatedChange·reviseReason의 호출 규격은 유지한다.
+WorkChangeRecorder.cancelBeforeStart가 정식 시작 전 취소와 동일 내용 재요청을 처리한다. 사유 보완의 reviseReason 경로는 유지하고, 간이화면 전용 미사용 저장 메서드는 제거했다.
 
 1. 현재 고용주 역할·소유권을 확인한다.
 2. 근로자의 보험 변경 스트림 행을 보장하고 잠근다.

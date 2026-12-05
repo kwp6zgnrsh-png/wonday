@@ -141,7 +141,7 @@ WorkChangeRecorder.endWork는 근로자 보험 변경 스트림 → 확정 근�
 - 기상·농장 사정·기타를 모두 기록한다. 위험 지수와 보험 심사·지급 여부는 농업 서버가 판정하지 않는다.
 - 문의 창구와 예외 정정 절차는 후속 합의 대상이다. 기한 초과 안내까지만 제공한다.
 
-기존 recordValidatedChange·reviseReason과 취소/완료 기반 코드는 유지한다.
+정식 조기 종료는 WorkChangeRecorder.endWork를 사용한다. reviseReason과 취소/완료 기반 코드는 유지하며 간이화면 전용 미사용 저장 메서드는 제거했다.
 
 ## 검증 범위
 

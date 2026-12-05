@@ -1,0 +1,8 @@
+ farm-api/docs/backend-demo-removal.md              |  12 +-
+ .../farm/change/service/WorkChangeRecorder.java    |  31 +--
+ .../service/WorkChangeRecorderCompletionTest.java  |  49 +++--
+ .../change/service/WorkChangeRecorderTest.java     | 208 +++------------------
+ .../notification/WorkerNotificationEventsTest.java |   4 +-
+ user-web/docs/farm-app-history-api.md              |  17 +-
+ user-web/docs/farm-signup-api.md                   |  17 +-
+ 7 files changed, 98 insertions(+), 240 deletions(-)

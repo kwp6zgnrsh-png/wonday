@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="최초 입력 기한" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.906Z" hostname="DESKTOP-AREU9S4" time="0.026">
+  <properties/>
+  <testcase name="checkOrderNotStartedThenDeadlineThenRange()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Deadline" time="0.003"/>
+  <testcase name="deadlinePassedDoesNotCompleteOrChangeAnything()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Deadline" time="0.003"/>
+  <testcase name="oneNanoAfterDeadlineIs409AndNowIsNotTruncatedFirst()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Deadline" time="0.004"/>
+  <testcase name="deadlineJudgedAfterLockWait()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Deadline" time="0.004"/>
+  <testcase name="exactlyDeadlineAllowed()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Deadline" time="0.001"/>
+  <testcase name="clockReadOnceAfterAllLocks()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Deadline" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
