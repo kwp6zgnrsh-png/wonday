@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="InsuranceStatusConfig와 설정 분리 (HttpClient 실객체 + 정적 확인)" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:50.446Z" hostname="DESKTOP-AREU9S4" time="0.357">
+  <properties/>
+  <testcase name="빈 이름과 클라이언트 @Qualifier가 같아 전용 HttpClient를 주입" classname="com.wonday.farm.insurance.status.InsuranceStatusConfigTest" time="0.02"/>
+  <testcase name="HttpClient: 연결 제한 2초, 리다이렉트 금지, CookieHandler 없음" classname="com.wonday.farm.insurance.status.InsuranceStatusConfigTest" time="0.321"/>
+  <testcase name="application.yaml: 농업→보험 토큰과 보험→농업 토큰이 다른 설정·환경 변수로 분리 (정적)" classname="com.wonday.farm.insurance.status.InsuranceStatusConfigTest" time="0.002"/>
+  <testcase name="공개 조회 경로는 GET /api/me/insurance-status 하나이고 SecurityConfig에서 WORKER로 제한 선언 (정적)" classname="com.wonday.farm.insurance.status.InsuranceStatusConfigTest" time="0.008"/>
+  <testcase name="클라이언트 설정명은 farm.insurance-status.* 이며 반대 방향 farm.insurance.service-token을 쓰지 않음 (정적)" classname="com.wonday.farm.insurance.status.InsuranceStatusConfigTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="보험 상세 GET /api/internal/insurance/workers/{workerId}/work-assignments/{assignmentId}" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:33.249Z" hostname="DESKTOP-AREU9S4" time="0.225">
+  <properties/>
+  <testcase name="구분: 작업군이 아니라 다른 필수 약정 정보(근무일)가 누락된 기존 오류는 기존대로 503" classname="com.wonday.farm.insurance.service.WorkAssignmentWorkGroupTest$Insurance" time="0.035"/>
+  <testcase name="확정 당시 복사한 값 반환, 현재 공고 작업군을 대신 반환하지 않음, 소유자 두 ID로 조회" classname="com.wonday.farm.insurance.service.WorkAssignmentWorkGroupTest$Insurance" time="0.106"/>
+  <testcase name="기존 약정 작업군 null: 200, JSON에 &quot;agreedWorkGroupId&quot;: null 키 존재, 기존 필드 유지(500·503 아님)" classname="com.wonday.farm.insurance.service.WorkAssignmentWorkGroupTest$Insurance" time="0.01"/>
+  <testcase name="다른 근로자의 약정(소유자 조회 결과 없음)은 기존대로 404" classname="com.wonday.farm.insurance.service.WorkAssignmentWorkGroupTest$Insurance" time="0.007"/>
+  <system-out><![CDATA[13:07:33.266 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:33.266 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:33.266 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:33.316 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:33.316 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:33.316 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:33.439 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:33.442 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:33.442 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:33.467 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:33.467 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:33.467 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

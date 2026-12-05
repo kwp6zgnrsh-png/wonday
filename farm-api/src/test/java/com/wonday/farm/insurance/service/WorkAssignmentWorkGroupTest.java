@@ -8,12 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
-import com.wonday.farm.auth.FarmPrincipal;
-import com.wonday.farm.demo.assignment.DemoWorkAssignmentApi;
-import com.wonday.farm.demo.assignment.DemoWorkAssignmentRepository;
 import com.wonday.farm.insurance.api.InsuranceIntegrationApi;
 import com.wonday.farm.insurance.exception.InsuranceErrorHandler;
 import com.wonday.farm.insurance.testsupport.InsuranceFixtures;
@@ -24,25 +20,21 @@ import com.wonday.farm.member.MemberRole;
 import com.wonday.farm.work.entity.WorkAssignment;
 import com.wonday.farm.work.repository.WorkAssignmentRepository;
 import com.wonday.farm.work.testsupport.SelectionFixtures;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-// 보험 확정 근무 상세와 farm-demo 본인 약정 상세의 agreedWorkGroupId. 실제 WorkAssignmentQueryService를
+// 보험 확정 근무 상세의 agreedWorkGroupId. 실제 WorkAssignmentQueryService를
 // standalone MockMvc 컨트롤러에 연결하고 저장소만 mock한다. 보험 서버 토큰 인증·Security 체인·Spring Boot JsonMapper 설정,
 // findOwned의 실제 소유자 JOIN SQL은 검증하지 않는다. 기존 약정 null은 다른 필수 약정 정보가 정상인 가상 객체로 만든다.
-@DisplayName("보험·demo 약정 상세의 작업군")
+@DisplayName("보험 약정 상세의 작업군")
 class WorkAssignmentWorkGroupTest {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final long WORKER_ID = 5L, ASSIGNMENT_ID = 31L;
@@ -134,40 +126,4 @@ class WorkAssignmentWorkGroupTest {
 		}
 	}
 
-	@Nested
-	@DisplayName("farm-demo 본인 약정 상세 GET /demo/api/work-assignments/{id}")
-	class Demo {
-		private MockMvc demo;
-
-		@BeforeEach
-		void signedInWorker() {
-			demo = MockMvcBuilders.standaloneSetup(new DemoWorkAssignmentApi(members, mock(DemoWorkAssignmentRepository.class), service))
-				.setControllerAdvice(new com.wonday.farm.demo.assignment.DemoWorkAssignmentErrorHandler())
-				.setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
-			FarmPrincipal principal = mock(FarmPrincipal.class);
-			given(principal.memberId()).willReturn(WORKER_ID);
-			SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of()));
-		}
-
-		@AfterEach
-		void clear() { SecurityContextHolder.clearContext(); }
-
-		@Test
-		@DisplayName("같은 서비스 결과: 저장값 반환, 기존 null은 JSON null 키로 200")
-		void sameResult() throws Exception {
-			given(assignments.findOwned(WORKER_ID, ASSIGNMENT_ID)).willReturn(Optional.of(confirmedThenPostingChanged()));
-			var stored = perform(demo, "/demo/api/work-assignments/31");
-			assertThat(stored.getStatus()).isEqualTo(200);
-			assertThat(JSON.readTree(stored.getContentAsString()).get("agreedWorkGroupId").asString()).isEqualTo("OPEN_FIELD_HARVEST");
-			var insuranceBody = JSON.readTree(perform(insurance, "/api/internal/insurance/workers/5/work-assignments/31").getContentAsString());
-			assertThat(JSON.readTree(stored.getContentAsString())).isEqualTo(insuranceBody);
-
-			given(assignments.findOwned(WORKER_ID, ASSIGNMENT_ID)).willReturn(Optional.of(legacyAssignment()));
-			var legacy = perform(demo, "/demo/api/work-assignments/31");
-			assertThat(legacy.getStatus()).isEqualTo(200);
-			JsonNode body = JSON.readTree(legacy.getContentAsString());
-			assertThat(body.has("agreedWorkGroupId")).isTrue();
-			assertThat(body.get("agreedWorkGroupId").isNull()).isTrue();
-		}
-	}
 }

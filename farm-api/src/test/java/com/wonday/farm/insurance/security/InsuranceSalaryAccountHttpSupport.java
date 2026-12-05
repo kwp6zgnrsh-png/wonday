@@ -42,15 +42,13 @@ import tools.jackson.databind.json.JsonMapper;
 	"farm.identity.lookup-mode=LEGACY",
 	"farm.identity.encryption-key=",
 	"farm.identity.hmac-key=",
-	"farm.salary-account.encryption-key=",
-	"FARM_DEMO_EMPLOYER_PASSWORD=security-http-employer-test",
-	"FARM_DEMO_WORKER_PASSWORD=security-http-worker-test"
+	"farm.salary-account.encryption-key="
 })
 abstract class InsuranceSalaryAccountHttpSupport {
 	static final String SERVICE_TOKEN = "insurance-salary-http-test-token";
 	static final String PASSWORD = "security-http-login-test";
-	static final String DEMO_API = "/demo/api/insurance/salary-account";
-	static final String DEMO_PAGE = "/demo/insurance-salary-account";
+	static final String REMOVED_DEMO_API = "/demo/api/insurance/salary-account";
+	static final String REMOVED_DEMO_PAGE = "/demo/insurance-salary-account";
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	@LocalServerPort

@@ -79,7 +79,7 @@ App.tsx → FarmApplicationHistory.tsx
 ## 원래 wonday에서 실행
 
 1. 기존 MySQL을 실행하고 IntelliJ에서 원래 wonday를 연다.
-2. FarmApiApplication을 farm-demo, --server.port=18081로 실행한다.
+2. FarmApiApplication을 일반 설정과 --server.port=18081로 실행한다.
 3. 기존 .env·암호화 키·농업 로그인 설정을 그대로 사용한다. 새 환경변수는 필요 없다.
 4. 보험 안내도 함께 확인할 때는 기존 보험 서버와 전용 토큰 설정을 사용한다.
 5. user-web PowerShell에서 실행한다.
@@ -89,22 +89,6 @@ $env:FARM_API_TARGET = "http://127.0.0.1:18081"
 $env:INSURANCE_API_TARGET = "http://127.0.0.1:8080"
 npm.cmd run dev
 ~~~
-
-## 실제 자료가 없을 때 시연 데이터 준비
-
-새로운 INSERT나 준비 API 대신 기존 APP-04 시연 준비 기능을 재사용한다.
-아래 버튼은 사용자가 누를 때만 실제 로컬 DB에 가상 자료를 저장한다. 이번 구현 중에는 실행하지 않았다.
-
-1. 일반 브라우저에서 http://localhost:18081/demo/login을 연다.
-2. 프런트에서 확인할 근로자와 같은 계정으로 로그인한다.
-3. http://localhost:18081/demo/my-applications를 연다.
-4. 위쪽 'APP-04 상태별 시연 데이터 준비'를 한 번 누른다.
-5. 준비 완료 및 사례 표를 확인한다.
-6. 같은 계정의 당일 자료는 재사용한다. 기존 지원을 초기화하지 않는다.
-7. 기존 준비 기능은 현재 회차 9건과 과거 회차 1건을 만든다.
-8. 같은 브라우저의 http://localhost:5173에서 농업 플랫폼에 들어가 동일 근로자로 로그인한다.
-9. 홈 지원 현황을 누른다. MY의 지원한 일자리 영역에서 전체 기간·전체 상태를 확인한다.
-10. 기존 자료가 있다면 전체 건수는 9보다 클 수 있다. 과거 회차 1건은 전체 건수에 추가되지 않는다.
 
 ## 버튼별 확인 순서
 
