@@ -17,6 +17,7 @@ after(() => vite.close());
 const P = await vite.ssrLoadModule("/src/domains/farm/model/farmJobPresentation.ts");
 const { default: FarmPostingDetail } = await vite.ssrLoadModule("/src/domains/farm/components/FarmPostingDetail.tsx");
 const { FarmFavoriteContext } = await vite.ssrLoadModule("/src/domains/farm/model/farmFavoriteContext.ts");
+const { useFarmFavorites } = await vite.ssrLoadModule("/src/domains/farm/hooks/useFarmFavorites.ts");
 const { default: FarmCursorList } = await vite.ssrLoadModule("/src/domains/farm/components/FarmCursorList.tsx");
 const { FarmJobCard, FarmJobList } = await vite.ssrLoadModule("/src/domains/farm/components/FarmDiscovery.tsx");
 const { default: FarmHomeJobs } = await vite.ssrLoadModule("/src/domains/farm/components/FarmHomeJobs.tsx");
@@ -872,4 +873,70 @@ for (const switchKind of ["member", "posting"])
     next.resolve(json(200, detail(nextPostingId, { title: "새 소유 범위 공고" }))); await settle();
     assert.ok(container.textContent.includes("새 소유 범위 공고"));
     assert.equal(dateRows().length, 2); assert.deepEqual(postCalls(fx), []);
+  });
+
+
+for (const first of ["상세", "세션"])
+  test("[PR151 P2-1] " + first + " 확인이 먼저 끝나도 두 확인 전에는 개인별 지원 사유·선택 숨김", async () => {
+    const data = detail(7, { schedules: [
+      detailSchedule(71, "2026-12-07", { canApply: false, unavailableReason: "ALREADY_APPLIED" }),
+      detailSchedule(72, "2026-12-09", { canApply: false, unavailableReason: "ALREADY_CONFIRMED" }),
+      detailSchedule(73, "2026-12-10"),
+    ] });
+    meAlways(fx).always("GET", DETAIL_URL(7), () => json(200, data));
+    const screen = ready => h(FarmFavoriteContext.Provider, { value: { ready } },
+      h(FarmPostingDetail, { memberId: WORKER.id, postingId: 7, onCheckSession: () => {} }));
+    await render(screen(true)); await press(dateRows()[2]);
+    assert.match(container.textContent, /이미 지원한 날짜/); assert.match(container.textContent, /이미 확정된 날짜/);
+    assert.equal(dateRows()[2].getAttribute("aria-pressed"), "true");
+    const hidden = () => {
+      assert.ok(container.textContent.includes(data.title)); assert.equal(dateRows().length, 3);
+      assert.match(dateRows()[0].textContent, /2026-12-07.*09:00.*17:00/);
+      assert.ok(dateRows().every(row => row.disabled && row.getAttribute("aria-pressed") === "false"));
+      assert.doesNotMatch(container.textContent, /이미 지원한 날짜|이미 확정된 날짜|1개 날짜에 지원하기/);
+      assert.equal(container.querySelector(".farm-query-caption[role=status]").hidden, true);
+      assert.equal(container.querySelector(".farm-server-apply button").disabled, true);
+    };
+    await act(async () => window.dispatchEvent(new window.Event("blur"))); await render(screen(false)); hidden();
+    const gate = deferred(); fx.on("GET", DETAIL_URL(7), gate.promise);
+    await act(async () => window.dispatchEvent(new window.Event("focus"))); await settle(); hidden();
+    if (first === "상세") { gate.resolve(json(200, data)); await settle(); hidden(); await render(screen(true)); }
+    else { await render(screen(true)); hidden(); gate.resolve(json(200, data)); await settle(); }
+    assert.match(container.textContent, /이미 지원한 날짜/); assert.match(container.textContent, /이미 확정된 날짜/);
+    assert.equal(dateRows()[2].getAttribute("aria-pressed"), "true");
+    assert.deepEqual(postCalls(fx), []);
+  });
+
+for (const failure of ["500", "통신 오류"])
+  test("[PR151 P2-2] 찜·상세 " + failure + " 뒤 공고 다시 조회가 세션과 GET을 시작하고 지원은 확인 완료까지 잠금", async () => {
+    let failing = false, favorites;
+    fx.always("GET", "/api/farm/auth/me", () => failing
+      ? failure === "500" ? json(500, {}) : new TypeError("mock network failure")
+      : json(200, WORKER))
+      .always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }))
+      .always("GET", DETAIL_URL(7), () => json(200, detail(7)));
+    function Screen() {
+      favorites = useFarmFavorites(WORKER.id, [], false, "detail");
+      return h(FarmFavoriteContext.Provider, { value: favorites },
+        h(FarmPostingDetail, { memberId: WORKER.id, postingId: 7, onCheckSession: () => assert.fail("전체 인증 교체 없이 화면 내 재확인") }));
+    }
+    await render(h(Screen)); await press(dateRows()[0]);
+    await act(async () => window.dispatchEvent(new window.Event("blur"))); await settle(); failing = true;
+    await act(async () => window.dispatchEvent(new window.Event("focus"))); await settle();
+    assert.equal(favorites.ready, false); assert.ok(favorites.sessionError);
+    assert.ok(button("공고 다시 조회")); assert.equal(button("공고 다시 조회").disabled, false);
+    const before = jobCalls(fx).length, authBefore = fx.auth().length;
+    const session = deferred(), posting = deferred(); failing = false;
+    fx.on("GET", "/api/farm/auth/me", session.promise).on("GET", DETAIL_URL(7), posting.promise);
+    await press(button("공고 다시 조회"));
+    assert.equal(favorites.sessionChecking, true); assert.ok(fx.auth().length > authBefore);
+    assert.equal(jobCalls(fx).length, before + 1, "복구 버튼이 실제 상세 GET 시작");
+    assert.deepEqual(postCalls(fx), []);
+    posting.resolve(json(200, detail(7))); await settle();
+    assert.equal(favorites.ready, false); assertDisplayedDetailLocked();
+    await press(container.querySelector(".farm-server-apply button")); assert.deepEqual(postCalls(fx), []);
+    session.resolve(json(200, WORKER)); await settle();
+    assert.equal(favorites.ready, true); assert.equal(dateRows()[0].disabled, false);
+    assert.deepEqual(postCalls(fx), []);
+    assert.deepEqual(fx.unexpected.filter(request => request.includes("/api/farm/")), []);
   });

@@ -32,9 +32,10 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
   const pending = application.phase === "submitting";
   const querySessionError = query.error !== null && isFarmJobSessionError(query.error);
   const sessionError = querySessionError || application.sessionBlocked;
-  const selectedSchedules = sessionError ? [] : posting?.schedules.filter(row => row.canApply && selected.includes(keyOf(row))) ?? [];
-  const selectedCount = selectedSchedules.length;
   const interactionReady=!away&&!query.loading&&(!favoriteSession||favoriteSession.ready);
+  const personalStateReady = interactionReady && !sessionError;
+  const selectedSchedules = personalStateReady ? posting?.schedules.filter(row => row.canApply && selected.includes(keyOf(row))) ?? [] : [];
+  const selectedCount = selectedSchedules.length;
   const blocked = !interactionReady || pending || application.phase === "uncertain" || application.phase === "rejected" || sessionError;
   const openDates = posting?.schedules.filter(row => row.status === "OPEN" &&
     !["SCHEDULE_STARTED", "TIME_ZONE_UNAVAILABLE", "SCHEDULE_START_TIME_UNAVAILABLE"].includes(row.unavailableReason ?? "")) ?? [];
@@ -53,6 +54,12 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
     }))));
   }
   async function confirmReceipt() { if(!interactionReady)return;receive(await application.retry()); }
+  // 읽기 복구는 지원 제출·결과 재확인과 분리한다. 찜 인증 실패도 이 버튼에서 복구한다.
+  function retryDetail() {
+    if (away || query.loading || pending || application.phase === "uncertain" || sessionError) return;
+    if (favoriteSession && !favoriteSession.ready) favoriteSession.recheckSession();
+    query.retry();
+  }
   function review() {
     if (!interactionReady || pending || application.phase === "uncertain" || sessionError) return;
     setSelected([]);
@@ -94,8 +101,8 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
     {query.loading && <p className="farm-query-notice" role="status">공고 상세를 불러오고 있어요.</p>}
     {query.error && <div className="farm-auth-error" role="alert">
       <p>{query.error.message}</p>
-      <button type="button" className="secondary" disabled={pending || (!sessionError && application.phase === "uncertain")}
-        onClick={sessionError ? onCheckSession : review}>
+      <button type="button" className="secondary" disabled={away || query.loading || pending || (!sessionError && application.phase === "uncertain")}
+        onClick={sessionError ? onCheckSession : retryDetail}>
         {sessionError ? "로그인 상태 다시 확인" : "공고 다시 조회"}
       </button>
     </div>}
@@ -107,14 +114,14 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
         {posting.schedules.map(row => {
           const key = keyOf(row);
           return <button type="button" className="date-row farm-apply-date farm-server-date" key={row.workScheduleId}
-            disabled={!row.canApply || blocked} aria-pressed={!sessionError && row.canApply && selected.includes(key)}
+            disabled={!row.canApply || blocked} aria-pressed={personalStateReady && row.canApply && selected.includes(key)}
             onClick={() => toggle(row)}>
-            <span className="farm-apply-date-mark" aria-hidden="true">{row.canApply ? "✓" : "−"}</span>
+            <span className="farm-apply-date-mark" aria-hidden="true">{personalStateReady && row.canApply ? "✓" : "−"}</span>
             <span>
               <strong>{row.workDate} · {recruitmentName(row.status)}</strong>
               <small>근무 {timeRange(row.plannedStartAt, row.plannedEndAt, row.workDate)} · {breakTime(row)}</small>
               <small>확정 {row.confirmedCount}명 · 남은 자리 {row.remainingSlots}명</small>
-              <small>{row.canApply ? "지원 가능한 날짜" : unavailableMessage(row.unavailableReason)}</small>
+              <small>{personalStateReady ? row.canApply ? "지원 가능한 날짜" : unavailableMessage(row.unavailableReason) : "확인 완료 후 지원 가능 여부를 표시해요."}</small>
             </span>
           </button>;
         })}
@@ -124,7 +131,7 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
         <div className="farm-apply-footer farm-server-apply">
           <button type="button" className="primary" onClick={() => { void submit(); }}
             disabled={blocked || selectedCount < 1 || selectedCount > 100}>
-            {pending ? "지원 접수 확인 중…" : selectedCount ? selectedCount + "개 날짜에 지원하기" : "지원할 날짜를 선택해 주세요"}
+            {!personalStateReady ? "확인 완료 후 지원할 수 있어요" : pending ? "지원 접수 확인 중…" : selectedCount ? selectedCount + "개 날짜에 지원하기" : "지원할 날짜를 선택해 주세요"}
             <FarmIcon name="arrow" />
           </button>
         </div>
