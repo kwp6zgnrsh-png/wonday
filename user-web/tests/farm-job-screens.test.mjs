@@ -395,7 +395,7 @@ describe("FarmPostingDetail 지원 접수 (APP-02)", () => {
     assert.match(text, /지원 번호 9002 · 1회차/);
     assert.match(text, /2026-12-07 · 접수 당시 지원 대기/);
     assert.match(text, /접수 시각 .*2026.*\(한국 시간\)/);
-    assert.match(text, /최초 접수 결과예요\. 이후 선정·취소 상태는 지원 내역에서 확인/);
+    assert.match(text, /최초 접수 결과예요\. 이후 선정·취소 상태는 내 근무의 지원 상세에서 확인해 주세요\./);
     assert.ok(!/선정됐|선정 완료|확정됐|근무 확정/.test(text), "현재 선정 상태로 오해할 표시 없음");
     assert.equal(detailGets(), 2, "접수 후 상세 재조회");
     assert.equal(applied.length, 1);

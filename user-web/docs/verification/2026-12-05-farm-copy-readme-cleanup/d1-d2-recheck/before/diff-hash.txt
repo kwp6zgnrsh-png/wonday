@@ -1,0 +1,7 @@
+0868e68d70fa508f40592072542681fa3bfcdad99f7eea7d2296bd3b0a3fc5fe *-
+ user-web/README.md                                         | 12 ++++++------
+ user-web/src/domains/farm/components/FarmApplicants.tsx    |  2 +-
+ user-web/src/domains/farm/components/FarmPostingDetail.tsx |  2 +-
+ user-web/tests/farm-applicants-screen.test.mjs             |  2 +-
+ user-web/tests/farm-job-screens.test.mjs                   |  2 +-
+ 5 files changed, 10 insertions(+), 10 deletions(-)

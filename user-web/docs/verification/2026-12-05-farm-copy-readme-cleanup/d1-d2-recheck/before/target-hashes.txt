@@ -1,0 +1,8 @@
+b1ad69510727673d7dfcad403f780a2863d6adf68dc76ae514b03fd1ca2309fc *user-web/README.md
+ffcee301dc906485e588557065c79b24874f4730355c520d5bb9ca83719ceb25 *user-web/src/domains/farm/components/FarmPostingDetail.tsx
+b0aba01041c0afba53749a63f2f4feab1d7ff0c1239d919e531660697464b74b *user-web/src/domains/farm/components/FarmApplicants.tsx
+4e477954ae3ac042990dafd073f6a9a07c5d11599b9670cca4a3fd06ba4c4478 *user-web/tests/farm-applicants-screen.test.mjs
+bcb7f6bdaa389143bb464d7005debfc878d490f63252e468cd638ff6cfa496ef *user-web/tests/farm-applicants-app.test.mjs
+837bb6ef3126bb3efec49dc8512392e1ab37250583f89fe61ba65d19a1e88151 *user-web/tests/farm-job-screens.test.mjs
+b5f663600a936e8747dc177144d824a035649d8265f15ea746020d318ee2bd6c *user-web/package.json
+0267a960d1746fb90bbd780f39f9572b5158de74a4c159ee37c2ecf4eb80b3e2 *user-web/package-lock.json

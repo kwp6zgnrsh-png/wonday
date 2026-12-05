@@ -1,0 +1,5 @@
+M	user-web/README.md
+M	user-web/src/domains/farm/components/FarmApplicants.tsx
+M	user-web/src/domains/farm/components/FarmPostingDetail.tsx
+M	user-web/tests/farm-applicants-screen.test.mjs
+M	user-web/tests/farm-job-screens.test.mjs

@@ -1,0 +1,7 @@
+user-web/dist 2026-12-05 17:29:42.535675300 +0900
+user-web/node_modules/.vite 2026-12-05 17:28:36.210701800 +0900
+user-web/node_modules/.vite-temp 2026-12-05 17:29:42.015247300 +0900
+user-web/node_modules/.tmp 2026-12-05 16:56:23.964444900 +0900
+stat: cannot stat 'user-web/*.tsbuildinfo': No such file or directory
+user-web/node_modules/.tmp/tsconfig.app.tsbuildinfo 2026-12-05 17:29:41.389119100 +0900
+user-web/node_modules/.tmp/tsconfig.node.tsbuildinfo 2026-12-05 17:29:41.773928500 +0900

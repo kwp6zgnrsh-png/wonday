@@ -162,7 +162,7 @@ export default function FarmPostingDetail({ memberId, postingId, onCheckSession,
             <small>접수 시각 {receiptTime.format(new Date(row.appliedAt))} (한국 시간)</small>
           </li>)}
         </ul>
-        <p className="farm-query-caption">이 내용은 최초 접수 결과예요. 이후 선정·취소 상태는 지원 내역에서 확인해야 해요. 지원 내역 화면의 서버 연결은 준비 중이에요.</p>
+        <p className="farm-query-caption">이 내용은 최초 접수 결과예요. 이후 선정·취소 상태는 내 근무의 지원 상세에서 확인해 주세요.</p>
         <button type="button" className="secondary" disabled={pending} onClick={() => { void confirmReceipt(); }}>접수 결과 다시 확인</button>
       </div>}
     </section>}
