@@ -107,7 +107,7 @@ function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onChec
   {selectionActions&&<fieldset className="farm-selection-controls" disabled={changeBusy}><FarmApplicantSelection memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicant={a} actions={selectionActions} recruitmentStatus={recruitmentStatus} remainingSlots={remainingSlots} onChanged={()=>{query.refresh();onChanged();}} onSessionBlocked={onSessionBlocked} onCheckSession={onCheckSession}/></fieldset>}
   <ApplicantContactView key={a.applicationId} memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicant={a} onCheckSession={onCheckSession} onSessionBlocked={onSessionBlocked} onReload={query.refresh}/>
   <button type="button" className="secondary" onClick={query.refresh}>상세 새로 조회</button>
-  <p className="fine">{completionActions||earlyEndActions||workCancellationActions?"선정·근무 완료·개인별 취소·조기 종료는 이 날짜의 한 사람씩 처리해요. 조건 재확인은 근로자가 직접 진행해요.":selectionActions?"선정은 한 명씩 처리해요. 근로자 조건 재확인 요청 연결은 후속으로 제공해요.":"이 화면은 조회만 제공해요. 선정과 조건 재확인 요청은 아직 연결하지 않았어요."}</p>
+  <p className="fine">{completionActions||earlyEndActions||workCancellationActions?"선정·근무 완료·개인별 취소·조기 종료는 이 날짜의 한 사람씩 처리해요. 조건 재확인은 근로자가 직접 진행해요.":selectionActions?"선정은 한 명씩 처리해요. 조건 재확인은 근로자가 내 지원 상세에서 직접 진행해요.":"이 화면은 조회만 제공해요. 조건 재확인은 근로자가 내 지원 상세에서 직접 진행해요."}</p>
   </section>}
  </div>;
 }

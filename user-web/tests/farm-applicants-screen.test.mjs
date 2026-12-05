@@ -251,7 +251,7 @@ describe("상세·조건 비교", () => {
     await openDetail(1, { ...detail(1), phone: PHONE(1) });
     assert.ok(!text().includes(PHONE(1)));
     assert.ok(![...container.querySelectorAll("button")].some(b => /선정하기|선정 처리|미선정 처리|재확인 요청|지원 취소/.test(b.textContent)));
-    assert.match(text(), /선정과 조건 재확인 요청은 아직 연결하지 않았어요/);
+    assert.match(text(), /이 화면은 조회만 제공해요\. 조건 재확인은 근로자가 내 지원 상세에서 직접 진행해요\./);
   });
   test("'지원자 목록으로' → 상세 제거·목록 재조회", async () => {
     listOk(); await render(); await openDetail(1);
