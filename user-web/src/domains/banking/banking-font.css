@@ -1,0 +1,8 @@
+/* Register outside the banking shadow root; inline the local font to avoid a separate font request. */
+@font-face {
+  font-family: "WON Banking";
+  src: url("./PretendardVariable.woff2?inline") format("woff2");
+  font-style: normal;
+  font-weight: 45 920;
+  font-display: swap;
+}

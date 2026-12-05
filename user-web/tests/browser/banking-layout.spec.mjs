@@ -57,24 +57,16 @@ test('PIN 내부에서 숫자·Backspace·Enter가 동작한다', async ({ page 
   await expect(page.locator('.pattern-page')).toBeVisible();
 });
 
-test('PIN 입력 중 Tab으로 외부 툴바로 이동해 Enter로 앱 선택 화면을 연다', async ({ page }) => {
+test('PIN 화면에 앱선택 버튼을 표시하지 않는다', async ({ page }) => {
   await openPin(page);
-  await page.locator('.keypad button').first().focus();
-  const toolbar = page.getByRole('button', { name: /앱 선택 화면/ });
-  for (let index = 0; index < 30; index++) {
-    await page.keyboard.press('Tab');
-    if (await toolbar.evaluate(element => document.activeElement === element)) break;
-  }
-  await expect(toolbar).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toHaveText('앱 선택 화면이 열렸어요');
+  await expect(page.getByRole('button', { name: /앱 선택 화면/ })).toHaveCount(0);
 });
 
-for(const mode of ['', '?global'])test('앱 선택 복귀 '+(mode||'banking'),async({page})=>{
+for(const mode of [''])test('앱선택 버튼 제거 '+(mode||'banking'),async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('/tests/browser/banking-harness.html'+mode);
- await page.getByRole('button',{name:'앱 선택 화면으로 돌아가기',exact:true}).click();
- await expect(page.getByRole('status')).toHaveText('앱 선택 화면이 열렸어요');
+ await expect(page.locator('.won-banking-screen')).toBeVisible();
+ await expect(page.getByRole('button',{name:'앱 선택 화면으로 돌아가기',exact:true})).toHaveCount(0);
 });
 
 for (const width of [390, 800]) {

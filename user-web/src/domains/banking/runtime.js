@@ -1,3 +1,4 @@
+import artwork from './optimized-artwork.js';
 import GlobalPermissionIcon from "./GlobalPermissionIcon";
 import BankCategoryIcon from "./BankCategoryIcon";
 import { currentBalance } from "../../../vendor/won-banking-web/src/transferLedger";
@@ -999,7 +1000,7 @@ export function mountBanking(document, window) {
                   className: `bank-balance-history`,
                   "aria-label": `WON 통장 이체 내역 확인`,
                   onClick: () => S(!0),
-                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : currentBalance.toLocaleString()+`원 (예시)` })
+                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : currentBalance.toLocaleString()+` 원` })
                 }), (0, x.jsx)(`button`, {
                   onClick: () => v(`이체`),
                   children: `이체`
@@ -2542,7 +2543,7 @@ export function mountBanking(document, window) {
       })
     });
   }
-  var pe = new URL(`./woori-global-home-reference-B2__Fike.png`, import.meta.url).href,
+  var pe = artwork.winterHome,
     me = [[`Convenience Services`, [`Woori WONday Insurance`, `Woori WON Mobile`, `Woori WON Wallet`, `Mobile ID`, `To the Moon Tickets`, `Mobile IOU`, `WON Real Estate`, `Tax Refund`, `Rental AI Guardian`, `Commercial Property AI Guardian`, `Property Transaction AI Diagnosis`, `Real Estate AI Guide`, `WON Arte Gallery`, `Woori WON Pay`, `Woori Zero Pay`, `Silson24`]], [`Transfers / Withdrawals`, [`Immediate / Scheduled Transfer`, `Multiple Transfers`, `Manage Automatic Transfers`, `Transfer History`, `Transfer Management`, `Split the Bill`, `ATM / Branch Withdrawal`, `Mistaken Transfer Refund`]], [`Account Inquiry / Management`, [`All Accounts`, `Closed Accounts`, `Integrated Account Management`, `Loan Management`, `Retirement Pension Management`, `Housing Subscription Management`, `Find Dormant Deposits / Insurance`, `Change Pension Account`, `Open Banking Management`, `MyData Management`]], [`Foreign Currency / Overseas`, [`Currency Exchange Wallet`, `Wibee Travel`, `International Transfer`, `All Foreign Currency Services`, `Pre-open an Overseas Account`]], [`Bills / Taxes`, [`Pay Bills / Taxes`, `Bill / Tax Payment History`, `Register / View Automatic Payments`, `University Tuition Payment / Inquiry`, `Court Fee Payment / Inquiry`]], [`Products`, [`Deposit / Savings Accounts`, `Loans`, `Retirement Pension`, `Housing Subscription`, `Funds`, `Trusts`, `ISA`, `Foreign Currency Products`, `Gold / Silver`, `Insurance`, `Sole Proprietors`, `Yellow Umbrella Mutual Aid`, `Woori Financial Group`]], [`Cards`, [`Explore Woori Cards`, `Woori Card History / Management`, `University Student ID Card`, `Explore Samsung Cards`]], [`Benefits`, [`Events`, `WON PLAY`, `Earn Free Honey Money`, `Coupons`, `eSports`, `Woori Kids`, `Woori Teen Teen`, `Woori Twenties`, `Woori Office Celeb`, `Woori Wonder Life`, `Dedicated Staff Service`, `TWO CHAIRS`, `Financial Vouchers`]], [`Giving / Inclusion`, [`Donate to Goodwill Store`, `AI Inclusive Debt Assessment`, `Good Local Businesses`, `Donations`]], [`Certificates / Documents`, [`Issue Certificates / Public Documents`, `Electronic Document Wallet`, `Woori Power of Attorney`]], [`Branches / ATMs`, [`Find a Branch / ATM`, `Restore ATM Limit`]], [`Banking Support`, [`Customer Identification (KYC)`, `Self-certification (FATCA / CRS)`, `National Housing Bond Purchase / Inquiry`, `Check Inquiry`]], [`Customer Support`, [`Customer Center`, `Report a Loss`, `Voice Phishing Prevention`, `Financial Consumer Information`, `Sign Language Support`]]];
   function he({
     index: e
