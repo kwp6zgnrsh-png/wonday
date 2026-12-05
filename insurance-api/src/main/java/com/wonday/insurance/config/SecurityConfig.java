@@ -66,6 +66,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/rewards/salary-account/checks", "/api/rewards/salary-account/latest").hasRole("WORKER")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/assessment-requests").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/assessment-requests/*").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/admin/assessment-requests/*/cancel").hasRole("ADMIN")
 				.anyRequest().denyAll())
 			.exceptionHandling(exceptions -> exceptions
 				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

@@ -21,6 +21,7 @@ import com.wonday.insurance.assessment.WeatherAssessmentRequest.Observation;
 import com.wonday.insurance.assessment.WeatherAssessmentRequest.Work;
 import com.wonday.insurance.assessment.WeatherAssessmentResult.TargetIndex;
 import com.wonday.insurance.work.WorkGroupId;
+import com.wonday.insurance.assessment.WeatherAssessmentRequest.OfficialDailyRainfall;
 
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ class WeatherAssessmentRequestFactory {
 	private final ObjectMapper objectMapper;
 	private final Validator validator;
 	private final WeatherAssessmentObservationReader observationReader;
+	private final WeatherDailyRainfallReader dailyRainfallReader;
 
 	@Transactional(propagation = Propagation.MANDATORY, readOnly = true)
 	public WeatherAssessmentRequest build(WeatherAssessmentClaimSource source, String requestId) {
@@ -67,10 +69,13 @@ class WeatherAssessmentRequestFactory {
 		List<Observation> observations = observationReader.read(stationId, stationCode, validatedWork.workDate(),
 			targetIndex);
 
+		List<OfficialDailyRainfall> officialDailyRainfall = dailyRainfallReader.read(stationId, stationCode,
+			validatedWork.workDate(), targetIndex);
+
 		WeatherAssessmentRequest request = new WeatherAssessmentRequest(WeatherAssessmentMessaging.SCHEMA_VERSION,
 			normalizedRequestId, source.claimCaseId(), stationCode, cancellationReason,
 			new Work(validatedWork.workDate(), "08:00", "17:00", "Asia/Seoul", validatedWork.workGroupId()),
-			observations, List.of());
+			observations, officialDailyRainfall);
 
 		if (!validator.validate(request).isEmpty()) {
 			throw new WeatherAssessmentRequestException(HttpStatus.CONFLICT, "INVALID_ASSESSMENT_INPUT",

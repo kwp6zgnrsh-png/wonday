@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import org.hibernate.exception.ConstraintViolationException;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -53,7 +54,21 @@ class WeatherAssessmentRequestService {
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public Creation create(long adminId, long claimCaseId, String requestId) {
-		// 기존 요청 재조회도 현재 관리자 권한을 확인한다.
+		return createInternal(adminId, claimCaseId, requestId, null);
+	}
+
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public Creation createPrepared(long adminId, long claimCaseId, String requestId, String expectedSourceFingerprint) {
+		if (expectedSourceFingerprint == null || !expectedSourceFingerprint.matches("[0-9a-f]{64}")) {
+			throw new IllegalArgumentException("준비 단계에서 계산한 청구 원본 지문이 필요합니다.");
+		}
+
+		return createInternal(adminId, claimCaseId, requestId, expectedSourceFingerprint);
+	}
+
+	private Creation createInternal(long adminId, long claimCaseId, String requestId,
+		@Nullable String expectedSourceFingerprint) {
+		// 준비 단계 이후 관리자 권한이 변경됐을 수도 있다.
 		members.lockAdmin(adminId);
 
 		if (claimCaseId <= 0) {
@@ -68,25 +83,38 @@ class WeatherAssessmentRequestService {
 			return replay(existing.get(), claimCaseId);
 		}
 
-		// 같은 청구에 대한 동시 요청을 직렬화한다.
+		// 청구 잠금 획득 후 현재 DB 값을 다시 읽는다.
 		WeatherAssessmentClaimSource source = claimReader.lockAndRead(claimCaseId);
 
-		// 잠금을 기다리는 사이 다른 요청이 먼저 저장했을 수 있다.
+		// 외부 조회나 청구 잠금 대기 중 동일 요청이 생성됐을 수 있다.
 		existing = jobs.findByRequestId(normalizedRequestId);
 
 		if (existing.isPresent()) {
 			return replay(existing.get(), claimCaseId);
 		}
 
+		if (expectedSourceFingerprint != null) {
+			String currentSourceFingerprint = json.fingerprint(json.encode(source));
+
+			if (!expectedSourceFingerprint.equals(currentSourceFingerprint)) {
+				throw new WeatherAssessmentRequestException(HttpStatus.CONFLICT, "ASSESSMENT_SOURCE_CHANGED",
+					"일강수량 조회 중 청구 원본이나 관측소가 변경되었습니다. " + "계산 요청을 다시 시도해 주세요.");
+			}
+		}
+
 		Optional<WeatherAssessmentJob> latest = jobs.findFirstByClaimCaseIdAndRequestIdIsNotNullOrderByIdDesc(
 			claimCaseId);
 
-		if (latest.isPresent() && WeatherAssessmentJob.REQUESTED.equals(latest.get().getStatus()) && !latest.get()
-			.hasResult()) {
-			throw new WeatherAssessmentRequestException(HttpStatus.CONFLICT, "ASSESSMENT_ALREADY_REQUESTED",
-				"해당 청구에 결과 대기 중인 계산 요청이 있습니다.");
+		if (latest.isPresent()) {
+			WeatherAssessmentJob latestJob = latest.get();
+
+			if (WeatherAssessmentJob.REQUESTED.equals(latestJob.getStatus()) && !latestJob.hasResult()) {
+				throw new WeatherAssessmentRequestException(HttpStatus.CONFLICT, "ASSESSMENT_ALREADY_REQUESTED",
+					"해당 청구에 결과 대기 중인 계산 요청이 있습니다.");
+			}
 		}
 
+		// 공식 일강수량을 포함한 현재 DB 자료로 최종 요청을 구성한다.
 		WeatherAssessmentRequest request = requestFactory.build(source, normalizedRequestId);
 
 		TargetIndex targetIndex =
@@ -110,8 +138,7 @@ class WeatherAssessmentRequestService {
 			throw exception;
 		}
 
-		// flush는 커밋이 아니다.
-		// 이벤트 저장에 실패하면 앞서 저장한 작업도 함께 롤백된다.
+		// 작업과 outbox는 같은 트랜잭션에서 커밋한다.
 		events.saveAndFlush(WeatherAssessmentOutbox.pending(job, now));
 
 		return new Creation(WeatherAssessmentJobResponse.from(job), true);
@@ -123,7 +150,6 @@ class WeatherAssessmentRequestService {
 				"다른 청구에 사용된 계산 요청 ID입니다.");
 		}
 
-		// 관측값을 다시 조회하거나 새 이벤트를 생성하지 않는다.
 		return new Creation(WeatherAssessmentJobResponse.from(existing), false);
 	}
 
@@ -149,6 +175,7 @@ class WeatherAssessmentRequestService {
 		return LocalDateTime.now(clock.withZone(ZoneOffset.UTC)).truncatedTo(ChronoUnit.MICROS);
 	}
 
+	/* kwp6zgnrsh */
 	record Creation(WeatherAssessmentJobResponse response, boolean created) {
 	}
 }

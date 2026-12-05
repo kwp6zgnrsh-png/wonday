@@ -11,12 +11,14 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.wonday.insurance.member.MemberPrincipal;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /* kwp6zgnrsh */
@@ -26,8 +28,9 @@ import lombok.RequiredArgsConstructor;
 @ConditionalOnProperty(name = "insurance.assessment.enabled", havingValue = "true")
 class WeatherAssessmentAdminApi {
 
-	private final WeatherAssessmentRequestService requests;
+	private final WeatherAssessmentRequestFacade requests;
 	private final WeatherAssessmentJobQueryService queries;
+	private final WeatherAssessmentCancellationService cancellations;
 
 	@PostMapping("/claims/{claimId}/assessment-requests")
 	ResponseEntity<WeatherAssessmentJobResponse> create(@AuthenticationPrincipal MemberPrincipal admin,
@@ -44,6 +47,14 @@ class WeatherAssessmentAdminApi {
 	ResponseEntity<WeatherAssessmentJobResponse> find(@AuthenticationPrincipal MemberPrincipal admin,
 		@PathVariable String requestId) {
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(queries.find(admin.memberId(), requestId));
+	}
+
+	@PostMapping(value = "/assessment-requests/{requestId}/cancel", consumes = MediaType.APPLICATION_JSON_VALUE)
+	ResponseEntity<WeatherAssessmentJobResponse> cancel(@AuthenticationPrincipal MemberPrincipal admin,
+		@PathVariable String requestId, @Valid @RequestBody WeatherAssessmentCancellationRequest request) {
+		WeatherAssessmentJobResponse response = cancellations.cancel(admin.memberId(), requestId, request.reason());
+
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
 	}
 
 	private long positiveClaimId(String value) {

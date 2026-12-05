@@ -52,6 +52,11 @@ class WeatherAssessmentClaimReader {
 		}
 	}
 
+	@Transactional(propagation = Propagation.MANDATORY)
+	public WeatherAssessmentClaimSource lockAndReadForCancellation(long claimCaseId) {
+		return lockAndReadSource(claimCaseId);
+	}
+
 	private WeatherAssessmentClaimSource lockAndReadSource(long claimCaseId) {
 		if (claimCaseId <= 0) {
 			throw new WeatherAssessmentRequestException(HttpStatus.BAD_REQUEST, "INVALID_CLAIM_ID", "청구 ID는 양수여야 합니다.");

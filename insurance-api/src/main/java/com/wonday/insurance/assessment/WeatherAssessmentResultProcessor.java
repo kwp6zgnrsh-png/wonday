@@ -67,14 +67,12 @@ class WeatherAssessmentResultProcessor {
 			throw new WeatherAssessmentResultException("ASSESSMENT_RESULT_MISMATCH", "계산 작업의 청구 식별값이 일치하지 않습니다.");
 		}
 
+		// 종료된 작업의 결과도 요청 ID·청구 ID·지수·모델 등을 검증한다.
 		validator.validate(job, received);
 
+		// 이미 보관한 결과라면 기존 중복·충돌 처리를 적용한다.
 		if (job.hasResult()) {
 			return handleDuplicate(job, received);
-		}
-
-		if (!WeatherAssessmentJob.REQUESTED.equals(job.getStatus())) {
-			throw new WeatherAssessmentResultException("ASSESSMENT_JOB_STATE_INVALID", "결과를 반영할 수 있는 계산 작업 상태가 아닙니다.");
 		}
 
 		LocalDateTime receivedAt = nowUtc();
@@ -83,6 +81,18 @@ class WeatherAssessmentResultProcessor {
 			receivedAt = job.getRequestedAt();
 		}
 
+		// 관리자가 종료한 작업은 평가를 생성하지 않고 원본만 보관한다.
+		if (WeatherAssessmentJob.CANCELLED.equals(job.getStatus())) {
+			job.recordCancelledResult(received.payload(), received.fingerprint(), receivedAt);
+
+			jobs.flush();
+
+			return ProcessingOutcome.IGNORED;
+		}
+
+		if (!WeatherAssessmentJob.REQUESTED.equals(job.getStatus())) {
+			throw new WeatherAssessmentResultException("ASSESSMENT_JOB_STATE_INVALID", "결과를 반영할 수 있는 계산 작업 상태가 아닙니다.");
+		}
 		WeatherAssessmentJob latest = jobs.findFirstByClaimCaseIdAndRequestIdIsNotNullOrderByIdDesc(claimCaseId)
 			.orElseThrow(() -> new IllegalStateException("청구의 최신 계산 요청을 찾을 수 없습니다."));
 

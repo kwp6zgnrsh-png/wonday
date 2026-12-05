@@ -10,6 +10,9 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+
+import com.wonday.insurance.assessment.WeatherAssessmentApprovalGuard;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -19,6 +22,8 @@ import tools.jackson.databind.ObjectMapper;
 class ClaimApprovalPolicy {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final WeatherAssessmentApprovalGuard assessmentApprovalGuard; //kwp6zgnrsh
+
 
     record Decision(boolean ready, String blockedReason, Long assessmentId, String targetIndex,
         BigDecimal score, Long payoutBandId, Long amount, String ruleVersion, boolean approved,
@@ -72,9 +77,13 @@ class ClaimApprovalPolicy {
             where claim_case_id=? order by revision_no desc limit 1
             """ + (locking ? " for update" : ""), id);
         if (results.isEmpty()) return blocked("MODEL_RESULT_MISSING");
-        var result = results.getFirst();
+        Map<String, Object> result = results.getFirst();
         JsonNode data = json.readTree(result.get("index_results_json").toString());
         JsonNode quality = json.readTree(result.get("data_quality_json").toString());
+        // 이전 평가가 존재하더라도 최신 계산 작업이 완료되지 않았다면
+        // 해당 평가를 승인 후보로 사용하지 않는다.
+        String blockingReason = assessmentApprovalGuard.blockingReason(id, number(result, "id"), text(data, "request_id"), target);
+        if (blockingReason != null) {return blocked(blockingReason);}
         if ((data.has("claim_case_id") && (!data.get("claim_case_id").isIntegralNumber() || data.get("claim_case_id").longValue()!=id))
             || number(result,"work_event_id") != number(c,"trigger_event_id")
             || !"CALCULATED".equals(text(data,"status")) || !target.equals(text(data,"target_index"))
