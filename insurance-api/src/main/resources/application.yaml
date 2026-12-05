@@ -31,6 +31,17 @@ insurance:
     normalization:
       enabled: ${WEATHER_NORMALIZATION_ENABLED:true}
       delay-ms: ${WEATHER_NORMALIZATION_DELAY_MS:60000}
+  assessment:
+    enabled: ${INSURANCE_ASSESSMENT_ENABLED:false}
+    model-version: ${INSURANCE_ASSESSMENT_MODEL_VERSION:FrozenECOD_training_frozen_v1}
+    outbox:
+      batch-size: ${INSURANCE_ASSESSMENT_OUTBOX_BATCH_SIZE:20}
+      initial-delay-millis: 1000
+      poll-interval-millis: ${INSURANCE_ASSESSMENT_OUTBOX_POLL_INTERVAL_MILLIS:1000}
+      lease-seconds: ${INSURANCE_ASSESSMENT_OUTBOX_LEASE_SECONDS:60}
+      publish-timeout-seconds: ${INSURANCE_ASSESSMENT_PUBLISH_TIMEOUT_SECONDS:5}
+      retry-base-seconds: ${INSURANCE_ASSESSMENT_OUTBOX_RETRY_BASE_SECONDS:5}
+      retry-max-seconds: ${INSURANCE_ASSESSMENT_OUTBOX_RETRY_MAX_SECONDS:300}
   identity:
     encryption-key: ${INSURANCE_IDENTITY_ENCRYPTION_KEY:}
   claim-intake:
@@ -58,8 +69,16 @@ spring:
   application:
     name: insurance-api
   rabbitmq:
-    username: wonday
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:wonday}
     password: ${RABBITMQ_PASSWORD}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    connection-timeout: 3s
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_db
     username: ${MYSQL_USER:wonday}

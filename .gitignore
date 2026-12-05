@@ -69,6 +69,7 @@ node_modules/
 
 # Python environments and generated files
 .venv/
+.venv-worker/
 venv/
 __pycache__/
 *.py[cod]

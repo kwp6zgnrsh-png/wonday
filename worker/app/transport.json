@@ -1,0 +1,25 @@
+{
+  "request_queue": "wonday.weather.assessment.request.v1",
+  "result": {"exchange": "wonday.weather.assessment", "routing_key": "assessment.result.v1"},
+  "dead": {"exchange": "wonday.weather.assessment.dlx", "routing_key": "request.dead.v1"},
+  "retry": [
+    {"exchange": "wonday.weather.assessment", "routing_key": "assessment.request.retry.5s.v1"},
+    {"exchange": "wonday.weather.assessment", "routing_key": "assessment.request.retry.30s.v1"}
+  ],
+  "exchanges": [
+    {"exchange": "wonday.weather.assessment", "exchange_type": "direct", "durable": true},
+    {"exchange": "wonday.weather.assessment.dlx", "exchange_type": "direct", "durable": true}
+  ],
+  "queues": [
+    {"name": "wonday.weather.assessment.request.v1", "exchange": "wonday.weather.assessment", "routing_key": "assessment.request.v1",
+     "arguments": {"x-dead-letter-exchange": "wonday.weather.assessment.dlx", "x-dead-letter-routing-key": "request.dead.v1"}},
+    {"name": "wonday.weather.assessment.result.v1", "exchange": "wonday.weather.assessment", "routing_key": "assessment.result.v1",
+     "arguments": {"x-dead-letter-exchange": "wonday.weather.assessment.dlx", "x-dead-letter-routing-key": "result.dead.v1"}},
+    {"name": "wonday.weather.assessment.request.retry.5s.v1", "exchange": "wonday.weather.assessment", "routing_key": "assessment.request.retry.5s.v1",
+     "arguments": {"x-message-ttl": 5000, "x-dead-letter-exchange": "wonday.weather.assessment", "x-dead-letter-routing-key": "assessment.request.v1"}},
+    {"name": "wonday.weather.assessment.request.retry.30s.v1", "exchange": "wonday.weather.assessment", "routing_key": "assessment.request.retry.30s.v1",
+     "arguments": {"x-message-ttl": 30000, "x-dead-letter-exchange": "wonday.weather.assessment", "x-dead-letter-routing-key": "assessment.request.v1"}},
+    {"name": "wonday.weather.assessment.request.dlq.v1", "exchange": "wonday.weather.assessment.dlx", "routing_key": "request.dead.v1"},
+    {"name": "wonday.weather.assessment.result.dlq.v1", "exchange": "wonday.weather.assessment.dlx", "routing_key": "result.dead.v1"}
+  ]
+}

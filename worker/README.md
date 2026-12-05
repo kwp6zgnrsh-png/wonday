@@ -1,5 +1,7 @@
 # 기상·보험 모델 실행 안내
 
+RabbitMQ 운영 워커는 [실행 안내](app/README.md)를 따른다. 확정된 짧은 관측 필드 JSON을 받아 선택한 R1 또는 R2만 계산한다. 로컬 JSON 계산은 `python -m worker.app --request worker/examples/request_r2.json`으로 실행한다.
+
 최종 모델은 **FrozenECOD_training_frozen_v1**이다. 신규 데이터 실행과 성능·금액표 재현을 구분한다.
 
 | 목적 | 진입점 |

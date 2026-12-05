@@ -51,7 +51,7 @@ def timestamp(text):
 def measurement(text, minimum=None, maximum=None):
     # STEP01 treats malformed/out-of-range sensor values as missing, not zero.
     try:
-        return number(text or "", minimum=minimum, maximum=maximum)
+        return number("" if text is None else str(text), minimum=minimum, maximum=maximum)
     except ValueError:
         return None
 
@@ -139,8 +139,13 @@ class Observation:
 
 
 def load_points(path, station, input_format, daily):
+    return points_from_rows(read(path), station, input_format, daily)
+
+
+def points_from_rows(observations, station, input_format, daily):
+    """Shared CSV/message conversion; callers validate their own input contract."""
     rows = {}
-    for row in read(path):
+    for row in observations:
         stamp = timestamp(row["observed_at"])
         values = tuple(measurement(row.get(k), 0 if k != "temperature_c" else None,
                                    100 if k == "humidity_pct" else None) for k in CLEAN_COLUMNS[2:])
