@@ -1,0 +1,15 @@
+ M insurance-api/src/test/java/com/wonday/insurance/weather/WeatherObservationStorageTests.java
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/COMPILE_REPORT.md
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/M1_CHANGE_NOTES.md
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/after/changed-files.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/after/git.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/after/shared-cache.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/after/status.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/after/target-hashes.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/before/git.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/before/hashes.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/before/shared-cache.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/before/status.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/before/target-hashes.txt
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/before/target.diff
+?? insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/logs/compile.cmd

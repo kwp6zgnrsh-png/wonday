@@ -1,0 +1,4 @@
+codex/farm-public-list-focus
+d66fddbda89168a2c63c25b4204845c0c10e15ce
+staged 0
+a739913f83e44936528fe0ba4e500a9bfca345442dcb036dea906d1667305fe6 *C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday10/index
