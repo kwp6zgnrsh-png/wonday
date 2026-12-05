@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { getInsuranceProducts } from "../api/insuranceProductApi";
 import type { InsuranceProduct } from "../api/insuranceProductApi";
-import { productPremiumLabel } from "../model/insuranceProductPresentation";
+import { productCardPremiumLabel } from "../model/insuranceProductPresentation";
 import { productBenefit, productIntroduction } from "../model/insuranceProductCopy";
 import { useInsuranceProductQuery } from "../hooks/useInsuranceProductQuery";
 
@@ -86,8 +86,8 @@ export default function InsuranceProducts({ onSelect }: { onSelect: (product: In
                 <span className="badge product-sale-badge">판매 중</span>
               </div>
               {productIntroduction(product) && <p className="product-description">{productIntroduction(product)}</p>}
-              <p className="product-premium-amount">{productPremiumLabel(product.premiumTerms)}</p>
               {productBenefit(product) && <p className="product-benefit">{productBenefit(product)}</p>}
+              <p className="product-premium-amount">{productCardPremiumLabel(product.premiumTerms)}</p>
               <button className="primary" onClick={() => onSelect(product)}>
                 상품 자세히 보기 <span aria-hidden="true">↗</span>
               </button>

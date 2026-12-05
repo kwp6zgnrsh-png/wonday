@@ -46,7 +46,7 @@ export default function ClaimDocuments({ claimId, title = "증빙 자료 업로�
     finally { setBusy(false); setRevision(value => value + 1); }
   }
   return <section className="claim-documents">
-    <button type="button" className="secondary" aria-expanded={open} onClick={() => { setOpen(!open); setError(""); }}>{title} {open ? "⌃" : "+"}</button>
+    <button type="button" className="secondary claim-documents-toggle" aria-expanded={open} onClick={() => { setOpen(!open); setError(""); }}><span>{title}</span><svg className="claim-documents-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
     {open && <div className="claim-documents-body">
       {!claimId && <label>서류를 등록할 청구 건<select value={selected} disabled={busy} onChange={event => { setSelected(event.target.value); setSaved([]); setFiles([]); setMessage(""); setError(""); }}>
         <option value="">청구 건 선택</option>{claims.map(claim => <option key={claim.id} value={claim.id}>#{claim.id} · {claim.productName}</option>)}

@@ -1689,7 +1689,10 @@ function App() {
               aria-label={modal}
               onClick={(e) => e.stopPropagation()}
             >
-              {modal === "지원 완료" ? <button type="button" className="farm-application-dismiss-top" aria-label="지원 완료 창 닫기" onClick={() => setModal("")}><span className="sheet-handle" /></button> : <div className="sheet-handle" />}
+              {modal === "보험 회원가입" ? <header className="insurance-signup-sheet-top">
+                <div className="sheet-handle" />
+                <button type="button" className="sheet-close" aria-label="닫기" onClick={() => setModal("")}>×</button>
+              </header> : <>              {modal === "지원 완료" ? <button type="button" className="farm-application-dismiss-top" aria-label="지원 완료 창 닫기" onClick={() => setModal("")}><span className="sheet-handle" /></button> : <div className="sheet-handle" />}
               <button
                 className="sheet-close"
                 aria-label="닫기"
@@ -1697,6 +1700,7 @@ function App() {
               >
                 ×
               </button>
+              </>}
               <h2 hidden={modal === "보험 회원가입"} onClick={modal === "지원 완료" ? () => setModal("") : undefined}>{modal === "취소 확인" && cancellationTarget ? cancellationTarget.status === "지원 중" ? "지원을 취소할까요?" : "근무를 취소할까요?" : modal === "보험 앱으로 이동할까요?" ? (insuranceHandoffEnglish ? "WONday Insurance" : "WONDAY 보험") : modal}</h2>
               {modal === "보험 앱으로 이동할까요?" ? <FarmApplicationBanner handoff english={insuranceHandoffEnglish} onInsurance={launchInsurance} onDismiss={() => setModal("")} /> : modal === "지원 완료" ? (
                 <FarmApplicationBanner onInsurance={() => { setModal(""); setApp("insurance"); nav("상품"); }} onDismiss={() => {
@@ -1890,7 +1894,7 @@ function App() {
                   <ClaimDocuments />
                   <p>기상 사유로 근무 전날 00:00부터 근무 시작 직전까지 취소된 근무는 서버에서 자동 접수 조건을 확인해요. 시간 기준은 GMT+9예요.</p>
                   <p>취소 내역은 매일 18시에 확인해요. 직접 접수 기능은 준비 중이며, 이 화면에서는 접수를 새로 생성하지 않아요.</p>
-                  <button className="primary" onClick={() => { setModal(""); openClaimHistory(); }}>접수된 보상 내역 확인</button>
+                  <button className="primary claim-history-confirm" onClick={() => { setModal(""); openClaimHistory(); }}>접수된 보상 내역 확인</button>
                 </>
               ) : modal === "알림" && app === "farm" && farmMember && !farmAuth.operation ? (
                 <FarmNotifications actions={farmNotificationActions} key={farmMember.id+":"+farmMember.role} memberId={farmMember.id} role={farmMember.role} onOpen={openFarmNotification} onCheckSession={()=>{void farmAuth.refresh();}} onClose={()=>setModal("")}/>

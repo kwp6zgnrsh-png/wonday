@@ -11,6 +11,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // Shared drives may not emit file change events reliably.
+    watch: { usePolling: true, interval: 500 },
     proxy: {
       '/api/insurance/member/': { target: insuranceApiTarget, rewrite: path => path.replace('/api/insurance/member/', '/api/member/') },
       '/api/farm/': {
