@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="최초 변경 기록" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.758Z" hostname="DESKTOP-AREU9S4" time="0.06">
+  <properties/>
+  <testcase name="호출 순서: 스트림 잠금 → 확정 근무 행 잠금 → 변경 행 잠금 → 저장 (기존 스트림 잠금 유지)" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$FirstRecord" time="0.006"/>
+  <testcase name="[특성화] 완료로 거절돼도 그 전에 스트림 행 보장(ensureExists)·잠금은 이미 호출된다" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$FirstRecord" time="0.008"/>
+  <testcase name="미완료 근무의 취소 기록은 기존대로 저장되고 순번이 1 증가 (직접 영향 회귀)" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$FirstRecord" time="0.003"/>
+  <testcase name="완료 여부를 기존 취소 내용 재확인보다 먼저 판단한다" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$FirstRecord" time="0.003"/>
+  <testcase name="CANCELLED" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$FirstRecord" time="0.005"/>
+  <testcase name="EARLY_ENDED" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$FirstRecord" time="0.009"/>
+  <testcase name="완료 시각만·처리자만 있는 비정상 행도 완료로 보고 409 (변경 기록을 만들지 않음)" classname="com.wonday.farm.change.service.WorkChangeRecorderCompletionTest$FirstRecord" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

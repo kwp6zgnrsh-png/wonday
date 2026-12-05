@@ -7,7 +7,6 @@
 - 보험 서버에는 workerId·등록 여부·은행 코드만 제공한다.
 - 등록 여부는 저장된 계좌 행의 존재 여부다. 실계좌·예금주·은행 실재 여부를 확인하지 않는다.
 - 보험의 할인·리워드·보험금 계산은 보험 서버가 담당한다. 연동 동의도 보험 서버가 관리한다.
-- 신규 DB 마이그레이션·이관·제품 화면·계좌 복호화·키 생성·보험 서버 코드 수정은 없다. 개인 확인용 farm-demo 화면은 별도로 제공한다.
 
 ## 요청
 
@@ -108,52 +107,3 @@ ServiceTokenFilter / InsuranceSecurityConfig
 신규·기존 테스트, 서버·DB·실제 HTTP·마이그레이션·커밋·푸시는 실행하지 않는다.
 후속 단위 검증은 등록·미등록·없는 회원·고용주·ID 오류·projection 인자·최소 응답·예외 변환을 포함한다.
 실제 MySQL LEFT JOIN·projection·변경 후 조회, 서버 토큰 체인·세션 격리·CSRF 경로는 후속 통합 검증 대상이다.
-
-## farm-demo 본인 조회 화면
-
-- 화면: GET /demo/insurance-salary-account
-- 데모 조회: GET /demo/api/insurance/salary-account
-- 두 경로의 컨트롤러는 farm-demo에서만 등록된다.
-- 조회는 근로자 세션을 요구하고 요청의 workerId 대신 FarmPrincipal.memberId를 사용한다.
-- WorkerSalaryAccountQueryService를 그대로 호출하므로 현재 DB 역할과 실제 저장 상태를 읽는다.
-- 별도 회원 ID·토큰 입력 칸이 없고 서버 전용 토큰을 HTML·JavaScript·응답에 넣지 않는다.
-- GET 읽기 요청이므로 데모 조회에 CSRF를 요구하는 쓰기 작업은 없다. 계좌 변경은 기존 관리 화면의 CSRF 보호를 그대로 사용한다.
-- 내부 보험 API의 Bearer 필터를 통과하는 데모가 아니다. 실제 토큰 인증·보험 서버 상호 호출은 별도 검증 대상이다.
-- 정상·업무 오류 응답에는 no-store를 적용하고 오류 원문을 반환하지 않는다.
-
-### 화면 흐름
-
-로그인 화면의 근로자 링크
-→ farm-insurance-salary-account.html
-→ 데모용 근로자 세션 경로
-→ WorkerSalaryAccountQueryService
-→ WorkerSalaryAccountRepository
-→ WorkerSalaryAccountResponse
-
-실제 보험 서버의 흐름은 별도다.
-
-보험 서버
-→ ServiceTokenFilter / InsuranceSecurityConfig
-→ InsuranceSalaryAccountApi
-→ 같은 조회 서비스·Repository·응답
-
-### 수동 확인
-
-1. 원래 wonday/farm-api를 기존 .env와 farm-demo 프로필로 재시작한다.
-2. localhost:18081/demo/login에서 근로자로 로그인하고 보험용 계좌 등록 여부 링크를 누른다.
-3. localhost:18081/demo/insurance-salary-account에서 조회 버튼을 눌러 200·workerId·registered·bankCode를 확인한다.
-4. 계좌 관리 링크는 기존 /demo/salary-account를 새 창으로 연다.
-5. 가상 계좌 등록 후 보험 조회 창에서 다시 조회해 registered=true를 확인한다.
-6. 다른 은행으로 교체하고 다시 조회해 은행 코드 변경을 확인한다.
-7. 계좌 해제 후 다시 조회하면 200·registered=false·bankCode=null이다.
-8. 계좌 관리 화면에서 바꾼 뒤 보험 조회 화면은 버튼으로 직접 새로 조회한다.
-9. 같은 은행 안에서 계좌번호만 바꾸면 제공되는 세 필드는 같을 수 있다. 번호·예금주·버전을 추가 노출하지 않는다.
-10. 다른 계정으로 로그인했거나 페이지에서 이탈하면 기존 표시를 정리한다. 조회 중 계정이 바뀌면 결과를 표시하지 않는다.
-
-화면은 허용한 세 필드만 textContent로 표시한다. 오류를 미등록 성공으로 바꾸지 않으며, 중복 조회·페이지 이탈 후 응답 표시도 막는다.
-이전 조회와 이번 조회의 등록 상태·은행 코드만 메모리에서 비교한다. 브라우저 저장소·URL·로그에는 남기지 않는다.
-실제 계좌 편집에는 기존 계좌 암호화 키가 필요하지만 이 보험용 상태 조회 서비스 자체는 복호화하지 않는다.
-이 절은 수동 확인 방법이며 실행 성공 기록은 아니다.
-
-
-데모 추가 후 정적 확인(2026-11-27): compileJava compileTestJava --offline --no-daemon 통과(BUILD SUCCESSFUL, 15초). 새 보험용 계좌 화면과 로그인 화면의 인라인 JavaScript는 node --check 문법 확인 통과. 테스트·브라우저·실제 HTTP·서버·DB·커밋·푸시는 실행하지 않았다.

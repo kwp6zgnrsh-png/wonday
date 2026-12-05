@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="날짜 전체 근무 취소" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:29.778Z" hostname="DESKTOP-AREU9S4" time="0.215">
+  <properties/>
+  <testcase name="같은 요청 키 재요청은 알림 추가 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$CancelAll" time="0.205"/>
+  <testcase name="대기자는 cancelledPending(지원 ID, all:일정), 새로 취소된 확정 근무만 assignmentChanged(약정, 변경, false), 기존 취소·과거 회차는 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$CancelAll" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

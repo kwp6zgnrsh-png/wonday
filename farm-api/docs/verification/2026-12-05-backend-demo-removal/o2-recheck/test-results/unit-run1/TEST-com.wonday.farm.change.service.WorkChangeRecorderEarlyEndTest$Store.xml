@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="저장과 보험 변경 버전" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.933Z" hostname="DESKTOP-AREU9S4" time="0.028">
+  <properties/>
+  <testcase name="saveFailuresPropagate()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Store" time="0.006"/>
+  <testcase name="lockOrder()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Store" time="0.003"/>
+  <testcase name="doesNotTouchAgreementOrOthers()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Store" time="0.005"/>
+  <testcase name="savesEarlyEndedSource()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Store" time="0.002"/>
+  <testcase name="missingLocksAre503Or404()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Store" time="0.003"/>
+  <testcase name="savesLinkedVersion()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$Store" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

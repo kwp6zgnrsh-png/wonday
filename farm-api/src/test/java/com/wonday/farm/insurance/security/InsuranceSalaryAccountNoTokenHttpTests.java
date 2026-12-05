@@ -2,14 +2,11 @@ package com.wonday.farm.insurance.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.wonday.farm.demo.insurance.DemoInsuranceSalaryAccountApi;
 import com.wonday.farm.member.MemberRole;
 import com.wonday.farm.testsupport.MySqlTestDatabase;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -20,8 +17,6 @@ import org.springframework.test.context.ActiveProfiles;
 	properties = "farm.insurance.service-token=")
 @Import(MySqlTestDatabase.class)
 class InsuranceSalaryAccountNoTokenHttpTests extends InsuranceSalaryAccountHttpSupport {
-	@Autowired
-	private ApplicationContext context;
 
 	@Test
 	void unconfiguredServiceTokenRejectsMissingAndProvidedBearer() throws Exception {
@@ -31,13 +26,12 @@ class InsuranceSalaryAccountNoTokenHttpTests extends InsuranceSalaryAccountHttpS
 	}
 
 	@Test
-	void inactiveFarmDemoHasNoControllerAndExposesNeitherPageNorApi() throws Exception {
-		assertThat(context.getBeansOfType(DemoInsuranceSalaryAccountApi.class)).isEmpty();
+	void removedDemoRoutesRemainDenied() throws Exception {
 		var worker = member(MemberRole.WORKER, null);
 		var browser = login(worker);
-		// 데모 비활성 시 경로를 허용하지 않으므로 로그인한 요청도 denyAll의 403으로 차단된다.
-		assertThat(get(DEMO_PAGE, null, browser.sessionId()).statusCode()).isEqualTo(403);
-		var response = get(DEMO_API, null, browser.sessionId());
+		// 삭제된 demo 경로는 허용하지 않으므로 로그인한 요청도 denyAll의 403으로 차단된다.
+		assertThat(get(REMOVED_DEMO_PAGE, null, browser.sessionId()).statusCode()).isEqualTo(403);
+		var response = get(REMOVED_DEMO_API, null, browser.sessionId());
 		assertThat(response.statusCode()).isEqualTo(403);
 		noStore(response);
 		assertThat(response.body()).doesNotContain("bankCode", "registered");

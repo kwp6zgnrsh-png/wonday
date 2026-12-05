@@ -1,0 +1,11 @@
+인가 규칙 수: HEAD 전체 72 / HEAD demo 제외 42 / 현재 42 / 현재 demo 포함 0
+demo 제외 인가 규칙 순서·내용 동일: true
+anyRequest: ["anyRequest().denyAll()"] -> ["anyRequest().denyAll()"]
+문자열(경로 패턴·오류 응답) demo 제외 순서·내용 동일: false
+  HEAD에만: ["\"farm-demo\"","\"{\\\"code\\\":\\\"FARM_ROLE_REQUIRED\\\",\\\"message\\\":\\\"농업계정으로로그인해주세요.\\\"}\"","\"{\\\"code\\\":\\\"EMPLOYER_ROLE_REQUIRED\\\",\\\"message\\\":\\\"고용주본인공고의확정근무만조회할수있습니다.\\\"}\""]
+  현재에만: []
+no-store 14 -> 11 | instanceof CsrfException 17 -> 14 | HttpStatus.FORBIDDEN 19 -> 16
+csrf 설정 동일: true ( 0 자 )
+HEAD에서 제거된 demo 문자열 수: 58
+제거된 demo 전용 오류 응답: ["\"{\\\"code\\\":\\\"WORKER_ROLE_REQUIRED\\\",\\\"message\\\":\\\"근로자본인만시연데이터를준비할수있습니다.\\\"}\""]
+accessDeniedHandler 이후 구간(필터·formLogin·logout·csrf 등) 동일: 예, 26줄 비교

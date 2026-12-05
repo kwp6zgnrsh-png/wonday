@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="일정 조건 변경·날짜 모집 취소" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:28.351Z" hostname="DESKTOP-AREU9S4" time="0.344">
+  <properties/>
+  <testcase name="날짜 모집 취소: cancelledSchedule(일정, 버전) 1회, 이미 REMOVED 재요청은 알림 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$ScheduleChanges" time="0.058"/>
+  <testcase name="일정 조건 변경 실패(확정 근무 존재·버전 충돌)는 알림 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$ScheduleChanges" time="0.005"/>
+  <testcase name="일정 조건 변경: 새 버전으로 changed(일정, 2) 1회, 같은 조건 재저장은 알림 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$ScheduleChanges" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

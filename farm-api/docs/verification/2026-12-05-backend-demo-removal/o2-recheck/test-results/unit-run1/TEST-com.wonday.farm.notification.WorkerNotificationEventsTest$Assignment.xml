@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="개인 근무 취소·조기 종료·완료" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:28.696Z" hostname="DESKTOP-AREU9S4" time="0.019">
+  <properties/>
+  <testcase name="시작 전 개인 취소: 변경 저장 뒤 assignmentChanged(약정, 변경, false), 같은 내용 재요청은 알림 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Assignment" time="0.003"/>
+  <testcase name="조기 종료: assignmentChanged(약정, 변경, true), 같은 내용 재요청은 알림 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Assignment" time="0.003"/>
+  <testcase name="완료: completed(약정) 1회, 이미 완료된 재요청·종료 전 요청은 알림 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Assignment" time="0.008"/>
+  <testcase name="시작 시각 이후 취소 요청은 실패하고 알림 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$Assignment" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

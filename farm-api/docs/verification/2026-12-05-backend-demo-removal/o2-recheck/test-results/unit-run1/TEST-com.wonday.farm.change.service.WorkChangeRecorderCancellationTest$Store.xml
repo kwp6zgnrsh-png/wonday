@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="최초 저장과 보험 조회용 버전" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.673Z" hostname="DESKTOP-AREU9S4" time="0.082">
+  <properties/>
+  <testcase name="lockOrderIsStreamThenAssignmentThenChange()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Store" time="0.007"/>
+  <testcase name="savesMatchingVersionWithNextSequence()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Store" time="0.006"/>
+  <testcase name="missingStreamLockIs503AndNothingWritten()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Store" time="0.004"/>
+  <testcase name="doesNotTouchAgreementApplicationOrOtherAssignments()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Store" time="0.005"/>
+  <testcase name="assignmentVanishedUnderLockIs404()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Store" time="0.004"/>
+  <testcase name="savesNormalizedCancelledSourceWithSessionEmployerAndServerTime()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Store" time="0.007"/>
+  <testcase name="versionSaveFailurePropagates()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Store" time="0.038"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

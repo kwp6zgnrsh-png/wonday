@@ -94,7 +94,6 @@ npm.cmd run dev -- --port 5180
 ~~~
 
 서버 포트는 실제 실행값으로 맞춘다. 브라우저에서 http://localhost:5180 을 연다.
-데이터가 필요하면 기존 farm-demo `/demo/work-cancel-all`의 '새 전체 취소 시연 세트 준비'를 재사용할 수 있다.
 프런트는 그 공고를 소유한 고용주로 로그인한다. 새 fixture나 운영 INSERT는 만들지 않았다.
 
 ## 검증 기록

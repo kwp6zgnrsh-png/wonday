@@ -421,10 +421,10 @@ class WorkerNotificationEventsTest {
 		}
 
 		@Test
-		@DisplayName("사유 보완(reviseReason)·검증된 변경 기록(recordValidatedChange)은 알림을 호출하지 않음")
+		@DisplayName("사유 보완(reviseReason)은 알림을 호출하지 않음")
 		void reviseReasonSource() throws Exception {
 			var source = Files.readString(Path.of("src/main/java/com/wonday/farm/change/service/WorkChangeRecorder.java"));
-			for (String method : List.of("public void reviseReason(", "public long recordValidatedChange(")) {
+			for (String method : List.of("public void reviseReason(")) {
 				int start = source.indexOf(method);
 				assertThat(start).as(method).isPositive();
 				int next = source.indexOf("\n\tpublic ", start + method.length());

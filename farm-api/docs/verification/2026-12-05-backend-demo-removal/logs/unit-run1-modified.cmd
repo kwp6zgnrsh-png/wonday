@@ -1,0 +1,1 @@
+﻿JAVA_HOME=C:\Users\HCB\Desktop\woori-workspace\00.sw\jdk-21.0.12.1+1; cd farm-api; .\gradlew.bat --offline --no-daemon --console=plain unitTest --tests com.wonday.farm.insurance.service.WorkAssignmentCompletionResponseTest --tests com.wonday.farm.insurance.service.WorkAssignmentWorkGroupTest
