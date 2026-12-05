@@ -1,0 +1,8 @@
+MERGE_HEAD f7ff747a818a6d6269dad1d4d42ef15fb811e0bd
+MERGE_MSG sha256 918762ffe2eaf3dcef46083fdee58badf75f0f0f7acfb31258247d7e41292cdb
+MERGE_MODE no-ff
+staged files 180
+staged diff sha256 16d1404476d27ea9e2a0eaff99b00fb9043be1d706b0d4566f1c2289f393a437
+unstaged files 4
+unmerged entries 0
+origin/main f7ff747a818a6d6269dad1d4d42ef15fb811e0bd

@@ -129,8 +129,10 @@ test("늦은 이전 지역 목록 응답은 현재 지역 결과에 반영하지
   await tab("지역별 일자리"); await choose(0, "41"); await choose(0, "11"); assert.deepEqual(cards(), ["[가상] 공고 8"]);
   late.resolve(json(200, page([99]))); await settle(); assert.deepEqual(cards(), ["[가상] 공고 8"]);
 });
-test("blur: 즉시 공고 숨김, focus 뒤 같은 근로자 재확인하고 복원", async () => {
-  await fire("blur"); assert.deepEqual(cards(), []); assert.match(text(), /홈의 로그인 상태를 확인하고 있어요/);
+test("blur: 일반 공고 유지·찜 잠금, focus 뒤 같은 근로자 자동 확인·복구", async () => {
+  const before=cards();await fire("blur"); assert.deepEqual(cards(), before); assert.match(text(), /창으로 돌아오면 로그인 상태를 자동 확인/);
+  assert.ok([...container.querySelectorAll(".farm-job-list-actions button")].every(b=>b.disabled));
+  assert.equal(btn("로그인 상태 확인"),undefined,"창 이탈은 오류나 수동 확인 단계가 아님");
   const me = fx.calls.filter(c => c.url === ME).length; await fire("focus"); assert.ok(fx.calls.filter(c => c.url === ME).length > me, "복귀 재확인");
   assert.deepEqual(cards(), ["[가상] 공고 1", "[가상] 공고 2", "[가상] 공고 3"]);
 });
@@ -138,11 +140,11 @@ for (const [l, leave, back] of [["pagehide", () => fire("pagehide"), () => fire(
   test(l + ": 숨김 뒤 복귀하면 재확인 후 복원", async () => { await tab("맞춤 일자리"); await leave(); assert.deepEqual(cards(), []); await back(); assert.deepEqual(cards(), ["[가상] 공고 5", "[가상] 공고 4"]); });
 for (const [l, who] of [["로그아웃", null], ["다른 근로자", { ...WORKER, id: WORKER.id + 1 }], ["고용주 역할", { ...WORKER, role: "EMPLOYER" }]])
   test("복귀에서 " + l + " → 공고·달력 숨김, 로그인 상태 확인", async () => {
-    await view("캘린더형"); await fire("blur"); session = who; await fire("focus");
+    await tab("맞춤 일자리");await view("캘린더형"); await fire("blur"); session = who; await fire("focus");
     assert.deepEqual(cards(), []); assert.equal(day(M + "-03"), null); await press(btn("로그인 상태 확인")); assert.equal(checks, 1);
   });
 test("캘린더 응답 대기 중 blur → 늦은 응답은 표시되지 않고, 복귀 뒤 다시 조회", async () => {
-  const d = deferred(); calReply = q => () => d.promise; await view("캘린더형"); const n = cals(fx).length;
+  const d = deferred(); calReply = q => () => d.promise; await tab("맞춤 일자리"); await view("캘린더형"); const n = cals(fx).length;
   await fire("blur"); calReply = q => ok(calendar(q.month[0], { 3: 2 }, 3)); d.resolve(json(200, calendar(M, { 3: 1 }, 1))); await settle();
   await fire("focus"); assert.ok(cals(fx).length > n); assert.match(text(), /이달 조건에 맞는 공고 3건/);
 });
@@ -156,9 +158,9 @@ test("[회귀 H-2] 이탈 없는 focus의 확인 대기·500은 기존 홈 카�
 for(const [label,reply] of [["401",()=>json(401,{})],["403",()=>json(403,{})],["다른 회원",()=>json(200,{...WORKER,id:WORKER.id+1})]])test("[회귀 H-2] 이탈 없는 focus라도 "+label+"가 확인되면 홈 정보 숨김",async()=>{
  fx.always("GET",ME,reply);await fire("focus");assert.deepEqual(cards(),[]);
 });
-test("[회귀 H-2] 배경 확인 중 실제 blur가 오면 늦은 성공은 홈을 복원하지 않음",async()=>{
+test("[회귀 H-2] 배경 확인 중 실제 blur가 오면 늦은 성공은 조작 잠금을 풀지 않음",async()=>{
  const late=lateIgnoringAbort();fx.on("GET",ME,late.promise);await fire("focus");
- await fire("blur");assert.deepEqual(cards(),[]);late.resolve(json(200,WORKER));await settle();assert.deepEqual(cards(),[]);
+ await fire("blur");const visible=cards();assert.equal(visible.length,3);late.resolve(json(200,WORKER));await settle();assert.deepEqual(cards(),visible);assert.ok([...container.querySelectorAll(".farm-job-list-actions button")].every(b=>b.disabled));
  await fire("focus");assert.equal(cards().length,3);
 });
 
@@ -186,3 +188,35 @@ test("[회귀 PR142-2] 캘린더 날짜 선택 → 목록은 날짜 조건·날�
  assert.equal(container.querySelector('[aria-pressed="true"][aria-label*="모집 공고"]'),null);
  assert.deepEqual(query(filtered().at(-1)).dates,daysOf(M));
 });
+
+test("[복귀 회귀] 지연된 자동 확인 중 일반 공고 유지, 찜은 성공 후에만 해제",async()=>{
+ const before=cards();await fire("blur");const gate=deferred();
+ fx.on("GET",ME,()=>gate.promise);await fire("focus");
+ assert.deepEqual(cards(),before);assert.match(text(),/로그인 상태를 확인하고 있어요/);
+ assert.equal(btn("로그인 상태 확인"),undefined);
+ assert.ok([...container.querySelectorAll(".farm-job-list-actions button")].every(b=>b.disabled));
+ gate.resolve(json(200,WORKER));await settle();
+ assert.deepEqual(cards(),before);assert.ok([...container.querySelectorAll(".farm-job-list-actions button")].every(b=>!b.disabled));
+});
+test("[복귀 회귀] 복귀 확인 500은 일반 목록 유지·조작 잠금, 다음 focus 성공 시 자동 복구",async()=>{
+ const before=cards();await fire("blur");fx.on("GET",ME,json(500,{}));await fire("focus");
+ assert.deepEqual(cards(),before);assert.ok(container.querySelector('[role="alert"]'));assert.ok(btn("로그인 상태 확인"));
+ assert.ok([...container.querySelectorAll(".farm-job-list-actions button")].every(b=>b.disabled));
+ await fire("focus");assert.deepEqual(cards(),before);assert.ok([...container.querySelectorAll(".farm-job-list-actions button")].every(b=>!b.disabled));
+});
+test("[복귀 회귀] 맞춤 목록·조건은 blur 중 숨기고 같은 회원 확인 후 복원",async()=>{
+ await tab("맞춤 일자리");assert.deepEqual(cards(),["[가상] 공고 5","[가상] 공고 4"]);
+ await fire("blur");assert.deepEqual(cards(),[]);assert.equal(text().includes("[가상] 공고 5"),false);
+ await fire("focus");assert.deepEqual(cards(),["[가상] 공고 5","[가상] 공고 4"]);
+});
+
+for (const v of ["목록형", "캘린더형"])
+  for (const [label, who] of [["로그아웃", null], ["다른 근로자", { ...WORKER, id: WORKER.id + 1 }], ["고용주 역할", { ...WORKER, role: "EMPLOYER" }]])
+    test("[공개 목록 계정 보호] 전체 " + v + ": blur 뒤 " + label + " 확인 시 이전 공고 숨김", async () => {
+      if (v === "캘린더형") await view(v);
+      assert.ok(cards().length > 0);
+      await fire("blur"); assert.ok(cards().length > 0, "이탈 중 일반 공고 유지");
+      session = who; await fire("focus");
+      assert.deepEqual(cards(), []); assert.equal(day(M + "-03"), null);
+      assert.ok(btn("로그인 상태 확인")); await press(btn("로그인 상태 확인")); assert.equal(checks, 1);
+    });

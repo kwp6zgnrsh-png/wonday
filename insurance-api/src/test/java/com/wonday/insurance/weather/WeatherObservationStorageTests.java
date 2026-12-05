@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +25,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.util.AopTestUtils;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(properties = {
@@ -43,17 +46,46 @@ class WeatherObservationStorageTests {
 	@Autowired WeatherNormalizationQueue queue;
 	@Autowired org.springframework.context.ApplicationContext context;
 	@Autowired org.springframework.transaction.PlatformTransactionManager transactions;
-	@MockitoBean com.wonday.insurance.platform.PlatformClaimEvents claimEvents;
+	@TestBean(methodName = "claimEventsFixture", enforceOverride = true)
+	com.wonday.insurance.platform.PlatformClaimEvents claimEvents;
 	@MockitoSpyBean WeatherObservationParser parser;
 	@MockitoBean Clock clock;
 	@MockitoBean RdaWeatherClient provider;
+	private java.util.concurrent.atomic.AtomicReference<Runnable> claimIntakeObservation;
+
+	// 빈 교체 단계에서 기본 Answer까지 설정한다. 스케줄러 시작 뒤 stubbing/reset은 하지 않는다.
+	static com.wonday.insurance.platform.PlatformClaimEvents claimEventsFixture() {
+		return mock(com.wonday.insurance.platform.PlatformClaimEvents.class, new ClaimIntakeAnswer());
+	}
+	static final class ClaimIntakeAnswer implements org.mockito.stubbing.Answer<Object> {
+		private final java.util.concurrent.atomic.AtomicReference<Runnable> observation = new java.util.concurrent.atomic.AtomicReference<>();
+		@Override public Object answer(org.mockito.invocation.InvocationOnMock call) throws Throwable {
+			if (call.getMethod().getName().equals("pendingIds") && call.getMethod().getParameterCount() == 0) {
+				var callback = observation.get();
+				if (callback != null) callback.run();
+				return List.<Long>of();
+			}
+			return RETURNS_DEFAULTS.answer(call);
+		}
+	}
+
 	@BeforeEach void prepare() {
 		assertThat(jdbc.queryForObject("select database()",String.class)).startsWith("insurance_test_wobs_");
 		jdbc.update("delete from weather_normalization_retry");
 		jdbc.update("delete from weather_collection_normalization");jdbc.update("delete from weather_observation");
 		jdbc.update("delete from weather_collection_attempt");jdbc.update("delete from weather_collection_job");originals.deleteAllInBatch();
 		when(clock.instant()).thenReturn(Instant.parse("2026-11-27T08:30:00.123456789Z"));
-		when(claimEvents.pendingIds()).thenReturn(List.of());
+		// Answer는 컨텍스트 수명 동안 고정하고, 각 테스트는 관찰 콜백만 교체한다.
+		com.wonday.insurance.platform.PlatformClaimEvents claimEventsMock = AopTestUtils.getUltimateTargetObject(claimEvents);
+		var details = mockingDetails(claimEventsMock);
+		assertThat(details.isMock()).isTrue();
+		var answer = details.getMockCreationSettings().getDefaultAnswer();
+		assertThat(answer).isInstanceOf(ClaimIntakeAnswer.class);
+		claimIntakeObservation = ((ClaimIntakeAnswer) answer).observation;
+		claimIntakeObservation.set(null);
+	}
+	@AfterEach void clearClaimIntakeObservation() {
+		if (claimIntakeObservation != null) claimIntakeObservation.set(null);
 	}
 	@Test void writesTypedValuesQualityUtcAndSourceWithoutChangingRawPayload() {
 		String xml=page(item("08:00","<temp>32</temp><hum>80</hum><wn>2</wn><rn>-</rn><unknown>preserve</unknown>"));
@@ -195,10 +227,10 @@ class WeatherObservationStorageTests {
 		var entered=new CountDownLatch(1);var claimCallback=new CountDownLatch(1);var waiting=new java.util.concurrent.atomic.AtomicBoolean();
 		var answer=mockingDetails(originals).getMockCreationSettings().getDefaultAnswer();
 		doAnswer(call -> {waiting.set(true);entered.countDown();try{return answer.answer(call);}finally{waiting.set(false);}}).when(originals).lockById(id);
-		doAnswer(call -> {if(waiting.get())claimCallback.countDown();return List.of();}).when(claimEvents).pendingIds();
 		var scheduler=context.getBean("weatherNormalizationTaskScheduler",org.springframework.scheduling.TaskScheduler.class);
 		assertThat(context.getBean("taskScheduler")).isNotSameAs(scheduler);
 		var scheduled=new java.util.concurrent.atomic.AtomicReference<ScheduledFuture<?>>();
+		claimIntakeObservation.set(() -> { if(waiting.get())claimCallback.countDown(); });
 		try {
 			new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status -> {
 				jdbc.queryForObject("select id from weather_collection where id=? for update",Long.class,id);
@@ -212,7 +244,10 @@ class WeatherObservationStorageTests {
 				assertThat(jdbc.queryForObject("select last_error_code from weather_normalization_retry where collection_id=?",String.class,id)).isEqualTo("WEATHER_OBSERVATION_LOCK_TIMEOUT");
 				assertThat(count()).isZero();
 			});
-		} finally {if(scheduled.get()!=null)scheduled.get().get(10,TimeUnit.SECONDS);}
+		} finally {
+			try { if(scheduled.get()!=null)scheduled.get().get(10,TimeUnit.SECONDS); }
+			finally { claimIntakeObservation.set(null); }
+		}
 		when(clock.instant()).thenReturn(Instant.parse("2026-11-27T08:31:00.123456789Z"));
 		context.getBean(WeatherObservationWorker.class).run();assertThat(count()).isEqualTo(1);
 	}

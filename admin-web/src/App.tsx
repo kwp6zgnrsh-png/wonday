@@ -36,6 +36,12 @@ const navigation: {
     icon: "file",
   },
   {
+    id: "weather",
+    title: "기상자료 관리",
+    subtitle: "기상 원본 수집 상태와 각 시도 이력을 확인하세요.",
+    icon: "cloud",
+  },
+  {
     id: "claims",
     title: "보상 심사",
     subtitle: "접수 당시의 근무 약정과 취소 근거를 확인하세요.",
@@ -46,12 +52,6 @@ const navigation: {
     title: "지급 관리",
     subtitle: "승인한 접수의 금액과 대상을 확인하고 모의 지급하세요.",
     icon: "check",
-  },
-  {
-    id: "weather",
-    title: "운영 관리",
-    subtitle: "기상 원본 수집 상태와 각 시도 이력을 확인하세요.",
-    icon: "cloud",
   },
   { id: "activity", title: "활동 로그", subtitle: "접수 처리와 기상 수집 이력을 확인하세요.", icon: "clock" },
   { id: "guide", title: "유지보수 가이드", subtitle: "날씨보험 모델의 학습·검증과 운영 유지보수 기준을 확인하세요.", icon: "file" },

@@ -12,6 +12,7 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
 }) {
   const entry = actions.states[memberId + ":" + postingId];
   const identity = useMemo(() => ({ memberId, postingId }), [memberId, postingId]);
+  const sessionChanged = actions.sessionError?.sessionChanged === true;
   const [baseScope, setBaseScope] = useState<typeof identity | null>(null);
   const [away, setAway] = useState(document.visibilityState === "hidden");
   const awayRef = useRef(document.visibilityState === "hidden");
@@ -27,7 +28,7 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
   const close = useCallback(() => {
     epoch.current++; seq.current++; preparingRef.current = false; actionsRef.current.cancelRead(postingId); setPreparing(false); modeRef.current = null; setMode(null); setBase(null); setBaseScope(null); setConfirmed(false);
     if (farmEmployerModalOwners.get(document) === owner.current) farmEmployerModalOwners.delete(document);
-  }, [memberId, postingId]);
+  }, [postingId]);
   useEffect(() => {
     live.current = true;
     const pause = () => {
@@ -45,9 +46,8 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
       window.removeEventListener("blur", pause); window.removeEventListener("pagehide", hide);
       window.removeEventListener("focus", resume); window.removeEventListener("pageshow", resume); document.removeEventListener("visibilitychange", visible); };
   }, [close, postingId]);
-  // 세션 확인 대기는 편집 수명과 분리한다. 실제 원본 교체·화면 종료는 기존대로 닫는다.
-  useLayoutEffect(() => () => close(), [sourceLoading, sourceToken, close]);
-  useEffect(() => { if (actions.sessionError?.sessionChanged) close(); }, [actions.sessionError, close]);
+  // 일반 세션 대기·500은 편집을 유지한다. 원본·회원·인증 거절 경계 변경은 paint 전에 정리한다.
+  useLayoutEffect(() => () => close(), [sourceLoading, sourceToken, identity, sessionChanged, close]);
   useEffect(() => {
     if (!mode || !actions.ready || away || baseScope !== identity || !dialog.current) return;
     const el = dialog.current, token = owner.current, button = trigger.current, root = panel.current;
@@ -123,7 +123,9 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
     <h3>검색 지역 확인</h3>
     {away || !actions.ready ? <><p role="status">{away ? "창으로 돌아오면 로그인 상태를 확인하고 보관한 지역 선택을 복원해요." : "로그인 상태를 확인한 뒤 검색 지역을 확인해 주세요."}</p>
       {!away && actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
-      {!away && <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button>}</> : <>
+      {!away && <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button>}
+      {!away && mode && baseScope === identity && !actions.sessionError?.sessionChanged && <button type="button" className="secondary"
+        onClick={() => { close(); panel.current?.focus(); }}>보관한 지역 편집 닫기</button>}</> : <>
       <p className="fine">지역 미등록 공고는 지역을 선택하지 않은 검색에만 나와요. 주소·좌표·약정은 변경하지 않아요.</p>
       <button type="button" className="secondary" disabled={actions.busy || sourceLoading || preparing || entry?.unresolved || entry?.loading}
         onClick={e => { void load(e.currentTarget); }}>검색 지역 확인·보완</button>

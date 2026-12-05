@@ -1,0 +1,4 @@
+codex/farm-region-editor-focus
+7f03bbfc70e513654fcf44ad72cf404e76ac56d3
+staged 180
+13c9356b4760948d060ab757d246f794fa4d43b45ac93b1b6b80b99f41803817 *C:/Users/HCB/Desktop/wonday/.git/worktrees/wonday12/index

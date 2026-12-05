@@ -243,3 +243,13 @@ for(const order of ["목록 먼저","상태 먼저"])test("[PR134 회귀] 낮은
  assert.match(container.textContent,/공고 101/);
  assert.equal(writes().length,0);
 });
+
+test("세션 확인 중 blur는 확인만 무효화, 늦은 응답으로 잠금 해제하지 않고 focus 재확인",async()=>{
+ const gate=lateIgnoringAbort();fx.on("GET","/api/farm/auth/me",gate.promise);
+ await act(async()=>window.dispatchEvent(new window.Event("focus")));await settle();
+ await act(async()=>window.dispatchEvent(new window.Event("blur")));await settle();
+ assert.equal(hook.sessionAway,true);assert.equal(hook.sessionChecking,false);assert.equal(hook.ready,false);
+ gate.resolve(json(200,WORKER));await settle();assert.equal(hook.ready,false);assert.equal(hook.sessionAway,true);
+ await act(async()=>window.dispatchEvent(new window.Event("focus")));await settle();
+ assert.equal(hook.ready,true);assert.equal(hook.sessionAway,false);assert.equal(hook.sessionChecking,false);
+});

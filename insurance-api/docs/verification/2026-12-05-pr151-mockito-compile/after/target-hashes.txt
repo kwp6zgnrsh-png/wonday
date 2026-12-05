@@ -1,0 +1,2 @@
+aa014601aa6aa46556e33882ec194aef4343843a6ca30c8a34128bd081907309 *insurance-api/src/test/java/com/wonday/insurance/weather/WeatherObservationStorageTests.java
+0797630cdb18f7f08967b2acd103ba7d8bee06a64b0173c5878a85f243b74695 *insurance-api/build.gradle

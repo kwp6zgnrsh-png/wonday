@@ -1,0 +1,27 @@
+
+> user-web@0.0.0 lint
+> eslint .
+
+
+C:\Users\HCB\.codex\worktrees\farm-region-editor-focus\wonday\user-web\src\domains\farm\components\FarmPostingRegionPanel.tsx
+  30:6   warning  React Hook useCallback has an unnecessary dependency: 'memberId'. Either exclude it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react-hooks/exhaustive-deps
+  50:63  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\HCB\.codex\worktrees\farm-region-editor-focus\wonday\user-web\src\domains\farm\components\FarmPostingRegionPanel.tsx:50:63
+  48 |   // 세션 확인 대기는 편집 수명과 분리한다. 실제 원본 교체·화면 종료는 기존대로 닫는다.
+  49 |   useLayoutEffect(() => () => close(), [sourceLoading, sourceToken, close]);
+> 50 |   useEffect(() => { if (actions.sessionError?.sessionChanged) close(); }, [actions.sessionError, close]);
+     |                                                               ^^^^^ Avoid calling setState() directly within an effect
+  51 |   useEffect(() => {
+  52 |     if (!mode || !actions.ready || away || baseScope !== identity || !dialog.current) return;
+  53 |     const el = dialog.current, token = owner.current, button = trigger.current, root = panel.current;  react-hooks/set-state-in-effect
+
+✖ 2 problems (1 error, 1 warning)
+
+exit 1

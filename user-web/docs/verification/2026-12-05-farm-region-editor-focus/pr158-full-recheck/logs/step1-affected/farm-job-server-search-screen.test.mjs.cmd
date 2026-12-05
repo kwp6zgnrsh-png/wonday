@@ -1,0 +1,1 @@
+FARM_TEST_VITE_CACHE_DIR=C:/Users/HCB/.codex/worktrees/farm-region-editor-focus/wonday/user-web/docs/verification/2026-12-05-farm-region-editor-focus/pr158-full-recheck/.vite-cache-tmp FARM_TEST_VITE_CONFIG_LOADER=runner node --test tests/farm-job-server-search-screen.test.mjs

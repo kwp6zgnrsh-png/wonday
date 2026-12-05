@@ -1,0 +1,1 @@
+ M insurance-api/src/test/java/com/wonday/insurance/weather/WeatherObservationStorageTests.java

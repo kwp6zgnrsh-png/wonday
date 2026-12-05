@@ -1,0 +1,109 @@
+{
+  "naver": {
+    "file": "naver.jpg",
+    "name": "네이버페이",
+    "publisher": "NAVER Financial Corporation",
+    "source": "https://apps.apple.com/kr/app/%EB%84%A4%EC%9D%B4%EB%B2%84%ED%8E%98%EC%9D%B4/id1554807824?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ee/91/01/ee9101c8-131f-9a3f-9ba6-d780e0225649/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/512x512bb.jpg"
+  },
+  "ssg": {
+    "file": "ssg.jpg",
+    "name": "SSGPAY - 혜택 위의 혜택",
+    "publisher": "SSG Payments Corp.",
+    "source": "https://apps.apple.com/kr/app/ssgpay-%ED%98%9C%ED%83%9D-%EC%9C%84%EC%9D%98-%ED%98%9C%ED%83%9D/id666237916?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/76/2a/ce/762ace05-b307-a30c-d3b2-f064d683415b/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg"
+  },
+  "payco": {
+    "file": "payco.jpg",
+    "name": "페이코 PAYCO - 혜택까지 똑똑한 간편결제",
+    "publisher": "NHN Corp.",
+    "source": "https://apps.apple.com/kr/app/%ED%8E%98%EC%9D%B4%EC%BD%94-payco-%ED%98%9C%ED%83%9D%EA%B9%8C%EC%A7%80-%EB%98%91%EB%98%91%ED%95%9C-%EA%B0%84%ED%8E%B8%EA%B2%B0%EC%A0%9C/id924292102?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ca/c3/6c/cac36c39-11c2-74bb-def0-af2c394f5a53/AppIcon-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/512x512bb.jpg"
+  },
+  "korean": {
+    "file": "korean.jpg",
+    "name": "대한항공 My",
+    "publisher": "Korean Air Lines Co., Ltd",
+    "source": "https://apps.apple.com/kr/app/%EB%8C%80%ED%95%9C%ED%95%AD%EA%B3%B5-my/id1512918989?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b2/70/f3/b270f372-49eb-d671-56df-05d1166f5b6a/IconStorybook-0-0-1x_U007ephone-0-1-0-85-220.png/512x512bb.jpg"
+  },
+  "asiana": {
+    "file": "asiana.jpg",
+    "name": "아시아나항공",
+    "publisher": "Asiana Airlines Inc.",
+    "source": "https://apps.apple.com/kr/app/%EC%95%84%EC%8B%9C%EC%95%84%EB%82%98%ED%95%AD%EA%B3%B5/id373932237?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/67/0e/2c/670e2cb4-aa9c-42cd-821e-b015d5639937/AppIcon-0-0-1x_U007epad-0-9-0-85-220.png/512x512bb.jpg"
+  },
+  "cj": {
+    "file": "cj.jpg",
+    "name": "CJ ONE",
+    "publisher": "CJ OliveNetworks Co., Ltd.",
+    "source": "https://apps.apple.com/kr/app/cj-one/id387363739?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/03/5c/db/035cdbd1-f4ad-b9a2-fb27-a242653cd3cd/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg"
+  },
+  "cashback": {
+    "file": "cashback.png",
+    "source": "https://www.okcashbag.com/img/icon/icon_ocb_logo.png"
+  },
+  "smile": {
+    "file": "smile.jpg",
+    "name": "스마일페이 SmilePay – 똑똑한 쇼핑습관",
+    "publisher": "Smile Payments Corp.",
+    "source": "https://apps.apple.com/kr/app/%EC%8A%A4%EB%A7%88%EC%9D%BC%ED%8E%98%EC%9D%B4-smilepay-%EB%98%91%EB%98%91%ED%95%9C-%EC%87%BC%ED%95%91%EC%8A%B5%EA%B4%80/id1411684977?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/9e/c5/0c/9ec50ce7-9cb1-b3a9-cf46-c9de4145002f/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg"
+  },
+  "hpoint": {
+    "file": "hpoint.jpg",
+    "name": "H.Point",
+    "publisher": "Hyundai Department Store Co., Ltd.",
+    "source": "https://apps.apple.com/kr/app/h-point/id1255389331?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/29/4a/cb/294acbcd-f2c8-a246-eae0-7920567e1d69/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg"
+  },
+  "happy": {
+    "file": "happy.jpg",
+    "name": "해피포인트",
+    "publisher": "Secta9ine Co.,LTD.",
+    "source": "https://apps.apple.com/kr/app/%ED%95%B4%ED%94%BC%ED%8F%AC%EC%9D%B8%ED%8A%B8/id376313183?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/23/66/2e/23662e5c-769a-4bd4-c4ad-3bb2d281b4da/AppIcon_Live-0-0-1x_U007ephone-0-1-0-85-220.png/512x512bb.jpg"
+  },
+  "lpoint": {
+    "file": "lpoint.jpg",
+    "name": "L.POINT with L.PAY",
+    "publisher": "Lotte Members Co., Ltd.",
+    "source": "https://apps.apple.com/kr/app/l-point-with-l-pay/id473250588?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8d/e3/19/8de31905-012e-92a0-eb22-71e232a85a21/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.jpg"
+  },
+  "moneytree": {
+    "file": "moneytree.jpg",
+    "name": "머니트리-머니트리카드",
+    "publisher": "Galaxia Moneytree Co., Ltd.",
+    "source": "https://apps.apple.com/kr/app/%EB%A8%B8%EB%8B%88%ED%8A%B8%EB%A6%AC-%EB%A8%B8%EB%8B%88%ED%8A%B8%EB%A6%AC%EC%B9%B4%EB%93%9C/id1124716633?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/09/cc/a6/09cca6ff-97f1-48c8-c53e-bd532a0f3b7a/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/512x512bb.jpg"
+  },
+  "coupang": {
+    "file": "coupang.jpg",
+    "name": "쿠팡(Coupang)-모바일 쇼핑",
+    "publisher": "Coupang Corp.",
+    "source": "https://apps.apple.com/kr/app/%EC%BF%A0%ED%8C%A1-coupang-%EB%AA%A8%EB%B0%94%EC%9D%BC-%EC%87%BC%ED%95%91/id454434967?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/48/5a/5d/485a5dc9-14d4-da61-a768-736d9d2f4c5c/AppIcon-0-0-1x_U007emarketing-0-11-0-sRGB-85-220.png/512x512bb.jpg"
+  },
+  "city": {
+    "file": "city.jpg",
+    "name": "스마트 시티패스 - 다가치, 내일로 이동합니다",
+    "publisher": "Data Alliance Co., LTD.",
+    "source": "https://apps.apple.com/kr/app/%EC%8A%A4%EB%A7%88%ED%8A%B8-%EC%8B%9C%ED%8B%B0%ED%8C%A8%EC%8A%A4-%EB%8B%A4%EA%B0%80%EC%B9%98-%EB%82%B4%EC%9D%BC%EB%A1%9C-%EC%9D%B4%EB%8F%99%ED%95%A9%EB%8B%88%EB%8B%A4/id1487417492?uo=4",
+    "asset": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/8a/5d/28/8a5d28c2-a801-f489-9fc3-fcdcc955ef67/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg"
+  },
+  "beauty": {
+    "file": "beauty.ico",
+    "source": "https://www.beautypoint.co.kr/assets/images/favicon_lg.ico"
+  },
+  "oil": {
+    "file": "oil.png",
+    "source": "https://www.h-point.co.kr/assets/app/img/collect/img_ci_hyudaioilbank.png"
+  },
+  "bc": {
+    "file": "bc.gif",
+    "source": "https://www.bccard.com/images/individual/popup/ic_bc_logo.gif"
+  }
+}

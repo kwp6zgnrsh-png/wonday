@@ -1,0 +1,9 @@
+5779013f8ef43dc1490e5b3d364f749a036898226fed1f34c7f1c0703822465b *user-web/src/domains/farm/hooks/useFarmPostingRegion.ts
+cc910fd107916bd393bb2064319c41221e874a6ad3df0ff81c2945c55eb986cc *user-web/src/domains/farm/components/FarmPostingRegionPanel.tsx
+cdc3092f4be15b3ea3180db908ffc6edf3169b407429152173639955de33ceaf *user-web/tests/farm-job-server-search-hook.test.mjs
+3517161c7c3540b318daf96f3a2ab6f1817c5d3c9011cc6d31724ed2da348835 *user-web/tests/farm-job-server-search-screen.test.mjs
+d92a4617f1e3211047331b95c88d27c6a6db9fa58bc7b7db473d1325961c46bc *user-web/docs/farm-region-editor-focus.md
+b5f663600a936e8747dc177144d824a035649d8265f15ea746020d318ee2bd6c *user-web/package.json
+0267a960d1746fb90bbd780f39f9572b5158de74a4c159ee37c2ecf4eb80b3e2 *user-web/package-lock.json
+28208604a41dcbc91c691b19a301ddf0be300c54d76bc5ecc2bb646a3235e1e8 *user-web/docs/verification/2026-12-05-farm-region-editor-focus/npm-ci-recheck/RECHECK_REPORT.md
+d4317a47a607db5308fbfae8afa6bb42762c925f7b129eb2bb2e47276a5e73ee *user-web/docs/verification/2026-12-05-farm-region-editor-focus/RECHECK_REPORT.md

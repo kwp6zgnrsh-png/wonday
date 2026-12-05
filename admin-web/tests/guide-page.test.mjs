@@ -3,14 +3,14 @@ import {after,test} from "node:test";
 import {installDom,installFetch,click,flush,viteServer} from "./support.mjs";
 installDom(); const {act,createElement:h}=await import("react"); const {createRoot}=await import("react-dom/client");
 const vite=await viteServer();after(()=>vite.close());const {default:App}=await vite.ssrLoadModule("/src/App.tsx");
-test("가이드는 운영 관리 다음 메뉴이며 전체 문서·표·목차를 표시하고 API를 호출하지 않음",async()=>{
+test("메뉴는 기상자료·심사·지급 순서이며 가이드는 전체 문서·표·목차를 표시하고 API를 호출하지 않음",async()=>{
  const fx=installFetch();history.replaceState(null,"","/?preview=0#guide");
  const container=document.createElement("div");document.body.append(container);const root=createRoot(container);
  try {
   await act(async()=>{root.render(h(App));await flush();});
   const menu=[...container.querySelectorAll('[aria-label="관리자 메뉴"] button')];
   const guide=menu.findIndex(button=>button.textContent.includes("가이드"));
-  assert.equal(menu[guide-2].textContent,"운영 관리");assert.equal(menu[guide].getAttribute("aria-current"),"page");
+  assert.deepEqual(menu.map(button=>button.textContent),["대시보드","계약 관리","기상자료 관리","보상 심사","지급 관리","활동 로그","유지보수 가이드"]);assert.equal(menu[guide].getAttribute("aria-current"),"page");
   const document=container.querySelector(".model-guide-document");assert.ok(document);
   for(const text of ["날씨보험 모델 유지보수 가이드","작성 기준일: 2026년 12월 3일","FrozenECOD_training_frozen_v1","고용주가 선택한 사유의 지수만 계산","139,000원","11,600원","11,400원","L_price(W)=(1-Z)×B_upper(W)","1.9 인하·인상·수시 검토","2.5 채택과 상품 반영","3.6 검증 후에도 개선되지 않으면 교체하지 않는다","4.3 계약별 버전과 복구","프로젝트에서 확인한 기준 파일","weather-observation-storage.md"])assert.ok(document.textContent.includes(text),text);
   const headings=[...document.querySelectorAll(".model-guide-body h3")];

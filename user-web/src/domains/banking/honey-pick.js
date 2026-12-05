@@ -1,9 +1,11 @@
+import artwork from './optimized-artwork.js';
+import partnerLogos from './partner-logos/optimized.js';
 const groupOfferArtwork={card:new URL('./honey-icons/offer-card.png',import.meta.url).href,inclusive:new URL('./honey-icons/offer-inclusive.png',import.meta.url).href};
 const pickMdBadge=new URL('./honey-icons/pick-md.png',import.meta.url).href;
 const pickArtwork={insurance:new URL('./honey-icons/pick-insurance.png',import.meta.url).href,card:new URL('./honey-icons/pick-card.png',import.meta.url).href,travel:new URL('./honey-icons/pick-travel.png',import.meta.url).href,laliga:new URL('./honey-icons/pick-laliga.png',import.meta.url).href,shopping:new URL('./honey-icons/pick-shopping.png',import.meta.url).href,members:new URL('./honey-icons/pick-members.png',import.meta.url).href};
 const insuranceCampaignImages={npay:new URL('./honey-icons/insurance-banner-npay.png',import.meta.url).href,pension:new URL('./honey-icons/insurance-banner-pension.png',import.meta.url).href};
-const insuranceBannerSources={diagnosis:new URL('./honey-icons/insurance-diagnosis.png',import.meta.url).href,npay:new URL('./honey-icons/insurance-npay-character.png',import.meta.url).href};
-const insuranceCharacterSources={family:new URL('./honey-icons/insurance-family.png',import.meta.url).href,dongyang:new URL('./honey-icons/insurance-dongyang.png',import.meta.url).href,abl:new URL('./honey-icons/insurance-abl.png',import.meta.url).href};
+const insuranceBannerSources={diagnosis:artwork.insuranceDiagnosis,npay:artwork.insuranceNpay};
+const insuranceCharacterSources={family:artwork.insuranceFamily,dongyang:artwork.insuranceDongyang,abl:artwork.insuranceAbl};
 const honeyIconSources={points:new URL('./honey-icons/points.png',import.meta.url).href,deposit:new URL('./honey-icons/deposit.png',import.meta.url).href,insurance:new URL('./honey-icons/insurance.svg',import.meta.url).href,salary:new URL('./honey-icons/salary.svg',import.meta.url).href,game:new URL('./honey-icons/game.png',import.meta.url).href,attendance:new URL('./honey-icons/attendance.png',import.meta.url).href};
 import { cloneElement, isValidElement } from "react";
 export function createFactory(window) {
@@ -42,26 +44,26 @@ const groupOffers = {
 
 const pointPartners = {
   outgoing: [
-    { name: "Npay", company: "네이버파이낸셜", mark: "N pay", color: "naver" },
-    { name: "SSG PAY", mark: "SSG", color: "ssg" },
-    { name: "페이코", mark: "PAYCO", color: "payco" },
-    { name: "대한항공", mark: "KOREAN AIR", color: "air" },
-    { name: "아시아나 항공", mark: "ASIANA", color: "air" },
-    { name: "CJ ONE 포인트", mark: "CJ ONE", color: "cj" },
-    { name: "OK캐시백 포인트", mark: "OK", color: "cashback" },
-    { name: "아모레뷰티포인트", mark: "Beauty", color: "beauty" },
-    { name: "지마켓글로벌 스마일페이", company: "지마켓글로벌", mark: "SmilePay", color: "smile" },
-    { name: "H.Point", mark: "H.Point", color: "air" },
-    { name: "해피포인트", mark: "Happy", color: "happy" },
-    { name: "L.POINT", mark: "L.POINT", color: "lpoint" },
-    { name: "머니트리", mark: "M", color: "moneytree", badge: "2% 재적립" },
-    { name: "현대오일뱅크", mark: "▶", color: "oil" },
+    { name: "Npay", company: "네이버파이낸셜", logo: "naver" },
+    { name: "SSG PAY", logo: "ssg" },
+    { name: "페이코", logo: "payco" },
+    { name: "대한항공", logo: "korean" },
+    { name: "아시아나 항공", logo: "asiana" },
+    { name: "CJ ONE 포인트", logo: "cj" },
+    { name: "OK캐시백 포인트", logo: "cashback" },
+    { name: "아모레뷰티포인트", logo: "beauty" },
+    { name: "지마켓글로벌 스마일페이", company: "지마켓글로벌", logo: "smile" },
+    { name: "H.Point", logo: "hpoint" },
+    { name: "해피포인트", logo: "happy" },
+    { name: "L.POINT", logo: "lpoint" },
+    { name: "머니트리", logo: "moneytree", badge: "2% 재적립" },
+    { name: "현대오일뱅크", logo: "oil" },
   ],
   incoming: [
-    { name: "BC TOP", mark: "TOP", color: "bc" },
-    { name: "L.POINT", mark: "L.POINT", color: "lpoint" },
-    { name: "coupang", mark: "coupang", color: "coupang" },
-    { name: "시티패스마일리지", mark: "시티패스", color: "city" },
+    { name: "BC TOP", logo: "bc" },
+    { name: "L.POINT", logo: "lpoint" },
+    { name: "coupang", logo: "coupang" },
+    { name: "시티패스마일리지", logo: "city" },
   ],
 };
 const notices = {
@@ -286,7 +288,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
         h("main", { className: "honey-scroll honey-point-list", ref: pointList, "aria-label": "전환 제휴사" }, [
           h("ul", {}, pointPartners[pointDirection].map(partner =>
             h("li", { className: "honey-point-row" }, [
-              h("span", { className: "honey-point-mark", "data-color": partner.color, "aria-hidden": true }, partner.mark),
+              h("span", { className: "honey-point-mark", "data-partner": partner.logo, "aria-hidden": true }, h("img", { src: partnerLogos[partner.logo], alt: "", width: 34, height: 34 })),
               h("div", { className: "honey-point-details" }, [
                 h("div", { className: "honey-point-name" }, [h("strong", {}, partner.name), partner.badge && h("b", { className: "honey-point-badge" }, partner.badge)]),
                 outgoing && h("small", {}, "전환 가능"),
