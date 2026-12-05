@@ -41,6 +41,35 @@ test("날짜 이동은 이전 조회를 취소하고 늦은 응답·폴링이 �
   await preset(SECOND); assert.equal(fx.calls[0].signal.aborted, true); old.resolve(json(200, batch(BATCH_DATE, 46, 0, true))); await settle();
   assert.equal($(".overview-number b").textContent, "0"); assert.match($(".station-picker-trigger").textContent, /2025.08.13/); assert.equal(polls.size, 0);
 });
+
+for (const result of [batch(), batch(BATCH_DATE, 23, 0, true), batch(BATCH_DATE, 46, 0, true)])
+test(`A → B → A 재진입은 이전 등록 상태를 버리고 최신 ${result.state}를 표시`, async () => {
+  const oldPost = deferred(), oldRead = deferred(); oldPost.promise.ignoreAbort = true; oldRead.promise.ignoreAbort = true;
+  fx.on("POST", ROOT, oldPost.promise); await mount(); await press("button", "기상자료 수집");
+  assert.match($(".preview-collection-actions .primary").textContent, /수집 등록 중/);
+  fx.on("GET", ROOT + "?date=" + SECOND, oldRead.promise); await preset(SECOND);
+  fx.on("GET", ROOT + "?date=" + BATCH_DATE, json(200, result)); await preset(BATCH_DATE);
+  try {
+    assert.equal(fx.calls.find(c => c.method === "POST").signal.aborted, true);
+    assert.equal(fx.calls.find(c => c.url === ROOT + "?date=" + SECOND).signal.aborted, true);
+    assert.ok(!$(".preview-collection-actions").textContent.includes("수집 등록 중"));
+    assert.equal($(".overview-number b").textContent, String(result.successRate));
+    assert.equal($(".preview-collection-actions .primary").disabled, result.state !== "NOT_STARTED");
+    assert.equal(polls.size, result.state === "RUNNING" ? 1 : 0);
+  } finally {
+    oldPost.resolve(json(202, batch(BATCH_DATE, 2, 0, true))); oldRead.resolve(json(200, batch(SECOND, 46, 0, true))); await settle();
+  }
+  assert.equal($(".overview-number b").textContent, String(result.successRate));
+  assert.ok(!$(".preview-collection-actions").textContent.includes("수집 등록 중"));
+});
+
+test("A → B → A 재진입은 이전 조회 오류도 새 범위에 재사용하지 않음", async () => {
+  fx.on("GET", ROOT + "?date=" + BATCH_DATE, empty(503)); await mount(); assert.ok($("[role=alert]"));
+  const old = deferred(); old.promise.ignoreAbort = true; fx.on("GET", ROOT + "?date=" + SECOND, old.promise); await preset(SECOND);
+  await preset(BATCH_DATE);
+  try { assert.equal($("[role=alert]"), null); assert.equal($(".preview-collection-actions .primary").disabled, false); }
+  finally { old.resolve(json(200, batch(SECOND))); await settle(); }
+});
 test("조회 실패는0%로 가장하지 않고 재조회로 복구", async () => {
   fx.on("GET", ROOT + "?date=" + BATCH_DATE, empty(503)); await mount(); assert.equal($(".overview-number b").textContent, "—"); assert.ok($("[role=alert]"));
   await press("button", "수집 상태 다시 확인"); assert.equal($(".overview-number b").textContent, "0"); assert.equal($("[role=alert]"), null);

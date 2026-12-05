@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AdminApiError } from "../api/adminApi";
 import { getWeatherBatch, startWeatherBatch } from "../api/adminWeatherBatchApi";
 import type { WeatherBatch } from "../api/adminWeatherBatchApi";
 
-type View = { date: string; data?: WeatherBatch; error?: string; loading: boolean; posting: boolean };
+type View = { owner: object; date: string; data?: WeatherBatch; error?: string; loading: boolean; posting: boolean };
 export function useWeatherBatch(date: string, adminId: number, onDenied: (error: AdminApiError) => void) {
-  const [view, setView] = useState<View>({ date, loading: true, posting: false });
+  // A → B → A도 새 조회 범위다. 날짜 문자열만으로 이전 A의 등록 플래그·오류를 재사용하지 않는다.
+  const owner = useMemo(() => ({ date, adminId, onDenied }), [date, adminId, onDenied]);
+  const [view, setView] = useState<View>({ owner, date, loading: true, posting: false });
   const actions = useRef<{ reload: () => void; start: (retry: boolean) => void } | null>(null);
   useEffect(() => {
     const scope = new AbortController(); let read: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined, posting = false, sequence = 0;
-    const update = (patch: Partial<View>) => { if (!scope.signal.aborted) setView(v => ({ ...(v.date === date ? v : { date, loading: true, posting: false }), ...patch })); };
+    const update = (patch: Partial<View>) => { if (!scope.signal.aborted) setView(v => ({ ...(v.owner === owner ? v : { owner, date, loading: true, posting: false }), ...patch })); };
     function fail(error: unknown) {
       if (scope.signal.aborted) return;
       if (error instanceof AdminApiError && (error.status === 401 || error.status === 403)) onDenied(error);
@@ -36,6 +38,7 @@ export function useWeatherBatch(date: string, adminId: number, onDenied: (error:
     }
     actions.current = { reload: () => { void load(); }, start: retry => { void start(retry); } }; void load(true);
     return () => { scope.abort(); read?.abort(); clearTimeout(timer); actions.current = null; };
-  }, [date, adminId, onDenied]);
-  return { ...(view.date === date ? view : { date, loading: true, posting: false }), reload: () => actions.current?.reload(), start: (retry: boolean) => actions.current?.start(retry) };
+  }, [date, adminId, onDenied, owner]);
+  const current: View = view.owner === owner ? view : { owner, date, loading: true, posting: false };
+  return { ...current, reload: () => actions.current?.reload(), start: (retry: boolean) => actions.current?.start(retry) };
 }
