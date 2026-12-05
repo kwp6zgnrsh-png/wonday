@@ -1,7 +1,7 @@
 import FarmSalaryAccountCard from "./FarmSalaryAccountCard";
 import type { FarmSalaryAccount } from "../model/farmSalaryAccount";
 import FarmFavoriteButton from "./FarmFavoriteButton";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import FarmCursorList from "./FarmCursorList";
 import type { ReactNode } from "react";
 import FarmIcon from "./FarmIcon";
@@ -170,7 +170,8 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
     </div>
   );
 }
-export function FarmJobList({ employer, serverSearchContent, serverRegionContent, serverMatchedContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+export function FarmJobList({ onRefresh, employer, serverSearchContent, serverRegionContent, serverMatchedContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+  onRefresh?: () => void;
   serverRegionContent?: ReactNode;
   serverMode?: boolean;
   serverPending?: boolean;
@@ -217,8 +218,7 @@ export function FarmJobList({ employer, serverSearchContent, serverRegionContent
           <button key={value} type="button" aria-pressed={value === mode} onClick={() => { if (value !== mode) onModeChange(value); }}>{value}</button>
         ))}
       </div>}
-      {workerServerMode && mode === "일자리 상세검색" && <p id="farm-server-search-note" className="farm-query-notice">지역·품목·작업군·날짜·시간·검색어로 서버에서 검색해요. 맞춤 일자리는 저장한 지역·품목·작업군으로 검색해요.</p>}
-      {mode === "일자리 상세검색" && <fieldset className="farm-server-search-fields" disabled={workerServerMode && !serverSearchContent} aria-describedby={workerServerMode ? "farm-server-search-note" : undefined}>{workerServerMode && serverSearchContent ? serverSearchContent : <FarmSearchEditor applied={searchFilters} jobs={jobs} onApply={onSearchFilterChange} regionContent={employer ? regionContent : undefined} onPanelChange={setSearchPanel} />}</fieldset>}
+      {mode === "일자리 상세검색" && <fieldset className="farm-server-search-fields" disabled={workerServerMode && !serverSearchContent}>{workerServerMode && serverSearchContent ? serverSearchContent : <FarmSearchEditor applied={searchFilters} jobs={jobs} onApply={onSearchFilterChange} regionContent={employer ? regionContent : undefined} onPanelChange={setSearchPanel} />}</fieldset>}
       {workerServerMode && mode === "지역별 일자리" && serverRegionContent}
       {!workerServerMode && mode === "맞춤 일자리" && (
         <section className="farm-search-note" aria-label="맞춤 조건">
@@ -232,8 +232,9 @@ export function FarmJobList({ employer, serverSearchContent, serverRegionContent
         </section>
       )}
       {!(employer && regionContent && searchPanel === 0 && mode === "일자리 상세검색") && <>
-      <div className="farm-list-toolbar">
+      <div className={workerServerMode ? "farm-list-toolbar farm-list-results-band" : "farm-list-toolbar"}>
         <p role="status">{serverMode ? "조회한 공고" : "공고"} <strong>{serverPending ? "—" : results.length}건</strong></p>
+        {workerServerMode && onRefresh && <button type="button" className="farm-results-refresh" aria-label="공고 목록 새로고침" title="새로고침" disabled={serverPending} onClick={onRefresh}><FarmIcon name="refresh" /></button>}
       </div>
       {!serverPending && results.length === 0 && (mode !== "맞춤 일자리" || hasPreferences) && <p className="farm-empty">조건에 맞는 공고가 없어요.</p>}
       <FarmCursorList remote={workerServerMode} items={results} queryKey={JSON.stringify([mode, filters, searchFilters, preferences, serverSearchKey])}
@@ -244,7 +245,8 @@ export function FarmJobList({ employer, serverSearchContent, serverRegionContent
   );
 }
 
-export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount, salaryAccountContent, registerSalaryAccount = false, logoutPending = false }: {
+export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount, salaryAccountContent, onEditProfile, registerSalaryAccount = false, logoutPending = false }: {
+  onEditProfile?: (page: "이력서·경력" | "맞춤 설정" | "급여 수령 계좌") => void;
   registerSalaryAccount?: boolean;
   employer: boolean;
   displayName?: string;
@@ -263,8 +265,49 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
   onSaveSalaryAccount?: (value: FarmSalaryAccount | undefined) => void;
 }) {
   const jobSection = useRef<HTMLDivElement>(null);
+  const pendingListScroll = useRef(false);
+  const stopListScroll = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopListScroll.current?.(), []);
+  useLayoutEffect(() => {
+    if (!pendingListScroll.current) return;
+    pendingListScroll.current = false;
+    stopListScroll.current?.();
+    const content = jobSection.current;
+    const screen = content?.closest<HTMLElement>(".farm-screen");
+    if (!content || !screen) return;
+    let frame = 0;
+    let stopped = false;
+    const move = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!stopped && content.isConnected) screen.scrollTo({ top: screen.scrollHeight, behavior: "instant" });
+      });
+    };
+    const interactionTarget = screen.closest<HTMLElement>(".phone") ?? screen;
+    const observer = new ResizeObserver(move);
+    observer.observe(content);
+    const stop = () => {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) interactionTarget.removeEventListener(event, stop);
+    };
+    for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) interactionTarget.addEventListener(event, stop, { passive: true });
+    stopListScroll.current = stop;
+    move();
+  });
+  const [profilePanel, setProfilePanel] = useState<string | null>(registerSalaryAccount ? "salary" : null);
+  const context = JSON.stringify([activeMetric, registerSalaryAccount]);
+  const [previousContext, setPreviousContext] = useState("");
+  if (previousContext !== context) {
+    setPreviousContext(context);
+    if (registerSalaryAccount || activeMetric === "급여 수령 계좌") setProfilePanel("salary");
+    else if (activeMetric === "이력서·경력") setProfilePanel("resume");
+    else if (activeMetric === "맞춤 설정") setProfilePanel("preferences");
+    else if (activeMetric === "찜한 일자리" || activeMetric === "맞춤 일자리") setProfilePanel("jobs");
+  }
   return (
-    <div className="farm-profile">
+    <div className="farm-profile" data-profile-panel={employer ? undefined : profilePanel ?? "none"}>
       <section className="farm-profile-hero" aria-labelledby="farm-profile-title">
         <FarmCropBackground />
         <button
@@ -289,8 +332,17 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
               aria-controls={!employer && index !== 0 ? "farm-profile-content" : undefined}
               onClick={() => {
                 if (onMetricSelect) {
+                  stopListScroll.current?.();
+                  pendingListScroll.current = index !== 0;
+                  setProfilePanel("jobs");
                   onMetricSelect(index);
-                  jobSection.current?.scrollIntoView({ block: "start" });
+                  // 이미 선택한 목록을 다시 누를 때도 같은 위치로 이동한다.
+                  if (index !== 0 && activeMetric === metrics[index]?.[0]) {
+                    requestAnimationFrame(() => {
+                      const screen = jobSection.current?.closest<HTMLElement>(".farm-screen");
+                      screen?.scrollTo({ top: screen.scrollHeight, behavior: "instant" });
+                    });
+                  }
                 } else onManage();
               }}>
               <strong>{count}{unit ?? "건"}</strong><span>{label}</span>
@@ -298,7 +350,37 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           ))}
         </div>
       </section>
-      {!employer && (salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} value={salaryAccount} onSave={onSaveSalaryAccount} />))}
+      {!employer && <nav className="farm-profile-menu-grid" aria-label="MY 메뉴">
+        {([
+          ["salary", "급여 수령 계좌", "계좌 등록·관리", "bank"],
+          ["resume", "이력서·경력", "내 이력서 관리", "clipboard"],
+          ["preferences", "맞춤 설정", "관심 조건 설정", "search"],
+          ["insurance", "WONDAY 보험", "보험 서비스 보기", "shield"],
+        ] as const).map(([key, label, description, icon]) => <button key={key} type="button"
+          aria-expanded={key === "insurance" ? undefined : profilePanel === key}
+          onClick={() => {
+            if (key === "insurance") { onInsurance(); return; }
+            setProfilePanel(key);
+            if (key === "salary") onEditProfile?.("급여 수령 계좌");
+            if (key === "resume") onEditProfile?.("이력서·경력");
+            if (key === "preferences") onEditProfile?.("맞춤 설정");
+            requestAnimationFrame(() => {
+              const root = jobSection.current?.closest<HTMLElement>(".farm-profile");
+              const target = root?.querySelector<HTMLElement>(key === "salary"
+                ? ".farm-profile-salary-panel .farm-profile-section"
+                : '[data-profile-editor="' + key + '"]');
+              const screen = target?.closest<HTMLElement>(".farm-screen");
+              if (!target || !screen) return;
+              target.tabIndex = -1;
+              target.focus({ preventScroll: true });
+              screen.scrollTo({ top: screen.scrollTop + target.getBoundingClientRect().top - screen.getBoundingClientRect().top - 12, behavior: "instant" });
+            });
+          }}>
+          <span className="farm-profile-menu-icon"><FarmIcon name={icon} /></span>
+          <strong>{label}</strong><small>{description}</small>
+        </button>)}
+      </nav>}
+      {!employer && <div className="farm-profile-salary-panel" hidden={profilePanel !== "salary"}>{salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} value={salaryAccount} onSave={onSaveSalaryAccount} />)}</div>}
       {employer ? <section className="farm-profile-section" aria-labelledby="farm-profile-work">
         <h3 id="farm-profile-work">공고 관리</h3>
         <FarmShortcuts items={[
@@ -308,7 +390,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
         ]} />
       </section> : <div ref={jobSection} id="farm-profile-content">{children}</div>}
       {employer && (salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} employer value={salaryAccount} onSave={onSaveSalaryAccount} />))}
-      <section className="farm-profile-section" aria-labelledby="farm-profile-services">
+      <section className="farm-profile-section" aria-labelledby="farm-profile-services" hidden={!employer}>
         <h3 id="farm-profile-services">서비스 및 계정</h3>
         <div className="farm-profile-links">
           <button className="farm-profile-insurance-link" onClick={onInsurance}><FarmIcon name="shield" />WONDAY 보험<FarmIcon name="arrow" /></button>

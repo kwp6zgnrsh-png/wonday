@@ -721,6 +721,15 @@
   background: var(--farm-surface);
   text-align: center;
 }
+.farm-ui .farm-home-jobs > .farm-empty {
+  margin: 4px 14px 17px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2f3f5;
+  color: var(--farm-muted);
+}
+.farm-ui .farm-home-jobs > .farm-query-pages:empty { display: none; }
 .farm-ui .work-card {
   border-color: var(--farm-line);
   border-radius: var(--farm-card-radius);
@@ -820,8 +829,8 @@
 .farm-home-job-item > .farm-job-list-actions { padding: 0 14px 8px 16px; border-left: 4px solid var(--farm-green); }
 .farm-home-job-item .farm-home-job-row { padding-bottom: 8px; }
 .farm-home-job-item { position: relative; }
-.farm-home-job-item > .farm-job-list-actions { position: absolute; top: 8px; right: 8px; padding: 0; border: 0; }
-.farm-home-job-item .farm-home-job-place { padding-right: 80px; }
+.farm-home-job-item > .farm-job-list-actions { justify-content: flex-end; }
+
 .farm-ui .login-page .segmented { background: var(--farm-mint); }
 
 .farm-profile-hero {
@@ -1760,9 +1769,9 @@
 .farm-ui .farm-application-receipt li small { color: var(--farm-muted); line-height: 1.6; }
 
 /* 실제 APP-04 조회: 기존 근무 카드와 기간 선택의 배치를 재사용한다. */
-.farm-server-applications .farm-work-status-filter { display: grid; grid-template-columns: minmax(48px, .65fr) repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(44px, auto)); align-items: stretch; gap: 0; border: 1px solid var(--farm-line); border-radius: 12px; overflow: hidden; background: #fff; }
+.farm-server-applications .farm-work-status-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(44px, auto)); align-items: stretch; gap: 0; border: 1px solid var(--farm-line); border-radius: 12px; overflow: hidden; background: #fff; }
 .farm-server-applications .farm-work-status-filter button { align-self: stretch; width: 100%; margin: 0; min-width: 0; min-height: 44px; padding: 10px 3px; border: 0; border-right: 1px solid var(--farm-line); border-bottom: 1px solid var(--farm-line); border-radius: 0; background: #fff; font-size: 13px; white-space: nowrap; }
-.farm-server-applications .farm-work-status-filter button:first-child { grid-column: 1; grid-row: 1 / 3; border-bottom: 0; }
+.farm-server-applications .farm-work-status-filter button:first-child { grid-column: auto; grid-row: auto; }
 .farm-server-applications .farm-work-status-filter button:nth-child(4) { border-right: 0; }
 .farm-server-applications .farm-work-status-filter button:nth-child(n+5) { border-bottom: 0; }
 .farm-server-applications .farm-work-status-filter button:last-child { border-right: 0; }
@@ -1880,3 +1889,255 @@
 .farm-resume-current { margin: 12px 0; padding: 10px; border: 1px solid #dce7dc; border-radius: 12px; }
 
 .farm-favorite-session-status { margin: 0 0 12px; font-size: .88em; color: #60746a; }
+
+.farm-profile-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 19px; }
+.farm-ui .farm-profile-menu-grid > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 158px; padding: 20px 10px; border: 1px solid var(--farm-line); border-radius: 18px; background: #fff; color: var(--farm-ink); text-align: center; }
+.farm-profile-menu-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #e6f2e9; color: var(--farm-green); }
+.farm-profile-menu-icon .farm-icon-line { width: 26px; height: 26px; }
+.farm-profile-menu-grid small { color: var(--farm-muted); font-size: 12px; }
+.farm-ui .farm-profile-menu-grid > button:hover, .farm-ui .farm-profile-menu-grid > button[aria-expanded="true"] { border-color: var(--farm-green); background: #f1f7f2; }
+.farm-profile[data-profile-panel] .farm-profile-editor-section { display: none; }
+.farm-profile[data-profile-panel="resume"] [data-profile-editor="resume"], .farm-profile[data-profile-panel="preferences"] [data-profile-editor="preferences"] { display: block; }
+.farm-profile[data-profile-panel="none"] #farm-profile-content { display: none; }
+
+.farm-profile[data-profile-panel]:not([data-profile-panel="jobs"]) .farm-profile-jobs > :not(.farm-profile-editor-section) { display: none; }
+
+.farm-profile-menu-grid > button:nth-child(1) .farm-profile-menu-icon { background: #e8f2ff; color: #0876d9; }
+.farm-profile-menu-grid > button:nth-child(2) .farm-profile-menu-icon { background: #e4f5f8; color: #0093ac; }
+.farm-profile-menu-grid > button:nth-child(4) .farm-profile-menu-icon { background: #fff4dd; color: #b77908; }
+
+.farm-ui .farm-profile-menu-grid > button[aria-expanded="true"] { background: #d4e9da; border-color: #67917a; box-shadow: none; }
+.farm-ui .farm-profile-menu-grid > button[aria-expanded="true"] .farm-profile-menu-icon { background: #bdddc8; color: #185c3e; }
+
+.farm-ui .farm-profile-menu-grid > button:hover { background: #d4e9da; border-color: #67917a; }
+.farm-ui .farm-profile-menu-grid > button { border-width: 1px; transition: background-color 150ms ease, border-color 150ms ease; }
+.farm-profile-menu-icon .farm-icon-line { stroke-width: 1.4; }
+
+.farm-resume-comparison { margin: 14px 0 18px; padding: 16px; border: 1px solid #dce7df; border-radius: 14px; background: #f5f8f6; }
+.farm-resume-comparison header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.farm-resume-comparison header strong { font-size: 15px; color: var(--farm-ink); }
+.farm-resume-comparison header span { flex-shrink: 0; padding: 3px 9px; border-radius: 20px; background: #e2eee6; color: var(--farm-green); font-size: 12px; }
+.farm-resume-comparison dl { display: grid; gap: 12px; margin: 0; }
+.farm-resume-comparison dl > div { padding-top: 12px; border-top: 1px solid #dce7df; }
+.farm-resume-comparison dt { margin-bottom: 5px; color: var(--farm-muted); font-size: 12px; font-weight: 600; }
+.farm-resume-comparison dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; color: var(--farm-ink); }
+.farm-ui .farm-resume-comparison-empty { margin: 0; padding: 8px 0; font-size: 13px; line-height: 1.7; }
+
+.farm-ui .farm-server-resume .farm-resume-fields { gap: 14px; margin: 12px 0; }
+.farm-ui .farm-server-resume .farm-resume-fields > label { display: grid; gap: 7px; margin: 0; }
+.farm-ui .farm-server-resume .farm-resume-fields textarea { display: block; margin: 0; }
+.farm-ui .farm-server-resume .farm-vehicle-ownership { margin: 0; }
+.farm-ui .farm-server-resume .farm-resume-confirm { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 12px 0; line-height: 1.5; }
+.farm-ui .farm-server-resume .farm-resume-confirm > input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; }
+
+.farm-ui .farm-resume-comparison dl { display: flex; flex-direction: column; gap: 0; }
+.farm-ui .farm-resume-comparison dl > div { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 6px; width: 100%; padding: 12px 0; box-sizing: border-box; }
+.farm-ui .farm-resume-comparison dl > div:last-child { padding-bottom: 0; }
+.farm-ui .farm-resume-comparison dt { margin: 0; line-height: 1.6; }
+.farm-ui .farm-resume-comparison dd { margin: 0; min-width: 0; text-align: left; }
+.farm-ui .farm-resume-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; gap: 12px; padding: 12px 16px; border: 1px solid #dce7df; border-radius: 12px; background: #f2f6f3; color: var(--farm-ink); font-weight: 650; text-align: left; }
+.farm-resume-toggle-chevron { width: 8px; height: 8px; margin-right: 3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+.farm-resume-toggle[aria-expanded="true"] .farm-resume-toggle-chevron { transform: rotate(225deg); }
+.farm-ui .farm-resume-toggle:hover { background: #e3eee6; }
+
+.farm-ui .farm-resume-toggle { min-height: 52px; padding: 14px 16px; border-color: #9fbea9; background: #dcecdf; color: #194f37; line-height: 1.4; }
+.farm-ui .farm-resume-toggle .farm-resume-toggle-chevron { display: block; flex: 0 0 20px; width: 20px; height: 20px; margin: 0; border: 0; transform: none; transition: transform 150ms ease; }
+.farm-ui .farm-resume-toggle[aria-expanded="true"] .farm-resume-toggle-chevron { transform: rotate(180deg); }
+.farm-ui .farm-resume-toggle:hover, .farm-ui .farm-resume-toggle[aria-expanded="true"] { background: #c9e1d0; border-color: #6a947a; }
+/* MY 관심 조건: 중첩 테두리 없이 항목별로 정돈한다. */
+.farm-ui .farm-server-preferences .farm-preference-fields { display: grid; gap: 20px; min-width: 0; margin: 20px 0 14px; padding: 0; border: 0; }
+.farm-ui .farm-server-preferences .farm-preference-fields > fieldset { display: block; min-width: 0; margin: 0; padding: 0 0 18px; border: 0; border-bottom: 1px solid #e0e9e2; }
+.farm-ui .farm-server-preferences .farm-preference-fields legend { float: none; width: 100%; margin: 0 0 10px; padding: 0; color: var(--farm-ink); font-size: 15px; font-weight: 650; }
+.farm-ui .farm-server-preferences .farm-preference-fields label { display: grid; gap: 7px; margin: 0; color: var(--farm-ink); font-size: 13px; line-height: 1.5; }
+.farm-ui .farm-server-preferences .farm-preference-fields label + label { margin-top: 12px; }
+.farm-ui .farm-server-preferences .farm-preference-fields .form-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; margin: 0; }
+.farm-ui .farm-server-preferences .farm-preference-fields .form-grid > label { margin: 0; }
+.farm-ui .farm-server-preferences .farm-preference-fields :is(input, select) { width: 100%; margin: 0; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #d4e2cf; border-radius: 10px; background: #edf6e9; color: var(--farm-ink); font-size: 14px; }
+.farm-ui .farm-server-preferences .farm-preference-fields select:disabled { background: #f1f3f1; color: #8a978f; }
+.farm-ui .farm-server-preferences .farm-preference-fields select[multiple] { min-height: 144px; padding: 6px; background: #fff; }
+.farm-ui .farm-server-preferences .farm-preference-fields select[multiple] option { padding: 8px 10px; border-radius: 6px; margin-bottom: 2px; }
+.farm-ui .farm-server-preferences .farm-preference-fields fieldset > button { width: 100%; min-height: 40px; margin: 10px 0 0; padding: 8px 12px; border: 1px solid #cddfd2; border-radius: 10px; background: #e7f1e9; color: var(--farm-green); }
+.farm-ui .farm-server-preferences .farm-preference-fields fieldset > button:disabled { background: #f1f4f1; color: #a0afa5; border-color: #e2e9e3; }
+.farm-ui .farm-server-preferences .farm-active-filters:empty { display: none; }
+.farm-ui .farm-server-preferences .farm-preference-fields > button { min-height: 36px; margin: 0; background: transparent; border: 0; color: var(--farm-muted); text-decoration: underline; font-size: 12px; }
+.farm-ui .farm-server-preferences .farm-preferences-confirm { display: flex; align-items: center; gap: 8px; margin: 14px 0; line-height: 1.5; }
+.farm-ui .farm-server-preferences .farm-preferences-confirm > input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; }
+
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-preference-region-tags { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-preference-region-tags > button { display: block; width: 100%; min-width: 0; min-height: 30px; margin: 0; padding: 6px 3px; border: 1px solid #bdd8c5; border-radius: 8px; background: #e4f0e7; color: #245b3e; font-size: calc(11px * var(--farm-font-scale, 1)); line-height: 1.4; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-preference-region-tags > button:hover { background: #cfe3d5; border-color: #76a084; }
+
+.farm-ui .farm-server-preferences .farm-preference-fields legend { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.farm-ui .farm-server-preferences .farm-preference-reset { width: auto; min-height: 30px; margin: 0; padding: 4px 0 4px 10px; border: 0; background: transparent; color: #567765; font-size: 12px; font-weight: 400; text-decoration: underline; }
+.farm-ui .farm-server-preferences .farm-preference-reset:disabled { color: #acb9b0; text-decoration: none; }
+
+.farm-ui .farm-profile[data-profile-panel="jobs"] #farm-profile-content { padding: 0 19px 20px; min-width: 0; }
+.farm-ui .farm-profile[data-profile-panel="jobs"] .farm-profile-jobs > section { min-width: 0; }
+.farm-ui .farm-profile[data-profile-panel="jobs"] .farm-profile-jobs > section > h3 { margin: 0 0 12px; }
+.farm-ui .farm-profile[data-profile-panel="jobs"] .farm-profile-jobs > section > button { width: 100%; margin: 0 0 12px; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-bulk-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 6px; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-bulk-actions > span { color: var(--farm-muted); font-size: 12px; }
+
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-picker { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); margin-top: 12px; height: 236px; border: 1px solid #cfdfd2; border-radius: 12px; overflow: hidden; background: #fff; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-families { overflow-y: auto; overscroll-behavior: contain; background: #f0f6ee; border-right: 1px solid #cfdfd2; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-families > button { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; min-height: 40px; margin: 0; padding: 10px; border: 0; border-radius: 0; background: transparent; color: #526858; text-align: left; font-size: 13px; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-families > button[aria-pressed="true"] { background: #d4e8d8; color: #184c31; font-weight: 700; box-shadow: inset 3px 0 #2b754d; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-families > button:hover { background: #e0ede2; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-details { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-details-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 10px; border-bottom: 1px solid #e1e9e2; font-size: 13px; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-details-heading .farm-preference-reset { flex-shrink: 0; font-size: 11px; padding: 4px 0; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-detail-options { overflow-y: auto; overscroll-behavior: contain; padding: 5px 10px; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-detail-options > label { display: flex; align-items: center; gap: 7px; min-height: 40px; margin: 0; padding: 8px 0; font-size: 12px; cursor: pointer; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-detail-options > label + label { margin: 0; border-top: 1px solid #edf1ed; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-detail-options input[type="checkbox"] { flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; }
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-no-results { padding: 12px; font-size: 12px; }
+
+.farm-ui :is(.farm-server-preferences, .farm-server-search) .farm-crop-detail-options > .farm-crop-select-all { color: #205c3c; font-weight: 700; }
+
+.farm-ui .farm-matched-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.farm-ui .farm-matched-count { flex-shrink: 0; color: var(--farm-green); font-size: calc(14px * var(--farm-font-scale, 1)); font-weight: 600; }
+.farm-ui .farm-salary-reward-info { margin: 0 0 16px; color: var(--farm-green); font-size: calc(13px * var(--farm-font-scale, 1)); }
+.farm-salary-reward-info > summary { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 0; list-style: none; cursor: pointer; line-height: 1.5; }
+.farm-salary-reward-info > summary::-webkit-details-marker { display: none; }
+.farm-salary-reward-info > summary .farm-icon-line { flex: 0 0 17px; width: 17px; height: 17px; }
+.farm-salary-reward-info > summary:focus-visible { outline: 2px solid var(--farm-green); outline-offset: 3px; border-radius: 4px; }
+.farm-salary-reward-description { margin-top: 6px; padding: 12px 14px; border: 1px solid #d1e2d4; border-radius: 10px; background: #edf6e9; color: #355b43; line-height: 1.7; }
+.farm-ui .farm-salary-reward-info > summary { width: 36px; justify-content: flex-start; }
+.farm-ui .farm-salary-reward-description { padding: 12px; }
+.farm-salary-reward-condition { display: block; width: 100%; font-size: calc(13px * var(--farm-font-scale, 1)); letter-spacing: normal; line-height: 1.7; white-space: nowrap; }
+.farm-salary-reward-points { display: block; margin-top: 3px; font-size: calc(13px * var(--farm-font-scale, 1)); }
+.farm-ui .farm-salary-reward-info > .farm-salary-reward-description { margin-top: 0; }
+
+.farm-ui .farm-salary-reward-info > .farm-salary-reward-description { padding-inline: 8px; }
+
+.farm-ui .farm-salary-reward-info { margin-inline: 0; }
+.farm-ui .farm-salary-reward-info > .farm-salary-reward-description { padding-inline: 8px; }
+.farm-ui .farm-salary-reward-info > .farm-salary-reward-description { padding-inline: 12px; text-align: center; }
+
+.farm-ui .farm-salary-reward-points { text-align: left; }
+
+.farm-ui .farm-search-region-fields .form-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
+
+.farm-ui .farm-profile-menu-grid > button { border-color: #a3c3ad; }
+.farm-ui .farm-profile[data-profile-panel="jobs"] .farm-profile-jobs :is(section[aria-label="서버 맞춤 일자리"] > button, section[aria-label="서버 맞춤 일자리"] .farm-query-pages > button) { border: 1px solid #9abc9f; }
+.farm-ui .farm-matched-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.farm-ui .farm-matched-toolbar .farm-matched-heading { justify-content: flex-start; gap: 8px; margin: 0; }
+.farm-ui .farm-matched-refresh { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; min-height: 36px; padding: 7px; margin: 0; border: 1px solid #9abc9f; border-radius: 10px; background: #fff; color: var(--farm-green); }
+.farm-matched-refresh .farm-icon-line { width: 19px; height: 19px; }
+.farm-ui .farm-matched-refresh:hover { background: #e5f1e6; }
+
+.farm-ui .farm-profile[data-profile-panel="jobs"] #farm-profile-content { padding-bottom: 8px; }
+.farm-ui [aria-label="서버 맞춤 일자리"] > .farm-query-pages:empty { display: none; }
+.farm-ui [aria-label="서버 맞춤 일자리"] > .farm-empty { margin-bottom: 8px; }
+.farm-ui .farm-server-search { padding: 0; border: 0; background: transparent; }
+.farm-ui .farm-server-search > fieldset { min-width: 0; margin: 18px 0; padding: 0 0 18px; border: 0; border-bottom: 1px solid #dce7de; border-radius: 0; }
+.farm-ui .farm-server-search > fieldset > legend { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0; margin-bottom: 12px; font-size: 15px; font-weight: 650; }
+.farm-ui .farm-server-search .farm-search-section-reset { width: auto; margin: 0; min-height: 30px; padding: 4px 0 4px 10px; border: 0; background: transparent; color: #567765; text-decoration: underline; font-size: 12px; }
+.farm-ui .farm-server-search .farm-search-section-reset:disabled { color: #acb9b0; text-decoration: none; }
+.farm-ui .farm-server-search label { margin: 0 0 12px; line-height: 1.5; }
+.farm-ui .farm-server-search .form-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; margin: 0; }
+.farm-ui .farm-server-search :is(input:not([type="checkbox"]),select) { margin-top: 7px; min-height: 44px; padding: 10px 12px; border: 1px solid #d4e2cf; border-radius: 10px; background: #edf6e9; color: var(--farm-ink); font-size: 14px; }
+.farm-ui .farm-server-search > fieldset > button { width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 1px solid #cddfd2; border-radius: 10px; background: #e7f1e9; color: var(--farm-green); }
+.farm-ui .farm-server-search > fieldset > button:disabled { background: #f1f4f1; color: #a0afa5; }
+.farm-ui .farm-server-search .farm-active-filters:empty { display: none; }
+.farm-crop-column-labels { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: 12px; margin: 10px 0 6px; color: #526858; font-size: 12px; font-weight: 600; }
+.farm-ui .farm-server-search .farm-crop-picker { margin-top: 0; }
+.farm-ui .farm-server-search .farm-search-work-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.farm-ui .farm-server-search .farm-search-work-groups label { display: flex; align-items: center; gap: 7px; margin: 0; padding: 10px; min-height: 44px; border: 1px solid #d4e2cf; border-radius: 10px; background: #f3f8f0; font-size: 13px; }
+.farm-ui .farm-server-search .farm-search-work-groups label:has(input:checked) { background: #dceedd; border-color: #81ac8c; color: #215b38; }
+.farm-ui .farm-server-search .farm-search-work-groups input[type="checkbox"] { flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; }
+
+.farm-ui .farm-server-login input { background: var(--farm-mint); border-color: #d4e2cf; color: var(--farm-ink); }
+.farm-ui .farm-server-login input:autofill { background: var(--farm-mint); box-shadow: inset 0 0 0 1000px var(--farm-mint); color: var(--farm-ink); }
+.farm-ui .farm-server-login input:-webkit-autofill,
+.farm-ui .farm-server-login input:-webkit-autofill:hover,
+.farm-ui .farm-server-login input:-webkit-autofill:focus { -webkit-box-shadow: inset 0 0 0 1000px var(--farm-mint); -webkit-text-fill-color: var(--farm-ink); caret-color: var(--farm-ink); }
+.farm-ui .farm-server-login button[type="submit"] { display: flex; justify-content: center; align-items: center; text-align: center; }
+
+.farm-search-condition-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.farm-search-condition-summary > span { padding: 5px 8px; border: 1px solid #d2e3d2; border-radius: 8px; background: #edf6e9; color: #496b50; font-size: 12px; }
+.farm-search-condition-summary b { margin-left: 3px; color: var(--farm-green); }
+
+.farm-ui .farm-search-condition-summary > button { min-height: 32px; padding: 5px 8px; border: 1px solid #d2e3d2; border-radius: 8px; background: #edf6e9; color: #496b50; font-size: 12px; }
+.farm-ui .farm-search-condition-summary > button[aria-expanded="true"], .farm-ui .farm-search-condition-summary > button:hover { background: #d3e8d6; border-color: #89ad92; color: #205b3b; }
+.farm-search-condition-item { display: contents; }
+.farm-ui .farm-search-condition-item > button { min-height: 32px; padding: 5px 8px; border: 1px solid #d2e3d2; border-radius: 8px; background: #edf6e9; color: #496b50; font-size: 12px; }
+.farm-ui .farm-search-condition-item > button[aria-expanded="true"] { background: #d3e8d6; border-color: #89ad92; }
+.farm-search-condition-values { order: 1; display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; padding: 10px; border: 1px solid #d2e3d2; border-radius: 10px; background: #f5f9f3; }
+.farm-search-condition-values > span { padding: 4px 7px; border-radius: 6px; background: #e4efdf; color: #355d40; font-size: 12px; }
+
+.farm-ui .farm-server-search .farm-search-input-row { display: flex; align-items: center; gap: 0; margin: 0 0 12px; border: 1px solid #d4e2cf; border-radius: 12px; background: #edf6e9; overflow: hidden; }
+.farm-ui .farm-server-search .farm-search-input-row > input { flex: 1; width: 0; min-width: 0; margin: 0; border: 0; background: transparent; padding: 12px; }
+.farm-ui .farm-server-search .farm-search-input-row > button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 10px; margin: 0; border: 0; background: transparent; color: var(--farm-green); }
+.farm-search-input-row .farm-icon-line { width: 20px; height: 20px; }
+.farm-search-filter-toolbar { display: grid; grid-template-columns: minmax(0,1fr) 52px; align-items: stretch; gap: 8px; }
+.farm-search-filter-toolbar .farm-search-panel-tabs { margin: 0; }
+.farm-search-filter-buttons { display: flex; flex-direction: column; gap: 6px; }
+.farm-ui .farm-search-filter-buttons > button { display: grid; place-items: center; width: 100%; min-height: 40px; margin: 0; padding: 8px 4px; border-radius: 10px; font-size: 13px; }
+.farm-ui .farm-search-reset-icon { border: 1px solid #afcbb5; background: #edf6e9; color: var(--farm-green); }
+.farm-search-reset-icon .farm-icon-line { width: 19px; height: 19px; }
+
+.farm-search-filter-toolbar { display: block; }
+.farm-search-summary-toolbar { display: flex; align-items: flex-start; gap: 6px; margin: 12px 0; }
+.farm-search-summary-toolbar .farm-search-condition-summary { flex: 1; min-width: 0; margin: 0; gap: 5px; }
+.farm-search-summary-toolbar .farm-search-filter-buttons { flex-direction: row; flex-shrink: 0; gap: 4px; }
+.farm-ui .farm-search-summary-toolbar .farm-search-filter-buttons > button { width: 34px; min-height: 34px; height: 34px; padding: 5px 2px; font-size: 11px; border-radius: 8px; }
+.farm-ui .farm-search-summary-toolbar .farm-search-condition-item > button { padding: 5px; font-size: 11px; min-height: 34px; }
+
+.farm-ui .farm-search-summary-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.farm-ui .farm-search-summary-toolbar .farm-search-condition-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 6px; }
+.farm-ui .farm-search-summary-toolbar .farm-search-condition-item > button { width: 100%; min-height: 36px; font-size: 12px; }
+.farm-ui .farm-search-summary-toolbar .farm-search-condition-values { grid-column: 1 / -1; order: 1; }
+.farm-ui .farm-search-summary-toolbar .farm-search-filter-buttons { display: grid; grid-template-columns: minmax(0, 1fr) 40px; width: 100%; gap: 8px; }
+.farm-ui .farm-search-summary-toolbar .farm-search-filter-buttons > button { width: 100%; height: 40px; min-height: 40px; padding: 8px; font-size: 13px; border-radius: 10px; }
+.farm-ui .farm-search-summary-toolbar .farm-search-filter-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.farm-ui .farm-search-summary-toolbar .farm-search-filter-buttons > button { text-align: center; justify-content: center; }
+.farm-ui .farm-search-summary-toolbar .farm-search-condition-item > button { display: flex; align-items: center; justify-content: center; gap: 4px; padding-inline: 3px; }
+.farm-condition-triangle { display: inline-block; font-size: 11px; line-height: 1; }
+.farm-search-condition-item > button[aria-expanded="true"] .farm-condition-triangle { transform: rotate(180deg); }
+.farm-ui .farm-search-summary-toolbar { border-top: 1px solid #b7cdbb; border-bottom: 1px solid #b7cdbb; padding: 12px 0; margin: 12px 0 16px; }
+.farm-ui .farm-search-condition-item .farm-condition-triangle { width: 0; height: 0; flex: 0 0 auto; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid #346746; font-size: 0; line-height: 0; margin-left: 2px; }
+.farm-ui .farm-search-condition-item > button[aria-expanded="true"] .farm-condition-triangle { transform: rotate(180deg); }
+.farm-ui .farm-search-condition-values { justify-content: center; align-items: center; text-align: center; }
+
+.farm-ui .farm-server-search > fieldset { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.farm-ui .farm-server-search .farm-search-summary-toolbar { border-top: 1px solid #dce7de; border-bottom: 1px solid #dce7de; margin: 20px 0 18px; padding: 18px 0; gap: 10px; }
+.farm-ui .farm-server-search .farm-search-time-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.farm-ui .farm-server-search .farm-search-time-grid > label { min-width: 0; }
+.farm-ui .farm-server-search .farm-search-summary-title { margin: 0 0 4px; font-size: 14px; font-weight: 650; color: var(--farm-ink); }
+
+.farm-time-field { min-width: 0; color: var(--farm-ink); font-size: 13px; font-weight: 600; }
+.farm-time-picker { position: relative; margin-top: 7px; }
+.farm-time-picker > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 10px 12px; box-sizing: border-box; border: 1px solid #d4e2cf; border-radius: 10px; background: #edf6e9; list-style: none; cursor: pointer; font-size: 14px; }
+.farm-time-picker > summary::-webkit-details-marker { display: none; }
+.farm-time-picker > summary .farm-icon-line { width: 18px; height: 18px; color: #427452; }
+.farm-time-picker[open] > summary { border-color: #639872; background: #e2f0de; }
+.farm-time-picker > summary:focus-visible { outline: 2px solid #639872; outline-offset: 2px; }
+.farm-time-options { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; max-height: 210px; overflow-y: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid #c4d8c8; border-radius: 12px; background: #fff; box-shadow: 0 6px 20px #173e2820; }
+.farm-ui .farm-server-search .farm-time-options > button { width: 100%; min-width: 0; min-height: 36px; padding: 7px 3px; margin: 0; border: 0; border-radius: 7px; background: #f2f7ef; color: #31583d; font-size: 13px; text-align: center; }
+.farm-ui .farm-server-search .farm-time-options > button:hover, .farm-ui .farm-server-search .farm-time-options > button[aria-pressed="true"] { background: #d0e6d4; color: #164e30; }
+.farm-time-options > .farm-time-clear { grid-column: 1 / -1; }
+
+.farm-ui .farm-server-search .farm-search-filter-toolbar { padding-bottom: 18px; border-bottom: 1px solid #dce7de; margin-bottom: 18px; }
+.farm-ui .farm-server-search > fieldset > legend,
+.farm-ui .farm-server-search .farm-search-summary-title { font-size: calc(15px * var(--farm-font-scale, 1)); font-weight: 650; line-height: 1.5; }
+.farm-ui .farm-server-search > fieldset > legend,
+.farm-ui .farm-server-search .farm-search-summary-title { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #bdd5c2; border-radius: 10px; background: #e2eee3; color: #244e35; }
+.farm-ui .farm-server-search > fieldset > legend { margin-bottom: 14px; }
+.farm-ui .farm-server-search .farm-search-summary-title { margin: 0 0 4px; }
+.farm-ui .farm-server-search .farm-search-filter-toolbar { border-bottom: 0; padding-bottom: 0; }
+.farm-ui .farm-server-search > fieldset > legend,
+.farm-ui .farm-server-search .farm-search-summary-title { width: calc(100% + 38px); margin-left: -19px; margin-right: -19px; padding: 12px 19px; border-inline: 0; border-radius: 0; }
+.farm-ui .farm-server-search > fieldset > legend,
+.farm-ui .farm-server-search .farm-search-summary-title { display: flex; align-items: center; height: 54px; min-height: 54px; padding-block: 0; box-sizing: border-box; }
+.farm-ui .farm-server-search .farm-search-summary-toolbar { border-top: 0; padding-top: 0; margin-top: 20px; }
+.farm-ui .farm-list-results-band { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 54px; box-sizing: border-box; margin: 0 -19px 16px; padding: 0 19px; border-block: 1px solid #bdd5c2; background: #e2eee3; }
+.farm-ui .farm-list-results-band > p { margin: 0; color: #244e35; font-size: 15px; font-weight: 650; }
+.farm-ui .farm-results-refresh { display: grid; place-items: center; width: 34px; height: 34px; min-height: 34px; padding: 7px; margin: 0; border: 1px solid #9abc9f; border-radius: 9px; background: #f6faf3; color: var(--farm-green); }
+.farm-results-refresh .farm-icon-line { width: 18px; height: 18px; }
+.farm-ui .farm-server-search .farm-search-summary-toolbar { border-bottom: 0; }
+
+.farm-ui .farm-server-search .farm-search-summary-title { justify-content: space-between; }
+.farm-ui .farm-screen > .farm-query-pages:empty { display: none; }
+.farm-ui .farm-screen:has(.farm-server-search) { padding-bottom: 8px; }
+.farm-ui .farm-screen:has(.farm-server-search) .farm-list > .farm-empty { margin-bottom: 8px; }
