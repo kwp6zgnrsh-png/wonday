@@ -240,7 +240,7 @@ class WorkerHomeCalendarTest {
 		ArgumentCaptor<Specification<JobPosting>> spec = ArgumentCaptor.forClass(Specification.class);
 		verify(postings).findAll(spec.capture(), any(Pageable.class));
 		Root<JobPosting> root = mock(Root.class, RETURNS_DEEP_STUBS); Root<WorkSchedule> schedule = mock(Root.class, RETURNS_DEEP_STUBS);
-		CriteriaQuery<?> query = mock(CriteriaQuery.class); CriteriaBuilder cb = mock(CriteriaBuilder.class); Subquery<Long> sub = mock(Subquery.class);
+		CriteriaQuery<?> query = mock(CriteriaQuery.class); CriteriaBuilder cb = mock(org.hibernate.query.criteria.HibernateCriteriaBuilder.class); Subquery<Long> sub = mock(Subquery.class);
 		Path<Object> crop = mock(Path.class), group = mock(Path.class), province = mock(Path.class), district = mock(Path.class), workDate = mock(Path.class);
 		when(root.get("cropCode")).thenReturn(crop); when(root.get("workGroupId")).thenReturn(group);
 		when(root.get("provinceCode")).thenReturn(province); when(root.get("districtCode")).thenReturn(district);
@@ -255,6 +255,15 @@ class WorkerHomeCalendarTest {
 		ArgumentCaptor<java.util.Collection<?>> days = ArgumentCaptor.forClass(java.util.Collection.class);
 		verify(workDate).in(days.capture());
 		assertThat(new ArrayList<Object>(days.getValue())).hasSize(28).contains(LocalDate.parse("2026-02-01"), LocalDate.parse("2026-02-28")).doesNotContain(LocalDate.parse("2026-03-01"));
-		for (String n : List.of("title", "description", "workLocation")) verify(root, never()).get(n);
+		for (String n : List.of("title", "description")) verify(root, never()).get(n);
+		// 주소 접근은 지역 보조 조건에만 필요하다. 검색어와 시각 조건 부재 검증은 유지한다.
+		verify(root).get("workLocation");
+		verify(cb).isNull(province); verify(cb).isNull(district);
+		verify((org.hibernate.query.criteria.HibernateCriteriaBuilder) cb)
+			.collate(any(), org.mockito.ArgumentMatchers.eq("utf8mb4_0900_bin"));
+		verify(cb, never()).lower(any());
+		verify(cb, never()).locate(any(), anyString());
+		verify(schedule, never()).get("plannedEndAt");
+		verify(schedule).get("plannedStartAt");
 	}
 }

@@ -1,0 +1,11 @@
+74b21408f777a496a2bc95d90e8cb2745993d5650e59ead6f05d4fffae7518e8 *farm-api/src/main/java/com/wonday/farm/job/service/JobPostingSearch.java
+32c7e38faf7f537965df3f37baa7ab5c0c5072586121c5edbaa2e1c430390975 *farm-api/src/main/java/com/wonday/farm/job/service/LegacySearchRegion.java
+286f8187c524ddd6f05daa19dd919b779c16b344badad6ec39058715f170e0ab *farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchRulesTest.java
+b70d33c8c22b517525747591c212bf4ebd55f95d7075054e71594edbe61e9849 *farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionTest.java
+f95c1793c9414514156bac3fd17c4b80c9df4d947d67a26c9cdcb42138b45637 *user-web/docs/farm-job-search-policy.md
+1c0ed8ef90b6dc859d8b68b3f9da0d3d55053646dc2b6f83b6160d3104ac140b *user-web/docs/farm-job-server-search-api.md
+57cae93693c1eed08c25adcbc6164db15f46e9c80af6ba936059ce3d666a999d *user-web/docs/farm-region-address-fallback.md
+b5f663600a936e8747dc177144d824a035649d8265f15ea746020d318ee2bd6c *user-web/package.json
+0267a960d1746fb90bbd780f39f9572b5158de74a4c159ee37c2ecf4eb80b3e2 *user-web/package-lock.json
+0918b70cf27709f5ee8698e1750b46394bd9b6ccab30072277eca3f039a4aca7 *user-web/docs/verification/2026-12-05-farm-region-address-fallback/VERIFICATION_REPORT.md
+05f86adc1078a6d324c0524a3098332ad710a2f0fd0e4d5a1448d1fd26cf5d4a *user-web/docs/verification/2026-12-05-farm-region-address-fallback/O1_O2_CHANGE_NOTES.md

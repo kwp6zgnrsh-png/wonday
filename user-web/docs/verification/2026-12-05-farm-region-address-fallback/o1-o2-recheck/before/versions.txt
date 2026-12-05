@@ -1,0 +1,3 @@
+v26.13.1
+11.20.0
+C:\Users\HCB\AppData\Local\npm-cache

@@ -1,0 +1,26 @@
+ M farm-api/src/main/java/com/wonday/farm/job/service/JobPostingSearch.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchRulesTest.java
+ M user-web/docs/farm-job-search-policy.md
+ M user-web/docs/farm-job-server-search-api.md
+?? farm-api/src/main/java/com/wonday/farm/job/service/LegacySearchRegion.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionTest.java
+?? user-web/docs/farm-region-address-fallback.md
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/O1_O2_CHANGE_NOTES.md
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/VERIFICATION_REPORT.md
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/after/changed-files.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/after/diff-hash.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/after/generated-dirs.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/after/git.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/after/status-full.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/after/status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/after/unstaged-name-status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/diff-hash.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/generated-dirs.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/git.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/hashes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/status-full.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/target-hashes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/before/unstaged-name-status.txt

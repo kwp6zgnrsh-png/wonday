@@ -1,0 +1,4 @@
+ls: cannot access 'farm-api/build': No such file or directory
+ls: cannot access 'farm-api/.gradle': No such file or directory
+ls: cannot access 'user-web/node_modules': No such file or directory
+ls: cannot access 'user-web/dist': No such file or directory

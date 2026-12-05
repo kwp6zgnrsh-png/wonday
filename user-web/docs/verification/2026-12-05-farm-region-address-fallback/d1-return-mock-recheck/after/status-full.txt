@@ -1,0 +1,30 @@
+ M farm-api/src/main/java/com/wonday/farm/job/service/LegacySearchRegion.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchRulesTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionTest.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/WorkerHomeCalendarTest.java
+ M user-web/docs/farm-region-address-fallback.md
+?? farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionCollationIntegrationTest.java
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/D1_LOWER_MOCK_CHANGE_NOTES.md
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/P3_CI_CHANGE_NOTES.md
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/RECHECK_REPORT.md
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/changed-files.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/diff-hash.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/generated-dirs.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/generated-mtimes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/git.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/status-full.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/after/unstaged-name-status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/diff-hash.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/generated-dirs.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/generated-mtimes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/git.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/hashes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/prior-record-hashes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/status-full.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/target-hashes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/unstaged-name-status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-address-fallback/p3-ci-recheck/before/versions.txt
