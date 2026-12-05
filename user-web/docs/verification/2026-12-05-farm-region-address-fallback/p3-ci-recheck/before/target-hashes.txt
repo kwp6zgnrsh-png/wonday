@@ -1,0 +1,11 @@
+6d662af3da3a55a13c3ede2cd674764c86c8eb9954576a45961c0da95e2f996f *farm-api/src/main/java/com/wonday/farm/job/service/LegacySearchRegion.java
+74b21408f777a496a2bc95d90e8cb2745993d5650e59ead6f05d4fffae7518e8 *farm-api/src/main/java/com/wonday/farm/job/service/JobPostingSearch.java
+f5589b7cfe85e4b9547746d37e5304b1f0a91702d97ec02603ac6de4513ea59f *farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchRulesTest.java
+54ffd9ad2d9729274fd67a294a8deb159c2e3b265d2adb74299934fcaf6fcdf2 *farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionTest.java
+d93633ea3cc08c013149daba5b776af8f72bb0fc8c4af6bc8d589cfe342940df *farm-api/src/test/java/com/wonday/farm/job/service/WorkerHomeCalendarTest.java
+ea158a4ec9dcf81c58bb686e179f4eb98d85133e3a136428d97d10ea92ae526b *farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionCollationIntegrationTest.java
+70f131dc3d6c3fe4a248c01da927e2cafde2bf957cb0e2a48c537e5975dcf402 *user-web/docs/farm-region-address-fallback.md
+b5f663600a936e8747dc177144d824a035649d8265f15ea746020d318ee2bd6c *user-web/package.json
+0267a960d1746fb90bbd780f39f9572b5158de74a4c159ee37c2ecf4eb80b3e2 *user-web/package-lock.json
+433bfaf15493e5f1aff8007a96f21938b6c76e2a581a0e95cd67cdde2e54e03c *farm-api/build.gradle
+d135c19079e3a9e5b533be9769cf11f0213ef30380187c359343a02f491f5713 *user-web/docs/verification/2026-12-05-farm-region-address-fallback/P3_CI_CHANGE_NOTES.md

@@ -115,6 +115,8 @@ class LegacySearchRegionTest {
         final Map<Expression<?>, Object> values = new IdentityHashMap<>();
         final Map<Predicate, Boolean> predicates = new IdentityHashMap<>();
         final Map<String, Path<?>> paths = new HashMap<>();
+        final java.util.Set<Expression<?>> addresses = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        final java.util.Set<Expression<?>> binary = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         final Root<JobPosting> root;
         final CriteriaQuery<?> query = mock(CriteriaQuery.class);
         final CriteriaBuilder builder;
@@ -135,19 +137,30 @@ class LegacySearchRegionTest {
                     values.put(p, row.get(key)); return p;
                 });
             });
-            builder = mock(CriteriaBuilder.class, call -> {
+            builder = mock(org.hibernate.query.criteria.HibernateCriteriaBuilder.class, call -> {
                 Object[] args = call.getRawArguments();
                 return switch (call.getMethod().getName()) {
                     case "trim" -> {
-                        Expression<String> trimmed = mock(Expression.class);
+                        Expression<String> trimmed = mock(org.hibernate.query.criteria.JpaFunction.class);
                         Object value = values.get(args[0]);
                         // SQL TRIM 기본값처럼 U+0020 일반 공백만 양끝에서 제거한다.
                         values.put(trimmed, value == null ? null : value.toString().replaceAll("^ +| +$", ""));
+                        addresses.add(trimmed);
                         yield trimmed;
                     }
-                    case "equal" -> predicate(Objects.equals(values.get(args[0]), args[1]));
+                    case "collate" -> {
+                        assertThat(args[1]).isEqualTo("utf8mb4_0900_bin");
+                        Expression<String> collated = mock(org.hibernate.query.criteria.JpaFunction.class);
+                        values.put(collated, values.get(args[0])); addresses.add(collated); binary.add(collated);
+                        yield collated;
+                    }
+                    case "equal" -> {
+                        requireBinaryAddress(args[0]);
+                        yield predicate(Objects.equals(values.get(args[0]), args[1]));
+                    }
                     case "isNull" -> predicate(values.get(args[0]) == null);
                     case "like" -> {
+                        requireBinaryAddress(args[0]);
                         String value = (String) values.get(args[0]);
                         String pattern = (String) args[1];
                         yield predicate(value != null && value.startsWith(pattern.substring(0, pattern.length() - 1)));
@@ -170,8 +183,13 @@ class LegacySearchRegionTest {
             org.mockito.Mockito.when(sub.select(org.mockito.ArgumentMatchers.any())).thenReturn(sub);
         }
 
+        void requireBinaryAddress(Object expression) {
+            if (addresses.contains(expression) && !binary.contains(expression))
+                throw new AssertionError("주소 비교에는 바이너리 정렬 규칙이 필요함");
+        }
+
         Predicate predicate(boolean value) {
-            Predicate result = mock(Predicate.class); predicates.put(result, value); return result;
+            Predicate result = mock(org.hibernate.query.criteria.JpaPredicate.class); predicates.put(result, value); return result;
         }
         boolean truth(Predicate predicate) {
             if (!predicates.containsKey(predicate)) throw new AssertionError("평가하지 않은 조건");

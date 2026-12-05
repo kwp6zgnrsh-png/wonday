@@ -1,0 +1,4 @@
+farm-api/.gradle
+farm-api/build
+user-web/dist
+user-web/node_modules

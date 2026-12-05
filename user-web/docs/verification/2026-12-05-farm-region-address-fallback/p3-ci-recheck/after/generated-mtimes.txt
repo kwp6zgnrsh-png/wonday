@@ -1,0 +1,5 @@
+user-web/node_modules/.vite 2026-12-05 20:23:45.181425800 +0900
+user-web/node_modules/.vite-temp 2026-12-05 20:25:00.703765900 +0900
+user-web/node_modules/.tmp 2026-12-05 19:48:11.159521500 +0900
+user-web/dist 2026-12-05 20:25:01.232330800 +0900
+farm-api/build/test-results/unitTest 2026-12-05 20:20:55.809141200 +0900

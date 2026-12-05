@@ -201,13 +201,13 @@ class JobPostingSearchRulesTest {
 	private static final class Criteria {
 		final Root<JobPosting> root = mock(Root.class, RETURNS_DEEP_STUBS);
 		final CriteriaQuery<?> query = mock(CriteriaQuery.class);
-		final CriteriaBuilder cb = mock(CriteriaBuilder.class);
+		final CriteriaBuilder cb = mock(org.hibernate.query.criteria.HibernateCriteriaBuilder.class);
 		final Subquery<Long> sub = mock(Subquery.class);
 		final Root<WorkSchedule> schedule = mock(Root.class, RETURNS_DEEP_STUBS);
 		final Path<Object> province = mock(Path.class), district = mock(Path.class), crop = mock(Path.class), group = mock(Path.class),
 			id = mock(Path.class), title = mock(Path.class), description = mock(Path.class), location = mock(Path.class),
 			status = mock(Path.class), start = mock(Path.class), date = mock(Path.class), posting = mock(Path.class);
-		final Expression<String> lowered = mock(Expression.class);
+		final org.hibernate.query.criteria.JpaFunction<String> lowered = mock(org.hibernate.query.criteria.JpaFunction.class);
 
 		Criteria(JobPostingSearch search, Long beforeId) {
 			when(root.get("provinceCode")).thenReturn(province);

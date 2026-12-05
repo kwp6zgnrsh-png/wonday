@@ -9,6 +9,7 @@ import com.wonday.farm.reference.SearchRegionCatalog;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 
 // 기존 공고의 검색 보조 조건일 뿐 주소에서 지역 코드를 저장하거나 시군구를 추정하지 않는다.
 final class LegacySearchRegion {
@@ -37,7 +38,10 @@ final class LegacySearchRegion {
         // 카탈로그에서 사라진 코드를 별칭만으로 되살리지 않는다.
         if (names.isEmpty()) return cb.disjunction();
         names.addAll(ALIASES.getOrDefault(provinceCode, List.of()));
-        var address = cb.trim(root.<String>get("workLocation"));
+        // MySQL 기본 ai_ci 정렬 규칙은 NBSP·전각 공백을 U+0020과 같게 볼 수 있다.
+        // 동등 비교와 LIKE 모두 같은 바이너리 정렬 규칙을 사용한다.
+        var address = ((HibernateCriteriaBuilder) cb).collate(
+            cb.trim(root.<String>get("workLocation")), "utf8mb4_0900_bin");
         var addresses = new ArrayList<Predicate>();
         for (var name : names) {
             // 첫 주소 단어의 경계까지 검사한다. '경기도로', '서울농장', 중간 등장 등은 제외한다.
