@@ -252,7 +252,9 @@ class JobPostingSearchRulesTest {
 		verify(c.district).in(SearchRegionCatalog.coveredDistricts("41110"));
 		verify(c.crop).in(Set.of("A", "B"));
 		verify(c.group).in(Set.of("OPEN_FIELD_HARVEST", "FACILITY_HARVEST"));
-		verify(c.cb).or(any(Predicate[].class));
+		verify(c.cb, times(2)).or(any(Predicate[].class));
+		verify(c.cb).isNull(c.province);
+		verify(c.cb).isNull(c.district);
 	}
 
 	@Test

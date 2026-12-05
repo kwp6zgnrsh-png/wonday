@@ -34,7 +34,7 @@ q는 Unicode 공백 정리·영문 소문자화·중복 단어 제거 후 코드
 코드 갱신은 공식 자료를 다시 검토한 별도 변경으로 수행한다. 폐지 코드를 현재 주소 문자열로 자동 변환하지 않는다. 목록은 서버의 GET /api/farm/job-search/options를 공유하므로 화면에서 코드를 재작성하지 않는다.
 
 - 신규 등록: 기존 작업지/지도 선택을 유지하고, 검색 지역 선택과 고용주 확인을 추가한다.
-- 기존 공고: 검색 지역이 null이어도 기본 목록·지원 등은 유지한다. 지역 필터가 있으면 제외된다.
+- 기존 공고: 검색 지역이 모두 null이면 시·도 전체 검색에서 주소 앞부분의 명확한 시·도명으로 보조 검색한다. 지역 코드가 있으면 주소보다 코드를 우선한다. 시·군·구 검색은 기존 코드 기준을 유지하며 주소로 추정하지 않는다. 모호한 주소는 지역 검색에서 제외한다. [주소 보조 검색 기준](farm-region-address-fallback.md)을 참고한다.
 - 고용주 공고 상세의 ‘검색 지역 확인·보완’에서 주소를 확인하고 지역만 별도 저장한다.
 - GET/PUT /api/farm/job-postings/{postingId}/search-region
 - PUT: expectedVersion, provinceCode, districtCode, confirmed:true

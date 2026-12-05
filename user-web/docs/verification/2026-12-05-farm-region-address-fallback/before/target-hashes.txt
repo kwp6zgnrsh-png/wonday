@@ -1,0 +1,7 @@
+74b21408f777a496a2bc95d90e8cb2745993d5650e59ead6f05d4fffae7518e8 *farm-api/src/main/java/com/wonday/farm/job/service/JobPostingSearch.java
+32c7e38faf7f537965df3f37baa7ab5c0c5072586121c5edbaa2e1c430390975 *farm-api/src/main/java/com/wonday/farm/job/service/LegacySearchRegion.java
+3681bb311af99e5bf6f190777455fa67eb6bf7efc3fb0147b68ff1efddc89cc7 *farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchRulesTest.java
+fe546d66ed1973d87a656c19e49e9b35e2ab47ea5bd04b683fcc59d7f1756c0d *farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionTest.java
+f95c1793c9414514156bac3fd17c4b80c9df4d947d67a26c9cdcb42138b45637 *user-web/docs/farm-job-search-policy.md
+1c0ed8ef90b6dc859d8b68b3f9da0d3d55053646dc2b6f83b6160d3104ac140b *user-web/docs/farm-job-server-search-api.md
+57cae93693c1eed08c25adcbc6164db15f46e9c80af6ba936059ce3d666a999d *user-web/docs/farm-region-address-fallback.md

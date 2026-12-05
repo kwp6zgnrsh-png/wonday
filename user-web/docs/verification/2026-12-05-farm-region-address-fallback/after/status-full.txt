@@ -1,0 +1,7 @@
+ M farm-api/src/main/java/com/wonday/farm/job/service/JobPostingSearch.java
+ M farm-api/src/test/java/com/wonday/farm/job/service/JobPostingSearchRulesTest.java
+ M user-web/docs/farm-job-search-policy.md
+ M user-web/docs/farm-job-server-search-api.md
+?? farm-api/src/main/java/com/wonday/farm/job/service/LegacySearchRegion.java
+?? farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionTest.java
+?? user-web/docs/farm-region-address-fallback.md

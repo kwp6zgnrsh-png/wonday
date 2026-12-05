@@ -77,7 +77,8 @@ public record JobPostingSearch(Set<String> regions, Set<String> cropCodes, Set<S
             if (!workGroupIds.isEmpty()) all.add(root.get("workGroupId").in(workGroupIds));
             if (!regions.isEmpty()) {
                 var any = new ArrayList<Predicate>();
-                for (var r : regions) any.add(r.length() == 2 ? cb.equal(root.get("provinceCode"), r)
+                for (var r : regions) any.add(r.length() == 2 ? cb.or(cb.equal(root.get("provinceCode"), r),
+                        LegacySearchRegion.matches(root, cb, r))
                     : root.get("districtCode").in(SearchRegionCatalog.coveredDistricts(r)));
                 all.add(cb.or(any.toArray(Predicate[]::new)));
             }
