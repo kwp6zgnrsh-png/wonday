@@ -1,0 +1,16 @@
+ M user-web/src/domains/farm/components/FarmPostingRegionPanel.tsx
+ M user-web/src/domains/farm/hooks/useFarmPostingRegion.ts
+ M user-web/tests/farm-job-server-search-hook.test.mjs
+ M user-web/tests/farm-job-server-search-screen.test.mjs
+?? user-web/docs/farm-region-editor-focus.md
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/RECHECK_REPORT.md
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/after/changed-files.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/after/git.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/after/status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/after/target-hashes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/before/git.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/before/hashes.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/before/status.txt
+?? user-web/docs/verification/2026-12-05-farm-region-editor-focus/before/target-hashes.txt

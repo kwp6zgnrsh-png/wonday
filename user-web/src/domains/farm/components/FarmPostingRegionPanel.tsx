@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { farmEmployerModalOwners } from "../model/farmEmployerModalOwners";
 import FarmSearchRegionFields from "./FarmSearchRegionFields";
 import type { RegionChoice } from "./FarmSearchRegionFields";
@@ -10,28 +11,45 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
   memberId: number; postingId: number; sourceLoading: boolean; sourceToken: object; actions: FarmPostingRegion; onChanged: () => void;
 }) {
   const entry = actions.states[memberId + ":" + postingId];
+  const identity = useMemo(() => ({ memberId, postingId }), [memberId, postingId]);
+  const [baseScope, setBaseScope] = useState<typeof identity | null>(null);
+  const [away, setAway] = useState(document.visibilityState === "hidden");
+  const awayRef = useRef(document.visibilityState === "hidden");
   const [base, setBase] = useState<PostingSearchRegion | null>(null), [mode, setMode] = useState<"editing" | "confirming" | null>(null);
-  const options = useFarmSearchOptions(memberId, mode !== null);
+  const options = useFarmSearchOptions(memberId, mode !== null && actions.ready && !away);
   const [choice, setChoice] = useState<RegionChoice>({ provinceCode: "", districtCode: "" }), [confirmed, setConfirmed] = useState(false);
   const [preparing, setPreparing] = useState(false), seq = useRef(0), epoch = useRef(0), live = useRef(false);
-  const preparingRef = useRef(false), writing = useRef(false);
+  const preparingRef = useRef(false), writing = useRef(false), modeRef = useRef(mode);
+  useLayoutEffect(() => { modeRef.current = mode; }, [mode]);
   const owner = useRef({}), actionsRef = useRef(actions), panel = useRef<HTMLElement>(null), dialog = useRef<HTMLElement>(null), trigger = useRef<HTMLButtonElement | null>(null);
   useLayoutEffect(() => { actionsRef.current = actions; }, [actions]);
   useEffect(() => { if (options.error?.sessionChanged) actionsRef.current.blockSession(options.error); }, [options.error]);
   const close = useCallback(() => {
-    epoch.current++; seq.current++; preparingRef.current = false; actionsRef.current.cancelRead(postingId); setPreparing(false); setMode(null); setBase(null); setConfirmed(false);
+    epoch.current++; seq.current++; preparingRef.current = false; actionsRef.current.cancelRead(postingId); setPreparing(false); modeRef.current = null; setMode(null); setBase(null); setBaseScope(null); setConfirmed(false);
     if (farmEmployerModalOwners.get(document) === owner.current) farmEmployerModalOwners.delete(document);
-  }, [postingId]);
+  }, [memberId, postingId]);
   useEffect(() => {
     live.current = true;
-    const hide = () => close(), visible = () => { if (document.visibilityState === "hidden") hide(); };
-    window.addEventListener("blur", hide); window.addEventListener("pagehide", hide); document.addEventListener("visibilitychange", visible);
-    return () => { live.current = false; close(); actionsRef.current.cancel(postingId); window.removeEventListener("blur", hide);
-      window.removeEventListener("pagehide", hide); document.removeEventListener("visibilitychange", visible); };
+    const pause = () => {
+      awayRef.current = true; seq.current++; preparingRef.current = false;
+      actionsRef.current.cancelRead(postingId);
+      flushSync(() => { setAway(true); setPreparing(false); setConfirmed(false); setMode(value => value ? "editing" : null); });
+      if (!modeRef.current && farmEmployerModalOwners.get(document) === owner.current) farmEmployerModalOwners.delete(document);
+    };
+    const resume = () => { if (document.visibilityState !== "hidden") { awayRef.current = false; setAway(false); } };
+    const hide = () => { pause(); close(); };
+    const visible = () => { if (document.visibilityState === "hidden") pause(); else resume(); };
+    window.addEventListener("blur", pause); window.addEventListener("pagehide", hide);
+    window.addEventListener("focus", resume); window.addEventListener("pageshow", resume); document.addEventListener("visibilitychange", visible);
+    return () => { live.current = false; close(); actionsRef.current.cancel(postingId);
+      window.removeEventListener("blur", pause); window.removeEventListener("pagehide", hide);
+      window.removeEventListener("focus", resume); window.removeEventListener("pageshow", resume); document.removeEventListener("visibilitychange", visible); };
   }, [close, postingId]);
-  useLayoutEffect(() => () => close(), [actions.ready, sourceLoading, sourceToken, close]);
+  // 세션 확인 대기는 편집 수명과 분리한다. 실제 원본 교체·화면 종료는 기존대로 닫는다.
+  useLayoutEffect(() => () => close(), [sourceLoading, sourceToken, close]);
+  useEffect(() => { if (actions.sessionError?.sessionChanged) close(); }, [actions.sessionError, close]);
   useEffect(() => {
-    if (!mode || !actions.ready || !dialog.current) return;
+    if (!mode || !actions.ready || away || baseScope !== identity || !dialog.current) return;
     const el = dialog.current, token = owner.current, button = trigger.current, root = panel.current;
     farmEmployerModalOwners.set(document, token);
     const inert: Array<{ node: HTMLElement; was: boolean }> = [];
@@ -54,14 +72,14 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
     return () => {
       document.removeEventListener("keydown", keydown, true); document.removeEventListener("focusin", focusin, true);
       for (const item of inert) if (!item.was) item.node.removeAttribute("inert");
-      if (farmEmployerModalOwners.get(document) === token) farmEmployerModalOwners.delete(document);
-      if (document.visibilityState !== "hidden") { if (button?.isConnected && !button.disabled) button.focus(); else root?.focus(); }
+      if (!modeRef.current && farmEmployerModalOwners.get(document) === token) farmEmployerModalOwners.delete(document);
+      if (!awayRef.current && actionsRef.current.ready && document.visibilityState !== "hidden") { if (button?.isConnected && !button.disabled) button.focus(); else root?.focus(); }
     };
-  }, [mode, actions.ready, close]);
+  }, [mode, actions.ready, away, baseScope, identity, close]);
   async function load(button?: HTMLButtonElement) {
     const currentOwner = farmEmployerModalOwners.get(document);
     const otherDialog = () => Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).some(el => el !== dialog.current);
-    if (!actions.ready || actions.busy || sourceLoading || preparingRef.current || entry?.loading ||
+    if (awayRef.current || !actions.ready || actions.busy || sourceLoading || preparingRef.current || entry?.loading ||
       (currentOwner && currentOwner !== owner.current) || otherDialog()) return;
     const hadDialog = dialog.current !== null;
     const n = ++seq.current; preparingRef.current = true; setPreparing(true); setConfirmed(false);
@@ -71,15 +89,15 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
     let opened = false;
     try {
       const current = await actionsRef.current.load(postingId);
-      if (!live.current || n !== seq.current || !actionsRef.current.ready || !current || farmEmployerModalOwners.get(document) !== owner.current || otherDialog()) return;
-      setConfirmed(false); setBase(current); setChoice(actionsRef.current.draftFor(postingId) ?? { provinceCode: current.provinceCode ?? "", districtCode: current.districtCode ?? "" });
+      if (!live.current || n !== seq.current || !actionsRef.current.ready || awayRef.current || !current || farmEmployerModalOwners.get(document) !== owner.current || otherDialog()) return;
+      setConfirmed(false); setBase(current); setBaseScope(identity); setChoice(actionsRef.current.draftFor(postingId) ?? { provinceCode: current.provinceCode ?? "", districtCode: current.districtCode ?? "" });
       setMode("editing"); opened = true;
     } finally {
       if (n === seq.current) { preparingRef.current = false; setPreparing(false); if (!opened && !hadDialog && farmEmployerModalOwners.get(document) === owner.current) farmEmployerModalOwners.delete(document); }
     }
   }
   const valid = !!options.data?.districts.some(d => d.provinceCode === choice.provinceCode && d.code === choice.districtCode);
-  const allow = actions.ready && !actions.busy && !sourceLoading && !entry?.loading && !entry?.unresolved && !entry?.needsComparison &&
+  const allow = !away && baseScope === identity && actions.ready && !actions.busy && !sourceLoading && !entry?.loading && !entry?.unresolved && !entry?.needsComparison &&
     confirmed && valid && !!base && entry?.current === base;
   const name = (province: string | null, district: string | null) => {
     const row = options.data?.districts.find(d => d.provinceCode === province && d.code === district);
@@ -96,16 +114,16 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
     } finally { writing.current = false; }
   }
   async function retry() {
-    if (!entry?.request || !actions.ready || actions.busy || writing.current) return;
+    if (awayRef.current || !entry?.request || !actions.ready || actions.busy || writing.current) return;
     writing.current = true;
     try { const result = await actionsRef.current.save(postingId, entry.request, true); if (live.current && result) onChanged(); }
     finally { writing.current = false; }
   }
   return <section ref={panel} className="farm-posting-region" tabIndex={-1} aria-label="공고 검색 지역 보완">
     <h3>검색 지역 확인</h3>
-    {!actions.ready ? <><p role="status">로그인 상태를 확인한 뒤 검색 지역을 확인해 주세요.</p>
-      {actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
-      <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button></> : <>
+    {away || !actions.ready ? <><p role="status">{away ? "창으로 돌아오면 로그인 상태를 확인하고 보관한 지역 선택을 복원해요." : "로그인 상태를 확인한 뒤 검색 지역을 확인해 주세요."}</p>
+      {!away && actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
+      {!away && <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button>}</> : <>
       <p className="fine">지역 미등록 공고는 지역을 선택하지 않은 검색에만 나와요. 주소·좌표·약정은 변경하지 않아요.</p>
       <button type="button" className="secondary" disabled={actions.busy || sourceLoading || preparing || entry?.unresolved || entry?.loading}
         onClick={e => { void load(e.currentTarget); }}>검색 지역 확인·보완</button>
@@ -119,7 +137,7 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
       {(entry?.unresolved || entry?.needsComparison) && !mode && <button type="button" className="secondary" disabled={actions.busy || preparing}
         onClick={e => { void load(e.currentTarget); }}>최신 검색 지역과 비교</button>}
     </>}
-    {mode && base && actions.ready && <div className="modal-shade" onClick={close}><section ref={dialog} className="sheet" tabIndex={-1} role="dialog"
+    {mode && base && baseScope === identity && !away && actions.ready && <div className="modal-shade" onClick={close}><section ref={dialog} className="sheet" tabIndex={-1} role="dialog"
       aria-modal="true" aria-label="검색 지역 확인·보완" onClick={e => e.stopPropagation()}>
       <h3>{mode === "editing" ? "검색 지역을 확인해 주세요" : "이 검색 지역을 저장할까요?"}</h3>
       <p>현재 작업지: {base.workLocation}</p><p>최신 검색 지역: {name(base.provinceCode, base.districtCode)} · 버전 {base.version}</p>
