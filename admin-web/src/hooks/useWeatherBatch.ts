@@ -1,0 +1,41 @@
+import { useEffect, useRef, useState } from "react";
+import { AdminApiError } from "../api/adminApi";
+import { getWeatherBatch, startWeatherBatch } from "../api/adminWeatherBatchApi";
+import type { WeatherBatch } from "../api/adminWeatherBatchApi";
+
+type View = { date: string; data?: WeatherBatch; error?: string; loading: boolean; posting: boolean };
+export function useWeatherBatch(date: string, adminId: number, onDenied: (error: AdminApiError) => void) {
+  const [view, setView] = useState<View>({ date, loading: true, posting: false });
+  const actions = useRef<{ reload: () => void; start: (retry: boolean) => void } | null>(null);
+  useEffect(() => {
+    const scope = new AbortController(); let read: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined, posting = false, sequence = 0;
+    const update = (patch: Partial<View>) => { if (!scope.signal.aborted) setView(v => ({ ...(v.date === date ? v : { date, loading: true, posting: false }), ...patch })); };
+    function fail(error: unknown) {
+      if (scope.signal.aborted) return;
+      if (error instanceof AdminApiError && (error.status === 401 || error.status === 403)) onDenied(error);
+      else update({ error: error instanceof AdminApiError ? error.message : "수집 상태를 확인하지 못했어요. 다시 조회해 주세요." });
+    }
+    function schedule(data: WeatherBatch) { if (data.state === "RUNNING") timer = setTimeout(() => { void load(); }, 1500); }
+    async function load(initial = false) {
+      if (posting || scope.signal.aborted) return;
+      clearTimeout(timer); read?.abort(); read = new AbortController(); const current = ++sequence, request = read;
+      if (!initial) update({ loading: true, error: undefined });
+      try { const data = await getWeatherBatch(date, request.signal);
+        if (!scope.signal.aborted && current === sequence) { update({ data }); schedule(data); }
+      } catch (error) { if (!request.signal.aborted && current === sequence) fail(error); }
+      finally { if (current === sequence) update({ loading: false }); }
+    }
+    async function start(retry: boolean) {
+      if (posting || scope.signal.aborted) return;
+      posting = true; ++sequence; clearTimeout(timer); read?.abort(); update({ posting: true, loading: false, error: undefined });
+      try { const data = await startWeatherBatch(date, retry, adminId, scope.signal);
+        if (!scope.signal.aborted) { update({ data }); schedule(data); }
+      } catch (error) { fail(error); }
+      finally { posting = false; update({ posting: false }); }
+    }
+    actions.current = { reload: () => { void load(); }, start: retry => { void start(retry); } }; void load(true);
+    return () => { scope.abort(); read?.abort(); clearTimeout(timer); actions.current = null; };
+  }, [date, adminId, onDenied]);
+  return { ...(view.date === date ? view : { date, loading: true, posting: false }), reload: () => actions.current?.reload(), start: (retry: boolean) => actions.current?.start(retry) };
+}
