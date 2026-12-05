@@ -41,10 +41,10 @@ test('잔액의 한글·숫자 서체와 간격 및 메뉴 헤더 정렬을 유�
   await page.getByRole('button', { name: '자동 로그인', exact: true }).click();
   const balance = page.locator('.bank-balance-history strong');
   await expect(balance).toBeVisible();
-  await page.evaluate(() => document.fonts.load('700 22px "WON Banking"', '4,350 원'));
+  await page.evaluate(() => document.fonts.load('700 22px "Pretendard Variable"', '4,350 원'));
   await expect(balance).toHaveCSS('font-size', '22px');
   await expect(balance).toHaveCSS('font-weight', '700');
-  await expect(balance).toHaveCSS('font-family', /WON Banking/);
+  await expect(balance).toHaveCSS('font-family', /Pretendard Variable/);
   await expect(balance).toHaveText(/^[\d,]+ 원$/);
   await expect(page.locator('.won-app-picker')).toHaveCount(0);
   await page.getByRole('button', { name: '전체메뉴', exact: true }).click();
@@ -66,4 +66,39 @@ test('겨울 홈은 잘라낸 배경과 기존 눈 애니메이션을 사용한�
   expect(await scene.evaluate(image => [image.naturalWidth, image.naturalHeight])).toEqual([1179, 251]);
   await expect(scene).toHaveCSS('top', '0px');
   await expect(page.locator('.global-window-snow i')).toHaveCount(12);
+});
+
+test.describe('실제 앱 선택 화면에서 국내 뱅킹 복귀', () => {
+  test.use({ hasTouch: true });
+  for (const width of [390, 800]) {
+    for (const input of ['touch', 'keyboard']) {
+      test(`${width}px에서 ${input}으로 앱 선택 화면에 복귀한다`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.route('**/api/**', route => new URL(route.request().url()).pathname.startsWith('/api/') ? route.fulfill({ status: 401, json: {} }) : route.continue());
+        await page.route('https://api.open-meteo.com/**', route => route.abort());
+        await page.goto('/');
+        await expect(page.locator('.studio-side')).toBeHidden();
+        await page.locator('.home-apps button').filter({ hasText: '우리WON뱅킹' }).click();
+        await page.getByRole('button', { name: '자동 로그인', exact: true }).click();
+        await page.getByRole('button', { name: '전체메뉴', exact: true }).click();
+        const exit = page.getByRole('button', { name: '앱 선택 화면으로 돌아가기', exact: true });
+        await expect(exit).toBeVisible();
+        expect(await exit.textContent()).toBe('');
+        await expect(page.locator('.won-app-picker')).toHaveCount(0);
+        expect(await exit.evaluate(button => {
+          const r = button.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        })).toBe(true);
+        if (input === 'touch') await exit.tap();
+        else {
+          await page.locator('.bank-menu-back').focus();
+          await page.keyboard.press('Shift+Tab');
+          await expect(exit).toBeFocused();
+          await page.keyboard.press('Enter');
+        }
+        await expect(page.locator('.phone.launcher')).toBeVisible();
+        await expect(page.locator('.home-apps button').filter({ hasText: '우리WON뱅킹' })).toBeVisible();
+      });
+    }
+  }
 });

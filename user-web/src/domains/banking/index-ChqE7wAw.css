@@ -174,7 +174,7 @@
 .bank-group-carousel button:nth-child(6n+6) strong { color: #32839a; }
 
 :host {
-  font-family: "WON Banking", sans-serif;
+  font-family: "Pretendard Variable", sans-serif;
 }
 
 .bank-group-carousel button > .bank-group-art {
@@ -231,7 +231,7 @@
   .bank-group-carousel > button { animation: none; }
 }
 
-/* banking-font.css registers the same local font for Latin and Korean glyphs. */
+/* Reuse the shared document font registration for both Latin and Korean glyphs. */
 
 
 .bank-group-carousel > button:nth-child(6n+2) {

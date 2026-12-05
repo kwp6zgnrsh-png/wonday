@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import './banking-font.css';
 import { mountBanking } from './runtime.js';
 import bankingStyles from './index-ChqE7wAw.css?inline';
 import jobsStyles from './global-jobs.css?inline';

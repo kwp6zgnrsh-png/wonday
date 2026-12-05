@@ -57,16 +57,21 @@ test('PIN 내부에서 숫자·Backspace·Enter가 동작한다', async ({ page 
   await expect(page.locator('.pattern-page')).toBeVisible();
 });
 
-test('PIN 화면에 앱선택 버튼을 표시하지 않는다', async ({ page }) => {
+test('PIN 화면에서도 키보드로 앱 선택 화면에 복귀할 수 있다', async ({ page }) => {
   await openPin(page);
-  await expect(page.getByRole('button', { name: /앱 선택 화면/ })).toHaveCount(0);
+  await expect(page.locator('.won-app-picker')).toHaveCount(0);
+  const exit = page.getByRole('button', { name: '앱 선택 화면으로 돌아가기', exact: true });
+  await exit.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('앱 선택 화면이 열렸어요');
 });
 
 for(const mode of [''])test('앱선택 버튼 제거 '+(mode||'banking'),async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('/tests/browser/banking-harness.html'+mode);
  await expect(page.locator('.won-banking-screen')).toBeVisible();
- await expect(page.getByRole('button',{name:'앱 선택 화면으로 돌아가기',exact:true})).toHaveCount(0);
+ await expect(page.locator('.won-app-picker')).toHaveCount(0);
+ await expect(page.locator('.won-app-exit')).toBeVisible();
 });
 
 for (const width of [390, 800]) {
