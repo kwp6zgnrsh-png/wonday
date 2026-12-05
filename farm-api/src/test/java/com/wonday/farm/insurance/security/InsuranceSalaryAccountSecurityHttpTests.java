@@ -15,7 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 // 실제 애플리케이션·두 보안 체인·서블릿·JPA를 띄운 임의 포트에 HTTP 요청한다. mock principal은 사용하지 않는다.
 @Tag("integration")
-@ActiveProfiles("farm-demo")
+@ActiveProfiles("insurance-salary-security-test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 	properties = "farm.insurance.service-token=" + InsuranceSalaryAccountHttpSupport.SERVICE_TOKEN)
 @Import(MySqlTestDatabase.class)
@@ -64,42 +64,11 @@ class InsuranceSalaryAccountSecurityHttpTests extends InsuranceSalaryAccountHttp
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"/api/auth/me", "/api/me/salary-account", DEMO_API})
+	@ValueSource(strings = {"/api/auth/me", "/api/me/salary-account"})
 	void serviceTokenCannotReplaceFarmSession(String path) throws Exception {
 		var response = get(path, "Bearer " + SERVICE_TOKEN, null);
 		assertThat(response.statusCode()).isEqualTo(401);
 		noStore(response);
 	}
 
-	@Test
-	void anonymousCannotReadDemoAccountButCanOpenDemoPage() throws Exception {
-		var denied = get(DEMO_API, null, null);
-		assertThat(denied.statusCode()).isEqualTo(401);
-		noStore(denied);
-		var page = get(DEMO_PAGE, null, null);
-		assertThat(page.statusCode()).isEqualTo(200);
-		noStore(page);
-		assertThat(page.body()).contains("보험용 급여 계좌 조회").doesNotContain(SERVICE_TOKEN);
-	}
-
-	@Test
-	void employerCookieCannotReadDemoAccount() throws Exception {
-		var employer = member(MemberRole.EMPLOYER, "088");
-		var browser = login(employer);
-		var denied = get(DEMO_API, null, browser.sessionId());
-		assertThat(denied.statusCode()).isEqualTo(403);
-		noStore(denied);
-		assertThat(json(denied).has("bankCode")).isFalse();
-		assertThat(json(denied).has("registered")).isFalse();
-	}
-
-	@Test
-	void workerCookieReadsOnlyOwnDemoAccountEvenWithOtherIdsInQuery() throws Exception {
-		var worker = member(MemberRole.WORKER, "020");
-		var other = member(MemberRole.WORKER, "088");
-		var browser = login(worker);
-		var response = get(DEMO_API + "?workerId=" + other.getId() + "&memberId=" + other.getId(),
-			null, browser.sessionId());
-		account(response, worker.getId(), "020");
-	}
 }

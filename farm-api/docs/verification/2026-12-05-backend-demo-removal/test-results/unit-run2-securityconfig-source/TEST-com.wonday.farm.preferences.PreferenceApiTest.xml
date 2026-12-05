@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.preferences.PreferenceApiTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:50.825Z" hostname="DESKTOP-AREU9S4" time="0.318">
+  <properties/>
+  <testcase name="listSizeLimits()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.031"/>
+  <testcase name="securitySourceLimitsBothMethodsToWorkersAndKeepsCsrf()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.003"/>
+  <testcase name="serviceErrorsKeepStatusCodeAndHideDetails()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.01"/>
+  <testcase name="otherMethodsAndMediaTypesAreRejected()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.004"/>
+  <testcase name="emptyListsAreAccepted()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.011"/>
+  <testcase name="wrongTypesAreRejectedBeforeService()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.068"/>
+  <testcase name="getUsesSessionMemberAndNoStore()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.007"/>
+  <testcase name="putPassesOnlyTheThreeCategoriesAndVersion()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.007"/>
+  <testcase name="nonWorkersAreDeniedWithoutReadingBody()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.014"/>
+  <testcase name="dateTimeKeywordOwnerAndMissingFieldsAreRejected()" classname="com.wonday.farm.preferences.PreferenceApiTest" time="0.018"/>
+  <system-out><![CDATA[13:07:50.905 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:50.905 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:50.905 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:50.940 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:50.940 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:50.940 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:50.953 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:50.953 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:50.953 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:50.971 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:50.971 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:50.971 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:50.971 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'POST' is not supported]
+13:07:50.971 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'DELETE' is not supported]
+13:07:50.971 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'PATCH' is not supported]
+13:07:50.971 [Test worker] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.HttpMediaTypeNotSupportedException: Content-Type 'text/plain' is not supported]
+13:07:50.971 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:50.971 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:50.971 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:50.995 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.003 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.003 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.072 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.072 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.072 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.090 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.090 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.090 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.104 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.104 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.104 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+13:07:51.125 [Test worker] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+13:07:51.125 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+13:07:51.125 [Test worker] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

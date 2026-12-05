@@ -1,0 +1,13 @@
+41a7c6dbc452db10881b8c9d6e4edbb287c8cb077a043b4e1327f125e8f06e44 *user-web/src/domains/farm/components/FarmPostingRegionPanel.tsx
+5779013f8ef43dc1490e5b3d364f749a036898226fed1f34c7f1c0703822465b *user-web/src/domains/farm/hooks/useFarmPostingRegion.ts
+cdc3092f4be15b3ea3180db908ffc6edf3169b407429152173639955de33ceaf *user-web/tests/farm-job-server-search-hook.test.mjs
+fcd90f17f05b7a5f2c9c9f68abc269c7b19bbe3b009a4cfd9bfa12be57a65582 *user-web/tests/farm-job-server-search-screen.test.mjs
+63e507619f6b801dbc4c005de8de4f472cca8f7aae49c17bf44fc1268abc7261 *user-web/tests/farm-job-server-search-app.test.mjs
+fd86a0d07236022604898d23eb3f34330484da7b9328f0c075d338ff291ebc0e *user-web/docs/farm-region-editor-focus.md
+b5f663600a936e8747dc177144d824a035649d8265f15ea746020d318ee2bd6c *user-web/package.json
+0267a960d1746fb90bbd780f39f9572b5158de74a4c159ee37c2ecf4eb80b3e2 *user-web/package-lock.json
+d4317a47a607db5308fbfae8afa6bb42762c925f7b129eb2bb2e47276a5e73ee *user-web/docs/verification/2026-12-05-farm-region-editor-focus/RECHECK_REPORT.md
+28208604a41dcbc91c691b19a301ddf0be300c54d76bc5ecc2bb646a3235e1e8 *user-web/docs/verification/2026-12-05-farm-region-editor-focus/npm-ci-recheck/RECHECK_REPORT.md
+a84050fb13088fa4108e9f6ba4279f37a515ad42114a2a701ac9272d301c1b41 *user-web/docs/verification/2026-12-05-farm-region-editor-focus/main-merge-recheck/RECHECK_REPORT.md
+3141dc3f408873c738cd22b955aafe95deee53cfe4a4f5cb3e76fbb91d8ec5d2 *user-web/docs/verification/2026-12-05-farm-region-editor-focus/pr158-full-recheck/RECHECK_REPORT.md
+9117456424dd770fab84d1c48b52960be83c2761c6cff8253f8f977f0d25c680 *user-web/docs/verification/2026-12-05-farm-region-editor-focus/pr158-lint-fix/CHANGE_NOTES.md

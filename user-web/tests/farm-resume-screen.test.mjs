@@ -15,13 +15,13 @@ test("세션 차단은 이전 내용·성공·초안을 숨김",async()=>{manage
 // 단위 검증 보완(검증자 작성, 2026-12-03). 위 검사와 기대값은 바꾸지 않았다.
 const btn=t=>[...container.querySelectorAll("button")].find(b=>b.textContent===t),check=()=>container.querySelector("[type=checkbox]"),put=p=>{manager={...manager,state:{...manager.state,...p}};};
 const err=(m,status=null)=>Object.assign(new Error(m),{status}),saved=v=>({...current,registered:true,version:v,summary:"서버 소개",vehicleOwnership:"NOT_OWNED",updatedAt:"2026-12-03T00:00:00Z"});
-test("조회 중·조회 실패·미등록을 구분해 표시",async()=>{put({current:null,loading:true});await render();assert.match(container.textContent,/확인하고 있어요/);assert.doesNotMatch(container.textContent,/아직 저장한 이력서가 없어요/);put({loading:false,readError:err("조회 실패")});await render();assert.match(container.textContent,/조회 실패/);assert.doesNotMatch(container.textContent,/아직 저장한 이력서가 없어요/);assert.equal(container.querySelector("fieldset").disabled,true);put({readError:null,current});await render();assert.match(container.textContent,/아직 저장한 이력서가 없어요/);});
-test("서버 기록을 그대로 표시, 차량 3가지 표시",async()=>{for(const [v,t] of [["OWNED","예"],["NOT_OWNED","아니오"],[null,"미입력"]]){put({current:{...saved(2),vehicleOwnership:v}});await render();assert.match(container.textContent,new RegExp("차량 소유 여부: "+t));}});
+test("조회 중·조회 실패·미등록을 구분해 표시",async()=>{put({current:null,loading:true});await render();assert.match(container.textContent,/확인하고 있어요/);assert.doesNotMatch(container.textContent,/아직 저장한 이력서가 없어요/);put({loading:false,readError:err("조회 실패")});await render();assert.match(container.textContent,/조회 실패/);assert.doesNotMatch(container.textContent,/아직 저장한 이력서가 없어요/);assert.equal(container.querySelector("fieldset").disabled,true);put({readError:null,current});await render();if(btn("기존 이력서 확인하기").getAttribute("aria-expanded")!=="true")await act(async()=>btn("기존 이력서 확인하기").click());assert.match(container.textContent,/아직 저장한 이력서가 없어요/);});
+test("서버 기록을 그대로 표시, 차량 3가지 표시",async()=>{for(const [v,t] of [["OWNED","있어요"],["NOT_OWNED","없어요"],[null,"선택하지 않았어요."]]){put({current:{...saved(2),vehicleOwnership:v}});await render();if(btn("기존 이력서 확인하기").getAttribute("aria-expanded")!=="true")await act(async()=>btn("기존 이력서 확인하기").click());assert.equal(container.querySelector(".farm-resume-comparison dl > div:last-child dd").textContent,t);}});
 test("새 조회·초안 변경·버전 변경은 이전 확인을 무효로 만듦",async()=>{for(const p of [{readRevision:2},{draft:{summary:"바뀜",experience:"",vehicleOwnership:null}},{current:saved(1)}]){put({readRevision:1,draft:null,current});await render();if(!check().checked)await act(async()=>check().click());assert.equal(check().checked,true);put(p);await render();assert.equal(check().checked,false);assert.equal(btn("이력서 저장").disabled,true);}});
 test("확인 뒤 저장은 초안 그대로 1회, 확인 전 submit 이벤트는 무시",async()=>{const got=[];manager.save=async d=>{got.push(d);return null;};put({draft:{summary:" 앞뒤 공백 ",experience:"a\nb",vehicleOwnership:"OWNED"}});await render();const submit=async()=>{await act(async()=>container.querySelector("form").dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true})));};await submit();assert.equal(got.length,0);await act(async()=>check().click());await submit();assert.deepEqual(got,[{summary:" 앞뒤 공백 ",experience:"a\nb",vehicleOwnership:"OWNED"}]);});
 for(const [n,p] of [["저장 중",{saving:true}],["미확정",{unresolved:true}],["조회 중",{loading:true}],["조회 실패",{readError:err("x")}],["비교 필요",{needsComparison:true}]])test(n+"에는 확인·저장 잠금",async()=>{await render();await act(async()=>check().click());put(p);await render();assert.equal(check().disabled,true);assert.equal(btn(n==="저장 중"?"이력서 저장 확인 중…":"이력서 저장").disabled,true);});
 test("길이 초과 초안은 저장 잠금, 입력칸 최대 800",async()=>{put({draft:{summary:"a".repeat(801),experience:"",vehicleOwnership:null}});await render();await act(async()=>check().click());assert.equal(btn("이력서 저장").disabled,true);for(const t of container.querySelectorAll("textarea"))assert.equal(t.maxLength,800);});
-test("내용은 HTML로 실행되지 않고 이전 성공·미확정을 따로 표시",async()=>{put({current:{...saved(3),summary:"<img src=x>"},lastSuccess:saved(1),unresolved:true,request:{}});await render();assert.equal(container.querySelector("img"),null);assert.match(container.textContent,/버전 1 /);assert.match(container.textContent,/저장 결과가 미확정/);assert.ok(btn("같은 내용으로 저장 결과 확인"));});
+test("내용은 HTML로 실행되지 않고 이전 성공·미확정을 따로 표시",async()=>{put({current:{...saved(3),summary:"<img src=x>"},lastSuccess:saved(1),unresolved:true,request:{}});await render();assert.equal(container.querySelector("img"),null);assert.doesNotMatch(container.textContent,/이전에 저장 응답을 확인한/);assert.match(container.textContent,/저장 결과가 미확정/);assert.ok(btn("같은 내용으로 저장 결과 확인"));});
 const pressFocused=async b=>{b.focus();await act(async()=>b.click());};
 test("재확인 버튼이 사라지면 초점이 이력서 영역에 남음",async()=>{put({unresolved:true});await render();await pressFocused(btn("같은 내용으로 저장 결과 확인"));put({saving:true});await render();put({saving:false,unresolved:false});await render();assert.equal(document.activeElement,container.querySelector(".farm-server-resume"));});
 test("마우스 재확인·옮긴 초점·숨김·세션 차단에서는 초점을 옮기지 않음",async()=>{const o=document.createElement("button");document.body.append(o);try{for(const mode of ["mouse","moved","hidden","blocked"]){document.activeElement.blur?.();put({unresolved:true,saving:false});manager.ready=true;await render();const b=btn("같은 내용으로 저장 결과 확인");if(mode==="mouse")await act(async()=>b.click());else await pressFocused(b);if(mode==="moved")o.focus();if(mode==="hidden")Object.defineProperty(document,"visibilityState",{value:"hidden",configurable:true});if(mode==="blocked")manager={...manager,ready:false};try{put({unresolved:false});await render();}finally{Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});}manager={...manager,ready:true};await render();assert.equal(document.activeElement,mode==="moved"?o:document.body,mode);}}finally{o.remove();}});
@@ -147,7 +147,7 @@ test("[회귀 P139-1] 닫힌 편집기 재확인 성공: 버튼이 먼저 사라
  await reflectClosedRetry(log);await done(saved(2));
  assert.equal(log.n,0);assert.equal(container.querySelector("form"),null);
  assert.ok(document.activeElement===container.querySelector(".farm-server-resume"));
- assert.match(container.textContent,/이전에 저장 응답을 확인한 버전 2/);
+ assert.doesNotMatch(container.textContent,/이전에 저장 응답을 확인한/);
 });
 for(const released of [false,true])test("[회귀 P139-1] 닫힌 편집기 재확인 대기 중 옮긴 초점 보호: body 복귀 "+released,async()=>{
  const outside=document.createElement("button");document.body.append(outside);
@@ -176,4 +176,19 @@ test("[회귀 P139-1] 닫힌 편집기 재확인 중 계정 차단·복구로 �
  assert.doesNotMatch(container.textContent,/최초 초안|서버 소개/);
  manager={...manager,ready:true};await reflectClosedRetry(log);await done(saved(2));
  assert.equal(log.n,0);assert.ok(document.activeElement===document.body);
+});
+
+test("저장된 이력서는 비교 버튼을 누른 뒤에만 항목별로 표시",async()=>{
+ let loads=0;manager.load=async()=>{loads++;return manager.state.current;};
+ manager.state.current={...current,registered:true,summary:"사과 수확 경험",experience:"농작업 2년",vehicleOwnership:"OWNED",version:3};
+ await render();
+ assert.equal(container.querySelector('[aria-label="저장된 이력서"]'),null);
+ const compare=[...container.querySelectorAll('button')].find(button=>button.textContent==="기존 이력서 확인하기");
+ await act(async()=>compare.click());
+ assert.equal(loads,1);
+ const panel=container.querySelector('[aria-label="저장된 이력서"]');
+ assert.ok(panel);assert.equal(panel.querySelectorAll('dt').length,3);
+ assert.match(panel.textContent,/사과 수확 경험/);assert.match(panel.textContent,/있어요/);
+ assert.equal(compare.getAttribute('aria-expanded'),'true');
+ await act(async()=>compare.click());assert.equal(compare.getAttribute("aria-expanded"),"false");assert.equal(container.querySelector('[aria-label="저장된 이력서"]'),null);
 });

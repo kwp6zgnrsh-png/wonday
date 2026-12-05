@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="모집 마감 미선정" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:28.715Z" hostname="DESKTOP-AREU9S4" time="1.062">
+  <properties/>
+  <testcase name="현재 회차 PENDING만 closed(지원 ID, 마감 ID), 선정·기존 미선정·과거 회차는 없음, 같은 키 재요청·이미 CLOSED 새 요청은 추가 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$RecruitmentClose" time="1.061"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

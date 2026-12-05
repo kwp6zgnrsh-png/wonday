@@ -26,12 +26,11 @@ async function mount() {
 }
 async function enrollment() {
   await press(".bottom-nav button", "상품"); await press("button", "상품 자세히 보기");
-  for (let page=0; page<20; page++) {
-    const box = $(".insurance-product-detail .weather-terms-item input"); assert.ok(box);
-    if (!box.checked) await act(async () => click(box));
-    const next = $(".insurance-product-detail .privacy-consent-pager button:last-child"); if (next.disabled) break;
-    await act(async () => click(next));
-  }
+  const termsCheckbox = $(".insurance-product-detail .weather-terms-item input");
+  await act(async () => click(termsCheckbox));
+  assert.equal(termsCheckbox.checked, false);
+  assert.ok($(".weather-terms-document"));
+  await act(async () => click($(".weather-terms-confirm")));
   await press("button", "상품 가입하기");
 }
 async function fill(consent = true) {

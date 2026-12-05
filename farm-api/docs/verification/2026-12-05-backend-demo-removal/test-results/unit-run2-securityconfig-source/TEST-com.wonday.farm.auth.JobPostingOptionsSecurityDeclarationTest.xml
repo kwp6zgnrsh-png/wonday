@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="[소스 검사] 공고 등록 선택지 GET의 Security 선언" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:45.148Z" hostname="DESKTOP-AREU9S4" time="0.247">
+  <properties/>
+  <testcase name="options를 permitAll·WORKER로 여는 선언이 없고, 기존 POST 등록·mine 고용주 규칙과 마지막 denyAll은 유지" classname="com.wonday.farm.auth.JobPostingOptionsSecurityDeclarationTest" time="0.188"/>
+  <testcase name="options 규칙은 GET·EMPLOYER 한 줄이며 공개 상세(/api/job-postings/*) WORKER 규칙보다 먼저 선언" classname="com.wonday.farm.auth.JobPostingOptionsSecurityDeclarationTest" time="0.025"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

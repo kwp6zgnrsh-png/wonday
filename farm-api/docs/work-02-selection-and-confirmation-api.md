@@ -107,7 +107,6 @@ latestTermsConfirmed=true, acknowledgementId/acknowledgedTermsVersion/acknowledg
 - 최초 지원과 최신의 비교(CHANGED/UNCHANGED/UNKNOWN)는 기존 의미를 유지한다.
 - CHANGED이면서 latestTermsConfirmed=true일 수 있다. 최초 지원 후 변경됐지만 최신 조건은 재확인했다는 뜻이다.
 - 다른 회차의 확인 기록은 가져오지 않는다.
-- 기존 farm-demo 내 지원·고용주 지원자 목록/상세에도 확인 상태·재확인 시각을 표시한다.
 - 최초 지원 이력이 없는 과거 지원은 NONE이며 최신 버전을 추측하지 않는다.
 
 ## V13 저장 구조
@@ -143,13 +142,9 @@ latestTermsConfirmed=true, acknowledgementId/acknowledgedTermsVersion/acknowledg
 JSON·UTF-8·no-store를 사용한다. 기존 CSRF 거부 처리는 유지한다.
 `termsVersion`은 JSON 양의 정수만 받으며 필수다.
 
-## 시연 데이터와 확인 범위
+## 프런트에서 확인
 
-farm-demo의 /demo/work-selection에서 양쪽 실제 세션으로 선정·재요청·조건 재확인·409를 확인한다.
-전용 준비 버튼으로 같은 고용주·근로자의 상태별 사례 11개를 새 공고에 구성한다.
-같은 날 재요청은 기존 상태를 유지하며, 계정 전환 후에는 읽기 전용 사례 조회를 사용한다.
-기존 내 지원·지원자 화면에도 확인 상태가 표시된다.
-단계별 버튼과 예상 결과는 [선정·재확인 demo 안내](work-selection-demo.md)를 참고한다.
+고용주는 날짜별 지원자 상세에서 선정하고 근로자는 내 지원 상세에서 최신 조건을 재확인한다. 확인용 자료는 정식 공고 등록·지원 흐름으로 준비한다.
 
 ## 검증
 

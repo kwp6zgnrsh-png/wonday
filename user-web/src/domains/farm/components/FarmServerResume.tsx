@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState} from "react";
+import {useEffect,useId,useLayoutEffect,useRef,useState} from "react";
 import {emptyResume,validResume} from "../api/farmResumeApi";
 import type {FarmResumeActions} from "../hooks/useFarmResume";
 export default function FarmServerResume({actions,editing,onEdit,onClose}:{actions:FarmResumeActions;editing:boolean;onEdit:()=>void;onClose:()=>void}){
@@ -7,6 +7,8 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
  const transition=useRef<{button:HTMLButtonElement;editing:boolean}|null>(null);
  const pendingCompletion=useRef<number|null>(null);
  const [confirmed,setConfirmed]=useState<string|null>(null);
+ const [comparisonOpen,setComparisonOpen]=useState(false);
+ const comparisonId=useId();
  const cancel=actions.cancel;
  const alive=useRef(true),submission=useRef(0),latest=useRef({ready:actions.ready,editing});
  useLayoutEffect(()=>{latest.current={ready:actions.ready,editing};},[actions.ready,editing]);
@@ -62,16 +64,19 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
  const saving=state.saving,locked=saving||state.unresolved;
  return <section ref={root} tabIndex={-1} className="farm-server-resume" aria-label="본인 이력서">
   {!actions.ready?<><p role="status">{actions.sessionError?.message??"로그인 상태를 확인하고 있어요."}</p><button type="button" className="secondary" onClick={actions.recheckSession}>이력서 로그인 상태 확인</button></>:<>
-   <p className="fine">본인만 조회·수정해요. 고용주에게 공개하거나 지원서에 첨부하지 않아요. 기존 브라우저 자료는 자동으로 가져오지 않아요.</p>
    {state.loading&&<p role="status">최신 이력서를 확인하고 있어요.</p>}
    {state.error&&<p role="alert">{state.error.message}{state.error.status?" · HTTP "+state.error.status:""}</p>}
    {state.readError&&<p role="alert">{state.readError.message}</p>}
    {state.notice&&<p role="status">{state.notice}</p>}
-   {state.lastSuccess&&<p role="status">이전에 저장 응답을 확인한 버전 {state.lastSuccess.version} · {state.lastSuccess.updatedAt}</p>}
-   <button type="button" className="secondary" disabled={saving||state.loading} onClick={()=>{void actions.load();}}>최신 이력서와 비교</button>
-   {state.current&&<div className="farm-resume-current"><p>최신 서버 기록 · 버전 {state.current.version}{state.current.registered?"":" · 아직 저장한 이력서가 없어요."}</p>
-    <p>자기소개: {state.current.summary||"미입력"}</p><p>농작업 경험: {state.current.experience||"미입력"}</p>
-    <p>차량 소유 여부: {state.current.vehicleOwnership==="OWNED"?"예":state.current.vehicleOwnership==="NOT_OWNED"?"아니오":"미입력"}</p></div>}
+   <button type="button" className="farm-resume-toggle" aria-expanded={comparisonOpen} aria-controls={comparisonId} disabled={saving||state.loading} onClick={()=>{setComparisonOpen(!comparisonOpen);if(!comparisonOpen)void actions.load();}}>기존 이력서 확인하기<svg className="farm-resume-toggle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+   {comparisonOpen&&!state.loading&&!state.readError&&state.current&&<section id={comparisonId} className="farm-resume-comparison" aria-label="저장된 이력서">
+    <header><strong>저장된 이력서</strong><span>{state.current.registered?"버전 "+state.current.version:"미등록"}</span></header>
+    {state.current.registered?<dl>
+     <div><dt>자기소개</dt><dd>{state.current.summary||"아직 작성하지 않았어요."}</dd></div>
+     <div><dt>농작업 경험</dt><dd>{state.current.experience||"아직 작성하지 않았어요."}</dd></div>
+     <div><dt>차량 소유</dt><dd>{state.current.vehicleOwnership==="OWNED"?"있어요":state.current.vehicleOwnership==="NOT_OWNED"?"없어요":"선택하지 않았어요."}</dd></div>
+    </dl>:<p className="farm-resume-comparison-empty">아직 저장한 이력서가 없어요.<br/>아래에서 나의 경험을 작성해 주세요.</p>}
+   </section>}
    {!editing?<button ref={editButton} type="button" className="primary" onClick={event=>{
     submission.current++;restore.current=null;transition.current=document.activeElement===event.currentTarget?{button:event.currentTarget,editing:true}:null;onEdit();
    }} disabled={!state.current||saving}>이력서 수정</button>:<form className="farm-profile-form" aria-label="이력서·경력" onSubmit={event=>{
@@ -79,14 +84,13 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
     const button=document.activeElement instanceof HTMLButtonElement?document.activeElement:null;
     void saveAndClose(()=>actions.save(draft),button);
    }}>
-    <fieldset disabled={locked||!state.current} className="farm-resume-fields"><legend>작성할 이력서</legend>
+    <fieldset disabled={locked||!state.current} className="farm-resume-fields" aria-label="이력서 입력">
      <label>자기소개<textarea name="summary" value={draft.summary} maxLength={800} onChange={e=>actions.remember({...draft,summary:e.currentTarget.value})}/></label>
      <label>농작업 경험<textarea name="experience" value={draft.experience} maxLength={800} onChange={e=>actions.remember({...draft,experience:e.currentTarget.value})}/></label>
      <fieldset className="farm-vehicle-ownership"><legend>차량 소유 여부</legend><div>{[["","미입력"],["OWNED","예"],["NOT_OWNED","아니오"]].map(([value,label])=><label key={value}>
       <input type="radio" name="vehicleOwnership" value={value} checked={(draft.vehicleOwnership??"")===value} onChange={()=>actions.remember({...draft,vehicleOwnership:value==="OWNED"?"OWNED":value==="NOT_OWNED"?"NOT_OWNED":null})}/>{label}</label>)}</div></fieldset>
     </fieldset>
-    <p className="fine">빈 내용도 저장할 수 있어요. 자기소개·경험은 각각 800자까지 입력할 수 있어요.</p>
-    <label><input type="checkbox" checked={confirmed===signature} disabled={locked||state.loading||state.needsComparison||!!state.readError||!state.current} onChange={e=>setConfirmed(e.currentTarget.checked?signature:null)}/>최신 버전과 작성 내용을 확인했어요.</label>
+    <label className="farm-resume-confirm"><input type="checkbox" checked={confirmed===signature} disabled={locked||state.loading||state.needsComparison||!!state.readError||!state.current} onChange={e=>setConfirmed(e.currentTarget.checked?signature:null)}/>최신 버전과 작성 내용을 확인했어요.</label>
     {state.needsComparison&&<p role="alert">최신 이력서 조회에 성공한 뒤 작성 내용과 다시 비교해 주세요.</p>}
     <button type="submit" className="primary" disabled={locked||state.loading||state.needsComparison||!!state.readError||!state.current||confirmed!==signature||!validResume(draft)}>{saving?"이력서 저장 확인 중…":"이력서 저장"}</button>
     <button type="button" className="secondary" onClick={event=>{
@@ -94,7 +98,6 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
     }}>입력창 닫기</button>
    </form>}
    {state.unresolved&&<><p role="alert">저장 결과가 미확정이에요. 최초 내용으로 확인하거나 최신 기록과 비교해 주세요.</p><button type="button" className="secondary" disabled={saving||state.loading} onClick={e=>{void saveAndClose(()=>actions.retry(),document.activeElement===e.currentTarget?e.currentTarget:null);}}>같은 내용으로 저장 결과 확인</button></>}
-   {!state.unresolved&&state.lastSuccess&&state.successRequest&&state.request===state.successRequest&&<button type="button" className="secondary" disabled={saving||state.loading} onClick={()=>{void actions.retry();}}>저장 결과 다시 확인</button>}
   </>}
  </section>;
 }

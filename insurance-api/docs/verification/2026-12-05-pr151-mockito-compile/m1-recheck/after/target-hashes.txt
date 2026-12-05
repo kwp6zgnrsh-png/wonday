@@ -1,0 +1,4 @@
+430d3ce5285468366c360b2ffaf53936b06a8ed6aa6d6ec1a0f11a87a009a0ff *insurance-api/src/test/java/com/wonday/insurance/weather/WeatherObservationStorageTests.java
+0797630cdb18f7f08967b2acd103ba7d8bee06a64b0173c5878a85f243b74695 *insurance-api/build.gradle
+e82591d11173ae2fa80ec0dbe09717c906d5875f67de774c919253c947ed60c4 *insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/M1_CHANGE_NOTES.md
+b6a309b07a7331b9b1c805511aecdaf557a02ba07c602d6bc11c5b46f98b83b6 *insurance-api/docs/verification/2026-12-05-pr151-mockito-compile/COMPILE_REPORT.md

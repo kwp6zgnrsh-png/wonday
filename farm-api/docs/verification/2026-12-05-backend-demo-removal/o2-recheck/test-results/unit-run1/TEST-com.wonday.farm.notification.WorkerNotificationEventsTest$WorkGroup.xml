@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="작업군 조건 변경" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:29.994Z" hostname="DESKTOP-AREU9S4" time="0.011">
+  <properties/>
+  <testcase name="모집 중 날짜마다 새 버전으로 changed, 취소(REMOVED) 날짜는 없음, 같은 작업군 재저장은 알림 없음" classname="com.wonday.farm.notification.WorkerNotificationEventsTest$WorkGroup" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -28,12 +28,11 @@ async function requestClaim() {
 async function requestEnrollment() {
   await navigate("상품");
   await act(async () => click(byText(container, "button", "상품 자세히 보기"))); await settle();
-  for (let page = 0; page < 20; page++) {
-    const box = $(".insurance-product-detail .weather-terms-item input"); assert.ok(box);
-    if (!box.checked) await act(async () => click(box));
-    const next = $(".insurance-product-detail .privacy-consent-pager button:last-child"); if (next.disabled) break;
-    await act(async () => click(next));
-  }
+  const termsCheckbox = $(".insurance-product-detail .weather-terms-item input");
+  await act(async () => click(termsCheckbox));
+  assert.equal(termsCheckbox.checked, false);
+  assert.ok($(".weather-terms-document"));
+  await act(async () => click($(".weather-terms-confirm")));
   await act(async () => click(byText(container, "button", "상품 가입하기"))); await settle();
   assert.ok($(".insurance-server-login"));
 }

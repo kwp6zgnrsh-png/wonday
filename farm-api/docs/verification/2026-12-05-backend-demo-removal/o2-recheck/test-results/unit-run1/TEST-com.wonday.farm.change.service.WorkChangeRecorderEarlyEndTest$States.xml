@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="신규 기록 상태" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.880Z" hostname="DESKTOP-AREU9S4" time="0.025">
+  <properties/>
+  <testcase name="[1] status = OPEN" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$States" time="0.003"/>
+  <testcase name="[2] status = PAUSED" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$States" time="0.002"/>
+  <testcase name="[3] status = CLOSED" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$States" time="0.002"/>
+  <testcase name="[4] status = REMOVED" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$States" time="0.002"/>
+  <testcase name="completedIs409EvenWithOnlyOneCompletionField()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$States" time="0.004"/>
+  <testcase name="cancelledIs409()" classname="com.wonday.farm.change.service.WorkChangeRecorderEarlyEndTest$States" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

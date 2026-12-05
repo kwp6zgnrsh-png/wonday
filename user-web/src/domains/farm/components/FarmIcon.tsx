@@ -1,4 +1,5 @@
 const shapes = {
+  bank: "m3 9 9-6 9 6M4 10h16M6 12v6m6-6v6m6-6v6M3 21h18",
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 11v6M12 7h.01",
   refresh: "M20 4v6h-6M20 10a8 8 0 1 0-.7 6",
   chevronLeft: "m15 5-7 7 7 7",

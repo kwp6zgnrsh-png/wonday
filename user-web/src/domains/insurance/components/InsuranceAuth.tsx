@@ -115,9 +115,11 @@ export function InsuranceSignup({ auth, onSuccess, onLoginRequired }: { auth: In
     </div><div className="farm-signup-reveal" hidden={stage<4}><label>비밀번호 확인<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} maxLength={72} disabled={busy}/></label></div>
     <label>내·외국인 구분<select name="nationalityType" defaultValue="DOMESTIC" onChange={e=>setForeign(e.target.value==="FOREIGN")} disabled={busy}><option value="DOMESTIC">내국인</option><option value="FOREIGN">외국인</option></select></label>
     {stage >= 5 && <PlatformPrivacyConsent foreign={foreign} />}
+    <div className="insurance-signup-actions">
     {formError && <p role="alert" className="farm-auth-error">{formError}</p>}
     <InsuranceAuthMessage auth={auth}/>
     <button className="primary" disabled={busy || stage<5 || !smsVerified}>{auth.operation === "signup" ? "가입 중…" : "회원가입"}</button>
+    </div>
     <p className="fine">가입 완료 후 홈 화면으로 이동해요. 본인 확인과 농업 계정 연동은 보험 가입 과정에서 진행합니다.</p>
   </form>;
 }

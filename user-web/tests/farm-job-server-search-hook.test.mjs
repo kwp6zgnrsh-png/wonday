@@ -95,7 +95,7 @@ describe("검색 지역 보완", () => {
   });
   test("회원 변경 → 이전 회원 상태 미노출, 돌아와도 남의 상태와 섞이지 않음", async () => { await unknown(); member = { ...EMPLOYER, id: 9 }; await show(9); assert.deepEqual(hook.states, {}); member = EMPLOYER; await show(ID); assert.equal(entry().unresolved, true); });
   test("저장 중 세션 확인 대기·일시 실패 → PUT 유지, 성공 반영", async () => { await show(); await load(); const d = deferred(); onPut(d.promise); await start(); const me = deferred(); fx.on("GET", ME_URL, me.promise); await windowEvent("focus"); assert.equal(hook.ready, false); assert.ok(!putCalls(fx)[0].signal.aborted); me.resolve(json(503, {})); await settle(); assert.ok(!putCalls(fx)[0].signal.aborted); d.resolve(ok(stored())); await settle(); await act(async () => hook.recheckSession()); await settle(); assert.equal(entry().success.version, 1); });
-  for (const ev of ["blur", "pagehide"]) test(ev + " → 중단·숨김, 복귀 뒤 미확정", async () => { await show(); await load(); onPut(deferred().promise); await start(); await windowEvent(ev); assert.ok(putCalls(fx)[0].signal.aborted); assert.deepEqual(hook.states, {}); await windowEvent("focus"); assert.equal(entry().unresolved, true); });
+  for (const ev of ["pagehide"]) test(ev + " → 중단·숨김, 복귀 뒤 미확정", async () => { await show(); await load(); onPut(deferred().promise); await start(); await windowEvent(ev); assert.ok(putCalls(fx)[0].signal.aborted); assert.deepEqual(hook.states, {}); await windowEvent("focus"); assert.equal(entry().unresolved, true); });
   test("탭 숨김 → 중단, 해제 → 중단", async () => { await show(); await load(); onPut(deferred().promise); await start(); visibility = "hidden"; await act(async () => { document.dispatchEvent(new window.Event("visibilitychange")); }); assert.ok(putCalls(fx)[0].signal.aborted); });
   test("훅 해제 → 전송 중 PUT 중단", async () => { await show(); await load(); onPut(deferred().promise); await start(); await act(async () => root.unmount()); root = null; container.remove(); assert.ok(putCalls(fx)[0].signal.aborted); });
   test("저장 401 → 숨김, 일시 확인 실패로 풀리지 않음, 같은 회원 복구", async () => { await show(); await load(); onPut(json(401, {})); await save(); assert.equal(hook.ready, false); fx.on("GET", ME_URL, json(500, {})); await act(async () => hook.recheckSession()); await settle(); assert.equal(hook.ready, false); assert.equal(hook.sessionError.sessionChanged, true); await act(async () => hook.restoreVerifiedSession(EMPLOYER)); assert.deepEqual(entry().draft, CHOICE); assert.equal(entry().needsComparison, true); assert.equal(putCalls(fx).length, 1); });
@@ -116,8 +116,31 @@ describe("검색 지역 보완", () => {
   test("[D-1 보강] 재확인 PUT 409 뒤 다른 회원 확인 → 숨김, 같은 회원 복구 뒤 미확정 유지", async () => { await unknown(); const o = structuredClone(entry().request); onPut(() => { fx.on("GET", ME_URL, json(200, { ...EMPLOYER, id: 9 })); return json(409, {}); }); await save(CHOICE, true); assert.equal(hook.ready, false); assert.deepEqual(hook.states, {}); await act(async () => hook.restoreVerifiedSession(EMPLOYER)); kept(o, 2); });
   for (const [where, u] of [["로그인 확인", ME_URL], ["보안 토큰", CSRF_URL]]) {
     test(`[D-1 보강] 재확인 ${where} 대기 중 20초 초과 → 미확정 유지`, async () => { await unknown(); const o = structuredClone(entry().request); fx.on("GET", u, deferred().promise); await start(CHOICE, true); await act(async () => clock.fire(TIMEOUT)); await settle(); kept(o, 1); });
-    test(`[D-1 보강] 재확인 ${where} 대기 중 이탈 → 늦은 404·복귀 뒤에도 미확정 유지`, async () => { await unknown(); const o = structuredClone(entry().request), late = lateIgnoringAbort(); fx.on("GET", u, late.promise); await start(CHOICE, true); await windowEvent("blur"); late.resolve(json(404, {})); await settle(); await windowEvent("focus"); kept(o, 1); });
+    test(`[D-1 보강] 재확인 ${where} 대기 중 페이지 이탈 → 늦은 404·복귀 뒤에도 미확정 유지`, async () => { await unknown(); const o = structuredClone(entry().request), late = lateIgnoringAbort(); fx.on("GET", u, late.promise); await start(CHOICE, true); await windowEvent("pagehide"); late.resolve(json(404, {})); await settle(); await windowEvent("focus"); kept(o, 1); });
   }
+  test("blur는 전송 중 PUT과 최초 본문을 유지하고 확인 완료 전 자료를 숨김", async () => {
+    await show(); await load(); const d=deferred(); onPut(d.promise); await start();
+    const first=putCalls(fx)[0]; await windowEvent("blur");
+    assert.equal(first.signal.aborted,false); assert.deepEqual(hook.states,{});
+    await act(async()=>hook.restoreVerifiedSession(EMPLOYER)); assert.equal(hook.ready,false,"배경의 인증 응답은 숨김 해제 금지");
+    d.resolve(ok(stored())); await settle(); assert.deepEqual(hook.states,{});
+    await windowEvent("focus"); assert.equal(entry().success.version,1); assert.equal(putCalls(fx).length,1);
+    assert.deepEqual(entry().request,request());
+  });
+  test("blur 뒤 늦은 세션 확인은 자료를 다시 표시하지 않고 다음 focus에서 확인", async () => {
+    await show(); await load(); await act(async()=>hook.remember(POSTING,CHOICE));
+    const late=lateIgnoringAbort(); fx.on("GET",ME_URL,late.promise); await windowEvent("focus");
+    await windowEvent("blur"); late.resolve(ok(EMPLOYER)); await settle(); assert.equal(hook.ready,false);
+    assert.deepEqual(hook.states,{}); await windowEvent("focus"); assert.equal(hook.ready,true);
+    assert.deepEqual(entry().draft,CHOICE); assert.equal(putCalls(fx).length,0);
+  });
+  test("blur는 지역 GET만 취소하고 늦은 응답은 원래 초안을 덮지 않음", async () => {
+    await show(); await load(); await act(async()=>hook.remember(POSTING,OTHER));
+    const late=lateIgnoringAbort(); get(late.promise); await act(async()=>{void hook.load(POSTING);}); await settle();
+    await windowEvent("blur"); late.resolve(ok(stored())); await settle(); await windowEvent("focus");
+    assert.deepEqual(entry().draft,OTHER); assert.equal(entry().current.version,0); assert.equal(putCalls(fx).length,0);
+  });
+
 });
 
 describe("D-4 최신 초안 회귀", () => {

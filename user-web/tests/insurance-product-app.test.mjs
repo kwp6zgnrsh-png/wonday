@@ -39,9 +39,10 @@ test("정식 프로젝트 상품의 연 보험료·분납·연간 지급 한도�
   const product={...PRODUCT,premiumTerms:{amount:139000,currency:"KRW",billingPeriod:"ANNUAL",installments:{count:12,regularCount:11,regularAmount:11600,finalAmount:11400,interval:"P1M"}}};
   fx.on("GET","/api/insurance/products",json(200,[product]));
   fx.on("GET",`/api/insurance/products/${PRODUCT.id}`,json(200,{...DETAIL,product,payoutRules:{currency:"KRW",annualAmountLimit:23906400}}));
-  await mount();assert.match($(".insurance-products").textContent,/연 139,000원/);
+  await mount();assert.equal($(".product-premium-amount").textContent,"월 11,600원");
+  assert.equal($(".product-premium-amount").nextElementSibling,$(".product-track .primary"));
   await openProduct();const text=$(".insurance-product-detail").textContent;
-  assert.match(text,/1~11회 각 11,600원/);assert.match(text,/12회차 11,400원/);assert.match(text,/연간 누적 보험금 최대 23,906,400원/);
+  assert.match(text,/1~11회 각 11,600원/);assert.match(text,/12회차 11,400원/);assert.match(text,/연간 누적 보험금 최대\s*23,906,400원/);
   assert.ok(!text.includes("월 139,000원"));assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
 });
 
@@ -87,8 +88,12 @@ test("상품 ID로 상세를 조회하고 최신 버전·약관·작업군·GMT+
   fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, latest));
   await mount(); await openProduct();
   const detail = $(".insurance-product-detail");
-  for (const value of [latest.product.name, "7,000원", "노지 수확 · 시설 정식", "09:00 (GMT+9)", "종료일 미정", latest.termsText]) assert.ok(detail.textContent.includes(value), value);
-  assert.equal(detail.querySelector("script"), null, "약관을 HTML로 실행하지 않음");
+  for (const value of [latest.product.name, "7,000원", "노지 수확", "시설 정식", "09:00 (GMT+9)", "종료일 미정"]) assert.ok(detail.textContent.includes(value), value);
+  await act(async () => click(detail.querySelector(".weather-terms-open")));
+  const document = $(".weather-terms-document");
+  for (const line of latest.termsText.split("\n")) assert.ok(document.textContent.includes(line));
+  assert.equal(document.querySelector("script"), null, "약관을 HTML로 실행하지 않음");
+  await act(async () => click(document.querySelector('[aria-label="보험 약관 닫기"]')));
   assert.ok(!detail.textContent.includes("threshold")); assert.ok(!detail.textContent.includes("9,900"));
   await agreeProductTerms(); await press("button", "상품 가입하기");
   assert.ok($(".insurance-server-login"), "미로그인 가입 동작은 기존 인증 흐름으로");
@@ -130,8 +135,10 @@ test("닫은 상세의 늦은 응답은 다른 상품 모달을 덮거나 다시
   await act(async () => click($(".sheet-close"))); await settle();
   assert.equal(fx.calls.find(call => call.url.endsWith("/31")).signal.aborted, true);
   await openProduct(32); reply.resolve(json(200, DETAIL)); await settle();
-  assert.match($(".insurance-product-detail").textContent, /두 번째 약관/);
-  assert.ok(!$(".insurance-product-detail").textContent.includes(DETAIL.termsText));
+  await act(async () => click($(".insurance-product-detail .weather-terms-open")));
+  assert.match($(".weather-terms-document").textContent, /두 번째 약관/);
+  assert.ok(!$(".weather-terms-document").textContent.includes(DETAIL.termsText));
+  await act(async () => click($(".weather-terms-document [aria-label='보험 약관 닫기']")));
   await act(async () => click($(".sheet-close"))); await settle();
   assert.equal($("[role=dialog]"), null);
 });
@@ -171,16 +178,14 @@ test("상세를 다시 열면 재조회하여 이전 성공 정보로 판매 종
 });
 
 async function agreeProductTerms() {
-  while (true) {
-    const box = $(".insurance-product-detail .weather-terms-item input");
-    assert.ok(box);
-    if (!box.checked) await act(async () => click(box));
-    const next = $(".insurance-product-detail .privacy-consent-pager button:last-child");
-    if (next.disabled) break;
-    await act(async () => click(next));
-  }
+  const box = $(".insurance-product-detail .weather-terms-item input");
+  assert.ok(box);
+  await act(async () => click(box));
+  const reader = $(".weather-terms-document .weather-terms-full-scroll");
+  assert.ok(reader);
+  await act(async () => click($(".weather-terms-document .weather-terms-confirm")));
+  assert.ok(box.checked);
 }
-
 test("미동의 항목이 있으면 상품 가입 단계로 이동하지 않고 체크를 취소하면 다시 차단한다", async () => {
   fx.on("GET", "/api/insurance/products", json(200, [PRODUCT]));
   fx.on("GET", `/api/insurance/products/${PRODUCT.id}`, json(200, DETAIL));

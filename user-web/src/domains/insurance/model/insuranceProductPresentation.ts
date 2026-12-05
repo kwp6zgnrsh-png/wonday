@@ -48,6 +48,15 @@ export function productInstallments(terms: ProductJson): string | null {
   return `${count}회 분납 · 1~${count - 1}회 각 ${regularAmount.toLocaleString("ko-KR")}원 · ${count}회차 ${finalAmount.toLocaleString("ko-KR")}원`;
 }
 
+export function productCardPremiumLabel(terms: ProductJson): string {
+  if (productInstallments(terms) && terms && typeof terms === "object" && !Array.isArray(terms)) {
+    const schedule = terms.installments;
+    if (schedule && typeof schedule === "object" && !Array.isArray(schedule) && typeof schedule.regularAmount === "number") {
+      return "월 " + schedule.regularAmount.toLocaleString("ko-KR") + "원";
+    }
+  }
+  return productPremiumLabel(terms);
+}
 export function productAnnualLimit(rules: ProductJson): string | null {
   if (!rules || typeof rules !== "object" || Array.isArray(rules) || rules.currency !== "KRW") return null;
   const amount = rules.annualAmountLimit;

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="시작 시각 판정" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:27.406Z" hostname="DESKTOP-AREU9S4" time="0.263">
+  <properties/>
+  <testcase name="[1] status = OPEN" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.01"/>
+  <testcase name="[2] status = PAUSED" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.003"/>
+  <testcase name="[3] status = CLOSED" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.003"/>
+  <testcase name="[4] status = REMOVED" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.004"/>
+  <testcase name="usesAgreementCopyNotTheCurrentlyEditedSchedule()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.004"/>
+  <testcase name="usesAgreedTimeZoneNotGmt9Assumption()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.003"/>
+  <testcase name="clockIsReadAfterAllLocksSoLockWaitCounts()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.005"/>
+  <testcase name="oneMicroBeforeIsAllowed()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.003"/>
+  <testcase name="[1] zone = &quot;&quot;" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.004"/>
+  <testcase name="[2] zone = &quot; &quot;" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.002"/>
+  <testcase name="[3] zone = &quot;Mars/Olympus&quot;" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.003"/>
+  <testcase name="[4] zone = &quot;GMT+99&quot;" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.002"/>
+  <testcase name="nullTimeZoneOrStartIs503()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.003"/>
+  <testcase name="daylightGapAndOverlapStartIs503()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.034"/>
+  <testcase name="[1] nanosAfter = 0" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.005"/>
+  <testcase name="[2] nanosAfter = 1" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.002"/>
+  <testcase name="[3] nanosAfter = 1000" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.002"/>
+  <testcase name="[4] nanosAfter = 60000000000" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.002"/>
+  <testcase name="[5] nanosAfter = 86400000000000" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.002"/>
+  <testcase name="justBeforeAgreedStartIsAllowedAndStoredTruncatedToMicros()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.012"/>
+  <testcase name="clockReadComesAfterChangeRowLock()" classname="com.wonday.farm.change.service.WorkChangeRecorderCancellationTest$Start" time="0.115"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

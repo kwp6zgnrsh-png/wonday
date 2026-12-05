@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="서비스 매핑" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:28.022Z" hostname="DESKTOP-AREU9S4" time="2.774">
+  <properties/>
+  <testcase name="미완료·기존 행(두 컬럼 NULL)은 completedAt null이고 다른 약정 응답은 그대로" classname="com.wonday.farm.insurance.service.WorkAssignmentCompletionResponseTest$Mapping" time="0.607"/>
+  <testcase name="소유 근무 조회(findOwned)만 호출하고 완료 시각을 현재 공고·다른 저장소에서 보완하지 않는다" classname="com.wonday.farm.insurance.service.WorkAssignmentCompletionResponseTest$Mapping" time="0.021"/>
+  <testcase name="완료된 근무: 저장된 UTC 완료 시각을 약정 시간대(+09:00)로 변환, 마이크로초 유지" classname="com.wonday.farm.insurance.service.WorkAssignmentCompletionResponseTest$Mapping" time="0.004"/>
+  <testcase name="좌표·휴게가 있는 완료 근무도 좌표·휴게를 그대로 반환" classname="com.wonday.farm.insurance.service.WorkAssignmentCompletionResponseTest$Mapping" time="0.007"/>
+  <testcase name="응답 레코드에 completedBy 성분이 없다" classname="com.wonday.farm.insurance.service.WorkAssignmentCompletionResponseTest$Mapping" time="0.024"/>
+  <testcase name="완료된 근무라도 필수 약정 누락·휴게 반쪽·좌표 반쪽·해석 불가 시간대는 기존대로 503" classname="com.wonday.farm.insurance.service.WorkAssignmentCompletionResponseTest$Mapping" time="0.014"/>
+  <testcase name="[특성화] 조회 서비스는 반쪽 완료 상태를 따로 검사하지 않는다: 처리자만 있으면 null, 시각만 있으면 그 시각" classname="com.wonday.farm.insurance.service.WorkAssignmentCompletionResponseTest$Mapping" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\HCB\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.18.15\de6980bb799c25bb1fe9e6c434201299cb5e694e\byte-buddy-agent-1.18.15.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

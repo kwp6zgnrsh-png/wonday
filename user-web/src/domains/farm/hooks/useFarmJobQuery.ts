@@ -78,7 +78,9 @@ export type FarmPostingListQuery = ReturnType<typeof useFarmPostingList>;
 
 export function useFarmPostingDetail(memberId: number, postingId: number) {
   const [attempt, setAttempt] = useState(0);
-  const owner = useMemo(() => ({ memberId, postingId, attempt }), [memberId, postingId, attempt]);
+  // 동일 회원·공고를 연속 조회할 때만 보관한다. 다른 범위를 거쳐 돌아온 경우도 새 범위다.
+  const scope = useMemo(() => ({ memberId, postingId }), [memberId, postingId]);
+  const owner = useMemo(() => ({ ...scope, scope, attempt }), [scope, attempt]);
   const [state, setState] = useState<{ owner: typeof owner; data: FarmPostingDetail | null; error: FarmJobApiError | null } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -90,6 +92,9 @@ export function useFarmPostingDetail(memberId: number, postingId: number) {
     return () => controller.abort();
   }, [owner]);
   const visible = state?.owner === owner ? state : null;
-  return { data: visible?.data ?? null, error: visible?.error ?? null, loading: visible === null,
+  // 재조회 중 공개 내용은 유지하되 loading으로 조작·개인 결과 표시는 계속 차단한다.
+  // 현재 조회가 오류로 끝나면 visible.data(null)를 사용해 이전 자료를 복원하지 않는다.
+  const retained = state?.owner.scope === scope ? state.data : null;
+  return { data: visible ? visible.data : retained, error: visible?.error ?? null, loading: visible === null,
     retry: () => setAttempt(value => value + 1) };
 }

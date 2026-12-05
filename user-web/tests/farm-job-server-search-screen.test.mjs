@@ -49,41 +49,50 @@ describe("검색 조건 화면", () => {
   let applied, checks;
   const show = (value = empty) => draw(h(Controls, { memberId: WORKER.id, applied: value, onApply: v => applied.push(v), onCheckSession: () => checks++ }));
   const tab = l => press(btn(l, $(".farm-search-panel-tabs")));
-  const selects = () => [...container.querySelectorAll("select")], submit = () => press(btn("검색 적용")), alert = () => [...container.querySelectorAll("[role=alert]")].map(e => e.textContent).join();
+  const selects = () => [...container.querySelectorAll("select")], submit = () => press(btn("적용")), alert = () => [...container.querySelectorAll("[role=alert]")].map(e => e.textContent).join();
   beforeEach(() => { applied = []; checks = 0; member = WORKER; });
   test("여섯 조건을 골라 적용하면 코드와 정리된 검색어가 한 번 전달된다", async () => {
-    await show(); await choose(selects()[0], "41"); await choose(selects()[1], "41500"); await press(btn("지역 추가")); await choose(selects()[0], "11"); await press(btn("지역 추가"));
-    await multi(selects()[2], ["FT01010100010100"]); await multi(selects()[3], ["OPEN_FIELD_HARVEST", "FACILITY_HARVEST"]);
+    await show({ ...empty, q: "  Apple APPLE  100% " }); await choose(selects()[0], "41"); await choose(selects()[1], "41500"); await press(btn("지역 추가")); await choose(selects()[0], "11"); await press(btn("지역 추가"));
+    await pickSearchCrops( ["FT01010100010100"]); await pickSearchGroups( ["OPEN_FIELD_HARVEST", "FACILITY_HARVEST"]);
     for (const d of ["2026-12-21", "2026-12-20"]) { await type($("input[type=date]"), d); await press(btn("날짜 추가")); }
-    const [a, b] = container.querySelectorAll("input[type=time]"); await type(a, "09:00"); await type(b, "18:00"); await type($("input[placeholder*='이천']"), "  Apple APPLE  100% ");
+    await pickTime("시작 시간","09:00"); await pickTime("종료 시간","18:00");
     assert.equal(applied.length, 0, "적용 전에는 검색하지 않음"); await submit();
     assert.deepEqual(applied, [{ regions: ["11", "41500"], cropCodes: ["FT01010100010100"], workGroupIds: ["FACILITY_HARVEST", "OPEN_FIELD_HARVEST"], dates: ["2026-12-20", "2026-12-21"], startTime: "09:00", endTime: "18:00", q: "apple 100%" }]);
   });
-  test("시도 전체를 추가하면 하위 선택이 정리된다", async () => { await show(); await choose(selects()[0], "41"); await choose(selects()[1], "41500"); await press(btn("지역 추가")); await choose(selects()[1], ""); await press(btn("지역 추가")); await submit(); assert.deepEqual(applied[0].regions, ["41"]); });
+  test("시도 전체를 추가하면 하위 선택이 정리된다", async () => { await show(); await choose(selects()[0], "41"); await choose(selects()[1], "41500"); await press(btn("지역 추가")); await choose(selects()[0], "41"); await choose(selects()[1], ""); await press(btn("지역 추가")); await submit(); assert.deepEqual(applied[0].regions, ["41"]); });
+  for(const entry of ["지역 추가","직접 적용"]) test("[PR147] "+entry+" 후 삭제한 지역은 재검색에 포함되지 않음",async()=>{
+    await show();await choose(selects()[0],"41");await choose(selects()[1],"41500");
+    if(entry==="지역 추가")await press(btn("지역 추가"));else await submit();
+    await press(btn("경기도 이천시 ×"));
+    await press(btn("적용"));assert.deepEqual(applied.at(-1).regions,[]);
+    await submit();assert.deepEqual(applied.at(-1).regions,[]);
+    assert.equal(selects()[0].value,"");assert.equal(selects()[1].value,"");
+    assert.match(container.querySelector('.farm-search-condition-summary').textContent,/근무지역 0/);
+  });
   test("선택한 지역·날짜를 하나씩 뺄 수 있다", async () => { await show({ ...empty, regions: ["41500", "11"], dates: ["2026-12-20"] }); await press(btn("경기도 이천시 ×")); await press(btn("2026-12-20 ×")); await submit(); assert.deepEqual(applied[0].regions, ["11"]); assert.deepEqual(applied[0].dates, []); });
-  test("조건 초기화 → 빈 조건을 바로 적용", async () => { await show({ ...empty, regions: ["41"], q: "사과" }); await press(btn("조건 초기화")); assert.deepEqual(applied, [empty]); assert.equal($("input[placeholder*='이천']").value, ""); });
-  for (const [l, v] of [["시간 역전", { startTime: "18:00", endTime: "09:00" }], ["검색어 초과", { q: "a b c d e f g h i j k" }]]) test("잘못된 조건(" + l + ") → 안내만, 적용·입력 삭제 없음", async () => { await show({ ...empty, ...v }); await submit(); assert.equal(applied.length, 0); assert.ok(alert()); if (v.q) assert.equal($("input[placeholder*='이천']").value, v.q); });
+  test("조건 초기화 → 빈 조건을 바로 적용", async () => { await show({ ...empty, regions: ["41"], q: "사과" }); await press(btn("초기화", container.querySelector(".farm-search-summary-toolbar"))); assert.deepEqual(applied, [empty]); assert.equal(container.querySelector(".farm-search-input-row"), null); });
+  for (const [l, v] of [["시간 역전", { startTime: "18:00", endTime: "09:00" }], ["검색어 초과", { q: "a b c d e f g h i j k" }]]) test("잘못된 조건(" + l + ") → 안내만, 적용·입력 삭제 없음", async () => { await show({ ...empty, ...v }); await submit(); assert.equal(applied.length, 0); assert.ok(alert()); if (v.q) { await submit(); assert.equal(applied.length, 0); } });
   test("탭을 바꿔도 고른 조건이 유지된다", async () => { await show(); await choose(selects()[0], "41"); await press(btn("지역 추가")); for (const t of ["품목", "작업군", "근무일·시간", "근무지역"]) await tab(t); await submit(); assert.deepEqual(applied[0].regions, ["41"]); });
-  test("품목 찾기를 바꿔도 이미 고른 품목이 빠지지 않는다", async () => { await show(); await multi(selects()[2], ["FT01010100010100"]); await type($("input[placeholder='예: 사과']"), "딸기"); await submit(); assert.deepEqual(applied[0].cropCodes, ["FT01010100010100"]); });
-  test("선택지 실패 → 다시 조회, 세션 만료 → 로그인 확인", async () => { optionsReply = () => json(500, {}); await show(); assert.ok(!btn("검색 적용").disabled); optionsReply = () => ok(options()); await press(btn("검색 선택지 다시 조회")); assert.ok(!btn("검색 적용").disabled); await act(async () => root.unmount()); root = null; container.remove(); member = null; await show(); await press(btn("로그인 상태 확인")); assert.equal(checks, 1); });
+  test("품목 찾기를 바꿔도 이미 고른 품목이 빠지지 않는다", async () => { await show(); await pickSearchCrops( ["FT01010100010100"]); await type($("input[aria-label='품목 찾기']"), "딸기"); await submit(); assert.deepEqual(applied[0].cropCodes, ["FT01010100010100"]); });
+  test("선택지 실패 → 다시 조회, 세션 만료 → 로그인 확인", async () => { optionsReply = () => json(500, {}); await show(); assert.ok(!btn("적용").disabled); optionsReply = () => ok(options()); await press(btn("검색 선택지 다시 조회")); assert.ok(!btn("적용").disabled); await act(async () => root.unmount()); root = null; container.remove(); member = null; await show(); await press(btn("로그인 상태 확인")); assert.equal(checks, 1); });
   for (const [l, code] of [["시도", "41"], ["시군구", "41500"]]) test("적용된 " + l + " 조건이 있는데 선택지를 불러오는 중이면 undefined를 보이지 않는다", async () => { const d = deferred(); optionsReply = () => d.promise; await show({ ...empty, regions: [code] }); const during = container.textContent; d.resolve(ok(options())); await settle(); assert.doesNotMatch(during, /undefined/); assert.ok(during.includes(code), "이름 조회 전에도 선택한 지역 코드 유지"); });
   for(const kind of ["500","pending"])test("[PR126 P2-2] 선택지 "+kind+"에도 독립 조건 검색·기존 지역 보존",async()=>{
     const gate=deferred(); optionsReply=()=>kind==="500"?json(500,{}):gate.promise;
-    await show({...empty,regions:["41"]});
-    assert.ok(selects()[0].closest("fieldset").disabled);assert.ok(selects()[2].closest("fieldset").disabled);
-    assert.ok(!selects()[3].closest("fieldset").disabled);assert.ok(!btn("검색 적용").disabled);
-    await multi(selects()[3],["OPEN_FIELD_HARVEST"]);
+    await show({...empty,regions:["41"],q:"사과"});
+    assert.ok(selects()[0].closest("fieldset").disabled);assert.ok(container.querySelector(".farm-crop-picker").closest("fieldset").disabled);
+    assert.ok(!container.querySelector(".farm-search-work-groups").closest("fieldset").disabled);assert.ok(!btn("적용").disabled);
+    await pickSearchGroups(["OPEN_FIELD_HARVEST"]);
     await type($("input[type=date]"),"2026-12-20");await press(btn("날짜 추가"));
-    await type($("input[type=time]"),"09:00");await type($("input[placeholder*='이천']"),"사과");await submit();
+    await pickTime("시작 시간","09:00");await submit();
     assert.deepEqual(applied[0].regions,["41"]);assert.deepEqual(applied[0].workGroupIds,["OPEN_FIELD_HARVEST"]);
     assert.deepEqual(applied[0].dates,["2026-12-20"]);assert.equal(applied[0].startTime,"09:00");assert.equal(applied[0].q,"사과");
     if(kind==="pending"){gate.resolve(ok(options()));await settle();}
   });
   test("[PR126 P2-1] 주소 한도 초과는 초안을 남기고 적용하지 않음, 줄인 뒤 검색 가능",async()=>{
     const dates=Array.from({length:238},(_,i)=>new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10));
-    await show({...empty,dates});await type($("input[placeholder*='이천']"),"가".repeat(100));await submit();
-    assert.equal(applied.length,0);assert.match(alert(),/줄여/);assert.equal($("input[placeholder*='이천']").value,"가".repeat(100));
-    await type($("input[placeholder*='이천']"),"");await submit();assert.equal(applied.length,1);
+    await show({...empty,dates,q:"가".repeat(100)});await submit();
+    assert.equal(applied.length,0);assert.match(alert(),/줄여/);await submit();assert.equal(applied.length,0);
+    await press(btn("초기화", container.querySelector(".farm-search-summary-toolbar")));assert.deepEqual(applied,[empty]);
   });
   test("선택지 조회 실패 때도 undefined를 보이지 않는다", async () => { optionsReply = () => json(500, {}); await show({ ...empty, regions: ["41500"] }); assert.doesNotMatch(container.textContent, /undefined/); });
   test("늦은 이전 회원 선택지는 쓰지 않는다", async () => { const late = lateIgnoringAbort(); optionsReply = () => late.promise; await show(); member = { ...WORKER, id: 1002 }; optionsReply = () => ok(options({ districts: [] })); await draw(h(Controls, { memberId: 1002, applied: empty, onApply() {}, onCheckSession() {} })); late.resolve(ok(options())); await settle(); assert.equal(selects()[0].options.length, 1); });
@@ -165,7 +174,7 @@ describe("검색 지역 보완 창", () => {
   test("저장 중 부모 재조회 → PUT 유지·성공 뒤 창 없음", async () => { const d = await inflight(); loading = true; await render(); loading = false; source = {}; await render(); assert.ok(!putCalls(fx)[0].signal.aborted); d.resolve(ok(stored())); await settle(); assert.equal(dialogs(), 0); assert.match(text(), /저장했어요/); });
   test("입력 중 부모 재조회 → 창은 닫히고 초안은 보관", async () => { await open(); await fill(); source = {}; await render(); assert.equal(dialogs(), 0); await open(); assert.equal(district().value, "41500"); assert.equal(box().checked, false); });
   test("준비 중 부모 재조회 → 늦은 응답이 창을 열지 않음", async () => { await render(); const late = lateIgnoringAbort(); get(late.promise); await press(trigger()); source = {}; await render(); late.resolve(ok(region())); await settle(); assert.equal(dialogs(), 0); await open(); assert.equal(dialogs(), 1); });
-  for (const ev of ["blur", "pagehide"]) test(ev + " → 창 닫힘·PUT 중단, 복귀 뒤 자동 창·PUT 없음·미확정", async () => { await inflight(); await windowEvent(ev); assert.ok(putCalls(fx)[0].signal.aborted); assert.equal(dialogs(), 0); await windowEvent("focus"); assert.equal(dialogs(), 0); assert.match(text(), /미확정/); assert.equal(putCalls(fx).length, 1); });
+  for (const ev of ["pagehide"]) test(ev + " → 창 닫힘·PUT 중단, 복귀 뒤 자동 창·PUT 없음·미확정", async () => { await inflight(); await windowEvent(ev); assert.ok(putCalls(fx)[0].signal.aborted); assert.equal(dialogs(), 0); await windowEvent("focus"); assert.equal(dialogs(), 0); assert.match(text(), /미확정/); assert.equal(putCalls(fx).length, 1); });
   test("저장 중 세션 확인 일시 실패 → PUT 유지, 창 재표시 없음", async () => { const d = await inflight(); fx.on("GET", ME_URL, json(503, {})); await windowEvent("focus"); assert.equal(dialogs(), 0); assert.ok(!putCalls(fx)[0].signal.aborted); d.resolve(ok(stored())); await settle(); await press(btn("로그인 상태 확인", panel())); assert.match(text(), /저장했어요/); assert.equal(dialogs(), 0); assert.equal(putCalls(fx).length, 1); });
   for (const [l, who] of [["다른 고용주", { ...EMPLOYER, id: 9 }], ["같은 ID 근로자", { ...WORKER, id: ID }], ["로그아웃", null]]) test("저장 중 " + l + " → 초안·주소·결과 숨김, 늦은 성공 무시", async () => { await toConfirm(); const late = lateIgnoringAbort(); onPut(late.promise); await save(); await waitPut(1); member = who; await windowEvent("focus"); assert.ok(putCalls(fx)[0].signal.aborted); late.resolve(ok(stored())); await settle(); assert.equal(dialogs(), 0); assert.doesNotMatch(text(), /이천|미확정|저장했어요/); });
   test("패널 해제 → PUT 중단·소유권 정리", async () => { await inflight(); await draw(h("div")); assert.ok(putCalls(fx)[0].signal.aborted); assert.ok(!farmEmployerModalOwners.has(document)); });
@@ -228,29 +237,176 @@ describe("검색 지역 보완 창", () => {
   test("[D-4 보강] 이전 성공 뒤 409 → 조회 중 변경 → 성공 안내와 마지막 선택을 함께 보존", async () => { await toConfirm(); onPut(ok(stored())); await save(); await toConfirm(OTHER, stored()); onPut(json(409, {})); await save(); const d = deferred(); get(d.promise); await press(btn(COMPARE, dialog())); await choose(district(), LAST); d.resolve(ok(stored("41110", 3))); await settle(); assert.equal(district().value, LAST); assert.match(text(), /최근 저장 응답/); assert.equal(putCalls(fx).length, 2); });
   test("[D-4 보강] 미확정 비교 중에는 선택을 바꿀 수 없고, 같은 값 확인·재확인 본문 유지", async () => { const d = await pendingCompare(unknown); assert.ok(district().disabled); d.resolve(ok(region())); await settle(); assert.equal(district().value, "41500"); locked(); onPut(ok(stored())); await press(btn(RETRY, dialog())); assert.equal(putCalls(fx)[1].init.body, putCalls(fx)[0].init.body); });
   for (const [l, who] of [["다른 고용주", { ...EMPLOYER, id: 9 }], ["같은 ID 근로자", { ...WORKER, id: ID }], ["로그아웃", null]]) test("[D-4 보강] 조회 중 변경 뒤 " + l + " → 숨김·늦은 응답 무시·소유권 해제", async () => { await conflict(); const late = lateIgnoringAbort(); get(late.promise); await press(btn(COMPARE, dialog())); await choose(district(), LAST); member = who; await windowEvent("focus"); late.resolve(ok(stored("41110", 3))); await settle(); assert.equal(dialogs(), 0); assert.ok(!farmEmployerModalOwners.has(document)); assert.doesNotMatch(text(), /장안구|수원시|이천|41111/); });
+  test("창 전환은 지역 선택을 보관하고 같은 고용주 확인 후 편집기로 복원, 확인 체크는 초기화", async () => {
+    await toConfirm();
+    await windowEvent("blur");
+    assert.equal(dialogs(), 0); assert.doesNotMatch(text(), new RegExp(ADDRESS));
+    assert.ok(farmEmployerModalOwners.has(document), "숨긴 편집기 소유권 유지");
+    assert.equal(document.querySelectorAll("[inert]").length, 0, "배경 비활성화와 포커스 트랩 해제");
+    const d=deferred(); fx.on("GET",ME_URL,d.promise);
+    await windowEvent("focus"); assert.equal(dialogs(), 0);
+    d.resolve(ok(EMPLOYER)); await settle();
+    assert.equal(dialogs(),1); assert.equal(district().value,CHOICE.districtCode);
+    assert.equal(box().checked,false); assert.equal(btn("저장 내용 확인",dialog()).disabled,true);
+    assert.equal(putCalls(fx).length,0); assert.equal(regionGets(),1,"복귀가 지역 GET을 자동 재전송하지 않음");
+  });
+  test("탭 숨김에도 지역 선택은 보관하고 visible 복귀 확인 뒤 복원", async () => {
+    await open(); await fill();
+    visibility="hidden"; await act(async()=>document.dispatchEvent(new window.Event("visibilitychange"))); await settle();
+    assert.equal(dialogs(),0); assert.doesNotMatch(text(),new RegExp(ADDRESS));
+    visibility="visible"; await act(async()=>document.dispatchEvent(new window.Event("visibilitychange"))); await settle();
+    assert.equal(dialogs(),1); assert.equal(district().value,CHOICE.districtCode); assert.equal(putCalls(fx).length,0);
+  });
+  test("저장 중 blur는 PUT을 유지하고 완료 뒤 같은 회원 복귀에서 성공을 복구", async () => {
+    const d=await inflight(); await windowEvent("blur");
+    assert.equal(putCalls(fx)[0].signal.aborted,false); assert.equal(dialogs(),0);
+    d.resolve(ok(stored())); await settle(); assert.equal(changed,1);
+    assert.doesNotMatch(text(),/최근 저장 응답/);
+    await windowEvent("focus"); assert.match(text(),/최근 저장 응답/); assert.equal(putCalls(fx).length,1);
+  });
+  test("복귀 확인 500은 초안을 가린 채 보관하고 재확인 성공 뒤 복원", async () => {
+    await open(); await fill(); await windowEvent("blur");
+    fx.on("GET",ME_URL,json(500,{})); await windowEvent("focus");
+    assert.equal(dialogs(),0); assert.doesNotMatch(text(),new RegExp(ADDRESS));
+    await press(btn("로그인 상태 확인",panel())); await settle();
+    assert.equal(dialogs(),1); assert.equal(district().value,CHOICE.districtCode); assert.equal(putCalls(fx).length,0);
+  });
+  for(const [label,who] of [["다른 고용주",{...EMPLOYER,id:9}],["근로자 역할",{...WORKER,id:ID}],["로그아웃",null]])
+    test("편집 중 창 전환 후 "+label+" 확인은 이전 창·주소·지역을 복원하지 않음",async()=>{
+      await open(); await fill(); await windowEvent("blur"); member=who; await windowEvent("focus");
+      assert.equal(dialogs(),0); assert.ok(!farmEmployerModalOwners.has(document));
+      assert.doesNotMatch(text(),new RegExp(ADDRESS)); assert.equal(putCalls(fx).length,0);
+      member=EMPLOYER; await windowEvent("focus"); assert.equal(dialogs(),0,"인증 거절 후 자동 편집 복원 없음");
+    });
+  test("미확정 저장의 창 전환은 초안을 유지하고 복귀가 자동 PUT을 보내지 않음", async () => {
+    await unknown(); const first=putCalls(fx)[0]; await windowEvent("blur"); await windowEvent("focus");
+    assert.equal(dialogs(),1); assert.equal(district().value,CHOICE.districtCode); assert.ok(district().disabled);
+    assert.equal(putCalls(fx).length,1);
+    onPut(ok(stored())); await press(btn(RETRY,dialog())); assert.equal(putCalls(fx)[1].init.body,first.init.body);
+  });
+
+  test("[PR158 P2] 지역 인증 반복 500·작업군 인증 성공: 숨긴 편집 닫기로 소유권 해제, 늦은 지역 인증은 창을 다시 열지 않음", async () => {
+    await open(); await fill(); await windowEvent("blur");
+    fx.on("GET",ME_URL,json(500,{})); await windowEvent("focus");
+    const groupButton=()=>btn("작업군 수정",$(".farm-work-group-update"));
+    const hidden=()=>{assert.equal(dialog(),null);assert.doesNotMatch(text(),new RegExp(ADDRESS));assert.doesNotMatch(text(),/이천시|41500/);};
+    hidden(); assert.equal(groupButton().disabled,false,"작업군 인증은 성공");
+    assert.ok(farmEmployerModalOwners.has(document)); assert.equal(document.querySelectorAll("[inert]").length,0);
+    fx.on("GET",ME_URL,json(500,{})); await press(btn("로그인 상태 확인",panel())); hidden();
+    const late=deferred(); fx.on("GET",ME_URL,late.promise); await press(btn("로그인 상태 확인",panel()));
+    const closeButton=btn("보관한 지역 편집 닫기",panel()); assert.ok(closeButton); await press(closeButton);
+    assert.ok(!farmEmployerModalOwners.has(document)); assert.equal(document.activeElement,panel()); hidden();
+    fx.on("GET",wg.MINE_URL,json(200,wg.mine())); await press(groupButton());
+    assert.equal(dialogs(),1); assert.ok($('[role="dialog"][aria-label="공고 작업군 수정"]'));
+    late.resolve(ok(EMPLOYER)); await settle();
+    assert.equal(dialogs(),1); assert.equal(dialog(),null,"사용자가 닫은 지역 창은 인증 성공에도 미복원");
+    assert.equal(putCalls(fx).length,0); await key("Escape"); assert.equal(dialogs(),0);
+    get(); await press(trigger()); assert.equal(district().value,CHOICE.districtCode,"명시적으로 다시 열면 보관 초안 복구");
+    assert.equal(box().checked,false); assert.equal(putCalls(fx).length,0);
+  });
+  test("[PR158 P2] 숨긴 편집 닫기는 승인된 PUT을 취소하지 않고 배경 성공을 확인 전까지 가림", async () => {
+    const d=await inflight(); const original=putCalls(fx)[0]; await windowEvent("blur");
+    fx.on("GET",ME_URL,json(500,{})); await windowEvent("focus");
+    await press(btn("보관한 지역 편집 닫기",panel()));
+    assert.equal(original.signal.aborted,false); assert.ok(!farmEmployerModalOwners.has(document));
+    assert.doesNotMatch(text(),new RegExp(ADDRESS)); d.resolve(ok(stored())); await settle();
+    assert.equal(changed,1); assert.equal(dialogs(),0); assert.doesNotMatch(text(),/최근 저장 응답/);
+    await press(btn("로그인 상태 확인",panel())); assert.equal(dialogs(),0); assert.match(text(),/최근 저장 응답/);
+    assert.equal(putCalls(fx).length,1); assert.equal(putCalls(fx)[0].init.body,original.init.body);
+  });
+  test("[PR158 P2] 미확정 편집을 숨긴 채 닫아도 초안·최초 본문을 보존하고 자동 PUT 없이 수동 재확인", async () => {
+    await unknown(); const original=putCalls(fx)[0]; await windowEvent("blur");
+    fx.on("GET",ME_URL,json(500,{})); await windowEvent("focus");
+    await press(btn("보관한 지역 편집 닫기",panel())); assert.ok(!farmEmployerModalOwners.has(document));
+    await press(btn("로그인 상태 확인",panel())); assert.equal(dialogs(),0); assert.equal(putCalls(fx).length,1);
+    assert.match(text(),/미확정/); get(); await press(btn(COMPARE,panel()));
+    assert.equal(district().value,CHOICE.districtCode); assert.equal(district().disabled,true);
+    onPut(ok(stored())); await press(btn(RETRY,dialog()));
+    assert.equal(putCalls(fx).length,2); assert.equal(putCalls(fx)[1].init.body,original.init.body);
+  });
+
 });
 
 // PR #126 P2 재검증 보강(검증자 작성, 2026-12-03). 기존 검사는 그대로 두고 뒤에만 더했다.
 describe("P2 재검증 보강", () => {
   let applied, checks; const CROP = "FT01010100010100", days = n => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10));
   const show = (value = empty) => draw(h(Controls, { memberId: WORKER.id, applied: value, onApply: v => applied.push(v), onCheckSession: () => checks++ }));
-  const selects = () => [...container.querySelectorAll("select")], submit = () => press(btn("검색 적용")), alert = () => [...container.querySelectorAll("[role=alert]")].map(e => e.textContent).join(), q = () => $("input[placeholder*='이천']");
+  const selects = () => [...container.querySelectorAll("select")], submit = () => press(btn("적용")), alert = () => [...container.querySelectorAll("[role=alert]")].map(e => e.textContent).join();
   const submitForm = async () => { await act(async () => { $("form").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); }); await settle(); };
   beforeEach(() => { applied = []; checks = 0; member = WORKER; });
   for (const [l, reply] of [["500", () => json(500, {})], ["404", () => json(404, {})], ["통신 오류", () => new TypeError("x")], ["HTML 200", () => new Response("<html>", { status: 200, headers: { "Content-Type": "text/html" } })], ["형식 오류", () => ok({})]]) test("[P2-2 보강] 선택지 " + l + " → 지역·품목만 잠김, 기존 지역·품목 유지한 채 검색, 다시 조회 성공 뒤 정상 복구", async () => {
-    optionsReply = reply; await show({ ...empty, regions: ["41"], cropCodes: [CROP] });
-    assert.deepEqual([...container.querySelectorAll("fieldset")].map(f => f.disabled), [true, true, false, false]); assert.ok(!q().disabled);
-    await type(q(), "사과"); await submit(); assert.deepEqual([applied[0].regions, applied[0].cropCodes, applied[0].q], [["41"], [CROP], "사과"]);
-    optionsReply = () => ok(options()); await press(btn("검색 선택지 다시 조회")); assert.deepEqual([...container.querySelectorAll("fieldset")].map(f => f.disabled), [false, false, false, false]); assert.equal(alert(), ""); assert.equal(q().value, "사과");
-    assert.deepEqual([...selects()[2].selectedOptions].map(o => o.value), [CROP], "복구 뒤 품목 선택 표시"); await submit(); assert.deepEqual(applied[1], applied[0]);
+    optionsReply = reply; await show({ ...empty, regions: ["41"], cropCodes: [CROP], q: "사과" });
+    assert.deepEqual([...container.querySelectorAll("fieldset")].map(f => f.disabled), [true, true, false, false]); assert.ok(!btn("적용").disabled);
+    await submit(); assert.deepEqual([applied[0].regions, applied[0].cropCodes, applied[0].q], [["41"], [CROP], "사과"]);
+    optionsReply = () => ok(options()); await press(btn("검색 선택지 다시 조회")); assert.deepEqual([...container.querySelectorAll("fieldset")].map(f => f.disabled), [false, false, false, false]); assert.equal(alert(), "");
+    assert.ok(container.querySelector(".farm-crop-picker + .farm-preference-region-tags button"),"복구 뒤 품목 태그 유지"); await submit(); assert.deepEqual(applied[1], applied[0]);
   });
-  test("[P2-2 보강] 응답 대기 중 입력한 초안이 늦은 선택지 도착 뒤에도 유지", async () => { const d = deferred(); optionsReply = () => d.promise; await show({ ...empty, cropCodes: [CROP] }); await type(q(), "배"); await multi(selects()[3], ["OPEN_FIELD_HARVEST"]); const [a, b] = container.querySelectorAll("input[type=time]"); await type(a, "09:00"); await type(b, "18:00"); d.resolve(ok(options())); await settle(); await submit(); assert.deepEqual(applied[0], { ...empty, cropCodes: [CROP], workGroupIds: ["OPEN_FIELD_HARVEST"], startTime: "09:00", endTime: "18:00", q: "배" }); });
-  test("[P2-2 보강] 다시 조회 중에도 검색 가능, 다시 실패해도 초안 유지", async () => { optionsReply = () => json(500, {}); await show(); await type(q(), "배"); const d = deferred(); optionsReply = () => d.promise; await press(btn("검색 선택지 다시 조회")); await submit(); assert.equal(applied[0].q, "배"); d.resolve(json(500, {})); await settle(); assert.equal(q().value, "배"); assert.ok(!btn("검색 적용").disabled); });
-  for (const [l, who] of [["로그아웃", () => null], ["다른 회원", () => ({ ...WORKER, id: 1002 })], ["고용주", () => EMPLOYER]]) test("[P2-2 보강] 선택지에서 " + l + " 확인 → 버튼·Enter·초기화 모두 검색 차단, 초안 유지", async () => { member = who(); await show({ ...empty, q: "배" }); assert.ok(btn("검색 적용").disabled); await submitForm(); await press(btn("조건 초기화")); assert.equal(applied.length, 0); assert.equal(q().value, "배"); assert.ok(selects()[3].closest("fieldset").disabled); await press(btn("로그인 상태 확인")); assert.equal(checks, 1); });
-  test("[P2-2 보강] 선택지 401 → 검색 차단", async () => { optionsReply = () => json(401, {}); await show({ ...empty, q: "배" }); await submitForm(); assert.ok(btn("검색 적용").disabled); assert.equal(applied.length, 0); });
-  for (const [l, who] of [["로그아웃", null], ["다른 회원", { ...WORKER, id: 1002 }]]) test("[P2-2 보강] 선택지 403 뒤 " + l + " 확인 → 검색 차단", async () => { optionsReply = () => { member = who; return json(403, {}); }; await show({ ...empty, q: "배" }); await submitForm(); assert.ok(btn("검색 적용").disabled); assert.equal(applied.length, 0); });
+  test("[P2-2 보강] 응답 대기 중 입력한 초안이 늦은 선택지 도착 뒤에도 유지", async () => { const d = deferred(); optionsReply = () => d.promise; await show({ ...empty, cropCodes: [CROP], q: "배" }); await pickSearchGroups( ["OPEN_FIELD_HARVEST"]); await pickTime("시작 시간","09:00"); await pickTime("종료 시간","18:00"); d.resolve(ok(options())); await settle(); await submit(); assert.deepEqual(applied[0], { ...empty, cropCodes: [CROP], workGroupIds: ["OPEN_FIELD_HARVEST"], startTime: "09:00", endTime: "18:00", q: "배" }); });
+  async function selectIndependentDraft() {
+    await press(btn("작업군", $(".farm-search-panel-tabs")));
+    await pickSearchGroups(["OPEN_FIELD_HARVEST"]);
+    await press(btn("근무일·시간", $(".farm-search-panel-tabs")));
+    await type($("input[type=date]"), "2026-12-20");
+    await press(btn("날짜 추가"));
+  }
+  function assertIndependentDraft() {
+    const group = [...container.querySelectorAll(".farm-search-work-groups label")].find(label => label.textContent === "노지 수확");
+    assert.equal(group.querySelector("input").checked, true, "고른 작업군 표시 유지");
+    assert.ok(btn("2026-12-20 ×"), "추가한 근무일 태그 유지");
+  }
+  test("[P2-2 보강] 다시 조회 중에도 검색 가능, 다시 실패해도 UI 초안과 재적용 값 유지", async () => {
+    optionsReply = () => json(500, {});
+    await show();
+    await selectIndependentDraft();
+    assertIndependentDraft();
+    const d = deferred();
+    optionsReply = () => d.promise;
+    await press(btn("검색 선택지 다시 조회"));
+    await submit();
+    const expected = { ...empty, workGroupIds: ["OPEN_FIELD_HARVEST"], dates: ["2026-12-20"] };
+    assert.deepEqual(applied, [expected], "재조회 대기 중 선택한 필터로 적용");
+    d.resolve(json(500, {}));
+    await settle();
+    assert.ok(alert(), "두 번째 조회 실패 표시");
+    assertIndependentDraft();
+    assert.ok(!btn("적용").disabled);
+    await submit();
+    assert.deepEqual(applied, [expected, expected], "실패 후 재적용에도 작업군·날짜 유지");
+  });
+  for (const [l, who] of [["로그아웃", () => null], ["다른 회원", () => ({ ...WORKER, id: 1002 })], ["고용주", () => EMPLOYER]]) test("[P2-2 보강] 재조회에서 " + l + " 확인 → 적용 차단과 기존 필터 표시 보존", async () => {
+    optionsReply = () => json(500, {});
+    await show();
+    await selectIndependentDraft();
+    member = who();
+    await press(btn("검색 선택지 다시 조회"));
+    assert.ok(btn("적용").disabled);
+    await press(btn("적용"));
+    await submitForm();
+    await press(btn("초기화", container.querySelector(".farm-search-summary-toolbar")));
+    assert.deepEqual(applied, [], "버튼·폼 제출·초기화로 적용 콜백을 호출하지 않음");
+    assertIndependentDraft();
+    assert.ok(container.querySelector(".farm-search-work-groups").closest("fieldset").disabled);
+    await press(btn("로그인 상태 확인"));
+    assert.equal(checks, 1);
+    assertIndependentDraft();
+  });
+  test("[P2-2 보강] 선택지 401 → 검색 차단", async () => { optionsReply = () => json(401, {}); await show({ ...empty, q: "배" }); await submitForm(); assert.ok(btn("적용").disabled); assert.equal(applied.length, 0); });
+  for (const [l, who] of [["로그아웃", null], ["다른 회원", { ...WORKER, id: 1002 }]]) test("[P2-2 보강] 선택지 403 뒤 " + l + " 확인 → 검색 차단", async () => { optionsReply = () => { member = who; return json(403, {}); }; await show({ ...empty, q: "배" }); await submitForm(); assert.ok(btn("적용").disabled); assert.equal(applied.length, 0); });
   test("[P2-2 보강] 선택지 403이어도 같은 회원으로 확인되면 일반 실패로 처리(독립 조건 검색 가능)", async () => { optionsReply = () => json(403, {}); await show({ ...empty, q: "배" }); await submit(); assert.equal(applied.length, 1); assert.ok(btn("검색 선택지 다시 조회")); });
   test("[P2-1 보강] 초과 → 날짜 하나씩 줄이면 적용되고 안내가 사라짐", async () => { await show({ ...empty, dates: days(238), q: "가".repeat(20) }); await submit(); assert.equal(applied.length, 0); assert.match(alert(), /줄여/); assert.equal(btn("2026-01-01 ×") !== undefined, true); for (const d of days(12)) await press(btn(d + " ×")); await submit(); assert.equal(applied.length, 1); assert.equal(applied[0].dates.length, 226); assert.equal(applied[0].q, "가".repeat(20)); assert.equal(alert(), ""); });
-  test("[P2-1 보강] 한도에 걸린 날짜 추가는 안내하고 기존 초안·입력 날짜 유지", async () => { await show({ ...empty, dates: days(237), q: "a".repeat(15) }); for (const d of ["2027-01-01", "2027-01-02"]) { await type($("input[type=date]"), d); await press(btn("날짜 추가")); } assert.match(alert(), /줄여/); assert.equal($("input[type=date]").value, "2027-01-02"); assert.equal(q().value, "a".repeat(15)); assert.equal(applied.length, 0); });
-  test("[P2-1 보강] 선택지 실패 중 초과도 초안 유지, 조건 초기화로 다시 검색 가능", async () => { optionsReply = () => json(500, {}); await show({ ...empty, regions: ["41"], dates: days(236) }); await type(q(), "가".repeat(50)); await submit(); assert.equal(applied.length, 0); assert.match(alert(), /줄여/); assert.equal(q().value, "가".repeat(50)); await press(btn("조건 초기화")); assert.deepEqual(applied, [empty]); });
+  test("[P2-1 보강] 한도에 걸린 날짜 추가는 안내하고 기존 초안·입력 날짜 유지", async () => { await show({ ...empty, dates: days(237), q: "a".repeat(15) }); for (const d of ["2027-01-01", "2027-01-02"]) { await type($("input[type=date]"), d); await press(btn("날짜 추가")); } assert.match(alert(), /줄여/); assert.equal($("input[type=date]").value, "2027-01-02"); assert.equal(applied.length, 0); assert.equal(applied.length, 0); });
+  test("[P2-1 보강] 선택지 실패 중 초과도 초안 유지, 조건 초기화로 다시 검색 가능", async () => { optionsReply = () => json(500, {}); await show({ ...empty, regions: ["41"], dates: days(236), q: "가".repeat(50) }); await submit(); assert.equal(applied.length, 0); assert.match(alert(), /줄여/); assert.equal(applied.length, 0); await press(btn("초기화", container.querySelector(".farm-search-summary-toolbar"))); assert.deepEqual(applied, [empty]); });
 });
+
+async function pickTime(label,value){
+ const picker=container.querySelector('summary[aria-label="'+label+' 선택"]').parentElement;
+ picker.open=true;await press([...picker.querySelectorAll('button')].find(b=>b.textContent===value));
+}
+async function pickSearchGroups(codes){
+ const labels=[...container.querySelectorAll('.farm-search-work-groups label')];
+ const names={OPEN_FIELD_HARVEST:'노지 수확',FACILITY_HARVEST:'시설 수확',OPEN_FIELD_TRANSPLANTING:'노지 정식'};
+ for(const label of labels){const box=label.querySelector('input');const want=codes.some(c=>names[c]===label.textContent);if(box.checked!==want)await press(box);}
+}
+async function pickSearchCrops(codes){
+ for(const code of codes){const crop=options().crops.find(c=>c.code===code);assert.ok(crop);await type(container.querySelector('input[aria-label="품목 찾기"]'),crop.name);const label=[...container.querySelectorAll('.farm-crop-detail-options label')].find(l=>l.textContent===crop.name);assert.ok(label);if(!label.querySelector('input').checked)await press(label.querySelector('input'));}
+}

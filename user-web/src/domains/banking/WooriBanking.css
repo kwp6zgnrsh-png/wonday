@@ -173,13 +173,23 @@
 .launcher .iphone-weather-widget > strong { font-size: clamp(12px, 8.5cqi, 15px); line-height: 1.35; }
 .launcher .iphone-weather-temp { margin-top: 3px; font-size: clamp(32px, 24cqi, 42px); line-height: 1; }
 .launcher .iphone-weather-cloud { margin-top: auto; font-size: 22px; }
-.launcher .iphone-weather-widget > span:not([class]) { margin-top: 5px; font-size: 11px; line-height: 1.3; }
-.launcher .iphone-weather-widget > small { margin-top: 3px; font-size: 9px; line-height: 1.3; white-space: nowrap; }
+.launcher .iphone-weather-widget > span:not([class]) { margin-top: 5px; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.launcher .iphone-weather-widget > small { margin-top: 3px; font-size: clamp(11px, 7.2cqi, 12px); font-weight: 500; line-height: 1.3; white-space: nowrap; }
 .launcher .iphone-calendar-weekday { font-size: 12px; line-height: 1.35; }
 .launcher .iphone-calendar-widget > strong { margin: 4px 0 auto; font-size: clamp(32px, 24cqi, 42px); line-height: 1; }
-.launcher .iphone-calendar-event { gap: 6px; font-size: 10px; line-height: 1.4; }
+.launcher .iphone-calendar-event { gap: 6px; font-size: clamp(11px, 8cqi, 13px); font-weight: 500; line-height: 1.4; white-space: nowrap; }
 .launcher .iphone-calendar-event > i { height: 20px; flex-shrink: 0; }
-.launcher .iphone-calendar-widget > small { margin-top: 6px; font-size: 9px; line-height: 1.3; }
+.launcher .iphone-calendar-widget > small { margin-top: 6px; font-size: 12px; line-height: 1.3; }
 .launcher .iphone-widget-label, .launcher .iphone-weather-source { display: block; margin-top: 9px; }
 @media (max-height: 740px) { .launcher .iphone-widgets button { padding: 14px; } }
 .won-imported-onboarding{position:relative}.won-app-picker{position:absolute;z-index:1001;right:12px;bottom:8px;padding:5px 9px;border:1px solid #dce3eb;border-radius:14px;background:#fffffff0;color:#677581;font-family:inherit;font-size:11px;font-weight:500;line-height:1.4;cursor:pointer}.won-app-picker:focus-visible{outline:2px solid #1685e8;outline-offset:2px}
+
+/* A compact launcher action in the status row when the external sidebar is hidden. */
+.won-app-exit { display: none; }
+@media (max-width: 800px) {
+  .won-app-exit { position: absolute; z-index: 4; top: -44px; left: 68px; display: grid; place-items: center; width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: #34434d; cursor: pointer; }
+  .won-app-exit svg { display: block; width: 20px; height: 20px; }
+  .won-app-exit:hover { background: #e9f2fb; }
+  .won-app-exit:focus-visible { outline: 2px solid #1685e8; outline-offset: -2px; background: #e9f2fb; }
+}
+@media (max-width: 450px) { .won-app-exit { top: -40px; } }

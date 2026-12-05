@@ -1,0 +1,30 @@
+﻿To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+
+> Task :compileJava
+.\gradlew.bat : Note: C:\Users\HCB\.codex\worktrees\farm-remove-backend-demo\wonday\farm-api\src\main\java\com\wonday\f
+arm\preferences\PreferenceApi.java uses or overrides a deprecated API.
+At line:5 char:1
++ .\gradlew.bat --offline --no-daemon --console=plain compileJava compi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Note: C:\Users\...deprecated API.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :processResources
+> Task :classes
+
+> Task :compileTestJava
+Note: C:\Users\HCB\.codex\worktrees\farm-remove-backend-demo\wonday\farm-api\src\test\java\com\wonday\farm\job\api\JobS
+earchRequestSizeHttpTest.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+[Incubating] Problems report is available at: file:///C:/Users/HCB/.codex/worktrees/farm-remove-backend-demo/wonday/farm-api/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 38s
+3 actionable tasks: 3 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
+exit 0

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:04:28.034Z" hostname="DESKTOP-AREU9S4" time="0.045">
+  <properties/>
+  <testcase name="weather=RAIN" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.004"/>
+  <testcase name="weather=WIND" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.002"/>
+  <testcase name="weather=HEAT" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.002"/>
+  <testcase name="weather=OTHER" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.002"/>
+  <testcase name="missingReasonIsInvalid()" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.002"/>
+  <testcase name="reason=FARM_CIRCUMSTANCES" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.003"/>
+  <testcase name="reason=OTHER" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.002"/>
+  <testcase name="detailUpTo65535Utf8BytesIsAccepted()" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.002"/>
+  <testcase name="detailOver65535Utf8BytesIsInvalidEvenIfCharacterCountIsSmall()" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.005"/>
+  <testcase name="weatherReasonWithoutWeatherDetailIsAccepted()" classname="com.wonday.farm.change.service.WorkChangeRecorderTest$ReasonValidation" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

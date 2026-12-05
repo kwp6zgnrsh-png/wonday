@@ -1,0 +1,5 @@
+5779013f8ef43dc1490e5b3d364f749a036898226fed1f34c7f1c0703822465b *user-web/src/domains/farm/hooks/useFarmPostingRegion.ts
+cc910fd107916bd393bb2064319c41221e874a6ad3df0ff81c2945c55eb986cc *user-web/src/domains/farm/components/FarmPostingRegionPanel.tsx
+cdc3092f4be15b3ea3180db908ffc6edf3169b407429152173639955de33ceaf *user-web/tests/farm-job-server-search-hook.test.mjs
+c54d25a2d0a9418d7adc40591c762cadef1469f298e20a8dab8bcfc05e3a1d3d *user-web/tests/farm-job-server-search-screen.test.mjs
+d92a4617f1e3211047331b95c88d27c6a6db9fa58bc7b7db473d1325961c46bc *user-web/docs/farm-region-editor-focus.md
