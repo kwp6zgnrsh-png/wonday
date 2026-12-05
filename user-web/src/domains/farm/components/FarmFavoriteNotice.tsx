@@ -26,6 +26,7 @@ export default function FarmFavoriteNotice({actions,titles={},hideChecking=false
   if(target?.isConnected){if(!target.matches("button, a[href], input, select, textarea, [tabindex]"))target.setAttribute("tabindex","-1");target.focus();}
  });
  if(!actions.ready){
+  if(actions.sessionAway)return hideChecking?null:<p className="farm-favorite-session-status" role="status">창으로 돌아오면 찜 상태를 자동 확인해요.</p>;
   if(!actions.sessionError)return hideChecking?null:<p className="farm-favorite-session-status" role="status">찜 상태를 확인하고 있어요.</p>;
   return <aside className="farm-query-notice" aria-label="찜 처리 안내"><div role={actions.sessionChecking?"status":"alert"}>{actions.sessionChecking?"찜 상태를 확인하고 있어요.":actions.sessionError.message}</div><button type="button" className="secondary" aria-disabled={actions.sessionChecking||undefined} onClick={()=>{if(!actions.sessionChecking)actions.recheckSession();}}>찜 로그인 상태 확인</button></aside>;
  }

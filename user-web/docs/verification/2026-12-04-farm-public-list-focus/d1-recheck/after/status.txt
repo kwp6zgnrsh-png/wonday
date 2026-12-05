@@ -1,0 +1,20 @@
+ M user-web/src/domains/farm/components/FarmFavoriteButton.tsx
+ M user-web/src/domains/farm/components/FarmFavoriteNotice.tsx
+ M user-web/src/domains/farm/components/FarmPostingDetail.tsx
+ M user-web/src/domains/farm/components/FarmServerHomeJobs.tsx
+ M user-web/src/domains/farm/hooks/useFarmFavorites.ts
+ M user-web/tests/farm-favorites-hook.test.mjs
+ M user-web/tests/farm-favorites-screen.test.mjs
+ M user-web/tests/farm-home-tabs-screen.test.mjs
+ M user-web/tests/farm-job-screens.test.mjs
+?? user-web/docs/farm-public-list-focus.md
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/RECHECK_REPORT.md
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/after/changed-files.txt
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/after/git.txt
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/after/shared-cache.txt
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/after/status.txt
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/before/git.txt
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/before/hashes.txt
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/before/shared-cache.txt
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/before/status.txt
+?? user-web/docs/verification/2026-12-04-farm-public-list-focus/unit-recheck/repro/home-public-probe.test.mjs

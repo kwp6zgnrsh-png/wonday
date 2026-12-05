@@ -1,0 +1,14 @@
+✔ [Q1] 복귀 조회가 끝난 뒤 다음 복귀는 다시 한 번만 조회 (잠금 해제 확인) (172.408ms)
+✔ [Q2] 복귀 조회 실패(500) 뒤: 상세 데이터가 비워져 다음 복귀는 자동 조회하지 않음(기존 !posting 조건), 오류 안내 표시 (27.0142ms)
+PROBE-Q4 {"rowsBefore":2,"textBefore":true,"rowsAway":2,"rowsLoading":0,"titleLoading":false,"loadingNotice":true}
+✔ [Q4] 복귀 상세 조회 대기 중 공개 공고 내용(일정 행·제목)이 화면에 남는지 (41.384ms)
+✔ [Q3] 미확정 상태(찜 Context 없음)의 반복 복귀: 상세 GET·POST 추가 없음, 확인 버튼 유지 (61.127ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4514.3234
+exit 0
