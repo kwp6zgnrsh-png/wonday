@@ -254,8 +254,54 @@ describe("P2 재검증 보강", () => {
     assert.ok(container.querySelector(".farm-crop-picker + .farm-preference-region-tags button"),"복구 뒤 품목 태그 유지"); await submit(); assert.deepEqual(applied[1], applied[0]);
   });
   test("[P2-2 보강] 응답 대기 중 입력한 초안이 늦은 선택지 도착 뒤에도 유지", async () => { const d = deferred(); optionsReply = () => d.promise; await show({ ...empty, cropCodes: [CROP], q: "배" }); await pickSearchGroups( ["OPEN_FIELD_HARVEST"]); await pickTime("시작 시간","09:00"); await pickTime("종료 시간","18:00"); d.resolve(ok(options())); await settle(); await submit(); assert.deepEqual(applied[0], { ...empty, cropCodes: [CROP], workGroupIds: ["OPEN_FIELD_HARVEST"], startTime: "09:00", endTime: "18:00", q: "배" }); });
-  test("[P2-2 보강] 다시 조회 중에도 검색 가능, 다시 실패해도 초안 유지", async () => { optionsReply = () => json(500, {}); await show({ ...empty, q: "배" }); const d = deferred(); optionsReply = () => d.promise; await press(btn("검색 선택지 다시 조회")); await submit(); assert.equal(applied[0].q, "배"); d.resolve(json(500, {})); await settle(); assert.equal(container.querySelector(".farm-search-input-row"), null); assert.ok(!btn("적용").disabled); });
-  for (const [l, who] of [["로그아웃", () => null], ["다른 회원", () => ({ ...WORKER, id: 1002 })], ["고용주", () => EMPLOYER]]) test("[P2-2 보강] 선택지에서 " + l + " 확인 → 버튼·Enter·초기화 모두 검색 차단, 초안 유지", async () => { member = who(); await show({ ...empty, q: "배" }); assert.ok(btn("적용").disabled); await submitForm(); await press(btn("초기화", container.querySelector(".farm-search-summary-toolbar"))); assert.equal(applied.length, 0); assert.equal(applied.length, 0); assert.ok(container.querySelector(".farm-search-work-groups").closest("fieldset").disabled); await press(btn("로그인 상태 확인")); assert.equal(checks, 1); });
+  async function selectIndependentDraft() {
+    await press(btn("작업군", $(".farm-search-panel-tabs")));
+    await pickSearchGroups(["OPEN_FIELD_HARVEST"]);
+    await press(btn("근무일·시간", $(".farm-search-panel-tabs")));
+    await type($("input[type=date]"), "2026-12-20");
+    await press(btn("날짜 추가"));
+  }
+  function assertIndependentDraft() {
+    const group = [...container.querySelectorAll(".farm-search-work-groups label")].find(label => label.textContent === "노지 수확");
+    assert.equal(group.querySelector("input").checked, true, "고른 작업군 표시 유지");
+    assert.ok(btn("2026-12-20 ×"), "추가한 근무일 태그 유지");
+  }
+  test("[P2-2 보강] 다시 조회 중에도 검색 가능, 다시 실패해도 UI 초안과 재적용 값 유지", async () => {
+    optionsReply = () => json(500, {});
+    await show();
+    await selectIndependentDraft();
+    assertIndependentDraft();
+    const d = deferred();
+    optionsReply = () => d.promise;
+    await press(btn("검색 선택지 다시 조회"));
+    await submit();
+    const expected = { ...empty, workGroupIds: ["OPEN_FIELD_HARVEST"], dates: ["2026-12-20"] };
+    assert.deepEqual(applied, [expected], "재조회 대기 중 선택한 필터로 적용");
+    d.resolve(json(500, {}));
+    await settle();
+    assert.ok(alert(), "두 번째 조회 실패 표시");
+    assertIndependentDraft();
+    assert.ok(!btn("적용").disabled);
+    await submit();
+    assert.deepEqual(applied, [expected, expected], "실패 후 재적용에도 작업군·날짜 유지");
+  });
+  for (const [l, who] of [["로그아웃", () => null], ["다른 회원", () => ({ ...WORKER, id: 1002 })], ["고용주", () => EMPLOYER]]) test("[P2-2 보강] 재조회에서 " + l + " 확인 → 적용 차단과 기존 필터 표시 보존", async () => {
+    optionsReply = () => json(500, {});
+    await show();
+    await selectIndependentDraft();
+    member = who();
+    await press(btn("검색 선택지 다시 조회"));
+    assert.ok(btn("적용").disabled);
+    await press(btn("적용"));
+    await submitForm();
+    await press(btn("초기화", container.querySelector(".farm-search-summary-toolbar")));
+    assert.deepEqual(applied, [], "버튼·폼 제출·초기화로 적용 콜백을 호출하지 않음");
+    assertIndependentDraft();
+    assert.ok(container.querySelector(".farm-search-work-groups").closest("fieldset").disabled);
+    await press(btn("로그인 상태 확인"));
+    assert.equal(checks, 1);
+    assertIndependentDraft();
+  });
   test("[P2-2 보강] 선택지 401 → 검색 차단", async () => { optionsReply = () => json(401, {}); await show({ ...empty, q: "배" }); await submitForm(); assert.ok(btn("적용").disabled); assert.equal(applied.length, 0); });
   for (const [l, who] of [["로그아웃", null], ["다른 회원", { ...WORKER, id: 1002 }]]) test("[P2-2 보강] 선택지 403 뒤 " + l + " 확인 → 검색 차단", async () => { optionsReply = () => { member = who; return json(403, {}); }; await show({ ...empty, q: "배" }); await submitForm(); assert.ok(btn("적용").disabled); assert.equal(applied.length, 0); });
   test("[P2-2 보강] 선택지 403이어도 같은 회원으로 확인되면 일반 실패로 처리(독립 조건 검색 가능)", async () => { optionsReply = () => json(403, {}); await show({ ...empty, q: "배" }); await submit(); assert.equal(applied.length, 1); assert.ok(btn("검색 선택지 다시 조회")); });
