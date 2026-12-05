@@ -20,9 +20,12 @@ const fire = async (n, t = window) => { await act(async () => { t.dispatchEvent(
 const lists = () => fx.calls.filter(c => c.url.startsWith("/api/farm/job-postings?")).map(c => new URL("http://x" + c.url).searchParams);
 const isMatched = q => q.has("regions") || q.has("cropCodes") || q.has("workGroupIds");
 const form = () => $('form[aria-label="서버 관심 조건 편집"]'), matchedBox = () => $('[aria-label="서버 맞춤 일자리"]');
-async function multi(el, vs) { await act(async () => { for (const o of el.options) o.selected = vs.includes(o.value); el.dispatchEvent(new window.Event("change", { bubbles: true })); }); await settle(); }
+async function multi(el, vs) {
+  const isGroup = [...el.options].some(o=>o.value==="OPEN_FIELD_HARVEST");
+  for (const v of vs) { await choose(el,v); await press(btn(isGroup?"작업군 추가":"품목 추가")); }
+ }
 async function start() { container = document.createElement("div"); document.body.append(container); root = createRoot(container); await act(async () => root.render(h(App))); await settle(); await press(btn(agriworkName, $(".studio-links"))); }
-async function openSettings() { await start(); await nav("MY"); await press(byText(container, ".farm-profile-editor-section button", "맞춤 설정")); assert.ok(form()); }
+async function openSettings() { await start(); await nav("MY"); await press(byText(container, ".farm-profile-menu-grid button", "맞춤 설정")); assert.ok(form()); }
 async function openMatched() { await start(); await nav("일자리"); await mode("맞춤 일자리"); }
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); fx = installFetch(); clock = installApplyTimers([T, 15000]); session = WORKER; stored = none(); listReply = q => ok(page(isMatched(q) ? [posting(7, { title: "[가상] 맞춤 공고" })] : [posting(1, { title: "[가상] 전체 공고" })])); realFetch = globalThis.fetch;
@@ -42,7 +45,7 @@ test("브라우저 관심 조건은 읽어 보내거나 바꾸지 않음(자동 
 });
 test("홈·상세검색·MY 첫 화면에서는 관심 조건을 조회하지 않음", async () => { await start(); await nav("일자리"); await nav("MY"); assert.equal(gets(fx).length, 0); });
 test("MY에서 저장 → 맞춤 일자리로 이동, 저장 조건으로 공고 조회", async () => {
-  await openSettings(); await multi([...form().querySelectorAll("select")][3], [GROUP]); await press(form().querySelector("input[type=checkbox]")); fx.on("PUT", URL_, accept); await press(btn("관심 조건 저장", form()));
+  await openSettings(); await pickGroups( [GROUP]); await press(form().querySelector(".farm-preferences-confirm input")); fx.on("PUT", URL_, accept); await press(btn("관심 조건 저장", form()));
   assert.equal(puts(fx).length, 1); assert.deepEqual(bodyOf(puts(fx)[0]), { expectedVersion: 0, ...fields([], [], [GROUP]) }); assert.equal(form(), null); assert.match(matchedBox().textContent, /맞춤 공고/); assert.deepEqual(lists().filter(isMatched).at(-1).getAll("workGroupIds"), [GROUP]); assert.equal(localStorage.getItem("onday-farm-preferences")?.includes(GROUP) ?? false, false);
 });
 test("일자리 탭 맞춤: 저장 조건으로 조회, 상세 열고 돌아와도 유지", async () => { stored = saved(); fx.always("GET", DETAIL_URL(7), () => ok(detail(7))); await openMatched(); assert.match(matchedBox().textContent, /맞춤 공고/); assert.doesNotMatch(text(), /전체 공고/); await press($(".farm-job-card")); assert.ok(fx.calls.some(c => c.url === DETAIL_URL(7))); await press(btn("뒤로") ?? $('button[aria-label*="뒤로"]') ?? $('button[aria-label*="이전"]')); assert.ok(matchedBox()); assert.equal(puts(fx).length, 0); });
@@ -58,7 +61,7 @@ test("[회귀 D-1] 전체 공고 조회 실패 안내가 맞춤 일자리에 섞
 test("MY 맞춤 일자리: 빈 설정 → 설정 안내, 조건부 공고 조회 0회", async () => { await start(); await nav("MY"); await press(byText(container, ".farm-profile-metrics button", "맞춤 일자리")); assert.match(text(), /먼저 저장해 주세요/); assert.ok(!lists().some(isMatched)); await press(btn("관심 조건 설정")); assert.ok(form()); });
 test("[회귀 D-2] MY에서 키보드로 맞춤 설정을 열면 키보드 위치가 편집기 안에 있어야 함", async () => { await start(); await nav("MY"); const b = byText(container, ".farm-profile-editor-section button", "맞춤 설정"); b.focus(); await press(b); assert.ok(form()); assert.ok($(".farm-server-preferences").contains(document.activeElement), "현재 위치: " + document.activeElement.tagName); });
 test("편집기를 키보드로 닫았다 다시 열어도 같은 위치여야 함", async () => { await start(); await nav("MY"); for (let i = 0; i < 2; i++) { const b = byText(container, ".farm-profile-editor-section button", "맞춤 설정"); b.focus(); await press(b); if (i === 0) { const c = btn("입력창 닫기"); c.focus(); await press(c); } } assert.ok($(".farm-server-preferences").contains(document.activeElement), "현재 위치: " + document.activeElement.tagName); });
-test("저장 중 다른 탭 이동 → 중단·미확정, 돌아와도 자동 PUT 없이 안내", async () => { await openSettings(); await press(form().querySelector("input[type=checkbox]")); fx.on("PUT", URL_, () => deferred().promise); await press(btn("관심 조건 저장", form())); await nav("홈"); assert.equal(puts(fx)[0].signal.aborted, true); await nav("MY"); await press(byText(container, ".farm-profile-editor-section button", "맞춤 설정")); assert.match(text(), /저장 결과가 미확정/); assert.equal(puts(fx).length, 1); });
+test("저장 중 다른 탭 이동 → 중단·미확정, 돌아와도 자동 PUT 없이 안내", async () => { await openSettings(); await press(form().querySelector(".farm-preferences-confirm input")); fx.on("PUT", URL_, () => deferred().promise); await press(btn("관심 조건 저장", form())); await nav("홈"); assert.equal(puts(fx)[0].signal.aborted, true); await nav("MY"); await press(byText(container, ".farm-profile-editor-section button", "맞춤 설정")); assert.match(text(), /저장 결과가 미확정/); assert.equal(puts(fx).length, 1); });
 for (const [l, next] of [["로그아웃", null], ["다른 회원", { ...WORKER, id: 9, name: "다른 회원" }], ["고용주", { ...EMPLOYER, id: WORKER.id }]])
   test("복귀에서 " + l + " 확인 → 맞춤 공고 숨김, 로그인 확인 버튼이 실제 세션으로 전환, 쓰기 없음", async () => {
     stored = saved(); await openMatched(); assert.ok($(".farm-job-card")); session = next; await fire("blur"); assert.equal(matchedBox(), null); await fire("focus"); assert.doesNotMatch(text(), /맞춤 공고/);
@@ -105,9 +108,38 @@ test("상세검색·지도 지역 검색은 저장한 관심 조건의 영향을
 test("고용주는 관심 조건 API를 호출하지 않음", async () => { session = EMPLOYER; fx.always("GET", "/api/farm/job-postings/mine", () => json(500, {})); await start(); await nav("MY"); assert.equal(gets(fx).length, 0); assert.equal($(".farm-server-preferences"), null); });
 test("이력서 편집은 기존대로 열림(팀원 화면 유지)", async () => { await start(); await nav("MY"); await press(btn("이력서 수정")); assert.ok($('form[aria-label="이력서·경력"]')); assert.equal(gets(fx).length, 0); });
 test("[회귀 D-3] 다른 화면에 있다 돌아올 때 세션 확인 전에 이전 저장 조건이 화면(DOM)에 나타나지 않아야 함", async () => {
-  stored = saved(); await openSettings(); assert.match(text(), /지역 1개 · 품목 1개/); await nav("홈"); await nav("MY"); const seen = [];
+  stored = saved(); await openSettings(); await press(btn("기존 맞춤 설정 확인하기"));assert.ok(container.querySelector('[aria-label="최신 서버 관심 조건"]')); await nav("홈"); await nav("MY"); const seen = [];
   const gate = deferred(); fx.on("GET", ME, () => gate.promise).always("GET", ME, () => gate.promise.then(() => json(200, WORKER)));
   const watch = new window.MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (/지역 1개 · 품목 1개/.test(n.textContent)) seen.push(n.textContent); }); watch.observe(container, { childList: true, subtree: true });
   await press(byText(container, ".farm-profile-editor-section button", "맞춤 설정")); watch.disconnect(); gate.resolve(json(200, WORKER)); await settle();
   assert.equal(seen.length, 0, "세션 확인 전에 이전 조건이 DOM에 추가됨");
 });
+
+test("일자리 맞춤 목록에서 연 관심 조건 설정의 뒤로가기는 원래 목록으로 복귀",async()=>{
+ await openMatched();
+ await press(btn("관심 조건 설정",matchedBox()));
+ assert.ok(container.querySelector('.farm-profile'));
+ await press(container.querySelector('.farm-header-back'));
+ assert.equal(container.querySelector('.farm-profile'),null);
+ assert.ok(matchedBox());
+ const selected=container.querySelector('.farm-list-tabs button[aria-pressed="true"]');
+ if(selected)assert.equal(selected.textContent,"맞춤 일자리");
+});
+
+async function pickCrops(codes){
+ for(const code of codes){
+  const crop=(options().crops).find(c=>c.code===code);assert.ok(crop,"known crop");
+  const search=form().querySelector('input[placeholder*="품목 검색"]');
+  await act(async()=>{const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;setter.call(search,crop.name);search.dispatchEvent(new window.Event('input',{bubbles:true}));});await settle();
+  const label=[...form().querySelectorAll('.farm-crop-detail-options label')].find(l=>l.textContent===crop.name);assert.ok(label);
+  if(!label.querySelector('input').checked)await press(label.querySelector('input'));
+ }
+}
+async function pickGroups(codes){
+ const select=form().querySelector('select option[value="OPEN_FIELD_HARVEST"]').parentElement;
+ const field=select.closest('fieldset');
+ const reset=field.querySelector('legend button');if(reset&&!reset.disabled)await press(reset);
+ for(const code of codes){await choose(select,code);await press(btn('작업군 추가'));}
+}
+
+async function choose(el,value){await act(async()=>{Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value').set.call(el,value);el.dispatchEvent(new window.Event('change',{bubbles:true}));});await settle();}

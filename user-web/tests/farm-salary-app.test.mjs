@@ -95,7 +95,7 @@ describe("근로자 MY 계좌 조회", () => {
     assert.ok(reads.length > 0, "getItem 기록 장치가 실제 App 읽기를 잡는지 확인");
     assert.ok(!reads.includes(DEMO_KEY), "체험 계좌 키 읽기 없음");
     assert.ok(!container.textContent.includes("체험예금주") && !container.textContent.includes("5566"));
-    assert.ok(byText(card(), "button", "계좌 등록"));
+    assert.ok(card().querySelector("form"));
     assert.deepEqual(writes(fx), [], "이관 PUT 없음");
     assert.equal(localStorage.getItem(DEMO_KEY), demo, "체험 저장값 변경 없음");
   });
@@ -105,7 +105,7 @@ describe("저장·계정 변경", () => {
   test("App에서 새 계좌 저장: PUT 1회, 계좌번호 원문을 localStorage·sessionStorage에 저장하지 않음", async () => {
     fx.always("GET", SALARY_URL, () => json(200, none(0))).on("PUT", SALARY_URL, putOk());
     await mount(); await openFarm(); await nav("MY");
-    await press(byText(card(), "button", "계좌 등록"));
+    assert.ok(card().querySelector("form"),"입력 폼 기본 펼침");
     await press(byText(card(), ".farm-bank-options button", "우리은행"));
     await act(async () => { setInput(card().querySelector("input[name=accountNumber]"), "1002123456789"); });
     await act(async () => { setInput(card().querySelector("input[name=accountHolderName]"), "가상 예금주"); });
@@ -173,8 +173,8 @@ describe("외부 화면에서 계좌 등록 진입(initiallyEditing)", () => {
     assert.deepEqual(writes(fx), []);
     await nav("홈"); await nav("MY");
     assert.ok(card());
-    assert.equal(card().querySelector("input[name=accountNumber]"), null, "일반 MY 재진입에는 편집기를 자동으로 열지 않음");
-    assert.ok(byText(card(), "button", "계좌 등록"));
+    assert.ok(card().querySelector("input[name=accountNumber]"),"미등록 계좌 입력 폼은 기본 펼침");
+    assert.ok(card().querySelector("form"));
 
     await requestSalaryAccountFromBanking();
     await act(async () => { clock.fire(1400); }); await settle();
@@ -212,7 +212,7 @@ test("이력서 저장 후 폼이 접히고 다시 수정하면 저장한 내용
   fx.always("GET","/api/farm/me/resume",()=>json(200,record)).always("PUT","/api/farm/me/resume",call=>{const b=JSON.parse(call.init.body);record={registered:true,summary:b.summary,experience:b.experience,vehicleOwnership:b.vehicleOwnership,version:b.expectedVersion+1,updatedAt:"2026-12-04T00:00:00Z"};return json(200,record);});
   fx.always("GET", SALARY_URL, () => json(200, none(0)));
   await mount(); await openFarm(); await nav("MY");
-  await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
+  await press(byText(container, ".farm-profile-menu-grid button", "이력서·경력"));
   await act(async () => {
     setInput($('textarea[name="summary"]'), "저장한 자기소개");
     setInput($('textarea[name="experience"]'), "수확 경험");
@@ -239,10 +239,10 @@ test("MY와 홈 탭을 다시 누르면 선택한 하위 화면과 보기 방식
   assert.ok(container.querySelector('form[aria-label="이력서·경력"]'));
   await nav("MY");
   assert.equal(container.querySelector('form[aria-label="이력서·경력"]'), null);
-  await press(byText(card(), "button", "계좌 등록"));
+  assert.ok(card().querySelector("form"),"입력 폼 기본 펼침");
   assert.ok(card().querySelector("form"));
   await nav("MY");
-  assert.equal(card().querySelector("form"), null);
+  assert.ok(card().querySelector("form"));
   await nav("홈");
   await press(byText(container, ".farm-home-view-toggle button", "캘린더형"));
   assert.equal(byText(container, ".farm-home-view-toggle button", "캘린더형").getAttribute("aria-pressed"), "true");
@@ -263,7 +263,7 @@ test("MY 기본 화면은 계좌·이력서·맞춤 설정 순서이며 수정 �
   assert.equal(container.querySelector('form[aria-label="서버 관심 조건 편집"]'), null);
   await press(byText(container, ".farm-profile-editor-section button", "이력서 수정"));
   assert.ok(container.querySelector('form[aria-label="이력서·경력"]'));
-  await press(byText(container, ".farm-profile-editor-section button", "맞춤 설정"));
+  await press(byText(container, ".farm-profile-menu-grid button", "맞춤 설정"));
   // 갱신(2026-12-04 맞춤 설정 서버 연결): 서버 편집기가 펼쳐진다.
   assert.ok(container.querySelector('form[aria-label="서버 관심 조건 편집"]'));
 });

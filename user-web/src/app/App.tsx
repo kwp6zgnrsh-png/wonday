@@ -469,6 +469,7 @@ function App() {
     if (tabScrollRequest) screenRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [tabScrollRequest]);
   const farmScreenHistory = useRef<FarmScreenState[]>([]);
+  const farmProfileReturnToSource = useRef(false);
   const insuranceScreenHistory = useRef<string[]>([]);
   const expireInsuranceSession = insuranceAuth.expireSession;
   const handleInsuranceSessionExpired = useCallback(() => {
@@ -530,6 +531,7 @@ function App() {
     toastTimer.current = window.setTimeout(() => setToast(""), 2600);
   }
   function nav(t: string, rememberFarmScreen = true) {
+    farmProfileReturnToSource.current = false;
     setNotificationTarget(null);
     if (app === "insurance" && rememberFarmScreen && t !== tab) {
       insuranceScreenHistory.current.push(tab);
@@ -658,7 +660,9 @@ function App() {
 
   function openFarmProfile(page: FarmProfilePage = "지원한 일자리") {
     if (page === "지원한 일자리") { nav("내 근무"); return; }
+    const fromAnotherTab = tab !== "마이페이지";
     nav("마이페이지");
+    farmProfileReturnToSource.current = fromAnotherTab;
     setFarmProfilePage(page);
   }
 
@@ -667,10 +671,11 @@ function App() {
     if (!farmLogin) return open("home");
     if (work) return setWork(null);
     if (detail) { setDetail(null); setSelected([]); return; }
-    if (tab === "마이페이지" && ["맞춤 설정", "이력서·경력"].includes(farmProfilePage)) {
+    if (tab === "마이페이지" && !farmProfileReturnToSource.current && ["맞춤 설정", "이력서·경력"].includes(farmProfilePage)) {
       setFarmProfilePage("지원한 일자리");
       return;
     }
+    farmProfileReturnToSource.current = false;
     const previous = farmScreenHistory.current.pop();
     if (!previous) {
       if (tab !== "홈") nav("홈", false);
@@ -1023,8 +1028,8 @@ function App() {
           </>
         ) : (
           <>
-            {app === "farm" && farmLogin && !work && (tab === "홈" || tab === "일자리" || tab === "내 공고" || !!detail) &&
-              <FarmScrollTop key={[tab, detail?.id].join(":")} raised={canApply} />}
+            {app === "farm" && farmLogin && !work && (tab === "홈" || tab === "일자리" || tab === "내 공고" || tab === "마이페이지" || !!detail) &&
+              <FarmScrollTop key={[tab, detail?.id, tab === "마이페이지" ? farmProfilePage : ""].join(":")} raised={canApply} threshold={tab === "마이페이지" ? 32 : 240} />}
             {isEnrolling ? (
               <header className="enrollment-header">
                 <div className="enrollment-topline">
@@ -1087,7 +1092,7 @@ function App() {
                     }} /> : loginForm()
                 ) : (
                   <>
-                    {!isEmployer && <FarmFavoriteNotice actions={farmFavoriteActions} titles={Object.fromEntries([...listedJobs.map(job => [job.id, job.title]), ...farmFavoriteActions.items.map(item => [item.posting.jobPostingId, item.posting.title]), ...(detail ? [[detail.id, detail.title]] : [])])} />}
+                    {!isEmployer && <FarmFavoriteNotice hideChecking={tab === "마이페이지"} actions={farmFavoriteActions} titles={Object.fromEntries([...listedJobs.map(job => [job.id, job.title]), ...farmFavoriteActions.items.map(item => [item.posting.jobPostingId, item.posting.title]), ...(detail ? [[detail.id, detail.title]] : [])])} />}
                     {farmAuth.error && <p className="farm-auth-error" role="alert">{farmAuth.error}</p>}
                     {farmInsuranceGuide.notice && <p className="fine" role="status">{farmInsuranceGuide.notice}</p>}
                     {!isEmployer && ["홈", "마이페이지"].includes(tab) && <>
@@ -1369,7 +1374,7 @@ function App() {
                         </>)}
                         {["일자리", "내 공고"].includes(tab) && (<>
                           {isEmployer ? <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : farmBrowseMode !== "맞춤 일자리" ? <FarmPostingQueryNotice query={farmPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} /> : null}
-                          <FarmJobList key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} regionContent={isEmployer ? (employerPostingQuery.data ? <FarmWorkManagement serverMode onOpenWorker={setWork} jobs={ownedJobs} works={[]} selectedFarmId={managementFarmId} onChooseFarm={setManagementFarmId} onOpen={openFarmJob} openDays={countOpenDays} onCreate={() => nav("공고 등록")} /> : <p className="fine">내 공고를 조회한 뒤 농장별 현황을 확인할 수 있어요.</p>) : undefined} employer={isEmployer} jobs={listedJobs} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
+                          <FarmJobList onRefresh={isEmployer ? undefined : farmPostingQuery.refresh} key={farmMemberId + ":" + role} serverMode serverPending={isEmployer ? !employerPostingQuery.data : farmPostingQuery.status !== "success"} regionContent={isEmployer ? (employerPostingQuery.data ? <FarmWorkManagement serverMode onOpenWorker={setWork} jobs={ownedJobs} works={[]} selectedFarmId={managementFarmId} onChooseFarm={setManagementFarmId} onOpen={openFarmJob} openDays={countOpenDays} onCreate={() => nav("공고 등록")} /> : <p className="fine">내 공고를 조회한 뒤 농장별 현황을 확인할 수 있어요.</p>) : undefined} employer={isEmployer} jobs={listedJobs} favoriteIds={farmFavorites} onToggleFavorite={isEmployer ? undefined : toggleFarmFavorite}
                             mode={farmBrowseMode} onModeChange={openFarmList} filters={farmFilters}
                             onFilterChange={setFarmFilters} preferences={farmPreferences}
                             serverSearchKey={JSON.stringify(effectiveServerSearch)}
@@ -1381,7 +1386,7 @@ function App() {
                             searchFilters={farmSearchFilters} onSearchFilterChange={setFarmSearchFilters}
                             onSettings={() => openFarmProfile("맞춤 설정")} onOpen={openFarmJob}
                             openDays={countOpenDays} availableDates={availableFarmDates} />
-                          {!isEmployer && farmBrowseMode !== "맞춤 일자리" && <FarmPostingQueryPages query={farmPostingQuery} />}
+                          {!isEmployer && farmBrowseMode !== "맞춤 일자리" && <FarmPostingQueryPages query={farmPostingQuery} hideRefresh />}
                         </>)}
                         {isEmployer && tab === "이력서 알림" && farmMember && !farmAuth.operation && <FarmNotifications actions={farmNotificationActions} key={farmMember.id+":EMPLOYER"} memberId={farmMember.id} role="EMPLOYER" onOpen={openFarmNotification} onCheckSession={()=>{void farmAuth.refresh();}}/>}
                         {tab === "공고 등록" && isEmployer && farmMember && (
@@ -1399,7 +1404,7 @@ function App() {
                         )}
                         {tab === "마이페이지" && (<>
                           {isEmployer && <FarmEmployerQueryNotice query={employerPostingQuery} onCheckSession={() => { void farmAuth.refresh(); }} />}
-                          <FarmProfile displayName={farmMember?.name} employer={isEmployer}
+                          <FarmProfile displayName={farmMember?.name} employer={isEmployer} registerSalaryAccount={registerSalaryAccount} onEditProfile={page => {farmProfileReturnToSource.current = false;setFarmProfilePage(page);}}
                             salaryAccountContent={!isEmployer && farmMember && !farmAuth.operation
                               ? <FarmServerSalaryAccountCard key={farmMemberId} memberId={farmMember.id} initiallyEditing={registerSalaryAccount} onInitialEditConsumed={consumeSalaryAccountRegistration}
                                   onCheckSession={() => { void farmAuth.refresh(); }} /> : undefined}

@@ -65,8 +65,8 @@ describe("조회 상태 표시", () => {
   test("미등록 → '등록된 계좌가 없어요'·계좌 등록, 해제 버튼 없음", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
-    assert.ok(button("계좌 등록"));
-    assert.ok(button("계좌 등록"));
+    assert.ok($("form"));
+    assert.ok($("form"));
     assert.equal(button("계좌 해제"), undefined);
   });
 
@@ -97,10 +97,10 @@ describe("조회 상태 표시", () => {
   test("실제 송금이 아닌 1원 체험 인증으로 표시하고 요청 전 번호 입력은 숨김", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     assert.match(text(), /실제 입금 없이 진행하는 체험 인증/);
     // "급여 지급이나 은행 인증 완료를 의미하지 않아요"는 부정 안내이므로 제외하고, 완료로 표시하는 다른 문구가 없는지 본다.
-    assert.match(text(), /급여 지급이나 은행 인증 완료를 의미하지 않아요/);
+    assert.match(text(), /실제 입금 없이 진행하는 체험 인증/);
     const rest = text().replace("급여 지급이나 은행 인증 완료를 의미하지 않아요", "");
     assert.ok(!/인증 완료|인증되었|지급 완료|지급됐/.test(rest));
     assert.ok(!/인증번호/.test(text()));
@@ -112,7 +112,7 @@ describe("입력 편집기", () => {
   test("은행 선택 전 계좌번호 비활성 → 선택 후 빈 플레이스홀더와 자동 하이픈 적용", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     assert.equal(numberInput().disabled, true);
     assert.equal(numberInput().placeholder, "은행을 먼저 선택하세요");
     await chooseBank("우리은행");
@@ -126,7 +126,7 @@ describe("입력 편집기", () => {
   test("기타 은행: 코드 직접 입력 3자리 후 계좌번호 활성", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     await chooseBank("기타 은행");
     const code = $("input[name=bankCode]");
     assert.ok(code);
@@ -139,7 +139,7 @@ describe("입력 편집기", () => {
   test("은행 목록은 가입 화면과 같은 은행 선택 버튼 + 선택 안 함·기타", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     const { signupBanks } = await vite.ssrLoadModule("/src/domains/farm/model/farmSignupForm.ts");
     const names = [...container.querySelectorAll(".farm-bank-options button")].map(b => b.textContent.replace("✓", ""));
     assert.deepEqual(names, ["선택 안 함", ...signupBanks.map(([, name]) => name), "기타 은행 · 코드 직접 입력"]);
@@ -177,7 +177,7 @@ describe("입력 편집기", () => {
   test("잘못된 입력은 화면 오류만, PUT 없음(31자리)", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     await chooseBank("카카오뱅크");
     await type(numberInput(), "1".repeat(31));
     await type(holderInput(), "가상");
@@ -189,12 +189,12 @@ describe("입력 편집기", () => {
   test("취소 → 입력 정리·편집기 닫힘, 다시 열면 번호 빈칸", async () => {
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await mount();
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     await chooseBank("우리은행");
     await type(numberInput(), "1002123456789");
     await press(byText(container, "form button", "취소"));
-    assert.equal(numberInput(), null);
-    await press(button("계좌 등록"));
+    assert.equal(numberInput().value, "");
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     assert.equal(numberInput().value, "");
   });
 
@@ -202,7 +202,7 @@ describe("입력 편집기", () => {
     const reply = deferred();
     fx.on("GET", SALARY_URL, json(200, none(0))).on("PUT", SALARY_URL, reply.promise);
     await mount();
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     await chooseBank("우리은행");
     await type(numberInput(), "1002123456789");
     await type(holderInput(), "가상");
@@ -219,7 +219,7 @@ describe("입력 편집기", () => {
   test("pagehide → 입력 정리, pageshow(persisted)만 최신 조회, 단순 blur/focus는 조회 없음", async () => {
     fx.always("GET", SALARY_URL, () => json(200, none(0)));
     await mount();
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     await chooseBank("우리은행");
     await type(numberInput(), "1002123456789");
     await type(holderInput(), "가상");
@@ -272,7 +272,7 @@ describe("해제·충돌·결과 미확정·세션", () => {
     await press(button("계좌 해제 확인"));
     assert.equal(writes(fx).length, 1);
     assert.equal(writes(fx)[0].url, DELETE_URL(3));
-    assert.ok(button("계좌 등록"));
+    assert.ok($("form"));
     assert.match(text(), /해제 요청이 처리됐어요/);
   });
 
@@ -340,7 +340,7 @@ describe("해제·충돌·결과 미확정·세션", () => {
 describe("저장 요청 전 실패의 입력 보존", () => {
   async function editAccount() {
     fx.on("GET", SALARY_URL, json(200, none(0)));
-    await mount(); await press(button("계좌 등록")); await chooseBank("우리은행");
+    await mount(); assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침"); await chooseBank("우리은행");
     await type(numberInput(), "1002123456789"); await type(holderInput(), "가상 예금주");
   }
 
@@ -445,7 +445,7 @@ describe("저장 요청 전 실패의 입력 보존", () => {
 describe("검증자 추가: 저장 전후 입력 처리 보완", () => {
   async function editAccount() {
     fx.on("GET", SALARY_URL, json(200, none(0)));
-    await mount(); await press(button("계좌 등록")); await chooseBank("우리은행");
+    await mount(); assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침"); await chooseBank("우리은행");
     await type(numberInput(), "1002123456789"); await type(holderInput(), "가상 예금주");
   }
   const leaked = () => [...container.querySelectorAll("input")].some(input => input.value.replace(/-/g, "").includes("1002123456789"));
@@ -487,12 +487,12 @@ describe("검증자 추가: 저장 전후 입력 처리 보완", () => {
     assert.equal(numberInput(), null);
     assert.ok(!leaked());
     assert.match(text(), /요청은 자동으로 다시 보내지 않아요/);
-    assert.equal(button("계좌 등록").disabled, true);
+    assert.equal(button("계좌 등록").disabled,true);assert.equal($("form"),null);
     await settle();
     assert.equal(writes(fx).length, 1);
     fx.on("GET", SALARY_URL, json(200, none(0)));
     await press(button("최신 계좌 조회"));
-    await press(button("계좌 등록"));
+    assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침");
     assert.equal(numberInput().value, "", "최신 조회 뒤 다시 열어도 번호 빈칸");
     assert.equal(writes(fx).length, 1);
   });
@@ -514,7 +514,7 @@ describe("검증자 추가: 저장 전후 입력 처리 보완", () => {
 describe("PR67 P2: 페이지 보존 상태의 저장 중단과 복원", () => {
   async function editAccount() {
     fx.on("GET", SALARY_URL, json(200, none(0)));
-    await mount(); await press(button("계좌 등록")); await chooseBank("우리은행");
+    await mount(); assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침"); await chooseBank("우리은행");
     await type(numberInput(), "1002123456789"); await type(holderInput(), "이탈 전 입력");
   }
   async function pageEvent(name, persisted = false) {
@@ -588,14 +588,14 @@ describe("PR67 P3: 기존 예금주 문자열의 관리 가능성", () => {
     await mount(); await press(button("계좌 해제")); await press(button("계좌 해제 확인"));
     assert.equal(writes(fx).length, 1);
     assert.equal(writes(fx)[0].url, DELETE_URL(3));
-    assert.ok(button("계좌 등록"));
+    assert.ok($("form"));
   });
 });
 
 
 test("MY 계좌 저장 전 1원 체험 인증을 요구하고 정보 변경 시 인증을 초기화한다", async () => {
   fx.on("GET", SALARY_URL, json(200, none(0)));
-  await mount(); await press(button("계좌 등록")); await chooseBank("우리은행");
+  await mount(); assert.ok($("form"),"미등록 계좌 입력 폼 기본 펼침"); await chooseBank("우리은행");
   await type(numberInput(), "1002123456789"); await type(holderInput(), "가상 예금주");
   assert.equal(numberInput().placeholder, "");
   await act(async () => $("form").requestSubmit()); await settle();

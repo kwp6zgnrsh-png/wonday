@@ -50,7 +50,7 @@ export default function FarmLogin({ auth, role, onRoleChange, workerOnly = false
       <label>아이디<input name="loginId" autoComplete="username" defaultValue={initialLoginId} required disabled={busy} /></label>
       <label>비밀번호<input name="password" type="password" autoComplete="current-password" required disabled={busy} /></label>
       <button type="submit" className="primary" disabled={busy}>
-        {auth.operation === "restore" ? "로그인 상태 확인 중…" : auth.operation === "login" ? "로그인 중…" : "로그인"} <span>↗</span>
+        {auth.operation === "restore" ? "로그인 상태 확인 중…" : auth.operation === "login" ? "로그인 중…" : "로그인"}
       </button>
     </form>
     {auth.status === "checking" && <p className="fine" role="status">서버에서 로그인 상태를 확인하고 있어요.</p>}

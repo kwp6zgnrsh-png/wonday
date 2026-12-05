@@ -39,8 +39,7 @@ export default function FarmServerRegionMap({ memberId, selectedCode, onChooseCo
     {invalidSelection && <p role="status">선택한 지역이 목록에서 제외되어 경기도 전체로 전환하고 있어요.</p>}
     {options.data && !options.error && !invalidSelection && <>
       <button type="button" className="secondary" onClick={() => choose("")}>경기도 전체</button>
-      <FarmRegionMap jobs={[]} selected={selected} onChoose={choose} showCounts={false} />
-      <p className="fine">지역 정보가 등록된 공고를 조회해요. 공고 건수는 아래에서 조회한 목록을 기준으로 표시해요.</p>
+      <FarmRegionMap jobs={[]} selected={selected} onChoose={choose} showCounts={false} showSelection={false} />
     </>}
     {error && <div role="alert"><p>{error}</p><button type="button" className="secondary" onClick={retryRegions}>지역 목록 다시 조회</button></div>}
   </section>;
