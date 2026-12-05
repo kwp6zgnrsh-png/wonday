@@ -63,6 +63,8 @@ import tools.jackson.databind.node.ObjectNode;
 class ClaimIntakeTests {
 	@Autowired ClaimIntakeService intake;
 	@Autowired ClaimIntakeScheduler scheduler;
+	@Autowired ManualCancellationBatchService manualBatch;
+	@MockitoSpyBean com.wonday.insurance.platform.ManualWorkChangeCollection manualCollection;
 	@Autowired ClaimRepository claims;
 	@MockitoSpyBean PlatformClaimEvents source;
 	@Autowired EntityManager entities;
@@ -714,6 +716,86 @@ class ClaimIntakeTests {
 			.put("agreedLatitude", new BigDecimal("37.123456")).put("agreedLongitude", new BigDecimal("127.654321"));
 	}
 
+	@Test void manualBatchImportsThenCreatesClaimVisibleToWorkerAndAdmin() throws Exception {
+		Account admin=tx(()->account("ADMIN"));
+		expectPollingPage(null,"manual-complete",9001,7001,snapshotWithCoordinates(7001,START));
+		mvc.perform(post("/api/admin/claims/intake-batches").session(login(admin)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"date\":\"2026-11-24\"}"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.state").value("COMPLETED"))
+			.andExpect(jsonPath("$.outcomes.RECEIVED").value(1)).andExpect(jsonPath("$.collection.savedEvents").value(1));
+		assertThat(claims.count()).isEqualTo(1);assertThat(history.count()).isEqualTo(1);
+		mvc.perform(get("/api/claims").session(login(owner))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+		mvc.perform(get("/api/admin/claims").session(login(admin))).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1));
+	}
+	@Test void selectedDayAnd18CutoffLeaveOtherEventsPendingAndRepeatedIntakeIsSafe() {
+		var date=START.toLocalDate();var cutoff=date.atTime(9,0); // UTC = 18:00 KST
+		long matching=event(9001,"1",7001,CANCELLED,snapshotWithCoordinates(7001,START),"CANCELLED","WEATHER");
+		long otherDay=event(9002,"1",7002,CANCELLED,snapshotWithCoordinates(7002,START.plusDays(1)),"CANCELLED","WEATHER");
+		long tooLate=event(9003,"1",7003,START.withHour(19),snapshotWithCoordinates(7003,START),"CANCELLED","WEATHER");
+		long revisedLater=event(9004,"1",7004,CANCELLED,snapshotWithCoordinates(7004,START),"CANCELLED","WEATHER");
+		tx(()->{entities.createNativeQuery("update platform_work_event set source_updated_at='2026-11-24 09:00:00.000001' where id="+revisedLater).executeUpdate();return null;});
+		assertThat(source.pendingIdsForDate(date,cutoff,0)).containsExactly(matching);
+		assertThat(intake.processForDate(otherDay,date,cutoff)).isEqualTo("OUTSIDE_SELECTED_WORK_DATE");
+		assertThat(intake.processForDate(tooLate,date,cutoff)).isEqualTo("OUTSIDE_BATCH_CUTOFF");
+		assertThat(intake.processForDate(revisedLater,date,cutoff)).isEqualTo("OUTSIDE_BATCH_CUTOFF");
+		assertThat(intake.processForDate(matching,date,cutoff)).isEqualTo("RECEIVED");
+		assertThat(intake.processForDate(matching,date,cutoff)).isEqualTo("ALREADY_PROCESSED");
+		assertThat(result(otherDay)).isNull();assertThat(result(tooLate)).isNull();assertThat(result(revisedLater)).isNull();
+		assertThat(claims.count()).isEqualTo(1);assertThat(history.count()).isEqualTo(1);
+	}
+	@Test void intakeBatchRequiresAdminAndCsrfAndRejectsFutureCutoff() throws Exception {
+		String endpoint="/api/admin/claims/intake-batches";
+		mvc.perform(post(endpoint).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}")).andExpect(status().isUnauthorized());
+		mvc.perform(post(endpoint).session(login(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}")).andExpect(status().isForbidden());
+		var admin=login(tx(()->account("ADMIN")));
+		mvc.perform(post(endpoint).session(admin).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}")).andExpect(status().isForbidden());
+		mvc.perform(post(endpoint).session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-26\"}")).andExpect(status().isBadRequest());
+	}
+	@Test void manualReviewRetryWaitRemainsPartialUntilDueThenCompletes() throws Exception {
+		doReturn(new com.wonday.insurance.platform.ManualWorkChangeCollection.Result(0,0,0,0,List.of(),List.of())).when(manualCollection).collect();
+		long retry=event(9001,"1",7001,CANCELLED,snapshotWithCoordinates(7001,START),"CANCELLED","WEATHER");
+		var admin=login(tx(()->account("ADMIN")));
+		doThrow(new IllegalStateException("temporary history failure")).when(history).saveAndFlush(any());
+		mvc.perform(post("/api/admin/claims/intake-batches").session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.state").value("PARTIAL")).andExpect(jsonPath("$.failedEventIds[0]").value(retry));
+		assertThat(result(retry)).isEqualTo("RETRY_PENDING");assertThat(claims.count()).isZero();assertThat(history.count()).isZero();
+		reset(history);when(clock.instant()).thenReturn(NOW.plusSeconds(30));
+		assertThat(source.pendingIdsForDate(START.toLocalDate(),START.toLocalDate().atTime(9,0),0)).isEmpty();
+		mvc.perform(post("/api/admin/claims/intake-batches").session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.state").value("PARTIAL"))
+			.andExpect(jsonPath("$.hasMoreEvents").value(true)).andExpect(jsonPath("$.failedEventIds.length()").value(0))
+			.andExpect(jsonPath("$.remainingEvents").value(1)).andExpect(jsonPath("$.retryWaitingEvents").value(1))
+			.andExpect(jsonPath("$.nextRetryAt").value("2026-11-25T09:01:00+09:00"));
+		assertThat(claims.count()).isZero();assertThat(result(retry)).isEqualTo("RETRY_PENDING");
+		when(clock.instant()).thenReturn(NOW.plusSeconds(61));
+		mvc.perform(post("/api/admin/claims/intake-batches").session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-24\"}"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.state").value("COMPLETED"))
+			.andExpect(jsonPath("$.hasMoreEvents").value(false)).andExpect(jsonPath("$.remainingEvents").value(0))
+			.andExpect(jsonPath("$.retryWaitingEvents").value(0)).andExpect(jsonPath("$.nextRetryAt").isEmpty());
+		assertThat(result(retry)).isEqualTo("RECEIVED");assertThat(claims.count()).isEqualTo(1);assertThat(history.count()).isEqualTo(1);
+	}
+	@ParameterizedTest
+	@CsvSource({"EARLY_ENDED,WEATHER,NOT_CANCELLED,404","EARLY_ENDED,WEATHER,NOT_CANCELLED,503",
+		"CANCELLED,FARM_CIRCUMSTANCES,NON_WEATHER_REASON,404","CANCELLED,FARM_CIRCUMSTANCES,NON_WEATHER_REASON,503"})
+	void manualReviewExcludedLegacyRecordsNeverFetchDetailsOrDefer(String type,String reason,String expected,int upstreamStatus) {
+		doReturn(new com.wonday.insurance.platform.ManualWorkChangeCollection.Result(0,0,0,0,List.of(),List.of())).when(manualCollection).collect();
+		long unknown=event(9001,"1",7001,CANCELLED,null,type,reason);
+		long known=event(9002,"1",7002,CANCELLED,snapshot(7002,START),type,reason);
+		long otherDay=event(9003,"1",7003,CANCELLED,snapshot(7003,START.plusDays(1)),type,reason);
+		farm.server().expect(org.springframework.test.web.client.ExpectedCount.between(0,1),requestTo("http://farm.test/api/internal/insurance/workers/77/work-assignments/7001"))
+			.andRespond(withStatus(HttpStatus.valueOf(upstreamStatus)));
+		var admin=tx(()->account("ADMIN"));
+		var response=manualBatch.run(admin.id(),START.toLocalDate());
+		assertThat(response.state()).isEqualTo("COMPLETED");assertThat(response.failedEventIds()).isEmpty();
+		assertThat(response.outcomes()).containsOnlyKeys(expected);assertThat(response.outcomes().get(expected)).isEqualTo(1);
+		assertThat(result(known)).isEqualTo(expected);assertThat(result(unknown)).isNull();assertThat(result(otherDay)).isNull();
+		assertThat(tx(()->entities.createQuery("select e.intakeNextAttemptAt from PlatformWorkEvent e where e.id=:id",LocalDateTime.class).setParameter("id",unknown).getSingleResult()))
+			.isEqualTo(LocalDateTime.ofInstant(NOW,ZoneOffset.UTC));
+		verify(source,never()).verifiedWork(any());verify(source,never()).defer(anyLong());
+		// 날짜를 알 수 없는 비대상은 원래 자동 판정에서 상세 조회 없이 제외된다.
+		scheduler.run();assertThat(result(unknown)).isEqualTo(expected);assertThat(result(otherDay)).isEqualTo(expected);
+		verify(source,never()).verifiedWork(any());assertThat(claims.count()).isZero();assertThat(history.count()).isZero();
+	}
 	private long event(long changeId, String version, long assignmentId, OffsetDateTime occurred,
 		ObjectNode snapshot, String type, String reason) {
 		return tx(() -> {

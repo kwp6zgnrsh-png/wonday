@@ -27,14 +27,26 @@ class ClaimIntakeService {
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
 	public String process(long eventId) {
+		return process(eventId,null,null);
+	}
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+	public String processForDate(long eventId, java.time.LocalDate date, LocalDateTime cutoff) {
+		return process(eventId,date,cutoff);
+	}
+	private String process(long eventId, java.time.LocalDate selectedDate, LocalDateTime cutoff) {
 		// 이벤트별 독립 트랜잭션이다. 업무 조건 미충족은 제외로 완료하고 시스템 오류는 예외로 롤백한다.
 		PlatformClaimEvents.Event event = events.lockPending(eventId);
 		if (event == null) return "ALREADY_PROCESSED";
-		if (!event.activeLink()) return finish(eventId, "INACTIVE_LINK");
-		if (!"CANCELLED".equals(event.type())) return finish(eventId, "NOT_CANCELLED");
-		if (!"WEATHER".equals(event.reasonCode())) return finish(eventId, "NON_WEATHER_REASON");
-
+		if (cutoff != null && !events.withinCutoff(eventId,cutoff)) return "OUTSIDE_BATCH_CUTOFF";
+		String excluded = !event.activeLink() ? "INACTIVE_LINK" : !"CANCELLED".equals(event.type())
+			? "NOT_CANCELLED" : !"WEATHER".equals(event.reasonCode()) ? "NON_WEATHER_REASON" : null;
+		if (excluded != null) {
+			// 상세 조회 없이 제외할 수 있다. 수동 처리에서는 저장된 스냅샷으로 날짜가 확인될 때만 집계한다.
+			if (selectedDate != null && !events.hasSnapshotWorkDate(event,selectedDate)) return "OUTSIDE_BATCH_SCOPE";
+			return finish(eventId,excluded);
+		}
 		PlatformClaimEvents.Work work = events.verifiedWork(event);
+		if (selectedDate != null && !selectedDate.equals(work.workDate())) return "OUTSIDE_SELECTED_WORK_DATE";
 		// 전날 00:00부터 시작 직전까지 허용한다. '직전 24시간'이 아닌 약정 작업지의 달력 날짜 기준이다.
 		// 신규 약정은 GMT+9를 사용하며, 비교할 때는 전날 자정과 사건·근무 시작 시각을 모두 UTC로 맞춘다.
 		LocalDateTime earliestCancellation = work.workDate().minusDays(1).atStartOfDay(ZoneId.of(work.timeZone()))
