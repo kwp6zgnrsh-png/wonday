@@ -11,6 +11,7 @@ import { Contracts, Customers, Reviews, Payments, DecisionDialog } from "./Custo
 import WeatherRetryAction from "../components/WeatherRetryAction";
 import ClaimDocumentsPanel from "../components/ClaimDocumentsPanel";
 import Weather from "./Weather";
+import WeatherBatchPage from "./WeatherBatchPage";
 import type { WeatherViewFilters } from "./Weather";
 import Stations from "./Stations";
 import type { Page } from "../demo/types";
@@ -140,5 +141,5 @@ export default function AdminWorkspace(props: Props) {
   if (props.invalidId) return <section className="panel" role="alert">주소의 조회 번호를 확인해 주세요.</section>;
   if (access.status === "loading") return <section className="panel" role="status">관리자 접근 상태를 확인하고 있어요.</section>;
   if (access.status === "error" || denied) return <section className="panel admin-access-error"><p role="alert">{denied?.message ?? access.error?.message}</p><button className="secondary" onClick={()=>{setDenied(null);access.refresh();}}>접근 상태 다시 확인</button></section>;
-  return props.page === "stations" ? <Catalog onDenied={onDenied}/> : <Records key={`${props.page}:${access.data.id}`} {...props} adminId={access.data.id} onDenied={onDenied}/>;
+  return props.page === "stations" ? <Catalog onDenied={onDenied}/> : props.page === "weather" ? <WeatherBatchPage {...props} adminId={access.data.id} onDenied={onDenied}/> : <Records key={`${props.page}:${access.data.id}`} {...props} adminId={access.data.id} onDenied={onDenied}/>;
 }

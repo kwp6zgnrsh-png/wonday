@@ -22,10 +22,17 @@ class WeatherObservationParser {
 	static final String VERSION = "rda-tenmin-v1";
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss").withResolverStyle(ResolverStyle.STRICT);
 	List<Row> parse(String station, LocalDate date, int expectedCount, List<String> pages) {
-		try { return checked(station, date, expectedCount, pages); }
+		return parse(station,date,expectedCount,pages,false);
+	}
+	/** Read-only source display accepts the provider's wind field without changing model normalization v1. */
+	List<Row> parseSourceView(String station, LocalDate date, int expectedCount, List<String> pages) {
+		return parse(station,date,expectedCount,pages,true);
+	}
+	private List<Row> parse(String station, LocalDate date, int expectedCount, List<String> pages, boolean sourceView) {
+		try { return checked(station, date, expectedCount, pages,sourceView); }
 		catch (WeatherException | IllegalArgumentException | java.time.DateTimeException invalid) { throw new InvalidSource(); }
 	}
-	private List<Row> checked(String station, LocalDate date, int expectedCount, List<String> pages) {
+	private List<Row> checked(String station, LocalDate date, int expectedCount, List<String> pages, boolean sourceView) {
 		if (pages == null || pages.isEmpty() || pages.size() > 20 || pages.stream().anyMatch(java.util.Objects::isNull) || expectedCount < 0 || expectedCount > 144) throw new InvalidSource();
 		List<Row> rows = new ArrayList<>(); var times = new HashSet<LocalDateTime>();
 		for (int i = 0; i < pages.size(); i++) {
@@ -37,7 +44,7 @@ class WeatherObservationParser {
 				if (!times.add(utc)) throw new InvalidSource();
 				var temp = value(item, "temp", 6, false, null);
 				var hum = value(item, "hum", 5, true, new BigDecimal("100"));
-				var wind = value(item, "wn", 6, true, null);
+				var wind = value(item, sourceView && !RdaXml.children(item,"wind").isEmpty() ? "wind" : "wn", 6, true, null);
 				var rain = value(item, "rn", 8, true, null);
 				rows.add(new Row(utc, label, temp.number(), hum.number(), wind.number(), rain.number(),
 					Map.of("temp", temp.quality(), "hum", hum.quality(), "wn", wind.quality(), "rn", rain.quality())));

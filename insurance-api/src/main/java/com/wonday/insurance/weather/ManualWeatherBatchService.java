@@ -31,12 +31,13 @@ class ManualWeatherBatchService {
         List<Target> targets = jdbc.query("""
             select r.station_code,r.observation_date,
               case when r.finished_at is null and a.state='RUNNING' then 'RUNNING' else r.state end,
-              r.wait_reason,r.last_error_code,coalesce(r.last_job_id,a.job_id),coalesce(r.last_attempt_id,a.id)
+              r.wait_reason,r.last_error_code,coalesce(r.last_job_id,a.job_id),coalesce(r.last_attempt_id,a.id),
+              (select collection_id from weather_collection_attempt where id=coalesce(r.last_attempt_id,a.id))
             from weather_daily_request r left join weather_collection_attempt a
               on a.requested_by_member_id=r.requested_by_member_id and a.request_key=r.request_key
             where r.run_date=? and r.observation_date in (?,?) order by r.observation_date,r.station_code
             """, (rs,i) -> new Target(rs.getString(1),rs.getObject(2,LocalDate.class),rs.getString(3),
-                rs.getString(4),rs.getString(5),rs.getObject(6,Long.class),rs.getObject(7,Long.class)), date,date.minusDays(1),date)
+                rs.getString(4),rs.getString(5),rs.getObject(6,Long.class),rs.getObject(7,Long.class),rs.getObject(8,Long.class)), date,date.minusDays(1),date)
             .stream().filter(target->stations.names().containsKey(target.stationCode())).toList();
         int total = stations.names().size() * 2;
         int succeeded = (int)targets.stream().filter(t -> t.state().equals("SUCCEEDED")).count();
@@ -56,7 +57,7 @@ class ManualWeatherBatchService {
             throw new WeatherException(HttpStatus.BAD_REQUEST,"INVALID_WEATHER_DATE","A present or past GMT+9 date is required");
     }
     record Target(String stationCode, LocalDate observationDate, String state, String waitReason,
-                  String errorCode, Long jobId, Long attemptId) {}
+                  String errorCode, Long jobId, Long attemptId, Long collectionId) {}
     record Progress(LocalDate date, OffsetDateTime asOf, String state, int total, int succeeded, int failed,
                     int pending, int waiting, int running, int successRate, List<Target> targets) {}
 }
