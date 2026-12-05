@@ -183,3 +183,13 @@
 .launcher .iphone-widget-label, .launcher .iphone-weather-source { display: block; margin-top: 9px; }
 @media (max-height: 740px) { .launcher .iphone-widgets button { padding: 14px; } }
 .won-imported-onboarding{position:relative}.won-app-picker{position:absolute;z-index:1001;right:12px;bottom:8px;padding:5px 9px;border:1px solid #dce3eb;border-radius:14px;background:#fffffff0;color:#677581;font-family:inherit;font-size:11px;font-weight:500;line-height:1.4;cursor:pointer}.won-app-picker:focus-visible{outline:2px solid #1685e8;outline-offset:2px}
+
+/* A compact launcher action in the status row when the external sidebar is hidden. */
+.won-app-exit { display: none; }
+@media (max-width: 800px) {
+  .won-app-exit { position: absolute; z-index: 4; top: -44px; left: 68px; display: grid; place-items: center; width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: #34434d; cursor: pointer; }
+  .won-app-exit svg { display: block; width: 20px; height: 20px; }
+  .won-app-exit:hover { background: #e9f2fb; }
+  .won-app-exit:focus-visible { outline: 2px solid #1685e8; outline-offset: -2px; background: #e9f2fb; }
+}
+@media (max-width: 450px) { .won-app-exit { top: -40px; } }

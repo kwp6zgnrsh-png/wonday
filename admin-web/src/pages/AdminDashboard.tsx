@@ -8,10 +8,10 @@ import { useAdminQuery } from "../hooks/useAdminQuery";
 import DashboardLayout, { DashboardSelectionEmpty } from "../components/DashboardLayout";
 import PeriodSelect from "../components/PeriodSelect";
 import Icon from "../components/Icon";
+import DashboardWeatherCard from "../components/DashboardWeatherCard";
 import { claimStatus, claimTime, reasonLabel, groupLabel } from "../lib/claimPresentation";
 import type { Page } from "../demo/types";
 
-const contractStatus = (value: string) => ({ ACTIVE: "보장 중", PENDING: "보장 시작 예정", EXPIRED: "만료", CANCELLED: "해지", WITHDRAWN: "철회" }[value] ?? value);
 const statusCount = (data: DashboardCounts, status: string) => data.byStatus.find(row => row.status === status)?.count ?? 0;
 type Props = { onNavigate: (page: Page, id?: number) => void };
 type Denied = (error: AdminApiError) => void;
@@ -43,8 +43,8 @@ function SelectedClaim({ claim, onDenied, onNavigate }: Props & { claim: ClaimSu
     </div>
   </article>;
 }
-function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate }: Props & {
-  data: Dashboard; days: number; onDays: (days: number) => void; refresh: () => void; onDenied: Denied;
+function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate, adminId }: Props & {
+  data: Dashboard; days: number; onDays: (days: number) => void; refresh: () => void; onDenied: Denied; adminId: number;
 }) {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -74,12 +74,7 @@ function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate }: P
       </div>)}</div>
       <details className="live-period-table"><summary>일자별 건수 표로 보기</summary><p>{data.fromDate} ~ {data.toDate} · GMT+9 접수일 기준</p><div className="table-scroll"><table><thead><tr><th scope="col">접수일 (GMT+9)</th><th scope="col">접수 건수</th></tr></thead><tbody>{data.dailyClaims.map(row => <tr key={row.date}><td>{row.date}</td><td>{row.count}건</td></tr>)}</tbody></table></div></details>
     </section>
-    <section className="overview-card live-contract-summary">
-      <div className="overview-card-heading"><h2>가입 계약 현황</h2><button className="workspace-link" onClick={() => onNavigate("contracts")}>계약 목록 보기 <Icon name="arrow" size={16} /></button></div>
-      <div className="overview-number">{data.contracts.total.toLocaleString("ko-KR")}<span>건</span></div>
-      <StatusCounts data={data.contracts} label={contractStatus} />
-      <button className="live-customer-total" onClick={() => onNavigate("customers")}><span className="summary-icon"><Icon name="folder" /></span><span><small>보험 고객</small><strong>{data.customerCount.toLocaleString("ko-KR")}명</strong></span><Icon name="arrow" size={18} /></button>
-    </section>
+    <DashboardWeatherCard adminId={adminId} onDenied={onDenied} onOpenJobs={() => onNavigate("weather")}/>
   </>;
   return <DashboardLayout className="admin-live-dashboard" cards={cards}
     toolbar={<div className="live-dashboard-toolbar"><p>조회 시각: {claimTime(data.generatedAt)}</p><button className="secondary small dashboard-heading-refresh" onClick={refresh}><Icon name="refresh" size={15}/> 대시보드 새로고침</button></div>}
@@ -92,14 +87,14 @@ function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate }: P
       <p className="customer-list-footer">최근 등록 ID 순 최대 10건 · 목록 내 검색·필터</p></div>}
     detail={selected ? <SelectedClaim key={selected.id} claim={selected} onNavigate={onNavigate} onDenied={onDenied} /> : <DashboardSelectionEmpty hasItems={shown.length > 0} />} />;
 }
-function DashboardResults({ days, onDays, onDenied, onNavigate }: Props & { days: number; onDays: (days: number) => void; onDenied: Denied }) {
+function DashboardResults({ days, onDays, onDenied, onNavigate, adminId }: Props & { days: number; onDays: (days: number) => void; onDenied: Denied; adminId: number }) {
   const load = useCallback((signal: AbortSignal) => getAdminDashboard(days, signal), [days]);
   const query = useAdminQuery(load, onDenied);
   if (query.status === "loading") return <section className="panel"><p role="status">대시보드 집계를 불러오는 중이에요.</p><PeriodSelect value={days} onChange={onDays} options={[7, 14]} label="접수 추이 조회 기간" /></section>;
   if (query.status === "error") return <section className="panel admin-query-error"><p role="alert">{query.error.message}</p><button className="secondary" onClick={query.refresh}>다시 조회</button></section>;
-  return <DashboardReady data={query.data} days={days} onDays={onDays} refresh={query.refresh} onDenied={onDenied} onNavigate={onNavigate} />;
+  return <DashboardReady data={query.data} days={days} onDays={onDays} refresh={query.refresh} onDenied={onDenied} onNavigate={onNavigate} adminId={adminId} />;
 }
-function DashboardWorkspace(props: Props & { onDenied: Denied }) {
+function DashboardWorkspace(props: Props & { onDenied: Denied; adminId: number }) {
   const [days, setDays] = useState(7);
   return <DashboardResults key={days} days={days} onDays={setDays} {...props} />;
 }
@@ -110,5 +105,5 @@ export default function AdminDashboard(props: Props) {
   if (access.status === "loading") return <section className="panel"><p role="status">관리자 접근 상태를 확인하고 있어요.</p></section>;
   if (access.status === "error" || accessError) return <section className="panel admin-access-error"><p role="alert">{accessError?.message ?? access.error?.message}</p>
     <button className="secondary" onClick={() => { setAccessError(null); access.refresh(); }}>접근 상태 다시 확인</button></section>;
-  return <DashboardWorkspace key={access.data.id} {...props} onDenied={onDenied} />;
+  return <DashboardWorkspace key={access.data.id} {...props} onDenied={onDenied} adminId={access.data.id} />;
 }
