@@ -1,0 +1,22 @@
+# docker compose -f compose.yaml -f compose.worker.yaml --profile worker up -d weather-worker
+services:
+  weather-worker:
+    profiles: [worker]
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: wonday
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      RABBITMQ_VHOST: /
+      WORKER_STATE_PATH: /state/responses.sqlite3
+    volumes:
+      - weather-worker-state:/state
+volumes:
+  weather-worker-state:
