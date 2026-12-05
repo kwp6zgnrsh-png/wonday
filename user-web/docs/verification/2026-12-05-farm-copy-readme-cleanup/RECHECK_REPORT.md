@@ -33,7 +33,7 @@
 | 추적 안 된 파일 | 없음 (이 기록 제외) |
 
 - 변경량은 +8/−8이다. 각 파일에서 문구가 든 줄만 바뀌었다(README 5줄, 나머지 각 1줄).
-- 원본 diff는 `before/target.diff`에 보관했다.
+- 최초 검증 당시 원본 diff는 로컬 `before/target.diff`에 저장했다. PR의 P3 지적을 보완하면서 당시 원본을 손실 없이 [JSON 증빙](before/target-diff.json)으로 보존했다. 저장소에서 검토할 원본 증빙은 이 JSON이며, 현재 코드에서 새로 생성한 diff가 아니다.
 
 ## 실행 환경
 
@@ -189,7 +189,7 @@
 - `before/`
   - `git.txt`, `status.txt`, `hashes.txt`, `shared-cache.txt`
   - `target-hashes.txt`, `unstaged-name-status.txt`, `unstaged-diff.sha256`
-  - `target.diff`: 원본 diff. 빈 문맥 줄 공백은 patch 형식 보존을 위해 그대로 두었다.
+  - [target-diff.json](before/target-diff.json): P3 보완 시 추가한 최초 검증 원본 증빙. 원본의 빈 문맥 줄 공백·줄바꿈·마지막 줄을 그대로 보존했다. 로컬 원본 `target.diff` 대신 이 JSON을 저장소 증빙으로 제공한다.
   - `versions.txt`, `generated-mtimes.txt`
 - `after/`
   - `git.txt`, `status.txt`, `changed-files.txt`(빈 파일), `shared-cache.txt`
@@ -199,3 +199,10 @@
   - `step2-full/`: `npm-test.cmd`, `npm-test.log`
   - `step3-lint/`: `lint.cmd`, `lint.log`
   - `step4-build/`: `build.cmd`, `build.log`
+
+## P3 원본 diff 증빙 보완 (2026-12-05)
+
+- [원본 JSON](before/target-diff.json)의 `diffLines`를 빈 문자열로 결합하고 UTF-8로 인코딩하면 최초 원본 바이트가 복원된다. 원본의 공백과 줄바꿈을 제거하거나 정규화하지 않는다.
+- 복원한 바이트의 SHA-256은 `9dbd4cda39b2eb266aaa498c175d2372ea44c13bbdc6127b894c241357f474a3`이며, 당시 [해시 기록](before/unstaged-diff.sha256)과 같다.
+- JSON 왕복 복원 결과와 로컬 원본의 바이트·해시 일치, 보고서의 증빙 경로를 정적으로 확인했다. 위 최초 검증 결과와 이후 재검증 결과는 변경하지 않았다.
+- 이번 보완에서는 제품 코드 변경·테스트 실행·실제 DB 접근·스테이징·커밋·푸시를 하지 않았다.
