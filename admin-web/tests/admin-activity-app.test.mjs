@@ -3,17 +3,18 @@ import {after,afterEach,beforeEach,test} from "node:test";
 import {installDom,installFetch,json,empty,flush,click,byText,setInput,viteServer} from "./support.mjs";
 import {ADMIN} from "./fixtures.mjs";
 installDom();const {act,createElement:h}=await import("react");const {createRoot}=await import("react-dom/client");
-const vite=await viteServer();after(()=>vite.close());const {default:App}=await vite.ssrLoadModule("/src/App.tsx");
+// The original private audit component/API contract is retained independently of the new monitor route.
+const vite=await viteServer();after(()=>vite.close());const {default:App}=await vite.ssrLoadModule("/src/pages/ActivityLogs.tsx");
 let fx,root,container;
 const row={id:"CLAIM:2",scope:"CLAIM",sourceId:2,occurredAt:"2026-12-03T09:00:00+09:00",finishedAt:null,actorId:7,actorName:"심사 담당자",action:"REJECT",targetId:108,contractId:208,targetLabel:"접수 #108",fromStatus:"REVIEWING",toStatus:"REJECTED",reason:"취소 확인서 보완 필요",outcome:"SUCCESS"};
 const base="/api/insurance/admin/activity-logs?scope=ALL&limit=20";
 const cursor=Buffer.from("2026-12-03T00:00|0|2").toString("base64url");
 beforeEach(()=>{fx=installFetch();fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN)).always("GET",base,()=>json(200,{items:[row],hasMore:true,nextCursor:cursor}));});
 afterEach(async()=>{if(root){await act(async()=>root.unmount());container.remove();root=null;}});
-async function mount(){history.replaceState(null,"","/#activity");container=document.createElement("div");document.body.append(container);root=createRoot(container);await act(async()=>{root.render(h(App));await flush();});}
+async function mount(){history.replaceState(null,"","/#activity");container=document.createElement("div");document.body.append(container);root=createRoot(container);await act(async()=>{root.render(h(App,{navigate(){}}));await flush();});}
 async function press(text){await act(async()=>{click(byText(container,"button",text));await flush();});}
 test("活動ログ 탭에서 서버 시각·담당자·대상·상태·사유를 표시하고 재조회",async()=>{
- await mount();assert.equal(container.querySelector('[aria-label="관리자 메뉴"] [aria-current=page]').textContent,"활동 로그");
+ await mount();
  const table=container.querySelector(".activity-results");for(const value of ["심사 담당자","접수 #108","계약 #208","심사 중","반려","취소 확인서 보완 필요"])assert.ok(table.textContent.includes(value));
  const before=fx.calls.filter(c=>c.url===base).length;await press("로그 새로고침");assert.equal(fx.calls.filter(c=>c.url===base).length,before+1);
  assert.ok(fx.calls.every(c=>c.method==="GET"));
