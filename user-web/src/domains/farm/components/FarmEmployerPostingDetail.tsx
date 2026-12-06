@@ -1,3 +1,4 @@
+import FarmPostingRegionPanel from "./FarmPostingRegionPanel";
 import FarmIcon from "./FarmIcon";
 import { useState } from "react";
 import FarmRecruitmentClosePanel from "./FarmRecruitmentClosePanel";
@@ -102,6 +103,7 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
     {posting && <>
       <FarmJobOverview job={employerPostingCard(posting, String(memberId))} openDays={posting.schedules.filter(x => x.recruiting).length} collapsible />
 
+      {!posting.districtCode && postingRegionActions && <FarmPostingRegionPanel key={memberId + ":" + postingId} memberId={memberId} postingId={postingId} sourceLoading={query.loading} sourceToken={posting} actions={{ ...postingRegionActions, busy: actionBusy }} onChanged={query.refresh} />}
       <section className="farm-detail-dates" aria-label="날짜별 모집 현황">
         <div className="farm-employer-dates-heading"><h3>날짜별 모집 현황</h3><button type="button" className="farm-results-refresh" aria-label="내 공고 새로고침" title="내 공고 새로고침" disabled={query.loading || !!query.error} onClick={query.refresh}><FarmIcon name="refresh" /></button></div>
         {posting.schedules.map(row => <section className="farm-employer-schedule" key={row.workScheduleId} aria-label={row.workDate + " 모집 현황"}>

@@ -2295,3 +2295,5 @@
 .farm-ui .farm-employer-profile-metrics > button::after { display: none; }
 .farm-ui .farm-employer-profile-metrics > button > span { order: -1; }
 .farm-ui .farm-employer-profile-metrics > button > .farm-icon-line { position: absolute; right: 12px; bottom: 14px; width: 18px; height: 18px; color: var(--farm-green); }
+
+.farm-edit-blocked-reason { margin: 8px 0 12px; color: #52695c; font-size: 13px; line-height: 1.5; }

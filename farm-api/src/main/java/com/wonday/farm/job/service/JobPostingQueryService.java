@@ -81,7 +81,7 @@ public class JobPostingQueryService {
                 posting.getHeadcount(), posting.getDailyWage(), rows, posting.getLatitude(), posting.getLongitude(), posting.getWorkGroupId(),
                 codes.cropName(posting.getCropCode()), codes.workTypeName(posting.getWorkTypeCode()),
                 counts == null ? 0 : counts.getApplicantCount(), counts == null ? 0 : counts.getPendingCount(),
-                rows.stream().anyMatch(MyJobPostingsResponse.Schedule::recruiting));
+                rows.stream().anyMatch(MyJobPostingsResponse.Schedule::recruiting), posting.getProvinceCode(), posting.getDistrictCode());
         }).toList();
         return new MyJobPostingsResponse(items, new MyJobPostingsResponse.Summary(items.size(),
             items.stream().filter(MyJobPostingsResponse.Posting::recruiting).count(),

@@ -151,6 +151,7 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
       {actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
       <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button></> : <>
       <button type="button" className="secondary" title={blocked || undefined} disabled={!!blocked || actions.busy || entry?.loading || entry?.unresolved} onClick={event => { void begin(event.currentTarget); }}>날짜·시간 수정</button>
+      {blocked && <p className="farm-edit-blocked-reason">{blocked}</p>}
 
       {entry?.loading && <p role="status">최신 일정을 확인하고 있어요.</p>}
       {entry?.saving && <p role="status">일정을 저장하고 있어요.</p>}

@@ -149,6 +149,7 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
       <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button></> : <>
       <div className="farm-work-group-heading"><p className="farm-posting-workgroup"><span>작업군</span><strong>{workGroupName(displayed.posting.workGroupId)}</strong></p>
         <button type="button" className="secondary" title={blocked || undefined} disabled={!!blocked || sourceLoading || actions.busy || entry?.loading || entry?.unresolved} onClick={event => { void begin(event.currentTarget); }}>작업군 수정</button></div>
+      {blocked && <p className="farm-edit-blocked-reason">{blocked}</p>}
 
 
       {entry?.loading && <p role="status">최신 공고와 전체 일정 버전을 확인하고 있어요.</p>}

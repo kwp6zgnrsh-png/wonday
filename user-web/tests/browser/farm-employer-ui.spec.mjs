@@ -4,11 +4,11 @@ import {OPTIONS} from '../farm-job-create-support.mjs';
 import {options} from '../farm-job-server-search-support.mjs';
 import {empPosting,mineBody} from '../farm-employer-support.mjs';
 
-async function enterFarm(page){
+async function enterFarm(page,mine=mineBody([empPosting(1)])){
  await page.setViewportSize({width:1400,height:1000});
  await page.route('https://fonts.googleapis.com/**',r=>r.abort());
  await page.route('https://fonts.gstatic.com/**',r=>r.abort());
- await page.route(/^http:\/\/127\.0\.0\.1:5178\/api\//,r=>{const path=new URL(r.request().url()).pathname;return r.fulfill({json:path.endsWith('/auth/me')?EMPLOYER:path.endsWith('/job-postings/options')?OPTIONS:path.endsWith('/job-search/options')?options():path.endsWith('/job-postings/mine')?mineBody([empPosting(1)]):{unreadCount:0,totalCount:0}})});
+ await page.route(/^http:\/\/127\.0\.0\.1:5178\/api\//,r=>{const path=new URL(r.request().url()).pathname;return r.fulfill({json:path.endsWith('/auth/me')?EMPLOYER:path.endsWith('/job-postings/options')?OPTIONS:path.endsWith('/job-search/options')?options():path.endsWith('/job-postings/mine')?mine:{unreadCount:0,totalCount:0}})});
  await page.goto('/');await page.locator('.studio-links button').nth(1).click();
 }
 for(const width of [390,320])test(`고용주 등록: 주소 통합·30분 시간·선택창 경계 (${width}px)`,async({page})=>{
@@ -34,4 +34,11 @@ test('고용주 홈은 통계 두 칸, MY는 전체 통계 네 칸',async({page}
  await page.locator('.bottom-nav button').last().click();
  await expect(page.locator('.farm-employer-profile-metrics button')).toHaveCount(4);
  await expect(page.locator('.farm-employer-profile-metrics button > span')).toHaveText(['등록 공고','모집 중','지원자','지원 대기']);
+});
+
+for(const blocked of ['confirmed','started'])test('수정 불가 사유는 터치·키보드 조작 전에도 표시: '+blocked,async({page})=>{
+ const posting=empPosting(1,{provinceCode:'41',districtCode:'41500',...(blocked==='confirmed'?{schedules:[{workScheduleId:11,workDate:'2026-12-20',plannedStartAt:'2026-12-20T08:00:00',plannedEndAt:'2026-12-20T17:00:00',breakStartAt:null,breakEndAt:null,status:'OPEN',termsVersion:1,applicantCount:1,pendingCount:0,confirmedCount:1,remainingSlots:2,recruiting:true}]}:{})});
+ const mine=mineBody([posting],{},blocked==='started'?'2026-12-22T00:00:00Z':'2026-12-10T00:00:00Z');
+ await enterFarm(page,mine);await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:/\[가상\] 고용주 공고 1/}).first().click();
+ for(const panel of ['.farm-schedule-update','.farm-work-group-update']){const reason=page.locator(panel+' .farm-edit-blocked-reason').first();await expect(reason).toBeVisible();await page.keyboard.press('Tab');await expect(reason).toBeVisible();await expect(reason).toContainText(blocked==='confirmed'?'확정 근무':'이미 시작');await expect(page.locator(panel).first().getByRole('button',{name:panel.includes('schedule')?'날짜·시간 수정':'작업군 수정',exact:true})).toBeDisabled();}
 });

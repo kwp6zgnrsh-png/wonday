@@ -55,6 +55,17 @@ class JobPostingQueryServiceAggregationTest {
 	private final JobPostingQueryService service = new JobPostingQueryService(members, postings, schedules, codes, clock);
 	private final Member employer = member(EMPLOYER_ID, MemberRole.EMPLOYER);
 
+    @Test
+    void mineIncludesMissingAndConfirmedRegionCodes() {
+        var legacy = posting(1L, 2, "Asia/Seoul");
+        stub(List.of(legacy), List.of());
+        assertThat(only(service.findMine(EMPLOYER_ID)).districtCode()).isNull();
+        legacy.confirmSearchRegion("41", "41500", LocalDateTime.of(2026, 12, 6, 0, 0));
+        var result = only(service.findMine(EMPLOYER_ID));
+        assertThat(result.provinceCode()).isEqualTo("41");
+        assertThat(result.districtCode()).isEqualTo("41500");
+    }
+
 	@Nested
 	@DisplayName("모집 중 판정")
 	class Recruiting {
