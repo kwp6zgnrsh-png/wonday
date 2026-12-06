@@ -168,7 +168,7 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
       <button type="button" className="secondary farm-schedule-cancellation-trigger"
         disabled={!guidance.canStart || sourceLoading || loading || actions.busy}
         onClick={event => { void load(event.currentTarget); }}>이 날짜 모집 취소</button>
-      <p className="fine">확정 근무가 없는 날짜의 모집을 취소해요. 지원 내역은 보존돼요.</p>
+
       {blocked && <p className="fine">{blocked}</p>}
       {loading && <p role="status">최신 일정과 조건 버전을 확인하고 있어요.</p>}
       {entry?.phase === "submitting" && <p role="status">모집 취소를 처리하고 있어요.</p>}

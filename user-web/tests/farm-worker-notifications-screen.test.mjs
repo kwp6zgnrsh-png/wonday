@@ -25,7 +25,7 @@ afterEach(async () => { await act(async () => root.unmount()); container.remove(
 
 test("근로자 제목·설명·건수, 고용주 문구 없음", async () => {
   await draw(); assert.ok($('[aria-label="근로자 알림"]')); assert.equal($('[aria-label="고용주 지원 알림"]'), null);
-  assert.match(text(), /지원·근무 알림/); assert.match(text(), /선정·조건 변경·근무 변경 소식/); assert.match(text(), /읽지 않은 알림 1건/);
+  assert.match(text(), /지원·근무 알림/); assert.match(text(), /읽지 않은 알림 1건/);
   assert.doesNotMatch(text(), /이력서 알림|새 지원 접수/);
 });
 test("사건 6종 이름·제목·근무일·읽음 상태, 근로자 이름 줄 없음", async () => {
@@ -76,4 +76,12 @@ test("미확정 알림 재확인 버튼은 같은 알림 mark만, 이동 없음;
   await press(btn("같은 알림 읽음 결과 확인")); assert.deepEqual(calls, [["mark", 7]]); assert.deepEqual(opened, []);
   await draw({ busy: true, data: { pending: [7] } });
   for (const b of rows()) assert.equal(b.disabled, true); assert.equal(btn("같은 알림 읽음 결과 확인").disabled, true); assert.equal(btn("전체").disabled, true);
+});
+
+test("전체·읽음·읽지 않음 필터와 제목 옆 새로고침 아이콘", async()=>{
+  await draw();
+  assert.deepEqual([...container.querySelectorAll('[aria-label="알림 분류"] button')].map(button=>button.textContent),["전체","읽음","읽지 않음"]);
+  await press(btn("읽음"));assert.deepEqual(calls.at(-1),["status","READ"]);
+  const refresh=container.querySelector('.farm-notifications-heading button[aria-label="처음부터 새로 조회"]');
+  assert.ok(refresh);await press(refresh);assert.deepEqual(calls.at(-1),["first"]);
 });

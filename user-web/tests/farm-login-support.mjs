@@ -142,7 +142,7 @@ export async function viteServer(env = {}) {
 
 // ── DOM 조회 도우미 ──
 export const byText = (root, selector, text) =>
-  [...root.querySelectorAll(selector)].find(el => el.textContent.replace(/\s+/g, " ").trim().includes(text));
+  [...root.querySelectorAll(selector)].find(el => [el.textContent, el.getAttribute("aria-label") || ""].some(value => value.replace(/\s+/g, " ").trim().includes(text)));
 export function setInput(input, value) {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value").set;
   setter.call(input, value);

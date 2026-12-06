@@ -175,7 +175,7 @@ class EmployerNotificationApiTest {
 			assertThat(page.hasMore()).isFalse();
 			assertThat(page.nextCursor()).isNull();
 			var call = jdbc.calls.getFirst();
-			assertThat(normalized(call.sql())).contains("order by id desc limit ?").contains("(?='all' or read_at_utc is null)");
+			assertThat(normalized(call.sql())).contains("order by id desc limit ?").contains("case ? when 'read' then read_at_utc is not null");
 			assertThat(call.args()).containsExactly(EMPLOYER_ID, "EMPLOYER", "ALL", null, null, 21);
 			assertRecipientScoped(jdbc, EMPLOYER_ID);
 		}
@@ -220,7 +220,7 @@ class EmployerNotificationApiTest {
 		}
 
 		@ParameterizedTest(name = "잘못된 status·limit \"{0}\" → 400, SQL 없음")
-		@ValueSource(strings = {"status=READ", "status=all", "limit=0", "limit=101", "limit=-1", "limit=abc", "limit=1000"})
+		@ValueSource(strings = {"status=INVALID", "status=all", "limit=0", "limit=101", "limit=-1", "limit=abc", "limit=1000"})
 		void invalidFilter(String pair) {
 			String[] kv = pair.split("=");
 			String status = kv[0].equals("status") ? kv[1] : null, limit = kv[0].equals("limit") ? kv[1] : null;

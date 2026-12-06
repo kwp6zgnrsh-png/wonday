@@ -54,22 +54,23 @@ export function FarmFilterFields({ fields, filters, jobs, onChange }: {
   );
 }
 
-export function FarmSearchEditor({ applied, jobs, onApply, regionContent, onPanelChange }: {
+export function FarmSearchEditor({ applied, jobs, onApply, regionContent, onPanelChange, showTime = true }: {
+  showTime?: boolean;
   regionContent?: ReactNode;
   onPanelChange?: (panel: number) => void;
   applied: FarmSearchFilters;
   jobs: FarmJob[];
   onApply: (filters: FarmSearchFilters) => void;
 }) {
-  const active = normalizeFarmSearchFilters(applied);
-  const [draft, setDraft] = useState(() => normalizeFarmSearchFilters(applied));
+  const active = normalizeFarmSearchFilters(showTime ? applied : { ...applied, startTime: "", endTime: "" });
+  const [draft, setDraft] = useState(() => active);
   const [panel, setPanel] = useState(active.dates.length || active.startTime || active.endTime ? 3 : active.crop.length || active.group.length ? 1 : active.experience.length || active.type.length ? 2 : 0);
   const normalizedDraft = normalizeFarmSearchFilters(draft);
   const fieldLabels: Record<keyof FarmFilters, string> = {
     region: "근무지역", group: "작물 분류", crop: "품목", experience: "경력", type: "작업형태", query: "검색어",
   };
   function updateFilters(value: FarmSearchFilters) {
-    const next = normalizeFarmSearchFilters(value);
+    const next = normalizeFarmSearchFilters(showTime ? value : { ...value, startTime: "", endTime: "" });
     setDraft(next);
     if (!farmScheduleError(next)) onApply(next);
   }
@@ -87,12 +88,12 @@ export function FarmSearchEditor({ applied, jobs, onApply, regionContent, onPane
       <div className="farm-segmented farm-search-panel-tabs" role="group" aria-label="검색 조건 분류">
         {filterPanels.map(({ label, icon }, index) => (
           <button key={label} type="button" aria-pressed={index === panel} onClick={() => { setPanel(index); onPanelChange?.(index); }}>
-            <FarmIcon name={icon} />{label}
+            <FarmIcon name={icon} />{!showTime && index === 3 ? "근무일" : label}
           </button>
         ))}
       </div>
       {panel === 0 && regionContent ? regionContent : <>
-      {panel === 3 ? <FarmScheduleFilter filters={normalizedDraft} onChange={updateFilters} /> : <div className="farm-multi-fields">
+      {panel === 3 ? <FarmScheduleFilter showTime={showTime} filters={normalizedDraft} onChange={updateFilters} /> : <div className="farm-multi-fields">
         {filterPanels[panel].fields.map((field) => <FarmMultiSelect key={field} label={fieldLabels[field]}
           options={options[field]} selected={draft[field]}
           onChange={(values) => updateFilters(updateFarmSearchSelection(draft, field, values, jobs))} />)}

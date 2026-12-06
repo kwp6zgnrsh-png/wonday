@@ -1734,7 +1734,6 @@
 .farm-ui .farm-signup .demo-sms > button.secondary { margin: 8px 0 0; }
 .farm-ui .farm-signup .farm-signup-account { margin: 16px 0 0; }
 
-
 /* 실제 공고 조회 상태와 날짜별 일정 */
 .farm-ui .farm-query-notice { padding: 12px 14px; margin: 12px 0; border-radius: 12px; background: #e8f3ec; line-height: 1.6; }
 .farm-ui .farm-query-caption { color: var(--farm-muted); font-size: .9em; line-height: 1.6; }
@@ -2148,3 +2147,151 @@
 .farm-ui .farm-list-results-band { background: #f1f7ef; }
 
 .farm-region-filter-label { display: inline-block; flex-shrink: 0; white-space: nowrap; line-height: 1.2; text-align: center; }
+
+.farm-ui .farm-list-intro:has(> .farm-results-refresh) { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.farm-ui .farm-list-intro:has(> .farm-results-refresh) h2 { margin: 0; }
+.farm-employer-query:empty { display: none; }
+
+.farm-ui .farm-search-editor .farm-active-filters button,
+.farm-ui .farm-search-editor .farm-schedule-picked button:not(:last-child) { background: #cce3cb; border-color: #6b9973; color: #194c30; font-weight: 650; }
+
+.farm-create-location-details { min-width: 0; margin: 2px 0; border: 1px solid #cbdcc7; border-radius: 12px; }
+.farm-create-location-details > summary { padding: 12px 14px; background: #edf5e9; border-radius: 12px; color: var(--farm-dark); font-weight: 650; cursor: pointer; }
+.farm-create-location-details[open] { padding: 0 12px 12px; }
+.farm-create-location-details[open] > summary { margin: 0 -12px 12px; }
+.farm-create-location-details .farm-workplace-picker, .farm-create-location-details .farm-search-region-fields { margin: 0 0 10px; }
+
+.farm-ui .farm-create-fields > .farm-workplace-picker-compact { border: 0; padding: 0; gap: 8px; margin: 0; }
+.farm-ui .farm-workplace-picker-compact > .secondary { width: 100%; margin: 0; }
+
+.farm-ui .farm-search-region-fields .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.farm-ui .farm-search-region-fields .form-grid > label { min-width: 0; margin: 0; }
+.farm-ui .farm-search-region-fields .form-grid select { width: 100%; min-width: 0; height: 48px; white-space: nowrap; padding-inline: 10px 28px; }
+
+.farm-ui .farm-create-fields > .farm-search-region-fields { display: grid; gap: 10px; margin: 0; }
+.farm-ui .farm-create-fields > .farm-search-region-fields > h3 { margin: 0; }
+@supports (appearance: base-select) {
+  .farm-ui .farm-create-fields select::picker(select) { width: anchor-size(width); min-width: anchor-size(width); max-width: anchor-size(width); box-sizing: border-box; }
+  .farm-ui .farm-create-fields select option { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+}
+
+.farm-ui .farm-create-fields .farm-create-region-confirm { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; margin: 4px 0 0; line-height: 1.5; }
+.farm-ui .farm-create-fields .farm-create-region-confirm input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; }
+
+.farm-ui .farm-create-times { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.farm-ui .farm-create-times > div { min-width: 0; }
+.farm-ui .farm-create-pay-divider { width: 100%; margin: 12px 0 6px; border: 0; border-top: 1px solid #b9d0bc; }
+.farm-ui .farm-create-times .farm-time-options > button { width: 100%; min-width: 0; min-height: 36px; padding: 7px 3px; margin: 0; border: 0; border-radius: 7px; background: #f2f7ef; color: #31583d; font-size: 13px; text-align: center; }
+.farm-ui .farm-create-times .farm-time-options > button:hover, .farm-ui .farm-create-times .farm-time-options > button[aria-pressed="true"] { background: #d0e6d4; color: #164e30; }
+
+/* Selected conditions share one high-contrast treatment across both roles. */
+.farm-ui .phone :is(.farm-search-editor, .farm-server-preferences, .farm-create-fields) :is(.farm-active-filters, .farm-workday-chips) > button,
+.farm-ui .phone .farm-schedule-picked > button[aria-label],
+.farm-ui .phone .farm-search-condition-values > .farm-selected-condition,
+.farm-ui .phone .farm-search-condition-summary > .farm-search-condition-item > button.has-selection,
+.farm-ui .phone :is(.farm-crop-families, .farm-time-options) > button[aria-pressed="true"],
+.farm-ui .phone :is(.farm-multi-options, .farm-crop-detail-options, .farm-search-work-groups) label:has(input:checked) {
+  background: var(--farm-green); border-color: var(--farm-green); color: #fff; font-weight: 650;
+}
+.farm-ui .phone :is(.farm-search-editor, .farm-server-preferences, .farm-create-fields) :is(.farm-active-filters, .farm-workday-chips) > button:hover,
+.farm-ui .phone .farm-schedule-picked > button[aria-label]:hover { background: #194e34; border-color: #194e34; color: #fff; }
+.farm-ui .phone .farm-search-condition-summary button.has-selection :is(b, span),
+.farm-ui .phone :is(.farm-crop-families, .farm-multi-options, .farm-crop-detail-options, .farm-search-work-groups) :is(button[aria-pressed="true"], label:has(input:checked)) :is(span, small) { color: #fff; }
+
+.farm-ui .phone :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]), select, textarea),
+.farm-ui .phone .farm-time-picker > summary {
+  background-color: #edf6e9;
+  border-color: #c5dbc0;
+  color: var(--farm-ink);
+}
+.farm-ui .phone input:autofill {
+  background-color: #edf6e9;
+  box-shadow: inset 0 0 0 1000px #edf6e9;
+}
+.farm-ui .phone input:-webkit-autofill,
+.farm-ui .phone input:-webkit-autofill:hover,
+.farm-ui .phone input:-webkit-autofill:focus {
+  -webkit-box-shadow: inset 0 0 0 1000px #edf6e9;
+  -webkit-text-fill-color: var(--farm-ink);
+}
+.farm-ui .phone .farm-workplace-picker > .secondary:first-of-type {
+  background: var(--farm-green);
+  border: 1px solid var(--farm-green);
+  color: #fff;
+  font-weight: 650;
+}
+.farm-ui .phone .farm-workplace-picker > .secondary:first-of-type:not(:disabled):hover {
+  background: #194e34;
+  border-color: #194e34;
+}
+.farm-ui .farm-create-time-notice { padding: 12px 14px; margin: 4px 0; border: 1px solid #c5dbc0; border-radius: 12px; background: #edf6e9; color: #315a3f; }
+.farm-ui .farm-create-time-notice p { display: flex; align-items: flex-start; gap: 7px; margin: 0; font-size: calc(12px * var(--farm-font-scale, 1)); line-height: 1.6; }
+.farm-ui .farm-create-time-notice p + p { margin-top: 2px; }
+.farm-ui .farm-create-time-notice p > span:first-child { flex-shrink: 0; color: var(--farm-green); font-weight: 700; }
+
+.farm-ui .phone .farm-create-fields .farm-search-region-fields > .farm-workplace-picker-compact { border: 0; border-radius: 0; padding: 0; margin: 0; gap: 8px; background: transparent; }
+.farm-ui .phone .farm-create-fields .farm-workplace-picker-compact > .secondary:first-of-type { width: 100%; margin: 0; }
+
+.farm-ui .phone .farm-create-fields .farm-search-region-fields input[name="place"] { margin-bottom: 0; }
+.farm-ui .phone .farm-create-fields .farm-search-region-fields > .farm-workplace-picker-compact { gap: 6px; }
+.farm-ui .phone .farm-create-fields .farm-workplace-picker-compact > .farm-auth-error { margin: 0; padding: 10px 12px; }
+
+/* Registration: one rhythm for fields, one for labels and helper text. */
+.farm-ui .phone .farm-create-fields { gap: 16px; }
+.farm-ui .phone .farm-create-fields .form-grid { gap: 16px 10px; margin: 0; }
+.farm-ui .phone .farm-create-fields label:not(.farm-create-region-confirm) { display: grid; gap: 6px; margin: 0; }
+.farm-ui .phone .farm-create-fields :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { margin-block: 0; }
+.farm-ui .phone .farm-create-fields > .fine { margin: -10px 0 0; }
+.farm-ui .phone .farm-create-fields > .farm-search-region-fields { gap: 16px; margin: 0; }
+.farm-ui .phone .farm-create-fields .farm-search-region-fields > .farm-workplace-picker-compact { margin-top: -10px; }
+.farm-ui .phone .farm-create-fields .farm-create-region-confirm { margin: 0; }
+.farm-ui .phone .farm-create-fields .farm-time-picker { margin-top: 6px; }
+
+.farm-ui .farm-work-management > .farm-empty > .primary { justify-content: center; text-align: center; }
+
+.farm-employer-dates-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.farm-employer-dates-heading > h3 { margin: 0; }
+
+.farm-ui .farm-posting-region .sheet .farm-region-confirm-row { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; margin: 14px 0; line-height: 1.5; }
+.farm-ui .farm-posting-region .sheet .farm-region-confirm-row input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; }
+.farm-ui .farm-posting-region .sheet .farm-region-review { justify-content: center; text-align: center; }
+
+.farm-ui .farm-posting-applicant-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 14px 0; }
+.farm-ui .farm-posting-applicant-toolbar > label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.farm-ui .farm-posting-applicant-toolbar select { width: 82px; min-width: 0; min-height: 38px; margin: 0; padding: 7px 10px; }
+
+.farm-ui .farm-posting-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.farm-ui .farm-posting-stats > div, .farm-ui .farm-posting-workgroup { padding: 12px 14px; border: 1px solid #c5dbc0; border-radius: 12px; background: #edf6e9; }
+.farm-ui .farm-posting-stats dt, .farm-ui .farm-posting-workgroup > span { font-size: 12px; color: var(--farm-muted); }
+.farm-ui .farm-posting-stats dd { margin: 4px 0 0; font-size: 18px; font-weight: 700; color: var(--farm-dark); }
+.farm-ui .farm-posting-workgroup { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.farm-ui .farm-posting-workgroup > strong { color: var(--farm-dark); font-size: 14px; }
+
+.farm-ui .farm-employer-time-info { padding: 12px; margin: 12px 0; border: 1px solid #c5dbc0; border-radius: 12px; background: #edf6e9; }
+.farm-ui .farm-employer-time-info > p { margin: 0; line-height: 1.6; font-size: 13px; }
+.farm-ui .farm-employer-time-info > p + p { margin-top: 4px; }
+.farm-ui .farm-employer-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.farm-ui .farm-employer-counts > div { padding: 12px; border: 1px solid #c5dbc0; border-radius: 10px; background: #f2f7ef; }
+.farm-ui .farm-employer-counts dt { font-size: 12px; }
+.farm-ui .farm-employer-counts dd { margin: 6px 0 0; text-align: left; color: var(--farm-dark); font-size: 18px; }
+
+.farm-ui .farm-posting-applicant { margin: 14px 0; padding: 16px; border: 1px solid #c5dbc0; border-radius: 14px; background: #fff; }
+.farm-ui .farm-posting-applicant > h4 { margin: 0 0 6px; font-size: 16px; }
+.farm-ui .farm-posting-applicant > p { margin: 0 0 12px; color: var(--farm-muted); font-size: 13px; }
+.farm-ui .farm-posting-applicant > ul { list-style: none; margin: 0; padding: 0; }
+.farm-ui .farm-posting-applicant li + li { margin-top: 8px; }
+.farm-ui .farm-posting-applicant li > button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 0; padding: 12px; text-align: left; border: 1px solid #c5dbc0; border-radius: 10px; }
+.farm-posting-applicant-date { display: grid; gap: 4px; min-width: 0; }
+.farm-posting-applicant-date small { font-size: 12px; }
+.farm-posting-applicant-open { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 12px; }
+.farm-posting-applicant-open .farm-icon-line { width: 16px; height: 16px; }
+
+.farm-notifications-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.farm-notifications-heading > h2 { margin: 0; }
+.farm-ui .farm-notifications > .farm-segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.farm-ui .farm-employer-profile-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; background: transparent; border: 0; overflow: visible; }
+.farm-ui .farm-employer-profile-metrics > button { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 34px 14px 14px; border: 1px solid #d6e5d1; border-radius: 12px; background: #f3f8ef; text-align: left; }
+.farm-ui .farm-employer-profile-metrics > button::after { display: none; }
+.farm-ui .farm-employer-profile-metrics > button > span { order: -1; }
+.farm-ui .farm-employer-profile-metrics > button > .farm-icon-line { position: absolute; right: 12px; bottom: 14px; width: 18px; height: 18px; color: var(--farm-green); }

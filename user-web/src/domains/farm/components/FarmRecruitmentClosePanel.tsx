@@ -88,7 +88,7 @@ export default function FarmRecruitmentClosePanel({memberId,postingId,scheduleId
  const receipt=entry?.lastSuccess??entry?.result;
  const checking=entry?.phase==="submitting";
  return <section ref={panelRef} tabIndex={-1} className="farm-recruitment-close" aria-label="날짜별 모집 마감">
-   <p className="fine">모집 마감은 확정 근무를 유지하고 현재 회차의 지원 대기자만 미선정으로 정리해요. 근무 취소와는 별개예요.</p>
+
    {!actions.ready?<><p role="status">로그인 상태를 확인한 뒤 마감을 진행해 주세요.</p><button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button></>:<>
      {receipt&&<div className="farm-query-notice" role="status"><p>요청 당시 모집 마감 결과</p>
        <p>마감 이력 {receipt.closureId??"없음"} · 마감일시 {at(receipt.closedAt)}</p>
