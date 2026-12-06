@@ -76,7 +76,7 @@ test("[회귀] 조회 인원·다음 페이지가 상세 왕복 뒤에도 유지
   await press(box().querySelector("li button")); await press(btn("← 지원자별 보기로"));
   assert.equal(box().querySelector("select").value, "50"); assert.deepEqual(lastQuery(), { status: "ALL", limit: "50", cursor: "c50" }); assert.match(box().textContent, /가상 지원자 2/);
 });
-test("[회귀] 지원자별 보기에서 연 상세의 뒤로 버튼 문구는 '지원자별 보기로'", async () => { await open(); await press(box().querySelector("li button")); assert.equal(btn("← 지원자별 보기로")?.textContent, "← 지원자별 보기로"); assert.equal(btn("← 날짜별 모집 현황으로"), undefined); });
+test("[회귀] 지원자별 보기에서 연 상세의 뒤로 버튼 문구는 '지원자별 보기로'", async () => { await open(); await press(box().querySelector("li button")); assert.equal(btn("← 지원자별 보기로")?.getAttribute("aria-label"), "← 지원자별 보기로"); assert.equal(btn("← 날짜별 모집 현황으로"), undefined); });
 test("[회귀] 날짜별로 연 상세는 기존 문구·동작 유지 (지원자별 보기를 다녀온 뒤에도)", async () => {
   await open(); await press(btn("← 날짜별 모집 현황으로")); assert.equal(box(), null);
   await press(btn("이 날짜 지원자 조회")); const back = btn("← 날짜별 모집 현황으로"); assert.ok(back, "날짜별 진입 문구"); assert.equal(btn("← 지원자별 보기로"), undefined);

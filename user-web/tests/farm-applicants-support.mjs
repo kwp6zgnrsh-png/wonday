@@ -4,7 +4,7 @@
 
 export const POSTING = 1, SCHEDULE = 11, WORK_DATE = "2026-12-20";
 export const BASE = (p = POSTING, s = SCHEDULE) => `/api/farm/job-postings/${p}/schedules/${s}/applications`;
-export function LIST_URL({ status = "PENDING", limit = 20, cursor = null, posting = POSTING, schedule = SCHEDULE } = {}) {
+export function LIST_URL({ status = "ALL", limit = 20, cursor = null, posting = POSTING, schedule = SCHEDULE } = {}) {
   const q = new URLSearchParams({ status, limit: String(limit) }); if (cursor !== null) q.set("cursor", cursor);
   return BASE(posting, schedule) + "?" + q;
 }

@@ -32,7 +32,7 @@ const press = async el => { assert.ok(el, "누를 요소"); await act(async () =
 const $ = s => container.querySelector(s);
 const text = () => container.textContent;
 const cards = () => [...container.querySelectorAll(".farm-management-applicant")];
-const filter = label => press(byText(container, ".farm-applicant-filters button", label));
+const filter = label => press([...container.querySelectorAll(".farm-applicant-filters button")].find(b=>b.textContent===label));
 const contactButton = () => byText(container, ".farm-applicant-contact button", "전체 연락처 조회") ?? byText(container, ".farm-applicant-contact button", "연락처 확인 중");
 async function windowEvent(name) { let snapshot; await act(async () => { window.dispatchEvent(new window.Event(name)); snapshot = text(); }); await settle(); return snapshot; }
 async function hide() { let snapshot; visibility = "hidden"; await act(async () => { document.dispatchEvent(new window.Event("visibilitychange")); snapshot = text(); }); await settle(); return snapshot; }
@@ -79,14 +79,14 @@ describe("목록·필터·페이지", () => {
     await render();
     assert.match(text(), /지원자 명단을 불러오고 있어요/);
     assert.ok(!/선택한 상태의 지원자가 없어요/.test(text()));
-    assert.deepEqual(queryOf(listCalls(fx)[0]), { status: "PENDING", limit: "20" });
-    assert.equal(byText(container, ".farm-applicant-filters button", "지원 대기").getAttribute("aria-pressed"), "true");
+    assert.deepEqual(queryOf(listCalls(fx)[0]), { status: "ALL", limit: "20" });
+    assert.equal(byText(container, ".farm-applicant-filters button", "전체").getAttribute("aria-pressed"), "true");
     reply.resolve(json(200, page([item(2, { appliedAt: "2026-12-01T05:00:00Z" }), item(1, { appliedAt: "2026-12-01T01:00:00Z" })]))); await settle();
     assert.deepEqual(cards().map(c => c.querySelector("strong").textContent), ["가상 지원자 2", "가상 지원자 1"], "서버 순서 유지(재정렬 없음)");
     assert.ok(cards()[0].textContent.includes(MASKED(2)) && cards()[0].textContent.includes("1회차"));
     assert.ok(cards()[1].textContent.includes("지원일시: 2026. 12. 1."));
-    assert.match(text(), /정원 3명 · 확정 1명 · 남은 자리 2명/);
-    assert.match(text(), /이번 페이지 2명 · 전체 인원 집계가 아니에요/);
+    assert.deepEqual([...container.querySelectorAll(".farm-date-applicant-counts dd")].map(x=>x.textContent),["3명","1명","2명"]);
+    assert.equal(container.textContent.includes("이번 페이지"),false);
     assert.ok(!text().includes(PHONE(1)) && !text().includes(PHONE(2)), "목록에 전체 번호 없음");
   });
   test("실제 빈 명단은 빈 안내, 조회 실패는 오류·다시 조회(빈 명단·0명으로 바꾸지 않음)", async () => {
@@ -97,7 +97,7 @@ describe("목록·필터·페이지", () => {
     fx.on("GET", LIST_URL(), json(200, page([])));
     await press(byText(container, "[role=alert] button", "다시 조회"));
     assert.match(text(), /선택한 상태의 지원자가 없어요/);
-    assert.match(text(), /이번 페이지 0명/);
+    assert.equal(container.textContent.includes("이번 페이지"),false);
   });
   test("필터 전체·선정·미선정·지원 대기와 조회 인원 변경은 각각 처음 페이지부터 조회", async () => {
     listOk([item(1)], { hasMore: true, nextCursor: "c-2" });
@@ -105,13 +105,18 @@ describe("목록·필터·페이지", () => {
     await render();
     await press(byText(container, "button", "다음 페이지"));
     for (const [label, status] of [["전체", "ALL"], ["선정", "SELECTED"], ["미선정", "NOT_SELECTED"], ["지원 대기", "PENDING"]]) {
-      if (status !== "PENDING") fx.on("GET", LIST_URL({ status }), json(200, page([])));
+      const target = item(4, status === "SELECTED" ? {status:"SELECTED",workStatus:"CONFIRMED",assignmentId:9} : status === "NOT_SELECTED" ? {status:"NOT_SELECTED",workStatus:"NOT_SELECTED",canViewContact:false,notSelectedReasonCode:"RECRUITMENT_CLOSED"} : {});
+      fx.on("GET", LIST_URL({ status }), json(200, page([target])));
       await filter(label);
       assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status, limit: "20" }, label);
+      assert.deepEqual(cards().map(c=>c.querySelector("strong").textContent),["가상 지원자 4"]);
+      assert.equal(container.querySelector("[role=alert]"),null);
     }
-    fx.on("GET", LIST_URL({ limit: 100 }), json(200, page([item(1)])));
+    fx.on("GET", LIST_URL({ status: "PENDING", limit: 100 }), json(200, page([item(1)])));
     await act(async () => { const s = $(".farm-query-caption select"); s.value = "100"; s.dispatchEvent(new window.Event("change", { bubbles: true })); }); await settle();
     assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "PENDING", limit: "100" });
+    assert.deepEqual(cards().map(c=>c.querySelector("strong").textContent),["가상 지원자 1"]);
+    assert.equal(container.querySelector("[role=alert]"),null);
     assert.deepEqual([...$(".farm-query-caption select").options].map(o => o.value), ["20", "50", "100"]);
   });
   test("다음 페이지는 그 페이지로 이동(이전 페이지와 합치지 않음), 처음부터 새로 조회는 커서 없이", async () => {
@@ -119,12 +124,12 @@ describe("목록·필터·페이지", () => {
     fx.on("GET", LIST_URL({ cursor: "c-2" }), json(200, page([item(3)])));
     await render();
     await press(byText(container, "button", "다음 페이지"));
-    assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "PENDING", limit: "20", cursor: "c-2" });
+    assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "ALL", limit: "20", cursor: "c-2" });
     assert.deepEqual(cards().map(c => c.querySelector("strong").textContent), ["가상 지원자 3"]);
-    assert.match(text(), /이번 페이지 1명/);
+    assert.equal(container.textContent.includes("이번 페이지"),false);
     assert.equal(byText(container, "button", "다음 페이지"), undefined);
-    await press(byText(container, "button", "처음부터 새로 조회"));
-    assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "PENDING", limit: "20" });
+    await press(byText(container, "button", "지원자 새로고침"));
+    assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "ALL", limit: "20" });
     assert.equal(cards().length, 2);
   });
   test("INVALID_CURSOR → 안내 후 다시 조회하면 처음 페이지부터", async () => {
@@ -134,14 +139,14 @@ describe("목록·필터·페이지", () => {
     await press(byText(container, "button", "다음 페이지"));
     assert.match($("[role=alert]").textContent, /처음부터 다시 조회/);
     await press(byText(container, "[role=alert] button", "다시 조회"));
-    assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "PENDING", limit: "20" });
+    assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "ALL", limit: "20" });
     assert.equal(cards().length, 1);
   });
   test("이전 조건의 늦은 응답(중단 무시)은 새 필터 결과를 덮지 않음", async () => {
     const late = lateIgnoringAbort(); fx.on("GET", LIST_URL(), late.promise);
-    fx.on("GET", LIST_URL({ status: "ALL" }), json(200, page([item(5)])));
+    fx.on("GET", LIST_URL({ status: "PENDING" }), json(200, page([item(5)])));
     await render();
-    await filter("전체");
+    await filter("지원 대기");
     late.resolve(json(200, page([item(1)]))); await settle();
     assert.deepEqual(cards().map(c => c.querySelector("strong").textContent), ["가상 지원자 5"]);
     assert.equal(listCalls(fx)[0].signal.aborted, true);
@@ -178,11 +183,7 @@ describe("목록·필터·페이지", () => {
     await pageEvent("pageshow", true);
     assert.deepEqual(cards().map(c => c.querySelector("strong").textContent), ["가상 지원자 2"]);
   });
-  test("'← 날짜별 모집 현황으로'는 onBack 호출", async () => {
-    listOk(); await render();
-    await press(byText(container, "button", "날짜별 모집 현황으로"));
-    assert.equal(backs, 1);
-  });
+  test("중복 복귀 링크와 조회 버튼 대신 상단 새로고침 아이콘 제공", async () => { listOk(); await render(); assert.equal(container.querySelector(".farm-date-applicant-back").textContent,"‹"); assert.equal(byText(container,"button","처음부터 새로 조회"),undefined); assert.ok(container.querySelector('[aria-label="지원자 새로고침"]')); });
 });
 
 describe("상세·조건 비교", () => {

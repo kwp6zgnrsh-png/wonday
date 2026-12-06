@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FarmScheduleCancellationError, getScheduleCancellationPreview, prepareScheduleCancellation } from "../api/farmScheduleCancellationApi";
 import type { ScheduleCancellationPreview } from "../api/farmScheduleCancellationApi";
+import { scheduleHasStarted } from "../model/farmScheduleUpdateModel";
 import { scheduleCancellationBlocked, scheduleCancellationGuidance } from "../model/farmScheduleCancellationModel";
 import { farmEmployerModalOwners } from "../model/farmEmployerModalOwners";
 import { timeRange } from "../model/farmJobPresentation";
@@ -156,6 +157,7 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
     ? observation : null;
   const observedSnapshot = currentObservation?.latest ?? snapshot;
   const blocked = scheduleCancellationBlocked(observedSnapshot);
+  const startedNotice = observedSnapshot.schedule.status !== "REMOVED" && scheduleHasStarted({ schedule: observedSnapshot.schedule, timeZone: observedSnapshot.posting.timeZone, asOf: observedSnapshot.asOf }) && !entry?.unresolved && !entry?.result && !entry?.observedRemoved;
   const guidance = scheduleCancellationGuidance(observedSnapshot, entry);
   // 평소에는 부모 재조회 결과로 안내를 갱신한다. 재확인 대기 중의 오래된 안내만 감춘다.
   const notice = observation && (!retrying || currentObservation) ? guidance.notice : null;
@@ -166,10 +168,10 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
       <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button>
     </> : <>
       <button type="button" className="secondary farm-schedule-cancellation-trigger"
-        disabled={!guidance.canStart || sourceLoading || loading || actions.busy}
-        onClick={event => { void load(event.currentTarget); }}>이 날짜 모집 취소</button>
+        disabled={!guidance.canStart && !startedNotice || sourceLoading || loading || actions.busy}
+        onClick={event => { if (startedNotice) { window.alert("서버 조회 기준 이미 시작한 날짜는 모집을 취소할 수 없어요."); return; } void load(event.currentTarget); }}>이 날짜 모집 취소</button>
 
-      {blocked && <p className="fine">{blocked}</p>}
+      {blocked && !startedNotice && <p className="fine">{blocked}</p>}
       {loading && <p role="status">최신 일정과 조건 버전을 확인하고 있어요.</p>}
       {entry?.phase === "submitting" && <p role="status">모집 취소를 처리하고 있어요.</p>}
       {entry?.result && <div role="status" className="farm-query-notice">

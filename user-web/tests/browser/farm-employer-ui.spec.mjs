@@ -36,9 +36,24 @@ test('고용주 홈은 통계 두 칸, MY는 전체 통계 네 칸',async({page}
  await expect(page.locator('.farm-employer-profile-metrics button > span')).toHaveText(['등록 공고','모집 중','지원자','지원 대기']);
 });
 
-for(const blocked of ['confirmed','started'])test('수정 불가 사유는 터치·키보드 조작 전에도 표시: '+blocked,async({page})=>{
- const posting=empPosting(1,{provinceCode:'41',districtCode:'41500',...(blocked==='confirmed'?{schedules:[{workScheduleId:11,workDate:'2026-12-20',plannedStartAt:'2026-12-20T08:00:00',plannedEndAt:'2026-12-20T17:00:00',breakStartAt:null,breakEndAt:null,status:'OPEN',termsVersion:1,applicantCount:1,pendingCount:0,confirmedCount:1,remainingSlots:2,recruiting:true}]}:{})});
- const mine=mineBody([posting],{},blocked==='started'?'2026-12-22T00:00:00Z':'2026-12-10T00:00:00Z');
+for(const blocked of ['confirmed','started','started-confirmed'])test('수정 불가 사유는 터치·키보드 조작 전에도 표시: '+blocked,async({page})=>{
+ const posting=empPosting(1,{provinceCode:'41',districtCode:'41500',...(blocked!=='started'?{schedules:[{workScheduleId:11,workDate:'2026-12-20',plannedStartAt:'2026-12-20T08:00:00',plannedEndAt:'2026-12-20T17:00:00',breakStartAt:null,breakEndAt:null,status:'OPEN',termsVersion:1,applicantCount:1,pendingCount:0,confirmedCount:1,remainingSlots:2,recruiting:true}]}:{})});
+ const mine=mineBody([posting],{},blocked.startsWith('started')?'2026-12-19T23:00:00Z':'2026-12-10T00:00:00Z');
  await enterFarm(page,mine);await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:/\[가상\] 고용주 공고 1/}).first().click();
- for(const panel of ['.farm-schedule-update','.farm-work-group-update']){const reason=page.locator(panel+' .farm-edit-blocked-reason').first();await expect(reason).toBeVisible();await page.keyboard.press('Tab');await expect(reason).toBeVisible();await expect(reason).toContainText(blocked==='confirmed'?'확정 근무':'이미 시작');await expect(page.locator(panel).first().getByRole('button',{name:panel.includes('schedule')?'날짜·시간 수정':'작업군 수정',exact:true})).toBeDisabled();}
+ for(const panel of ['.farm-schedule-update','.farm-work-group-update']){if(blocked.startsWith('started')&&panel.includes('schedule')){const button=page.locator(panel).first().getByRole('button',{name:'날짜·시간 수정',exact:true});await expect(button).toBeEnabled();await expect(page.locator(panel+' .farm-edit-blocked-reason')).toHaveCount(0);const notice=page.waitForEvent('dialog');const clicked=button.click();const popup=await notice;expect(popup.message()).toContain('이미 시작');await popup.accept();await clicked;continue;}if(blocked.startsWith('started')&&panel.includes('work-group')){await expect(page.locator(panel).getByRole('button',{name:'작업군 수정',exact:true})).toHaveCount(0);await expect(page.locator(panel+' .farm-edit-blocked-reason')).toHaveCount(0);continue;}const reason=page.locator(panel+' .farm-edit-blocked-reason').first();await expect(reason).toBeVisible();await page.keyboard.press('Tab');await expect(reason).toBeVisible();await expect(reason).toContainText(blocked==='confirmed'?'확정 근무':'이미 시작');await expect(page.locator(panel).first().getByRole('button',{name:panel.includes('schedule')?'날짜·시간 수정':'작업군 수정',exact:true})).toBeDisabled();}
+ if(blocked==='started-confirmed'){
+ const button=page.getByRole('button',{name:'이 날짜 모집 취소',exact:true}).first();await expect(button).toBeEnabled();const notice=page.waitForEvent('dialog'),clicked=button.click();const popup=await notice;expect(popup.message()).toContain('이미 시작');await popup.accept();await clicked;
+ }
+});
+
+test('날짜별 지원자: 전체 우선·네 탭·좌우 여백·상단 명단 새로고침',async({page})=>{
+ const {page:applicantPage,item}=await import('../farm-applicants-support.mjs');
+ await enterFarm(page);let reads=0;
+ await page.route(/\/api\/farm\/job-postings\/1\/schedules\/11\/applications\?/,r=>{reads++;return r.fulfill({json:applicantPage([item(1)],{headcount:3,confirmedCount:1,remainingSlots:2})})});
+ await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:/\[가상\] 고용주 공고 1/}).first().click();await page.getByRole('button',{name:'이 날짜 지원자 조회',exact:true}).first().click();
+ const panel=page.locator('.farm-server-applicants');await expect(panel.locator('.farm-applicant-filters button')).toHaveText(['전체','지원 대기','미선정','선정']);await expect(panel.getByRole('button',{name:'전체',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(panel.locator('.farm-date-applicant-counts dd')).toHaveText(['3명','1명','2명']);await expect(panel.getByRole('button',{name:'처음부터 새로 조회',exact:true})).toHaveCount(0);await expect(panel.locator('.farm-date-applicant-back')).toHaveText('‹');
+ const bounds=await panel.evaluate(el=>{const p=el.closest('.phone').getBoundingClientRect(),r=el.getBoundingClientRect();return{left:r.left-p.left,right:p.right-r.right}});expect(bounds.left).toBeGreaterThanOrEqual(18);expect(bounds.right).toBeGreaterThanOrEqual(18);
+ const n=reads;await panel.getByRole('button',{name:'내 공고 새로고침',exact:true}).click();await expect.poll(()=>reads).toBe(n+1);
+ await page.screenshot({path:'test-results/date-applicant-layout.png'});
 });

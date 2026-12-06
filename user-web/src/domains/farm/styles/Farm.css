@@ -2297,3 +2297,16 @@
 .farm-ui .farm-employer-profile-metrics > button > .farm-icon-line { position: absolute; right: 12px; bottom: 14px; width: 18px; height: 18px; color: var(--farm-green); }
 
 .farm-edit-blocked-reason { margin: 8px 0 12px; color: #52695c; font-size: 13px; line-height: 1.5; }
+
+.farm-date-applicant-page { padding: 20px var(--farm-inset) 12px; }
+.farm-date-applicant-page > h2 { margin: 0 0 20px; overflow-wrap: anywhere; }
+.farm-date-applicant-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.farm-date-applicant-heading h3 { margin: 0; }
+.farm-date-applicant-counts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 16px 0; }
+.farm-date-applicant-counts > div { padding: 12px 6px; border: 1px solid #c5dcca; border-radius: 12px; background: #f0f6ef; text-align: center; }
+.farm-date-applicant-counts dt { font-size: 12px; color: #52695c; }
+.farm-date-applicant-counts dd { margin: 6px 0 0; font-weight: 700; }
+.farm-date-applicant-page .farm-applicant-filters { grid-template-columns: repeat(4,minmax(0,1fr)); }
+
+.farm-date-applicant-heading h3 { flex: 1; }
+.farm-date-applicant-back { width: 32px; height: 36px; padding: 0; border: 0; background: transparent; color: #246847; font-size: 28px; }
