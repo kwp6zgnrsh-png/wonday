@@ -56,6 +56,14 @@ export function sameSchedule(a: Pick<EmployerSchedule, typeof scheduleFields[num
     return x === null || y === null ? x === y : localMicros(x) !== null && localMicros(x) === localMicros(y);
   });
 }
+// 화면 표시용 시작 판정은 확정 인원 등 쓰기 차단 사유의 우선순위와 분리한다.
+export function scheduleHasStarted(snapshot: Pick<ScheduleSnapshot, "schedule" | "timeZone" | "asOf">): boolean {
+  try {
+    const now = scheduleServerNanos(snapshot.asOf);
+    return now !== null && !!snapshot.timeZone && !!snapshot.schedule.plannedStartAt &&
+      scheduleInstant(snapshot.schedule.plannedStartAt, snapshot.timeZone) * 1000n <= now;
+  } catch { return false; }
+}
 export function scheduleEditBlocked(snapshot: ScheduleSnapshot): string | null {
   const row = snapshot.schedule;
   if (row.status === "REMOVED") return "모집 취소된 일정은 수정할 수 없어요.";

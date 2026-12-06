@@ -36,14 +36,14 @@ class AuthHttpTests extends com.wonday.farm.testsupport.FarmIntegrationTestSuppo
 	void loginWithoutCsrfReturnsForbiddenOverHttp() throws Exception {
 		// 실제 서버까지 요청을 보내 오류 처리 후에도 CSRF의 403 상태가 유지되는지 확인한다.
 		try (var client = new FarmAuthClient(port)) {
-			assertThat(client.postForm("/api/auth/login", credentials("csrf-test", "sample"), null).statusCode())
+			assertThat(client.login("csrf-test", "sample", null).statusCode())
 				.isEqualTo(403);
 		}
 	}
 
 	@Test
-	void loginAcceptsCredentialsOnlyFromFormBody() throws Exception {
-		String password = "form-body-test";
+	void loginAcceptsCredentialsOnlyFromJsonBody() throws Exception {
+		String password = "json-body-test";
 		Member account = register(password);
 		try (var client = new FarmAuthClient(port)) {
 			var csrf = client.csrf();
@@ -51,7 +51,7 @@ class AuthHttpTests extends com.wonday.farm.testsupport.FarmIntegrationTestSuppo
 			// 같은 테스트 계정과 CSRF 토큰으로 전송 위치만 바꿔 상태 코드를 비교한다.
 			assertThat(client.postForm("/api/auth/login?" + form, "", csrf).statusCode()).isEqualTo(400);
 			assertThat(client.postForm("/api/auth/login?source=test", form, csrf).statusCode()).isEqualTo(400);
-			assertThat(client.post("/api/auth/login", MediaType.APPLICATION_JSON_VALUE, "{}", csrf).statusCode())
+			assertThat(client.postForm("/api/auth/login", form, csrf).statusCode())
 				.isEqualTo(415);
 			assertThat(client.get("/api/auth/me").statusCode()).isEqualTo(401);
 			assertThat(client.login(account.getLoginId(), password, csrf).statusCode()).isEqualTo(204);

@@ -39,7 +39,7 @@ public class JobPostingReadContractAdvice implements ResponseBodyAdvice<Object> 
 			return new MyJobPostingsResponse(page.jobPostings().stream().map(p ->
 				new MyJobPostingsResponse.Posting(p.jobPostingId(), p.title(), p.description(), p.cropCode(), code(p.workTypeCode()),
 					p.workLocation(), p.timeZone(), p.headcount(), p.dailyWage(), p.schedules(), p.latitude(), p.longitude(),
-					p.workGroupId(), p.cropName(), name(p.workTypeCode(), p.workTypeName()), p.applicantCount(), p.pendingCount(), p.recruiting()))
+					p.workGroupId(), p.cropName(), name(p.workTypeCode(), p.workTypeName()), p.applicantCount(), p.pendingCount(), p.recruiting(), p.provinceCode(), p.districtCode()))
 				.toList(), page.summary(), page.asOf());
 		}
 		if (body instanceof WorkerJobPostingsResponse page) {

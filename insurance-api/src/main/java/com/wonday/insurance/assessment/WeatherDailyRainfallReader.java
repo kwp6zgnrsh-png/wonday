@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.wonday.insurance.assessment.WeatherAssessmentRequest.OfficialDailyRainfall;
 import com.wonday.insurance.assessment.WeatherAssessmentResult.TargetIndex;
+import com.wonday.insurance.weather.WeatherDailyRainfall;
+import com.wonday.insurance.weather.WeatherDailyRainfallRepository;
 
 import lombok.RequiredArgsConstructor;
 

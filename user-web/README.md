@@ -141,7 +141,7 @@ export default defineConfig([
 | 기능 | 웹 요청 | 처리 |
 |---|---|---|
 | 가입 | `POST /api/insurance/auth/signup` | 이름·아이디·비밀번호·내/외국인 구분 전송. 생성 후 로그인은 별도로 수행 |
-| 로그인 | `GET /api/insurance/auth/csrf` → `POST /api/insurance/auth/login` → `GET /api/insurance/auth/me` | form-urlencoded 로그인 후 실제 세션 회원 확인 |
+| 로그인 | `GET /api/insurance/auth/csrf` → `POST /api/insurance/auth/login` → `GET /api/insurance/auth/me` | JSON 문자열 `loginId`·`password`와 CSRF 헤더로 로그인 후 실제 세션 회원 확인 |
 | 상태 복원 | `GET /api/insurance/auth/me` | 401은 미로그인, 서버 오류는 재확인 안내 |
 | 로그아웃 | 새 CSRF 조회 → `POST /api/insurance/auth/logout` | 204 확인 후 화면 상태 초기화. 실패 시 회원 상태 유지 |
 
@@ -175,12 +175,14 @@ export default defineConfig([
 ## 농업 계정 연동·본인 확인 연결
 
 - MY와 상품 가입 첫 단계에서 `GET /api/insurance/platform/link`로 서버의 연동·동의 상태를 조회합니다. 근로자 보험 세션만 사용하며 농업 앱 로그인은 연동의 근거로 사용하지 않습니다.
+- 서버는 현재 연동 동의서의 `version/status/title/text`를 `consentDocument`로 함께 반환합니다. 실제 연동에는 이 문서를 표시하고 동의한 버전을 제출합니다. 문서가 없거나 요구 버전과 다르면 초안으로 대체하지 않고 재조회를 안내합니다. 회원가입에서 확인하는 초안과 기존 연동의 저장 버전·시각은 유지합니다.
 - 미연동·재동의 대상은 서버의 `requiredConsentVersion`에 동의하고 이름·전화번호·내외국인 구분·등록번호를 입력합니다. 보험 CSRF 조회 후 `POST /api/insurance/platform/link`로 전송합니다. 농업 서버 인증 토큰은 프론트에서 사용하지 않습니다.
 - 등록번호는 제출 즉시 입력창에서 지우며 브라우저 저장소·부모 상태·로그에 남기지 않습니다. 서버 오류의 `message`를 노출하지 않고 고정 코드별 안내를 표시합니다.
 - `CONSENT_VERSION_MISMATCH`는 이전 동의 버전 재제출을 막고 GET 재조회·명시적 재동의를 요구합니다. 오류·시간 초과 후 상태 재조회로 저장 여부를 확인할 수 있으며 자동 POST 재시도는 하지 않습니다.
+- 현재 버전에 동의한 기존 연결의 약관 자세히 보기는 열람 모드로 표시합니다. 동의 입력·검증 없이 하단 닫기/상단 닫기/Escape로 닫으며 연동 POST를 보내지 않습니다. 신규 연결·재동의와 회원가입용 초안에는 기존 동의 확인을 유지합니다.
 - 기존 브라우저 연동 플래그와 타이머 기반 확인·간편 인증 체험을 제거했습니다. 실제 확인·현재 동의가 완료되어야 가입의 다음 단계로 이동하며 자동 입력은 동의·본인 확인을 수행하지 않습니다.
 - 요청은 중복 제출을 차단하고 15초 시간 제한·화면 종료 시 중단을 적용합니다. 늦은 응답은 다른 앱·새 화면·다른 회원의 상태를 바꾸지 않습니다.
-- 급여계좌 리워드 대상 확인은 아래 MY 연결을 사용합니다. 철회는 후속 범위입니다. 실제 계약 생성은 아래 가입 연결을 사용합니다. 이 연동 화면 작업의 백엔드와 DB 스키마는 변경하지 않습니다.
+- 급여계좌 리워드 대상 확인은 아래 MY 연결을 사용합니다. 철회는 후속 범위입니다. 실제 계약 생성은 아래 가입 연결을 사용합니다. 연동 동의서 응답을 함께 제공하며 DB 스키마는 변경하지 않습니다.
 
 주요 코드: `insurancePlatformLinkApi.ts`(요청·응답·오류 코드), `useInsurancePlatformLink.ts`(조회·제출·취소), `InsurancePlatformLink.tsx`(동의·내외국인 본인정보 입력).
 검증: `npm test`, `npm run build`, `npm run lint`. 프론트 검증은 모의 HTTP 응답과 jsdom을 사용하며 실제 농업 서버와의 통신 검증은 별도입니다.

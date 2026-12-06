@@ -64,14 +64,17 @@ async function fillValid({ confirmPin = true } = {}) {
   await act(async () => { setInput(field("description"), "사과 수확과 선별 작업"); }); await settle(4);
   await choose("experience", "경력 필요");
   await type("benefits", "이천역 집결, 왕복 차량");
-  await choose("city", "이천시");
+  await choose("districtCode", "41500");
   await type("place", "장호원읍 샘터길 12");
   await press(byText(container, "button", "작업지 주소 검색"));
   fake.reply([PLACE]); await settle();
   await press(byText(container, ".farm-location-results button", ADDRESS));
   if (confirmPin) await press(byText(container, "button", "이 위치로 확정"));
-  await choose("districtCode", "41500");
   await press(field("searchRegionConfirmed"));
+  for (const [label,value] of [["근무 시작","08:00"],["근무 종료","17:00"],["무급 휴게 시작","12:00"],["무급 휴게 종료","13:00"]]) {
+    const picker = container.querySelector(`summary[aria-label="${label} 선택"]`).parentElement;
+    picker.open=true;await press([...picker.querySelectorAll("button")].find(button=>button.textContent===value));
+  }
   const days = workdays().slice(-2);
   for (const day of days) await press(day);
   return days.map(d => d.getAttribute("aria-label").slice(0, 10));
@@ -398,4 +401,16 @@ describe("PR #76 재검증 보완: 화면 연결", () => {
     await submitForm();
     assert.equal(posts(fx).length, 1, "재전송 없음");
   });
+});
+
+test("근무·휴게 시간은 미선택으로 시작하고 30분 단위로 고른다",async()=>{
+  await openCreate();
+  for(const name of ["start","end","rs","re"])assert.equal(field(name).value,"");
+  const summary=container.querySelector('summary[aria-label="근무 시작 선택"]');
+  assert.match(summary.textContent,/-- : --/);
+  const picker=summary.parentElement;picker.open=true;
+  const buttons=[...picker.querySelectorAll('button')].filter(button=>/^\d{2}:\d{2}$/.test(button.textContent));
+  assert.equal(buttons.length,48);assert.ok(buttons.every(button=>/:(00|30)$/.test(button.textContent)));
+  await press(buttons.find(button=>button.textContent==="08:30"));
+  assert.equal(field("start").value,"08:30");assert.equal(picker.open,false);
 });

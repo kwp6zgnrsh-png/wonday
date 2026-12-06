@@ -12,6 +12,7 @@ public class ManualWorkChangeCollection {
     private final PlatformLinkRepository links;
     private final WorkChangePollingService polling;
     private final WorkPollingProperties properties;
+    private final com.wonday.insurance.activity.OperatorFailureWriter operationalLogs;
     public Result collect() {
         int pages=0, saved=0, completed=0;
         List<Long> remaining=new ArrayList<>(); List<Failure> failures=new ArrayList<>();
@@ -24,6 +25,8 @@ public class ManualWorkChangeCollection {
                 }
                 if(more)remaining.add(id);else completed++;
             } catch(RuntimeException error) {
+                try { operationalLogs.record("WORK_COLLECTION_FAILURE","LINK",id,null,null,null); }
+                catch(RuntimeException ignored) { org.slf4j.LoggerFactory.getLogger(getClass()).warn("Operational log storage unavailable"); }
                 failures.add(new Failure(id,error instanceof PlatformVerificationException known ? known.getCode() : "WORK_COLLECTION_FAILED"));
             }
         }

@@ -60,6 +60,26 @@ insurance:
       enabled: ${FARM_WORK_POLLING_ENABLED:false}
       page-size: 100
       max-pages-per-worker: 10
+  wonbank:
+    enabled: ${INSURANCE_WONBANK_ENABLED:false}
+    base-url: ${WONBANK_API_BASE_URL:http://127.0.0.1:8082}
+    service-token: ${WONBANK_INSURANCE_SERVICE_TOKEN:}
+    connect-timeout: 3s
+    response-timeout: 5s
+  premium:
+    auto-payment-enabled: ${INSURANCE_PREMIUM_AUTO_PAYMENT_ENABLED:false}
+    confirmation-enabled: ${INSURANCE_PREMIUM_CONFIRMATION_ENABLED:false}
+
+    auto-payment-initial-delay-ms: 10000
+    auto-payment-delay-ms: 60000
+
+    confirmation-initial-delay-ms: 10000
+    confirmation-delay-ms: 30000
+
+    batch-size: 20
+    payment-lease-seconds: 60
+    start-retry-seconds: 300
+    confirmation-retry-seconds: 30
 
 spring:
   config:

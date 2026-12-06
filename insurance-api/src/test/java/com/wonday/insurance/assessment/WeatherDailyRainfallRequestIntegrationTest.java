@@ -34,6 +34,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.insurance.assessment.WeatherAssessmentRequestService.Creation;
 import com.wonday.insurance.member.MemberAccessService;
+import com.wonday.insurance.weather.RdaDailyRainfallClient;
+import com.wonday.insurance.weather.WeatherDailyRainfallCollector;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;

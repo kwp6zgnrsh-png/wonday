@@ -1,14 +1,25 @@
 package com.wonday.insurance.config;
 
-import com.wonday.insurance.member.LoginFormRequestFilter;
+import com.wonday.insurance.member.LoginRequestFilter;
 import com.wonday.insurance.member.AdminDemoProperties;
 import com.wonday.insurance.member.AdminDemoSessionGuard;
 import com.wonday.insurance.member.PublicAdminProperties;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import jakarta.servlet.DispatcherType;
+import java.util.List;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -27,7 +38,7 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokens, AdminDemoProperties demo, PublicAdminProperties publicAdmin) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokens, SecurityContextRepository contexts, AdminDemoProperties demo, PublicAdminProperties publicAdmin) throws Exception {
 		return http
 			.authorizeHttpRequests(auth -> auth
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
@@ -39,6 +50,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections", "/api/admin/weather/collections/*").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/weather/collections").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections/*/normalization").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections/*/observations", "/api/admin/weather/batches/history").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/weather/collections/*/normalization").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collection-jobs", "/api/admin/weather/collection-jobs/*",
 					"/api/admin/weather/collection-jobs/*/attempts").hasRole("ADMIN")
@@ -56,6 +68,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/admin/weather/batches").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/intake-batches").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/admin/activity-logs").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/admin/activity-logs/monitor").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/weather-station", "/api/admin/claims/*/reject").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/hold", "/api/admin/claims/*/resume", "/api/admin/claims/*/approve").hasRole("ADMIN")
@@ -67,21 +80,26 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/assessment-requests").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/assessment-requests/*").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/assessment-requests/*/cancel").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/banking/member-link").hasRole("WORKER")
+				.requestMatchers(HttpMethod.POST, "/api/banking/member-link").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/banking/accounts").hasRole("WORKER")
+				.requestMatchers(HttpMethod.PUT, "/api/banking/accounts/{purpose}").hasRole("WORKER")
+				.requestMatchers(HttpMethod.DELETE, "/api/banking/accounts/{purpose}").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/contracts/{contractId}/premium-bills").hasRole("WORKER")
+				.requestMatchers(HttpMethod.POST, "/api/contracts/{contractId}/premium-bills").hasRole("WORKER")
+				.requestMatchers(HttpMethod.POST, "/api/contracts/{contractId}/premium-payments/{installmentNumber}").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/contracts/{contractId}/auto-payment").hasRole("WORKER")
+				.requestMatchers(HttpMethod.PUT, "/api/contracts/{contractId}/auto-payment").hasRole("WORKER")
+				.requestMatchers(HttpMethod.DELETE, "/api/contracts/{contractId}/auto-payment").hasRole("WORKER")
 				.anyRequest().denyAll())
 			.exceptionHandling(exceptions -> exceptions
 				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 			.requestCache(AbstractHttpConfigurer::disable)
 			.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
-			.addFilterBefore(new LoginFormRequestFilter(), UsernamePasswordAuthenticationFilter.class)
+			.addFilterBefore(new LoginRequestFilter(), UsernamePasswordAuthenticationFilter.class)
 			.addFilterBefore(new AdminDemoSessionGuard(demo, publicAdmin), AnonymousAuthenticationFilter.class)
-			.formLogin(login -> login
-				.loginPage("/api/auth/login")
-				.loginProcessingUrl("/api/auth/login")
-				.usernameParameter("loginId")
-				.successHandler((request, response, authentication) ->
-					response.setStatus(HttpStatus.NO_CONTENT.value()))
-				.failureHandler((request, response, exception) ->
-					response.setStatus(HttpStatus.UNAUTHORIZED.value())))
+			.securityContext(context -> context.securityContextRepository(contexts).requireExplicitSave(true))
+			.formLogin(AbstractHttpConfigurer::disable)
 			.logout(logout -> logout
 				.logoutUrl("/api/auth/logout")
 				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
@@ -90,6 +108,22 @@ public class SecurityConfig {
 
 	@Bean
 	CsrfTokenRepository csrfTokenRepository() { return new HttpSessionCsrfTokenRepository(); }
+
+	@Bean
+	AuthenticationManager authenticationManager(UserDetailsService users, PasswordEncoder encoder) {
+		var provider = new DaoAuthenticationProvider(users);
+		provider.setPasswordEncoder(encoder);
+		return new ProviderManager(provider);
+	}
+
+	@Bean
+	SecurityContextRepository securityContextRepository() { return new HttpSessionSecurityContextRepository(); }
+
+	@Bean
+	SessionAuthenticationStrategy sessionAuthenticationStrategy(CsrfTokenRepository csrfTokens) {
+		return new CompositeSessionAuthenticationStrategy(List.of(
+			new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrfTokens)));
+	}
 
 	@Bean
 	PasswordEncoder passwordEncoder() {

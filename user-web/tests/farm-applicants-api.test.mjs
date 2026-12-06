@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
 import { EMPLOYER, WORKER, deferred, empty, flush, installFetch, json, viteServer } from "./farm-login-support.mjs";
 import { installApplyTimers } from "./farm-apply-support.mjs";
-import { CONTACT_URL, DETAIL_URL, LIST_URL, MASKED, PHONE, POSTING, SCHEDULE, conditions, contact, detail, item, page } from "./farm-applicants-support.mjs";
+import { CONTACT_URL, DETAIL_URL, LIST_URL as baseListUrl, MASKED, PHONE, POSTING, SCHEDULE, conditions, contact, detail, item, page } from "./farm-applicants-support.mjs";
 
 const vite = await viteServer();
 after(() => vite.close());
@@ -15,6 +15,7 @@ const OTHER = { ...EMPLOYER, id: 2003, name: "다른 가상 고용주" };
 let fx, clock;
 const me = (...members) => { for (const m of members) fx.on("GET", ME_URL, m === 401 ? empty(401) : json(200, m)); };
 async function rejection(promise) { try { await promise; } catch (error) { return error; } assert.fail("거절되어야 함"); }
+const LIST_URL = (args={}) => baseListUrl({status:"PENDING",...args});
 const list = (status = "PENDING", limit = 20, cursor = null, signal) => getApplicants(EMPLOYER.id, POSTING, SCHEDULE, status, limit, cursor, signal);
 const seq = () => fx.calls.map(c => c.method + " " + c.url.replace("/api/farm", "").replace(/\?.*$/, "?…"));
 const INVALID = /지원자 조회 응답을 확인하지 못했어요/;

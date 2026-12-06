@@ -86,7 +86,7 @@ class JobPostingReadContractAdviceTest {
 
 	private static MyJobPostingsResponse.Posting employer(long id, String code) {
 		return new MyJobPostingsResponse.Posting(id, "공고", "설명", "C", code, "주소", "GMT+9", 2, 120000,
-			List.of(), null, null, "OPEN_FIELD_HARVEST", "작물", code == null ? null : "기존 작업", 0, 0, false);
+			List.of(), null, null, "OPEN_FIELD_HARVEST", "작물", code == null ? null : "기존 작업", 0, 0, false, null, null);
 	}
 	private static WorkerJobPostingsResponse.Posting worker(long id, String code) {
 		return new WorkerJobPostingsResponse.Posting(id, "공고", "주소", "C", "작물", code, code == null ? null : "기존 작업",

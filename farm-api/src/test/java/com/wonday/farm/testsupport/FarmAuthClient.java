@@ -57,7 +57,7 @@ public final class FarmAuthClient implements AutoCloseable {
 
 	public HttpResponse<String> login(String loginId, String password, CsrfHeader csrf)
 			throws IOException, InterruptedException {
-		return postForm("/api/auth/login", credentials(loginId, password), csrf);
+		return post("/api/auth/login", MediaType.APPLICATION_JSON_VALUE, jsonCredentials(loginId, password), csrf);
 	}
 
 	public HttpResponse<String> postForm(String path, String body, CsrfHeader csrf)
@@ -98,6 +98,10 @@ public final class FarmAuthClient implements AutoCloseable {
 	public static String credentials(String loginId, String password) {
 		return "loginId=" + URLEncoder.encode(loginId, StandardCharsets.UTF_8)
 			+ "&password=" + URLEncoder.encode(password, StandardCharsets.UTF_8);
+	}
+
+	public static String jsonCredentials(String loginId, String password) {
+		return new tools.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of("loginId", loginId, "password", password));
 	}
 
 	@Override

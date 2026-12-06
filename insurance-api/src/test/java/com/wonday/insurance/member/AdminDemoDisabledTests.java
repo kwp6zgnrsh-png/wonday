@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.wonday.insurance.activity.OperatorFailureWriter;
 import com.wonday.insurance.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,10 +14,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(controllers = AdminDemoSessionApi.class, properties = "insurance.admin-demo.enabled=false")
+@WebMvcTest(controllers = AdminDemoSessionApi.class, properties = {"spring.datasource.url=", "insurance.admin-demo.enabled=false"})
 @Import(SecurityConfig.class)
 class AdminDemoDisabledTests {
 	@Autowired MockMvc mvc;
+	@MockitoBean OperatorFailureWriter operationalLogs;
 	@MockitoBean MemberService members;
 	@MockitoBean AdminDemoAccountService accounts;
 	@MockitoBean PublicAdminAccountService publicAccounts;

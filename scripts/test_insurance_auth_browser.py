@@ -29,8 +29,8 @@ def check_auth(page, origin):
             const member = await signup.json();
             const login = await fetch(base + '/login', {
                 method: 'POST',
-                headers: await csrf(),
-                body: new URLSearchParams({ loginId, password }),
+                headers: { ...await csrf(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ loginId, password }),
             });
             if (login.status !== 204) throw new Error('Login status: ' + login.status);
             const response = await fetch(base + '/me');
@@ -41,7 +41,7 @@ def check_auth(page, origin):
     )
     assert result["member"] == result["me"], result
     assert result["me"]["role"] == "WORKER", result
-    print(f"PASS {origin}: CSRF, signup, form login, and session account lookup")
+    print(f"PASS {origin}: CSRF, signup 201, JSON login 204, and /me 200 matches signed-up WORKER")
 
 
 if __name__ == "__main__":

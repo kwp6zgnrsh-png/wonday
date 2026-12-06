@@ -21,11 +21,11 @@ import tools.jackson.databind.ObjectMapper;
 /* kwp6zgnrsh */
 @Component
 @RequiredArgsConstructor
-class WeatherAssessmentJson {
+public class WeatherAssessmentJson {
 
 	private final ObjectMapper objectMapper;
 
-	String encode(Object value) {
+	public String encode(Object value) {
 		try {
 			return objectMapper.writeValueAsString(value);
 		} catch (JacksonException exception) {

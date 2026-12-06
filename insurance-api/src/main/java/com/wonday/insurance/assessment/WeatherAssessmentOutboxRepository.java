@@ -94,7 +94,8 @@ interface WeatherAssessmentOutboxRepository extends JpaRepository<WeatherAssessm
 		    event.publishedAt = null,
 		    event.lockToken = null,
 		    event.lockedUntil = null,
-		    event.lastErrorCode = :errorCode
+		    event.lastErrorCode = :errorCode,
+		    event.lastFailedAt = :now
 		where event.id = :eventId
 		  and event.eventType = :eventType
 		  and event.publishStatus = 'PROCESSING'

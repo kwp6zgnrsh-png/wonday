@@ -1,5 +1,7 @@
 package com.wonday.insurance.member;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -8,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.jayway.jsonpath.JsonPath;
+import com.wonday.insurance.activity.OperatorFailureWriter;
 import com.wonday.insurance.config.SecurityConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,13 +26,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(controllers = {AdminDemoSessionApi.class, MemberAuthApi.class}, properties = {
-	"insurance.admin-demo.enabled=true", "insurance.admin-demo.allowed-origins=http://localhost:5174"})
+@WebMvcTest(controllers = {AdminDemoSessionApi.class, MemberAuthApi.class, LoginApi.class}, properties = {
+	"spring.datasource.url=", "insurance.admin-demo.enabled=true", "insurance.admin-demo.allowed-origins=http://localhost:5174"})
 @Import({SecurityConfig.class, MemberService.class})
 class AdminDemoSessionTests {
 	static final String PATH = "/api/auth/admin-demo-session", ORIGIN = "http://localhost:5174";
 	@Autowired MockMvc mvc;
 	@Autowired PasswordEncoder encoder;
+	@MockitoBean OperatorFailureWriter operationalLogs;
 	@MockitoBean MemberService members;
 	@MockitoBean AdminDemoAccountService accounts;
 	@MockitoBean PublicAdminAccountService publicAccounts;
@@ -107,8 +111,7 @@ class AdminDemoSessionTests {
 	@Test void normalWorkerPasswordLoginAndCsrfLogoutStillWork() throws Exception {
 		var worker = member(7, encoder.encode("worker-password"), MemberRole.WORKER);
 		when(members.loadUserByUsername("member-7")).thenReturn(new MemberPrincipal(worker)); when(members.current(7)).thenReturn(worker);
-		var session = (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.param("loginId", "member-7").param("password", "worker-password")).andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
+		var session = (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonCredentials("member-7", "worker-password"))).andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
 		mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.role").value("WORKER"));
 		mvc.perform(post("/api/auth/logout").session(session).header("X-CSRF-TOKEN", csrfToken(session))).andExpect(status().isNoContent()); verifyNoInteractions(accounts);
 	}

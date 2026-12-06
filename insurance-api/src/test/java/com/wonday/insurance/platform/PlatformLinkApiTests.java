@@ -1,5 +1,7 @@
 package com.wonday.insurance.platform;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -89,7 +91,11 @@ class PlatformLinkApiTests {
 			.andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
 			.andExpect(jsonPath("$.linked").value(false)).andExpect(jsonPath("$.consentRequired").value(true))
 			.andExpect(jsonPath("$.requiredConsentVersion").value(VERSION))
-			.andExpect(jsonPath("$.consentVersion").isEmpty()).andExpect(jsonPath("$.consentedAt").isEmpty());
+			.andExpect(jsonPath("$.consentVersion").isEmpty()).andExpect(jsonPath("$.consentedAt").isEmpty())
+            .andExpect(jsonPath("$.consentDocument.version").value(VERSION))
+            .andExpect(jsonPath("$.consentDocument.status").value("FINAL"))
+            .andExpect(jsonPath("$.consentDocument.title").value("도농 계정 연동 및 근무정보 조회 동의"))
+            .andExpect(jsonPath("$.consentDocument.text").isNotEmpty());
 		verifyNoInteractions(farm, salary);
 	}
 
@@ -174,6 +180,16 @@ class PlatformLinkApiTests {
 		assertThat(count("platform_link")).isEqualTo(2);
 		assertThat(jdbc.queryForObject("select count(*) from platform_link where member_id = ? and revoked_at is null", Long.class, own.id())).isEqualTo(1);
 	}
+
+    @Test
+    void unpublishedVersionDoesNotRelabelTheExistingDocument() throws Exception {
+        Account own = account(NationalityType.DOMESTIC);
+        doReturn("unpublished-v2").when(farmProperties).consentVersion();
+        mvc.perform(get(ROOT).session(own.session())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.requiredConsentVersion").value("unpublished-v2"))
+            .andExpect(jsonPath("$.consentDocument").isEmpty());
+        verifyNoInteractions(farm, salary);
+    }
 
 	@ParameterizedTest
 	@EnumSource(NationalityType.class)
@@ -363,7 +379,7 @@ class PlatformLinkApiTests {
 			.content("{\"loginId\":\"" + login + "\",\"name\":\"Insurance worker\",\"password\":\"test-password\",\"nationalityType\":\"" + nationality + "\"}"))
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 		MockHttpSession session = (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf())
-			.contentType(MediaType.APPLICATION_FORM_URLENCODED).formField("loginId", login).formField("password", "test-password"))
+			.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(login, "test-password")))
 			.andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
 		return new Account(((Number) JsonPath.read(response, "$.id")).longValue(), session);
 	}

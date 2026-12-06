@@ -36,12 +36,12 @@ afterEach(async () => {
 });
 test("진입은 버튼을 눌러야 조회, 사람은 한 번·날짜는 모두, 전체 인원으로 표시하지 않음", async () => {
   await toPosting(); assert.equal(groupCalls(fx).length, 0); assert.equal([...container.querySelectorAll("button")].filter(b => b.textContent === "이 날짜 지원자 조회").length, 2, "기존 날짜 카드 유지");
-  await press(btn("공고 지원자별 보기")); assert.equal(box().querySelectorAll(".farm-posting-applicant").length, 1); assert.equal(box().querySelectorAll("li button").length, 2); assert.match(box().textContent, /이번 페이지 1명 · 전체 인원 집계가 아니에요/); assert.doesNotMatch(box().textContent, /지원자 \d+명|총 \d+명|01012345671/); assert.match(box().textContent, /010-\*\*\*\*-5671/);
+  await press(btn("공고 지원자별 보기")); assert.equal(box().querySelectorAll(".farm-posting-applicant").length, 1); assert.equal(box().querySelectorAll("li button").length, 2); assert.equal(box().querySelector(".farm-posting-applicant h4").textContent,"가상 지원자 1"); assert.doesNotMatch(box().textContent, /지원자 \d+명|총 \d+명|01012345671/); assert.match(box().textContent, /010-\*\*\*\*-5671/);
 });
 test("상태 9가지 표시와 지원 취소·미선정 구분", async () => {
   const rows = [["PENDING", "PENDING", "지원 대기"], ["SELECTED", "CONFIRMED", "근무 확정"], ["NOT_SELECTED", "NOT_SELECTED", "미선정"], ["NOT_SELECTED", "WITHDRAWN", "지원 취소"], ["CANCELLED", "CANCELLED", "근무·모집 취소"], ["SELECTED", "EARLY_ENDED", "조기 종료"], ["SELECTED", "COMPLETED", "완료"], ["SELECTED", "UNKNOWN", "확인 필요"]];
   fx.on("GET", URL_(), json(200, gpage([person(1, rows.map(([status, workStatus], i) => date(i + 1, { workScheduleId: 11 + i, status, workStatus, notSelectedReasonCode: workStatus === "WITHDRAWN" ? "WORKER_WITHDRAWN" : null })))]))); await open();
-  assert.deepEqual([...box().querySelectorAll("li button")].map(b => b.textContent.split(" · ")[1]), rows.map(r => r[2])); assert.deepEqual([...box().querySelectorAll(".farm-applicant-filters button")].map(b => b.textContent), ["전체", ...rows.map(r => r[2])]);
+  assert.deepEqual([...box().querySelectorAll("li button")].map(b => b.querySelector("small").textContent.split(" · ")[0]), rows.map(r => r[2])); assert.deepEqual([...box().querySelectorAll(".farm-applicant-filters button")].map(b => b.textContent), ["전체", ...rows.map(r => r[2]).filter(label=>label!=="확인 필요")]);
 });
 test("필터·개수 변경은 커서 없이 처음부터, 빈 결과 안내", async () => {
   fx.on("GET", URL_(), json(200, gpage([person(1)], { hasMore: true, nextCursor: "c1" }))).on("GET", URL_({ cursor: "c1" }), json(200, gpage([person(2)]))); await open(); await press(btn("다음 페이지")); assert.equal(lastQuery().cursor, "c1"); assert.match(box().textContent, /가상 지원자 2/); assert.equal(btn("다음 페이지"), undefined, "마지막 페이지");
@@ -76,7 +76,7 @@ test("[회귀] 조회 인원·다음 페이지가 상세 왕복 뒤에도 유지
   await press(box().querySelector("li button")); await press(btn("← 지원자별 보기로"));
   assert.equal(box().querySelector("select").value, "50"); assert.deepEqual(lastQuery(), { status: "ALL", limit: "50", cursor: "c50" }); assert.match(box().textContent, /가상 지원자 2/);
 });
-test("[회귀] 지원자별 보기에서 연 상세의 뒤로 버튼 문구는 '지원자별 보기로'", async () => { await open(); await press(box().querySelector("li button")); assert.equal(btn("← 지원자별 보기로")?.textContent, "← 지원자별 보기로"); assert.equal(btn("← 날짜별 모집 현황으로"), undefined); });
+test("[회귀] 지원자별 보기에서 연 상세의 뒤로 버튼 문구는 '지원자별 보기로'", async () => { await open(); await press(box().querySelector("li button")); assert.equal(btn("← 지원자별 보기로")?.getAttribute("aria-label"), "← 지원자별 보기로"); assert.equal(btn("← 날짜별 모집 현황으로"), undefined); });
 test("[회귀] 날짜별로 연 상세는 기존 문구·동작 유지 (지원자별 보기를 다녀온 뒤에도)", async () => {
   await open(); await press(btn("← 날짜별 모집 현황으로")); assert.equal(box(), null);
   await press(btn("이 날짜 지원자 조회")); const back = btn("← 날짜별 모집 현황으로"); assert.ok(back, "날짜별 진입 문구"); assert.equal(btn("← 지원자별 보기로"), undefined);

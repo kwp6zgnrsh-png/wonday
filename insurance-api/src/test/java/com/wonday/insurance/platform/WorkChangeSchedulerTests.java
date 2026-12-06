@@ -52,7 +52,7 @@ class WorkChangeSchedulerTests {
 		when(links.findPollingLinkIds()).thenReturn(List.of(1L,2L));
 		when(polling.pollPage(1)).thenThrow(new IllegalStateException()).thenReturn(false);
 		when(polling.pollPage(2)).thenReturn(true,false,false);
-		WorkChangeScheduler scheduler = new WorkChangeScheduler(links,polling,new WorkPollingProperties(100,10));
+        WorkChangeScheduler scheduler = new WorkChangeScheduler(links,polling,new WorkPollingProperties(100,10),org.mockito.Mockito.mock(com.wonday.insurance.activity.OperatorFailureWriter.class));
 		scheduler.poll();
 		scheduler.poll();
 		verify(polling,times(2)).pollPage(1);
@@ -65,7 +65,7 @@ class WorkChangeSchedulerTests {
 		WorkChangePollingService polling = mock(WorkChangePollingService.class);
 		when(links.findPollingLinkIds()).thenReturn(List.of(1L,2L));
 		when(polling.pollPage(1)).thenReturn(true);
-		new WorkChangeScheduler(links,polling,new WorkPollingProperties(100,2)).poll();
+        new WorkChangeScheduler(links,polling,new WorkPollingProperties(100,2),org.mockito.Mockito.mock(com.wonday.insurance.activity.OperatorFailureWriter.class)).poll();
 		verify(polling,times(2)).pollPage(1);
 		verify(polling).pollPage(2);
 	}
@@ -75,6 +75,7 @@ class WorkChangeSchedulerTests {
 			.withUserConfiguration(WorkPollingConfiguration.class, WorkChangeScheduler.class)
 			.withBean(PlatformLinkRepository.class, () -> mock(PlatformLinkRepository.class))
 			.withBean(WorkChangePollingService.class, () -> mock(WorkChangePollingService.class))
+			.withBean(com.wonday.insurance.activity.OperatorFailureWriter.class, () -> mock(com.wonday.insurance.activity.OperatorFailureWriter.class))
 			.withPropertyValues("insurance.farm.polling.page-size=100", "insurance.farm.polling.max-pages-per-worker=10");
 	}
 }

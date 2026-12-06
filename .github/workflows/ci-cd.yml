@@ -242,6 +242,9 @@ jobs:
     name: Lint and build ${{ matrix.app }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      # 브라우저용 공개 JavaScript 키. 재빌드를 포함한 모든 step에 전달한다.
+      VITE_KAKAO_MAP_JAVASCRIPT_KEY: ${{ vars.VITE_KAKAO_MAP_JAVASCRIPT_KEY }}
     strategy:
       matrix:
         app: [user-web, admin-web, won-banking-web]
@@ -256,9 +259,6 @@ jobs:
           cache-dependency-path: ${{ matrix.app }}/package-lock.json
       - name: Install, test, lint and build
         working-directory: ${{ matrix.app }}
-        env:
-          # 브라우저용 공개 JavaScript 키. 로컬 키·REST 키·관리자 키를 넣지 않는다.
-          VITE_KAKAO_MAP_JAVASCRIPT_KEY: ${{ vars.VITE_KAKAO_MAP_JAVASCRIPT_KEY }}
         run: |
           npm ci
           npm run test --if-present

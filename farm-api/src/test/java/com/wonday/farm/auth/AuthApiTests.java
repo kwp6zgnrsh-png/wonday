@@ -219,8 +219,8 @@ class AuthApiTests extends com.wonday.farm.testsupport.FarmIntegrationTestSuppor
 	}
 
 	private static MockHttpServletRequestBuilder login(String loginId, String password) {
-		return post("/api/auth/login").contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.formField("loginId", loginId).formField("password", password);
+		return post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+			.content(com.wonday.farm.testsupport.FarmAuthClient.jsonCredentials(loginId, password));
 	}
 
 	private CsrfRequest csrf(MockHttpSession session) throws Exception {

@@ -101,6 +101,17 @@ class LegacySearchRegionTest {
         }
     }
 
+    @Test
+    void confirmedLegacyPostingBecomesVisibleInDistrictSearch() {
+        var owner = new com.wonday.farm.member.Member("legacy", "hash", "고용주", com.wonday.farm.member.MemberRole.EMPLOYER);
+        var posting = new JobPosting(owner, new com.wonday.farm.job.dto.CreateJobPostingRequest("제목", "설명", "C", null,
+            "경기도 이천시 농장", new java.math.BigDecimal("37.1"), new java.math.BigDecimal("127.1"), "GMT+9", 2, 120000L, List.of(), "OPEN_FIELD_HARVEST"));
+        assertThat(matches(List.of("41500"), posting.getProvinceCode(), posting.getDistrictCode(), posting.getWorkLocation())).isFalse();
+        posting.confirmSearchRegion("41", "41500", LocalDateTime.parse("2026-12-06T00:00:00"));
+        assertThat(matches(List.of("41500"), posting.getProvinceCode(), posting.getDistrictCode(), posting.getWorkLocation())).isTrue();
+        assertThat(matches(List.of("41110"), posting.getProvinceCode(), posting.getDistrictCode(), posting.getWorkLocation())).isFalse();
+    }
+
     private static boolean matches(List<String> regions, String province, String district, String address) {
         var criteria = new Criteria(province, district, address);
         var search = JobPostingSearch.parse(regions, null, null, null, null, null, null);
