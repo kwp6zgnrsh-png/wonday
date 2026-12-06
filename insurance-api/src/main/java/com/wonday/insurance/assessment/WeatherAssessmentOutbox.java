@@ -71,6 +71,11 @@ class WeatherAssessmentOutbox {
 	@Column(name = "last_error_code", length = 64)
 	private String lastErrorCode;
 
+	@Nullable
+	@JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
+	@Column(name = "last_failed_at")
+	private LocalDateTime lastFailedAt;
+
 	@JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
 	@Column(name = "created_at", nullable = false)
 	private LocalDateTime createdAt;

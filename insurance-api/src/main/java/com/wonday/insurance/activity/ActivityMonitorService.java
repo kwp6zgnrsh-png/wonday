@@ -68,7 +68,7 @@ public class ActivityMonitorService {
         select 5,l.id,l.occurred_at,l.level,'insurance-api',l.action,l.target_type,l.target_id,'FAILED',null,'시스템',
           l.action,l.request_id,l.http_status,l.duration_ms,l.path_template,null from operator_failure_log l
         union all
-        select 6,o.id,coalesce(o.published_at,o.created_at),
+        select 6,o.id,case when o.last_error_code is not null then coalesce(o.last_failed_at,o.created_at) else coalesce(o.published_at,o.created_at) end,
           case when o.last_error_code is not null then 'ERROR' else 'INFO' end,'insurance-api','ASSESSMENT_DISPATCH',
           'CLAIM',j.claim_case_id,o.publish_status,o.publish_status,'시스템',o.last_error_code,j.request_id,null,null,null,null
         from outbox_event o join ai_analysis_job j on j.id=o.job_id

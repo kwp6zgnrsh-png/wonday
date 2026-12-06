@@ -6,6 +6,7 @@ import type { Page } from "./demo/types";
 import AdminWorkspace from "./pages/AdminWorkspace";
 import Guide, { GuideContents } from "./pages/Guide";
 import ActivityLogs from "./pages/ActivityMonitor";
+import ActivityAudit from "./pages/ActivityAudit";
 
 import AdminDashboard from "./pages/AdminDashboard";
 import type { PendingWeatherRetry } from "./api/adminWeatherApi";
@@ -56,7 +57,7 @@ const navigation: {
   { id: "activity", title: "활동 로그", subtitle: "서비스의 처리 흐름과 오류를 실시간으로 확인하세요.", icon: "clock" },
   { id: "guide", title: "유지보수 가이드", subtitle: "날씨보험 모델의 학습·검증과 운영 유지보수 기준을 확인하세요.", icon: "file" },
 ];
-type Route = { page: Page; id: number | null; invalidId: boolean };
+type Route = { page: Page; id: number | null; invalidId: boolean; audit: boolean };
 // URL에는 화면 위치만 기록한다. 접수·인증 상태를 브라우저 저장소에 보관하지 않는다.
 function readRoute(): Route {
   // 이전 preview 링크도 같은 기본 화면으로 연다. 날짜·관측소 등 다른 조건과 해시는 보존한다.
@@ -69,7 +70,7 @@ function readRoute(): Route {
   const [page, rawId] = parts;
   const validPage = navigation.some(item => item.id === page) || page === "stations" || page === "customers" ? page as Page : "claims";
   const id = rawId && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;
-  return { page: validPage, id, invalidId: (validPage === "claims" || validPage === "customers" || validPage === "contracts" || validPage === "weather") && (parts.length > 2 || rawId !== undefined && id === null) };
+  return { page: validPage, id, audit: validPage === "activity" && rawId === "audit" && parts.length === 2, invalidId: (validPage === "claims" || validPage === "customers" || validPage === "contracts" || validPage === "weather") && (parts.length > 2 || rawId !== undefined && id === null) };
 }
 
 export default function App() {
@@ -188,12 +189,12 @@ export default function App() {
                 </button>
               )}
               <h1 ref={top} tabIndex={-1}>
-                {route.page === "dashboard" ? "DASHBOARD" : page.title}
+                {route.page === "dashboard" ? "DASHBOARD" : route.audit ? "담당자별 감사 이력" : page.title}
               </h1>
-              {route.page !== "dashboard" && <p>{page.subtitle}</p>}
+              {route.page !== "dashboard" && <p>{route.audit ? "담당자와 기간별로 처리 이력과 상태 변경을 확인하세요." : page.subtitle}</p>}
             </div>
           </div>
-          {route.page === "activity" ? <ActivityLogs navigate={navigate}/> : route.page === "guide" ? <Guide onTop={()=>jumpGuide("guide-intro")} onSectionChange={setGuideSection}/> : route.page === "dashboard" ? (
+          {route.page === "activity" ? route.audit ? <ActivityAudit navigate={navigate}/> : <ActivityLogs navigate={navigate}/> : route.page === "guide" ? <Guide onTop={()=>jumpGuide("guide-intro")} onSectionChange={setGuideSection}/> : route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id)} />
           ) : (
             <AdminWorkspace key={route.page} page={route.page} selected={route.id} invalidId={route.invalidId} navigate={navigate} requestKeys={weatherRequestKeys}/>

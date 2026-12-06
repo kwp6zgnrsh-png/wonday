@@ -115,10 +115,12 @@ function readAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
     return pick<AdminIdentity>(value, { id, name: text, role: value => value === "ADMIN" });
   }, signal, messages);
 }
-export async function getAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
+export async function getAdminIdentity(signal?: AbortSignal, onAccessLost?: (error: AdminClaimError) => void): Promise<AdminIdentity> {
   try { return await readAdminIdentity(signal); }
   catch (error) {
     if (!(error instanceof AdminClaimError) || ![401, 403].includes(error.status ?? 0) || signal?.aborted) throw error;
+    // Notify sensitive views before asynchronous public-session preparation can fail or change identity.
+    onAccessLost?.(error);
     // 기존 일반·시연 세션은 서버가 공개 ADMIN 모드를 명시할 때만 공유 관리자 세션으로 교체한다.
     const prepared = await prepareAdminDemoSession(signal, error.status === 403);
     if (prepared === "PREVIEW" || prepared !== "SESSION" && error.code === "ADMIN_DEMO_PREVIEW") { showPublicAdminPreview(signal); throw error; }

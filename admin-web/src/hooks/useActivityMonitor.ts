@@ -17,15 +17,23 @@ export function useActivityMonitor(filters:MonitorFilters,cursor:string|null,liv
   async function read(automatic=false){
    if(busy||controller.signal.aborted)return;busy=true;
    setState(old=>old.key===key?{...old,fetching:true}:{key,data:null,error:null,fetching:true});
+   let accessLoss:AdminApiError|null=null;
    try{
     // Uses the same automatic administrator session bootstrap as the other admin pages.
-    await getAdminIdentity(controller.signal);
+    await getAdminIdentity(controller.signal,error=>{
+     if(controller.signal.aborted)return;
+     accessLoss=error;
+     setState({key,data:null,error,fetching:true});
+    });
     const data=await getActivityMonitor(selected.filters,selected.cursor,controller.signal);
     if(!controller.signal.aborted){
-     if(automatic&&!canPoll.current)setState(old=>({...old,fetching:false}));
-     else setState({key,data,error:null,fetching:false});
+     setState(old=>{
+      // Reading/scrolling may defer ordinary updates, never a private-to-public downgrade.
+      const mayRetain=old.data!==null&&!(old.data.privateDetails&&!data.privateDetails);
+      return automatic&&!canPoll.current&&mayRetain?{...old,fetching:false}:{key,data,error:null,fetching:false};
+     });
     }
-   }catch(e){if(!controller.signal.aborted){const error=e instanceof AdminApiError?e:new AdminApiError('활동 로그를 확인하지 못했어요.');
+   }catch(e){if(!controller.signal.aborted){const error=accessLoss??(e instanceof AdminApiError?e:new AdminApiError('활동 로그를 확인하지 못했어요.'));
     setState(old=>({key,data:error.status===401||error.status===403?null:old.key===key?old.data:null,error,fetching:false}));}}
    finally{busy=false;if(!controller.signal.aborted)timer=setTimeout(()=>{if(canPoll.current&&!document.hidden)void read(true);else schedule();},5000);}
   }

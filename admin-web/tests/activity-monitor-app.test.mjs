@@ -53,3 +53,34 @@ test('rejects inconsistent aggregates and unredacted public payload',async()=>{
   fx.on('GET',url(),json(200,value));await assert.rejects(api.getActivityMonitor(filters,null,new AbortController().signal));
  }
 });
+
+const privatePage=()=>({...page([{...row,privateReason:'PRIVATE-REASON',requestId:'PRIVATE-REQUEST-ID',code:'PRIVATE-CODE'}]),privateDetails:true});
+for(const stage of ['csrf','session'])test(`initial 401 hides private details before ${stage} preparation 503`,async()=>{
+ fx.on('GET',url(),json(200,privatePage()));await mount();
+ const identity=deferred(),preparation=deferred();fx.on('GET','/api/insurance/auth/me',identity.promise);
+ fx.on('GET','/api/insurance/auth/admin-demo-session',json(200,{enabled:false,publicAdmin:true,publicPreview:true}));
+ if(stage==='csrf')fx.on('GET','/api/insurance/auth/csrf',preparation.promise);
+ else{fx.on('GET','/api/insurance/auth/csrf',json(200,{headerName:'X-CSRF-TOKEN',token:'test-only-token'}));fx.on('POST','/api/insurance/auth/admin-demo-session',preparation.promise);}
+ await tick();await press('도농 취소 기록 수집 실패');assert.match(container.textContent,/PRIVATE-REASON/);
+ await act(async()=>{identity.resolve(empty(401));await flush();});
+ assert.doesNotMatch(container.textContent,/PRIVATE-REASON|PRIVATE-REQUEST-ID|PRIVATE-CODE/);
+ preparation.resolve(empty(503));await act(flush);
+ assert.doesNotMatch(container.textContent,/PRIVATE-REASON|PRIVATE-REQUEST-ID|PRIVATE-CODE/);assert.ok(container.querySelector('.admin-access-error'));
+});
+test('a redacted response replaces private details even if reading paused an in-flight poll',async()=>{
+ fx.on('GET',url(),json(200,privatePage()));await mount();const waiting=deferred();fx.on('GET',url(),waiting.promise);await tick();
+ await press('도농 취소 기록 수집 실패');assert.match(container.textContent,/PRIVATE-REQUEST-ID/);
+ await act(async()=>{waiting.resolve(json(200,page()));await flush();});
+ assert.doesNotMatch(container.textContent,/PRIVATE-REASON|PRIVATE-REQUEST-ID|PRIVATE-CODE/);assert.match(container.textContent,/공개 관리자 화면/);
+});
+test('401 recovery shows only the newly confirmed public result, never the previous private detail',async()=>{
+ fx.on('GET',url(),json(200,privatePage()));await mount();const identity=deferred(),logs=deferred();
+ fx.on('GET','/api/insurance/auth/me',identity.promise).on('GET','/api/insurance/auth/me',json(200,{...ADMIN,id:ADMIN.id+1}));
+ fx.on('GET','/api/insurance/auth/admin-demo-session',json(200,{enabled:false,publicAdmin:true,publicPreview:true}));
+ fx.on('GET','/api/insurance/auth/csrf',json(200,{headerName:'X-CSRF-TOKEN',token:'test-only-token'}));
+ fx.on('POST','/api/insurance/auth/admin-demo-session',json(200,{...ADMIN,id:ADMIN.id+1}));fx.on('GET',url(),logs.promise);
+ await tick();await press('도농 취소 기록 수집 실패');
+ await act(async()=>{identity.resolve(empty(401));await flush();});assert.doesNotMatch(container.textContent,/PRIVATE-REASON|PRIVATE-REQUEST-ID/);
+ await act(async()=>{logs.resolve(json(200,page()));await flush();});assert.equal(container.querySelector('.admin-access-error'),null);
+ assert.doesNotMatch(container.textContent,/PRIVATE-REASON|PRIVATE-REQUEST-ID|PRIVATE-CODE/);assert.match(container.textContent,/공개 관리자 화면/);
+});
