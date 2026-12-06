@@ -761,9 +761,17 @@ MVC 입력 오류는 `INVALID_REQUEST`, 조회 처리 오류는 `INTERNAL_SERVER
 
 ### 농업·보험 서버 콜백 계약
 
-콜백 수신 경로는 각 서버에서 별도로 구현하고, 전체 URL을 환경변수에 설정한다.
+콜백 수신 경로는 각 서버에서 구현하고, 전체 URL을 환경변수에 설정한다.
 농업에는 `SALARY`·`ONE_WON_VERIFICATION`, 보험에는 `PREMIUM`·`CLAIM_PAYOUT`·`ONE_WON_VERIFICATION`을 전달한다.
 `TRANSFER`·`MOCK_FUNDING`은 원뱅킹 내부 알림으로 처리한다.
+
+보험 서버 수신 경로는 `POST /api/internal/wonbank/transaction-events`다. 로컬 전체 URL은
+`http://127.0.0.1:8080/api/internal/wonbank/transaction-events`, 같은 운영 호스트에서는
+`http://127.0.0.1:18082/api/internal/wonbank/transaction-events`를 사용한다.
+보험 서버와 원뱅킹 양쪽에 같은 `WONBANK_OUTBOX_INSURANCE_CALLBACK_TOKEN`을 설정한다.
+보험의 204는 DB 수신함 커밋 완료이며 보험료·보험금 상태 반영 완료를 의미하지 않는다.
+보험 수신함 처리 배치가 업무 반영과 이벤트 완료를 함께 커밋한다. 1원 입금 성공 통지는
+인증번호 확인 완료와 구분한다. [보험 지급·수신함 운영 설정](../README.md#원뱅킹-거래-결과-http-콜백과-수신함)을 참고한다.
 
 | 방향 | URL 설정 | 인증 토큰 설정 |
 | --- | --- | --- |
@@ -904,7 +912,8 @@ SSE 전송 실패·작업 큐 초과는 금융거래와 외부 콜백을 취소�
 외부 서버의 업무 관계·승인·금액 확정은 해당 서버가 담당하고, 원뱅킹은 연결·동의·계좌·잔액과 중복 실행을 검증한다.
 업무 ID 기반 서버용 거래 결과 조회와 개인 이체 결과 조회를 제공한다.
 성공 거래 outbox 저장·재시도 발행, 은행 알림 저장·조회·읽음 처리와 SSE 구독을 제공한다.
-농업·보험 콜백 수신 구현과 user-web 프론트 연동, 반환 API는 별도 작업이다.
+보험 서버에는 HTTP 콜백 수신함과 보험료·보험금 성공 반영 처리기를 연결한다.
+실제 서버 간 콜백 전달 확인, 농업 콜백 수신과 user-web 프론트 연동, 반환 API는 별도 검증·작업 범위다.
 
 ## 제약과 서비스 구현 경계
 

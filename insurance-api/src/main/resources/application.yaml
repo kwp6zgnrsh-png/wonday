@@ -64,6 +64,11 @@ insurance:
     enabled: ${INSURANCE_WONBANK_ENABLED:false}
     base-url: ${WONBANK_API_BASE_URL:http://127.0.0.1:8082}
     service-token: ${WONBANK_INSURANCE_SERVICE_TOKEN:}
+    callback-token: ${WONBANK_OUTBOX_INSURANCE_CALLBACK_TOKEN:}
+    callback-processing-enabled: ${INSURANCE_WONBANK_CALLBACK_PROCESSING_ENABLED:false}
+    callback-initial-delay-ms: 10000
+    callback-delay-ms: 5000
+    callback-batch-size: 20
     connect-timeout: 3s
     response-timeout: 5s
   premium:
@@ -80,6 +85,11 @@ insurance:
     payment-lease-seconds: 60
     start-retry-seconds: 300
     confirmation-retry-seconds: 30
+  payout:
+    recovery-enabled: ${INSURANCE_PAYOUT_RECOVERY_ENABLED:false}
+    initial-delay-ms: 10000
+    delay-ms: 30000
+    batch-size: 20
 
 spring:
   config:
