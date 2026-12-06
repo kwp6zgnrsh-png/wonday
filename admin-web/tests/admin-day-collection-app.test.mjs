@@ -47,3 +47,19 @@ test('전체 재수집 응답 유실 뒤 상태 확인 전에는 재등록하지
 test('기상자료 화면으로 이동해도 진행 중 날짜 입력과 URL 변경을 차단',async()=>{
  const late=deferred();fx.on('POST',W,json(202,batch(DATE,0,0,true))).on('POST',I,late.promise);await mount();await press('#collect-selected-day');await nav('기상자료 관리');assert.equal($('[aria-label="수집 기준일"]').disabled,true);assert.ok(!location.search.includes('2025-08-13'));late.resolve(json(200,result()));await settle();
 });
+
+for(const status of [200,503])test(`날짜 선택 직후 GET 지연 중 통합 실행: 기상 ${status}에도 취소는 즉시 처리`,async()=>{
+ const chosen='2025-07-18',waiting=deferred();await mount();
+ fx.on('GET',W+'?date='+chosen,waiting.promise).on('POST',I,json(200,{...result([]),date:chosen,asOf:chosen+'T18:00:00+09:00'})).on('POST',W,json(202,batch(chosen,46,0,true)));
+ await press('[aria-label="수집 기준 날짜 선택"]');await press('[data-day="'+chosen+'"]');await press('#collect-selected-day');
+ assert.equal(fx.calls.filter(c=>c.method==='POST'&&c.url===I).length,1);assert.equal(fx.calls.filter(c=>c.method==='POST'&&c.url===W).length,0);assert.equal($('#collect-selected-day').disabled,true);
+ await press('#collect-selected-day');await nav('기상자료 관리');waiting.resolve(status===200?json(200,batch(chosen)):empty(503));await settle();
+ const weather=fx.calls.filter(c=>c.method==='POST'&&c.url===W),intake=fx.calls.filter(c=>c.method==='POST'&&c.url===I);
+ assert.equal(intake.length,1);assert.equal(JSON.parse(intake[0].init.body).date,chosen);assert.equal(weather.length,status===200?1:0);
+ if(status===200)assert.deepEqual(JSON.parse(weather[0].init.body),{date:chosen,retryFailed:false});else assert.ok($('.weather-query-error'));
+});
+test('성공 회차도 기상 화면에서 일반 다시 확인을 실행하고 전체 재수집·취소 POST를 보내지 않음',async()=>{
+ fx.always('GET',W+'?date='+DATE,()=>json(200,batch(DATE,46,0,true))).on('POST',W,json(202,batch(DATE,45,0,true)));
+ await mount();await nav('기상자료 관리');const recheck=byText(document,'button','기상자료 다시 확인');assert.ok(recheck);assert.equal(recheck.disabled,false);await press('button','기상자료 다시 확인');
+ const posts=fx.calls.filter(c=>c.method==='POST');assert.equal(posts.length,1);assert.equal(posts[0].url,W);assert.deepEqual(JSON.parse(posts[0].init.body),{date:DATE,retryFailed:false});assert.equal($('.preview-collect').disabled,true);
+});

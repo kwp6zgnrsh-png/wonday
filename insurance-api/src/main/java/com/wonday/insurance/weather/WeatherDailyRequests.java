@@ -80,11 +80,15 @@ class WeatherDailyRequests {
             jdbc.update("insert into weather_manual_refresh(requested_by_member_id,request_key,run_date,created_at) values (?,?,?,?)",adminId,refreshKey,date,now());
         }
 		register(actorId,date,codes);
-        for(var target:jdbc.query("select id,station_code,observation_date,state from weather_daily_request where run_date=? for update",
-            (rs,i)->new Object[]{rs.getLong(1),rs.getString(2),rs.getObject(3,LocalDate.class),rs.getString(4)},date)) {
+        for(var target:jdbc.query("select r.id,r.station_code,r.observation_date,r.state,(select a.collection_id from weather_collection_attempt a where a.id=r.last_attempt_id) from weather_daily_request r where r.run_date=? for update",
+            (rs,i)->new Object[]{rs.getLong(1),rs.getString(2),rs.getObject(3,LocalDate.class),rs.getString(4),rs.getObject(5,Long.class)},date)) {
             String code=(String)target[1];var observed=(LocalDate)target[2];String state=(String)target[3];
             if(!codes.contains(code)||!(observed.equals(date)||observed.equals(date.minusDays(1))))continue;
-            boolean incomplete=!forceRefresh&&!retryFailed&&"SUCCEEDED".equals(state)&&reuse.find(code,observed,date).isEmpty();
+            boolean incomplete=false;
+            if(!forceRefresh&&!retryFailed&&"SUCCEEDED".equals(state)) {
+                var cached=reuse.find(code,observed,date);
+                incomplete=cached.isEmpty() || !java.util.Objects.equals(cached.get().collectionId(),target[4]);
+            }
             if(forceRefresh || retryFailed&&"FAILED".equals(state) || incomplete)
                 reset((Long)target[0],java.util.UUID.randomUUID().toString(),forceRefresh||retryFailed);
         }
@@ -119,7 +123,12 @@ class WeatherDailyRequests {
 	}
     public boolean reuseRequest(Request request) {
         if(request.forceRefresh() || !currentKey(request))return false;
-        var source=reuse.find(request.stationCode(),request.observationDate(),request.runDate());
+        var otherDay=request.observationDate().equals(request.runDate())?request.runDate().minusDays(1):request.runDate();
+        var companions=jdbc.query("""
+            select a.collection_id from weather_daily_request r join weather_collection_attempt a on a.id=r.last_attempt_id
+            where r.run_date=? and r.station_code=? and r.observation_date=? and r.state='SUCCEEDED'
+            """,(rs,i)->rs.getObject(1,Long.class),request.runDate(),request.stationCode(),otherDay);
+        var source=reuse.findForRequest(request.stationCode(),request.observationDate(),request.runDate(),companions.isEmpty()?null:companions.getFirst());
         if(source.isEmpty())return false;
         var saved=source.get();
         // Keep an explicitly borrowed attempt in this round's history after a later refresh.

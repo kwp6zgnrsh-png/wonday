@@ -18,14 +18,14 @@ function initialDate(){const p=new URLSearchParams(location.search),d=p.get("wea
 function useController(adminId:number,onDenied:Denied,enabled=true){
  const [date,setDate]=useState(initialDate),[showNew,setShowNew]=useState(false),[runId,setRunId]=useState(0);
  const weather=useWeatherBatch(date,adminId,onDenied,!enabled),intake=useCancellationBatch(date,adminId,onDenied);
- const busy=weather.posting||weather.data?.state==="RUNNING"||intake.phase==="running";
+ const busy=weather.queued||weather.posting||weather.data?.state==="RUNNING"||intake.phase==="running";
  const locked=useRef(false);useEffect(()=>{locked.current=busy;},[busy]);
  const chooseDate=useCallback((value:string)=>{if(locked.current||!validBatchDate(value)||value>weatherToday())return;const u=new URL(location.href);u.searchParams.set("weatherRunDate",value);u.searchParams.delete("weatherDate");history.replaceState(history.state,"",u);setDate(value);setShowNew(false);setRunId(n=>n+1);},[]);
  useEffect(()=>{const change=()=>{const p=new URLSearchParams(location.search),next=p.get("weatherDate")??p.get("weatherRunDate");if(next&&next!==date)chooseDate(next);};window.addEventListener("hashchange",change);window.addEventListener("popstate",change);return()=>{window.removeEventListener("hashchange",change);window.removeEventListener("popstate",change);};},[date,chooseDate]);
  const startIntake=()=>{if(intake.phase==="running"||!canRunCancellationBatch(date))return;setShowNew(true);setRunId(n=>n+1);intake.run();};
  const run=()=>{if(locked.current||busy||!canRunCancellationBatch(date))return;locked.current=true;
    // Each branch has its own result. A weather failure never suppresses intake.
-   if(weather.data&&!weather.loading&&!weather.error)weather.start(weather.data.state==="COMPLETED_WITH_FAILURES");
+   if(!weather.error)weather.startWhenReady();
    startIntake();
  };
  return {adminId,date,chooseDate,weather,intake,busy,showNew,showAll:()=>setShowNew(false),startIntake,run,runId};

@@ -7,6 +7,8 @@ import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -105,6 +107,36 @@ class WeatherReuseAndRefreshTests {
   doReturn(source(code,date,50)).when(provider).observations(code,date);
   batches.start(admin,date,true);worker.resume();verify(provider,times(47)).observations(anyString(),any());
   assertThat(batches.progress(admin,date).succeeded()).isEqualTo(46);
+ }
+
+ static RdaWeatherClient.Batch boundarySource(String code,LocalDate day,boolean includeZero,boolean include24){
+  String xml=source(code,day,144).pages().getFirst();int count=144;
+  if(!includeZero){String first=xml.substring(xml.indexOf("<item>"),xml.indexOf("</item>")+7);xml=xml.replace(first,"");count--;}
+  if(include24){xml=xml.replace("</items>","<item><stn_Cd>"+code+"</stn_Cd><date>"+day+" 24:00</date><temp>30</temp><hum>60</hum><wn>2</wn><wind>2</wind><rn>1</rn></item></items>");count++;}
+  xml=xml.replace("<totalCount>144</totalCount>","<totalCount>"+count+"</totalCount>");
+  return new RdaWeatherClient.Batch(List.of(xml),count);
+ }
+ @ParameterizedTest @ValueSource(booleans={false,true})
+ void eitherPrevious24OrCurrentZeroSupportsBothReusedTargets(boolean previous24){
+  doReturn(boundarySource(code,date.minusDays(1),!previous24,previous24)).when(provider).observations(code,date.minusDays(1));
+  doReturn(boundarySource(code,date,!previous24,false)).when(provider).observations(code,date);
+  batches.start(admin,date,false);worker.resume();assertThat(batches.progress(admin,date).succeeded()).isEqualTo(46);
+  jdbc.update("update weather_daily_request set state='PENDING',finished_at=null,last_attempt_id=null,last_job_id=null where run_date=? and station_code=?",date,code);
+  worker.resume();
+  var targets=batches.progress(admin,date).targets().stream().filter(t->t.stationCode().equals(code)).toList();
+  assertThat(targets).hasSize(2).allMatch(ManualWeatherBatchService.Target::sourceReused);
+  verify(provider,times(46)).observations(anyString(),any());
+  for(var target:targets)normalizer.normalize(target.collectionId());
+  assertThat(jdbc.queryForObject("select count(*) from weather_observation where observed_at=?",Integer.class,date.minusDays(1).atTime(15,0))).isGreaterThan(0);
+ }
+ @Test void successfulRoundRechecksOnlyMissingMidnightTarget(){
+  doReturn(boundarySource(code,date,false,false)).when(provider).observations(code,date);
+  batches.start(admin,date,false);worker.resume();var before=batches.progress(admin,date);assertThat(before.succeeded()).isEqualTo(46);
+  assertThat(reuse.find(code,date,date)).isEmpty();
+  doReturn(source(code,date,144)).when(provider).observations(code,date);
+  batches.start(admin,date,false);worker.resume();
+  verify(provider,times(47)).observations(anyString(),any());verify(provider,times(2)).observations(code,date);verify(provider,times(1)).observations(code,date.minusDays(1));
+  assertThat(count("weather_collection")).isEqualTo(47);assertThat(batches.progress(admin,date).succeeded()).isEqualTo(46);assertThat(reuse.find(code,date,date)).isPresent();
  }
 
 }
