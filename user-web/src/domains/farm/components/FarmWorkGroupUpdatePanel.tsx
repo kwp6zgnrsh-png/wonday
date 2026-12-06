@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { farmEmployerModalOwners } from "../model/farmEmployerModalOwners";
 import { postingWorkGroups } from "../model/farmJobCreateModel";
 import { workGroupName } from "../model/farmJobPresentation";
+import { scheduleHasStarted } from "../model/farmScheduleUpdateModel";
 import { validWorkGroup, workGroupBlocked } from "../model/farmWorkGroupUpdateModel";
 import type { WorkGroupSnapshot } from "../model/farmWorkGroupUpdateModel";
 import { workGroupUpdateKey } from "../hooks/useFarmWorkGroupUpdate";
@@ -143,7 +144,7 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
   }
   const displayed = displayedSnapshot(snapshot, entry?.current);
   const blocked = workGroupBlocked(displayed);
-  const hideControl = hideStartedControl && !!blocked?.includes("이미 시작한 일정");
+  const hideControl = hideStartedControl && displayed.posting.schedules.some(schedule => schedule.status !== "REMOVED" && scheduleHasStarted({ schedule, timeZone: displayed.posting.timeZone, asOf: displayed.asOf }));
   return <section ref={panel} tabIndex={-1} className="farm-work-group-update" aria-label="공고 작업군 수정">
     {!actions.ready ? <><p role="status">로그인 상태를 확인한 뒤 작업군을 수정하거나 결과를 확인해 주세요.</p>
       {actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}

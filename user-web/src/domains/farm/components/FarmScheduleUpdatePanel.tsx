@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { farmEmployerModalOwners } from "../model/farmEmployerModalOwners";
 import type { FarmScheduleUpdate } from "../hooks/useFarmScheduleUpdate";
 import { scheduleUpdateKey } from "../hooks/useFarmScheduleUpdate";
-import { prepareScheduleUpdate, sameSchedule, scheduleDraft, scheduleEditBlocked, scheduleFields, scheduleInstant, scheduleServerNanos } from "../model/farmScheduleUpdateModel";
+import { prepareScheduleUpdate, sameSchedule, scheduleDraft, scheduleHasStarted, scheduleEditBlocked, scheduleFields, scheduleInstant, scheduleServerNanos } from "../model/farmScheduleUpdateModel";
 import type { ScheduleSnapshot, ScheduleUpdateBody, ScheduleValues } from "../model/farmScheduleUpdateModel";
 
 const labels = { workDate: "근무일", plannedStartAt: "시작 일시", plannedEndAt: "종료 일시", breakStartAt: "휴게 시작", breakEndAt: "휴게 종료" };
@@ -146,12 +146,12 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
     if (result && live.current) onChanged();
   }
   const blocked = scheduleEditBlocked(snapshot);
-  const startedNotice = !!blocked?.includes("이미 시작한 일정");
+  const startedNotice = snapshot.schedule.status !== "REMOVED" && scheduleHasStarted(snapshot);
   return <section ref={panel} tabIndex={-1} className="farm-schedule-update" aria-label="날짜·근무시간·휴게 수정">
     {!actions.ready ? <><p role="status">로그인 상태를 확인한 뒤 일정을 수정해 주세요.</p>
       {actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
       <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button></> : <>
-      <button type="button" className="secondary" title={blocked || undefined} disabled={!!blocked && !startedNotice || actions.busy || entry?.loading || entry?.unresolved} onClick={event => { if (startedNotice) { window.alert(blocked!); return; } void begin(event.currentTarget); }}>날짜·시간 수정</button>
+      <button type="button" className="secondary" title={blocked || undefined} disabled={!!blocked && !startedNotice || actions.busy || entry?.loading || entry?.unresolved} onClick={event => { if (startedNotice) { window.alert("서버 조회 기준 이미 시작한 일정은 수정할 수 없어요."); return; } void begin(event.currentTarget); }}>날짜·시간 수정</button>
       {blocked && !startedNotice && <p className="farm-edit-blocked-reason">{blocked}</p>}
 
       {entry?.loading && <p role="status">최신 일정을 확인하고 있어요.</p>}

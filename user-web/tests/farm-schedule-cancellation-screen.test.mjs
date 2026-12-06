@@ -373,3 +373,9 @@ function assertBlockedAction(){
  try{click(b);}finally{window.alert=previous;}
  assert.match(messages[0],/이미 시작/);assert.equal(fx.calls.length,before,"안내만 표시하고 조회·취소 요청 없음");
 }
+
+test("시작 경계의 확정 근무 1명: 모집 취소는 클릭 안내만, API 요청 없음",async()=>{
+ view={posting:posting([row({confirmedCount:1})]),asOf:"2026-12-19T23:00:00Z"};await render();assert.equal(button(TRIGGER).disabled,false);
+ const messages=[],previous=window.alert;window.alert=value=>messages.push(value);try{await press(button(TRIGGER));}finally{window.alert=previous;}
+ assert.match(messages[0],/이미 시작/);assert.equal(fx.calls.length,0);assert.equal(dialog(),null);
+});

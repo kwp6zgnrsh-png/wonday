@@ -105,13 +105,18 @@ describe("목록·필터·페이지", () => {
     await render();
     await press(byText(container, "button", "다음 페이지"));
     for (const [label, status] of [["전체", "ALL"], ["선정", "SELECTED"], ["미선정", "NOT_SELECTED"], ["지원 대기", "PENDING"]]) {
-      if (status !== "PENDING") fx.on("GET", LIST_URL({ status }), json(200, page([])));
+      const target = item(4, status === "SELECTED" ? {status:"SELECTED",workStatus:"CONFIRMED",assignmentId:9} : status === "NOT_SELECTED" ? {status:"NOT_SELECTED",workStatus:"NOT_SELECTED",canViewContact:false,notSelectedReasonCode:"RECRUITMENT_CLOSED"} : {});
+      fx.on("GET", LIST_URL({ status }), json(200, page([target])));
       await filter(label);
       assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status, limit: "20" }, label);
+      assert.deepEqual(cards().map(c=>c.querySelector("strong").textContent),["가상 지원자 4"]);
+      assert.equal(container.querySelector("[role=alert]"),null);
     }
-    fx.on("GET", LIST_URL({ limit: 100 }), json(200, page([item(1)])));
+    fx.on("GET", LIST_URL({ status: "PENDING", limit: 100 }), json(200, page([item(1)])));
     await act(async () => { const s = $(".farm-query-caption select"); s.value = "100"; s.dispatchEvent(new window.Event("change", { bubbles: true })); }); await settle();
     assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "PENDING", limit: "100" });
+    assert.deepEqual(cards().map(c=>c.querySelector("strong").textContent),["가상 지원자 1"]);
+    assert.equal(container.querySelector("[role=alert]"),null);
     assert.deepEqual([...$(".farm-query-caption select").options].map(o => o.value), ["20", "50", "100"]);
   });
   test("다음 페이지는 그 페이지로 이동(이전 페이지와 합치지 않음), 처음부터 새로 조회는 커서 없이", async () => {
