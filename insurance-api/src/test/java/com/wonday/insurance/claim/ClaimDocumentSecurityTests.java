@@ -1,4 +1,6 @@
 package com.wonday.insurance.claim;
+
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -111,7 +113,7 @@ class ClaimDocumentSecurityTests {
 			.content(json.writeValueAsString(Map.of("loginId",login,"name",name,"password",PASSWORD))))
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(),"$.id");
 		if(admin) jdbc.update("update member set role='ADMIN' where id=?",id);
-		var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED).formField("loginId",login).formField("password",PASSWORD))
+		var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(login, PASSWORD)))
 			.andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
 		return new Account(id,session);
 	}

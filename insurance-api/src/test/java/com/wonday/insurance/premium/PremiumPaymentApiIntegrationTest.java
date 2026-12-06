@@ -1,5 +1,7 @@
 package com.wonday.insurance.premium;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -534,9 +536,7 @@ class PremiumPaymentApiIntegrationTest {
 
 	private MockHttpSession login(String loginId) throws Exception {
 		MvcResult result = mvc.perform(post("/api/auth/login").with(csrf())
-			.contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.formField("loginId", loginId)
-			.formField("password", PASSWORD)).andExpect(status().isNoContent()).andReturn();
+			.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(loginId, PASSWORD))).andExpect(status().isNoContent()).andReturn();
 
 		return Objects.requireNonNull((MockHttpSession)result.getRequest().getSession(false));
 	}

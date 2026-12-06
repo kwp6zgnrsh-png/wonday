@@ -1,5 +1,7 @@
 package com.wonday.insurance.claim;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -895,7 +897,7 @@ class ClaimIntakeTests {
 
 	private MockHttpSession login(Account account) throws Exception {
 		return (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf())
-			.contentType(MediaType.APPLICATION_FORM_URLENCODED).param("loginId", account.loginId()).param("password", PASSWORD))
+			.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(account.loginId(), PASSWORD)))
 			.andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
 	}
 

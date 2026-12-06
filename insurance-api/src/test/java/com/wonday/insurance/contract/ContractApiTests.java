@@ -1,5 +1,7 @@
 package com.wonday.insurance.contract;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -887,9 +889,7 @@ class ContractApiTests {
 			.getResponse()
 			.getContentAsString();
 		MockHttpSession session = (MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf())
-				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
-				.formField("loginId", loginId)
-				.formField("password", "test-password"))
+				.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(loginId, "test-password")))
 			.andExpect(status().isNoContent())
 			.andReturn()
 			.getRequest()

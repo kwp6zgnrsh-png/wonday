@@ -1,5 +1,7 @@
 package com.wonday.insurance.platform;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -377,7 +379,7 @@ class PlatformLinkApiTests {
 			.content("{\"loginId\":\"" + login + "\",\"name\":\"Insurance worker\",\"password\":\"test-password\",\"nationalityType\":\"" + nationality + "\"}"))
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 		MockHttpSession session = (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf())
-			.contentType(MediaType.APPLICATION_FORM_URLENCODED).formField("loginId", login).formField("password", "test-password"))
+			.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(login, "test-password")))
 			.andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
 		return new Account(((Number) JsonPath.read(response, "$.id")).longValue(), session);
 	}
