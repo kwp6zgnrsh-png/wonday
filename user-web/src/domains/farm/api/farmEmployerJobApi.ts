@@ -3,7 +3,7 @@ import { FarmAuthError, getFarmMe } from "./farmAuthApi";
 export type EmployerSchedule = { workScheduleId: number; workDate: string; plannedStartAt: string | null; plannedEndAt: string | null;
   breakStartAt: string | null; breakEndAt: string | null; status: "OPEN" | "PAUSED" | "CLOSED" | "REMOVED";
   termsVersion: number; applicantCount: number; pendingCount: number; confirmedCount: number; remainingSlots: number; recruiting: boolean };
-export type EmployerPosting = { jobPostingId: number; title: string; description: string; cropCode: string; cropName: string | null;
+export type EmployerPosting = { provinceCode?: string | null; districtCode?: string | null; jobPostingId: number; title: string; description: string; cropCode: string; cropName: string | null;
   workTypeCode: string | null; workTypeName: string | null; workLocation: string; timeZone: string | null; headcount: number; dailyWage: number;
   latitude: number | null; longitude: number | null; workGroupId: string | null; schedules: EmployerSchedule[];
   applicantCount: number; pendingCount: number; recruiting: boolean };
@@ -47,7 +47,7 @@ function posting(v: unknown): EmployerPosting {
       !Array.isArray(v.schedules)) invalid();
   const coordinates = v.latitude === null && v.longitude === null || typeof v.latitude === "number" && Number.isFinite(v.latitude) && Math.abs(v.latitude) <= 90 &&
     typeof v.longitude === "number" && Number.isFinite(v.longitude) && Math.abs(v.longitude) <= 180;
-  if (!coordinates) invalid();
+  if (!coordinates || v.provinceCode != null && (typeof v.provinceCode !== "string" || !/^\d{2}$/.test(v.provinceCode)) || v.districtCode != null && (typeof v.districtCode !== "string" || !/^\d{5}$/.test(v.districtCode))) invalid();
   const rows = v.schedules.map(schedule);
   if (v.timeZone === null && v.recruiting || new Set(rows.map(x => x.workScheduleId)).size !== rows.length || v.recruiting !== rows.some(x => x.recruiting) ||
       v.applicantCount > rows.reduce((sum, row) => sum + row.applicantCount, 0) || v.pendingCount > rows.reduce((sum, row) => sum + row.pendingCount, 0) ||
@@ -56,6 +56,7 @@ function posting(v: unknown): EmployerPosting {
   return { jobPostingId: v.jobPostingId, title: v.title, description: v.description, cropCode: v.cropCode, cropName: v.cropName,
     workTypeCode: v.workTypeCode, workTypeName: v.workTypeName, workLocation: v.workLocation, timeZone: v.timeZone,
     headcount: v.headcount, dailyWage: v.dailyWage, latitude: v.latitude as number | null, longitude: v.longitude as number | null,
+    ...(v.provinceCode !== undefined ? {provinceCode: v.provinceCode as string | null} : {}), ...(v.districtCode !== undefined ? {districtCode: v.districtCode as string | null} : {}),
     workGroupId: v.workGroupId, schedules: rows, applicantCount: v.applicantCount, pendingCount: v.pendingCount, recruiting: v.recruiting };
 }
 export async function getEmployerPostings(memberId: number, signal?: AbortSignal): Promise<EmployerPostings> {

@@ -147,10 +147,11 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
     {!actions.ready ? <><p role="status">로그인 상태를 확인한 뒤 작업군을 수정하거나 결과를 확인해 주세요.</p>
       {actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
       <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button></> : <>
-      <div className="farm-work-group-heading"><p className="fine">작업군: {workGroupName(displayed.posting.workGroupId)}</p>
-        <button type="button" className="secondary" disabled={!!blocked || sourceLoading || actions.busy || entry?.loading || entry?.unresolved} onClick={event => { void begin(event.currentTarget); }}>작업군 수정</button></div>
-      <p className="fine">공고 전체에 적용되는 작업군입니다.</p>
-      {blocked && <p className="fine">{blocked}</p>}
+      <div className="farm-work-group-heading"><p className="farm-posting-workgroup"><span>작업군</span><strong>{workGroupName(displayed.posting.workGroupId)}</strong></p>
+        <button type="button" className="secondary" title={blocked || undefined} disabled={!!blocked || sourceLoading || actions.busy || entry?.loading || entry?.unresolved} onClick={event => { void begin(event.currentTarget); }}>작업군 수정</button></div>
+      {blocked && <p className="farm-edit-blocked-reason">{blocked}</p>}
+
+
       {entry?.loading && <p role="status">최신 공고와 전체 일정 버전을 확인하고 있어요.</p>}
       {entry?.saving && <p role="status">작업군을 저장하고 있어요.</p>}
       {entry?.lastSuccess && <div className="farm-query-notice" role="status"><p>이 화면에서 마지막으로 확인한 저장 결과</p>

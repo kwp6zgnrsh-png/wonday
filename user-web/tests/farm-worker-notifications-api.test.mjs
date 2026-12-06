@@ -51,7 +51,7 @@ test("UNREAD 응답에 읽은 항목은 실패, 같은 커서 반복은 실패",
   fx.on("GET", LIST("ALL", 20, "c1"), ok(page([note(3)], "c1"))); await fail(list({ cursor: "c1" }));
 });
 test("조회 조건 오류는 요청 없이 실패", async () => {
-  for (const o of [{ status: "READ" }, { limit: 0 }, { limit: 101 }, { cursor: "a/b" }]) await fail(list(o), { status: 400 });
+  for (const o of [{ status: "INVALID" }, { limit: 0 }, { limit: 101 }, { cursor: "a/b" }]) await fail(list(o), { status: 400 });
   assert.equal(fx.calls.length, 0);
 });
 for (const [l, who] of [["로그아웃", null], ["다른 근로자", { ...WORKER, id: W + 1 }], ["고용주 역할", { ...WORKER, role: "EMPLOYER" }], ["고용주 계정", EMPLOYER]]) {
@@ -105,4 +105,13 @@ test("전송 후 시간 초과·호출자 중단은 미확정, 전송 전 중단
 test("PUT 401·세션 변경 403은 세션 오류(미확정 아님)", async () => {
   fx.on("PUT", READ(7), json(401, {})); await fail(api.markNotificationRead(W, "WORKER", 7), { sessionChanged: true, outcomeUnknown: false });
   fx.on("PUT", READ(7), json(403, { code: "NOTIFICATION_SESSION_CHANGED" })); await fail(api.markNotificationRead(W, "WORKER", 7), { sessionChanged: true, outcomeUnknown: false });
+});
+
+test("READ 필터는 읽은 알림만 허용하고 커서를 전달한다", async () => {
+  fx.on("GET", LIST("READ", 2, "read_1"), ok(page([note(8, {readAt:FIRST_READ_AT})], "read_2")));
+  const result = await list({status:"READ",limit:2,cursor:"read_1"});
+  assert.equal(result.items[0].readAt,FIRST_READ_AT);
+  assert.equal(result.nextCursor,"read_2");
+  fx.on("GET",LIST("READ"),ok(page([note(9)])));
+  await fail(list({status:"READ"}));
 });

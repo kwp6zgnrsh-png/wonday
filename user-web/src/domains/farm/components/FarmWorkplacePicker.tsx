@@ -4,7 +4,7 @@ import { isGyeonggiPin } from "../model/farmMapLocation";
 import type { KakaoAddress, KakaoMap, KakaoMarker, KakaoMaps, MapPoint } from "../model/farmKakaoMap";
 
 type Selection = { owner: object; address: string; latitude: number; longitude: number; confirmed: boolean };
-export default function FarmWorkplacePicker({ address, disabled }: { address: string; disabled: boolean }) {
+export default function FarmWorkplacePicker({ address, disabled, compact = false }: { address: string; disabled: boolean; compact?: boolean }) {
   const owner = useMemo(() => ({ address }), [address]);
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<{ maps: KakaoMaps; map: KakaoMap; marker: KakaoMarker } | null>(null);
@@ -93,9 +93,9 @@ export default function FarmWorkplacePicker({ address, disabled }: { address: st
       if (id === sequence.current && !hidden.current) setError(problem instanceof Error ? problem.message : "주소를 검색하지 못했어요.");
     } finally { if (timer) globalThis.clearTimeout(timer); if (cancelSearch.current === cancel) cancelSearch.current = null; if (id === sequence.current) setSearching(null); }
   }
-  return <section className="farm-workplace-picker" aria-label="작업장 위치 선택">
-    <h3>작업장 지도 위치</h3>
-    <p className="fine">주소를 검색한 뒤 결과를 선택하세요. 지도 클릭이나 핀 이동으로 위치를 조정하고 확정하면 좌표가 자동 저장돼요.</p>
+  return <section className={compact ? "farm-workplace-picker farm-workplace-picker-compact" : "farm-workplace-picker"} aria-label="작업장 위치 선택">
+    {!compact && <h3>작업장 지도 위치</h3>}
+    {!compact && <p className="fine">주소를 검색한 뒤 결과를 선택하세요. 지도 클릭이나 핀 이동으로 위치를 조정하고 확정하면 좌표가 자동 저장돼요.</p>}
     <button type="button" className="secondary" disabled={disabled} onClick={() => { void search(); }}>{busy ? "주소 다시 검색" : "작업지 주소 검색"}</button>
     {busy && <p role="status">주소를 검색하고 있어요.</p>}
     {error && <p className="farm-auth-error" role="alert">{error}</p>}
@@ -105,7 +105,7 @@ export default function FarmWorkplacePicker({ address, disabled }: { address: st
     <div ref={container} className="farm-location-map" aria-label="작업장 핀 조정 지도" hidden={!maps} />
     {selected && <><p className="fine">선택 좌표: {selected.latitude}, {selected.longitude}</p>
       <button type="button" className="secondary" disabled={disabled || selected.confirmed} onClick={() => setSelection({ ...selected, confirmed: true })}>{selected.confirmed ? "작업장 위치 확정됨" : "이 위치로 확정"}</button></>}
-    <p className="fine" role="status">{selected?.confirmed ? "확정한 작업장 좌표를 등록에 사용해요." : "작업장 위치를 확정해 주세요. 주소를 바꾸면 다시 검색·확정해야 해요."}</p>
+    {!compact && <p className="fine" role="status">{selected?.confirmed ? "확정한 작업장 좌표를 등록에 사용해요." : "작업장 위치를 확정해 주세요. 주소를 바꾸면 다시 검색·확정해야 해요."}</p>}
     <input type="hidden" name="pinAddress" value={selected?.address ?? ""} />
     <input type="hidden" name="latitude" value={selected?.latitude ?? ""} />
     <input type="hidden" name="longitude" value={selected?.longitude ?? ""} />

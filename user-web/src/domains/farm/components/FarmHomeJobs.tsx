@@ -58,7 +58,7 @@ export default function FarmHomeJobs({ employer = false, jobs, preferences, avai
       </div>
       <div className="farm-home-job-controls">
         <div className="farm-home-list-toolbar">
-        {onRefresh && <button type="button" className="farm-home-refresh" aria-label="목록 새로고침" title="목록 새로고침" disabled={serverPending || refreshDisabled} onClick={onRefresh}><FarmIcon name="refresh" /><span>새로고침</span></button>}
+        {onRefresh && <button type="button" className="farm-home-refresh" aria-label="목록 새로고침" title="목록 새로고침" disabled={serverPending || refreshDisabled} onClick={onRefresh}><FarmIcon name="refresh" />{!employer && <span>새로고침</span>}</button>}
         <div className="farm-home-view-toggle" role="group" aria-label="일자리 보기 방식">
           {["목록형", "캘린더형"].map((item) => <button key={item} type="button" aria-pressed={view === item}
             onClick={() => { setView(item); }}>

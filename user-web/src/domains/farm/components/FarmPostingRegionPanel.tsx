@@ -126,7 +126,7 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
       {!away && <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button>}
       {!away && mode && baseScope === identity && !actions.sessionError?.sessionChanged && <button type="button" className="secondary"
         onClick={() => { close(); panel.current?.focus(); }}>보관한 지역 편집 닫기</button>}</> : <>
-      <p className="fine">지역 미등록 공고는 지역을 선택하지 않은 검색에만 나와요. 주소·좌표·약정은 변경하지 않아요.</p>
+
       <button type="button" className="secondary" disabled={actions.busy || sourceLoading || preparing || entry?.unresolved || entry?.loading}
         onClick={e => { void load(e.currentTarget); }}>검색 지역 확인·보완</button>
       {preparing && <p role="status">최신 검색 지역을 확인하고 있어요.</p>}
@@ -143,14 +143,14 @@ export default function FarmPostingRegionPanel({ memberId, postingId, sourceLoad
       aria-modal="true" aria-label="검색 지역 확인·보완" onClick={e => e.stopPropagation()}>
       <h3>{mode === "editing" ? "검색 지역을 확인해 주세요" : "이 검색 지역을 저장할까요?"}</h3>
       <p>현재 작업지: {base.workLocation}</p><p>최신 검색 지역: {name(base.provinceCode, base.districtCode)} · 버전 {base.version}</p>
-      <p className="fine">기존 주소·좌표·공고 조건·과거 약정은 그대로 유지합니다.</p>
+
       {options.error && <><p role="alert">{options.error.message}</p><button type="button" onClick={options.retry}>지역 목록 다시 조회</button></>}
       {mode === "editing" ? <form onSubmit={e => { e.preventDefault(); if (allow) setMode("confirming"); }}>
         <FarmSearchRegionFields districts={options.data?.districts ?? []} value={choice} disabled={actions.busy || entry?.unresolved}
           onChange={v => { setChoice(v); setConfirmed(false); actions.remember(postingId, v); }} />
-        <label><input type="checkbox" checked={confirmed} disabled={actions.busy || entry?.unresolved || !valid}
+        <label className="farm-region-confirm-row"><input type="checkbox" checked={confirmed} disabled={actions.busy || entry?.unresolved || !valid}
           onChange={e => setConfirmed(e.currentTarget.checked)} />작업지 주소와 선택한 검색 지역을 확인했어요.</label>
-        <button type="submit" className="primary" disabled={!allow}>저장 내용 확인</button>
+        <button type="submit" className="primary farm-region-review" disabled={!allow}>저장 내용 확인</button>
       </form> : <><p>저장할 검색 지역: {name(choice.provinceCode, choice.districtCode)}</p>
         <button type="button" className="secondary" disabled={actions.busy} onClick={() => setMode("editing")}>선택 다시 확인</button>
         <button type="button" className="primary" disabled={!allow} onClick={() => { void save(); }}>검색 지역 저장</button></>}

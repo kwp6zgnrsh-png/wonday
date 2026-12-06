@@ -67,7 +67,7 @@ afterEach(async () => {
 describe("사전 조회와 명시적 동의", () => {
   test("'모집 마감' → /me·preview·/me 뒤 확인창(확정 2명 유지·대기 1명 미선정·제목·근무일), 확인창만으로는 CSRF·POST 없음", async () => {
     await render();
-    assert.ok(text().includes("확정 근무를 유지하고 현재 회차의 지원 대기자만 미선정"));
+    assert.ok(button("모집 마감"), "모집 마감 동작은 유지");
     previewOk();
     await openDialog();
     assert.deepEqual(flow(fx), ["me", "preview", "me"]);

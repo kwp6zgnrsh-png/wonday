@@ -82,6 +82,50 @@ describe("근로자 검색", () => {
   test("검색 조건·결과가 주소창에 남지 않음", async () => { await toList(); await search(); assert.ok(!decodeURIComponent(location.href).includes("OPEN_FIELD_HARVEST")); });
 });
 
+// 등록된 검색 지역이 있는 공고는 보완 UI 없이 현황을 표시한다.
+test("공고 상세는 검색 지역 편집 없이 날짜·인원 현황을 먼저 보여주며 지역 조회/저장 요청을 하지 않는다",async()=>{
+  member=EMPLOYER;fx.always("GET",wg.MINE_URL,()=>json(200,wg.mine(wg.posting({provinceCode:"41",districtCode:"41500"}))));
+  await start();await nav("내 공고");await press($(".farm-management-farms button"));
+  await press(byText(container,".farm-job-card","[가상] 사과 수확"));
+  assert.equal(container.querySelector(".farm-posting-region"),null);
+  assert.equal(container.querySelector('[aria-label="날짜별 모집 현황"] > .farm-employer-schedule')?.querySelectorAll('.farm-employer-counts > div').length,4);
+  assert.equal(fx.calls.filter(call=>call.url.includes("/search-region")).length,0);
+  assert.deepEqual(putCalls(fx),[]);
+});
+
+// PR #126 P2 재검증 보강(검증자 작성, 2026-12-03). 기존 검사는 그대로 두고 뒤에만 더했다.
+describe("P2 재검증 보강", () => {
+  const form = () => $('form[aria-label="공고 서버 상세검색"]'), apply = () => press(btn("적용", form()));
+  async function toList() { await start(); await nav("일자리"); assert.ok(form()); }
+  async function addDates(n) { for (let i = 0; i < n; i++) { await type(form().querySelector("input[type=date]"), new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10)); await press(btn("날짜 추가", form())); } }
+  test("[P2-1 보강] 초과 조건은 인증·목록 요청 없이 이전 목록 유지, 줄이면 요청 1회", async () => {
+    await toList(); fx.always("GET", OPTIONS_URL, () => json(500, {}));
+    await addDates(238); await pickSearchGroups(["OPEN_FIELD_HARVEST", "FACILITY_HARVEST", "OPEN_FIELD_TRANSPLANTING"]); const n = fx.calls.length, l = lists().length, cards = container.querySelectorAll(".farm-job-card").length;
+    await apply(); assert.equal(fx.calls.length, n); assert.equal(lists().length, l); assert.match(form().textContent, /검색 조건이 너무 많아요/); assert.equal(form().querySelectorAll(".farm-search-work-groups input:checked").length, 3); assert.equal(container.querySelectorAll(".farm-job-card").length, cards);
+    await pickSearchGroups([]); await apply(); assert.equal(lists().length, l + 1); assert.equal(lists().at(-1).getAll("dates").length, 238);
+  });
+  test("[P2-2 보강] 선택지 500 → 검색 뒤 다음 페이지도 같은 조건 유지", async () => {
+    fx.always("GET", OPTIONS_URL, () => json(500, {})); reply = p => ok(page(range(Number(p.get("page")) * 20 + 1, Number(p.get("page")) * 20 + 20), { page: Number(p.get("page")), hasNext: true }));
+    await toList(); await pickSearchGroups(["OPEN_FIELD_HARVEST"]); await apply(); const more = [...container.querySelectorAll("button")].find(b => /다음|더 보기|더보기/.test(b.textContent) && !b.disabled); assert.ok(more, "다음 페이지 버튼"); await press(more);
+    assert.equal(lists().at(-1).get("page"), "1"); assert.equal(lists().at(-1).get("workGroupIds"), "OPEN_FIELD_HARVEST");
+  });
+  for (const [l, who] of [["로그아웃", null], ["다른 회원", { ...WORKER, id: 1002, name: "다른 회원" }], ["고용주", EMPLOYER]]) test("[P2-2 보강] 선택지 실패 상태에서 검색 중 " + l + " → 검색 결과를 보이지 않음", async () => { fx.always("GET", OPTIONS_URL, () => json(500, {})); await toList(); reply = () => ok(page([posting(9, { title: "[가상] 새 결과" })])); member = who; await pickSearchGroups(["OPEN_FIELD_HARVEST"]); await apply(); assert.doesNotMatch(text(), /새 결과/); });
+  test("[P2-2 보강] 세션 만료가 확인된 선택지 → 검색 요청 없음", async () => { fx.always("GET", OPTIONS_URL, () => json(401, {})); await toList(); const n = lists().length; assert.ok(btn("적용", form()).disabled); await act(async () => { form().dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); }); await settle(); assert.equal(lists().length, n); });
+});
+
+async function pickTime(label,value){
+ const picker=container.querySelector('summary[aria-label="'+label+' 선택"]').parentElement;
+ picker.open=true;await press([...picker.querySelectorAll('button')].find(b=>b.textContent===value));
+}
+async function pickSearchGroups(codes){
+ const labels=[...container.querySelectorAll('.farm-search-work-groups label')];
+ const names={OPEN_FIELD_HARVEST:'노지 수확',FACILITY_HARVEST:'시설 수확',OPEN_FIELD_TRANSPLANTING:'노지 정식'};
+ for(const label of labels){const box=label.querySelector('input');const want=codes.some(c=>names[c]===label.textContent);if(box.checked!==want)await press(box);}
+}
+async function pickSearchCrops(codes){
+ for(const code of codes){const crop=options().crops.find(c=>c.code===code);assert.ok(crop);await type(container.querySelector('input[aria-label="품목 찾기"]'),crop.name);const label=[...container.querySelectorAll('.farm-crop-detail-options label')].find(l=>l.textContent===crop.name);assert.ok(label);if(!label.querySelector('input').checked)await press(label.querySelector('input'));}
+}
+
 describe("고용주 검색 지역 보완", () => {
   let mine;
   const panel = () => $(".farm-posting-region"), ptext = () => panel()?.textContent ?? "", dialog = () => $("[role=dialog]"), trigger = () => btn("검색 지역 확인·보완", panel());
@@ -155,35 +199,14 @@ describe("고용주 검색 지역 보완", () => {
   for (const [l, v] of [["200", () => ok(stored("41110", 3))], ["500", () => json(500, {})]]) test("[D-4 보강] 실제 App: 409 → 비교 조회 중 선택 변경 → " + l + " 뒤 마지막 선택, PUT 추가 없음", async () => { await toDetail(); await toConfirm(); onPut(json(409, { code: "SEARCH_REGION_VERSION_CONFLICT" })); await save(); const d = deferred(); fx.on("GET", REGION_URL(), d.promise); await press(btn("최신 검색 지역과 비교", dialog())); await choose(dialog().querySelector("[name=districtCode]"), "41111"); d.resolve(v()); await settle(); assert.equal(dialog().querySelector("[name=districtCode]").value, "41111"); assert.ok(btn("저장 내용 확인", dialog()).disabled); assert.equal(putCalls(fx).length, 1); });
 });
 
-// PR #126 P2 재검증 보강(검증자 작성, 2026-12-03). 기존 검사는 그대로 두고 뒤에만 더했다.
-describe("P2 재검증 보강", () => {
-  const form = () => $('form[aria-label="공고 서버 상세검색"]'), apply = () => press(btn("적용", form()));
-  async function toList() { await start(); await nav("일자리"); assert.ok(form()); }
-  async function addDates(n) { for (let i = 0; i < n; i++) { await type(form().querySelector("input[type=date]"), new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10)); await press(btn("날짜 추가", form())); } }
-  test("[P2-1 보강] 초과 조건은 인증·목록 요청 없이 이전 목록 유지, 줄이면 요청 1회", async () => {
-    await toList(); fx.always("GET", OPTIONS_URL, () => json(500, {}));
-    await addDates(238); await pickSearchGroups(["OPEN_FIELD_HARVEST", "FACILITY_HARVEST", "OPEN_FIELD_TRANSPLANTING"]); const n = fx.calls.length, l = lists().length, cards = container.querySelectorAll(".farm-job-card").length;
-    await apply(); assert.equal(fx.calls.length, n); assert.equal(lists().length, l); assert.match(form().textContent, /검색 조건이 너무 많아요/); assert.equal(form().querySelectorAll(".farm-search-work-groups input:checked").length, 3); assert.equal(container.querySelectorAll(".farm-job-card").length, cards);
-    await pickSearchGroups([]); await apply(); assert.equal(lists().length, l + 1); assert.equal(lists().at(-1).getAll("dates").length, 238);
-  });
-  test("[P2-2 보강] 선택지 500 → 검색 뒤 다음 페이지도 같은 조건 유지", async () => {
-    fx.always("GET", OPTIONS_URL, () => json(500, {})); reply = p => ok(page(range(Number(p.get("page")) * 20 + 1, Number(p.get("page")) * 20 + 20), { page: Number(p.get("page")), hasNext: true }));
-    await toList(); await pickSearchGroups(["OPEN_FIELD_HARVEST"]); await apply(); const more = [...container.querySelectorAll("button")].find(b => /다음|더 보기|더보기/.test(b.textContent) && !b.disabled); assert.ok(more, "다음 페이지 버튼"); await press(more);
-    assert.equal(lists().at(-1).get("page"), "1"); assert.equal(lists().at(-1).get("workGroupIds"), "OPEN_FIELD_HARVEST");
-  });
-  for (const [l, who] of [["로그아웃", null], ["다른 회원", { ...WORKER, id: 1002, name: "다른 회원" }], ["고용주", EMPLOYER]]) test("[P2-2 보강] 선택지 실패 상태에서 검색 중 " + l + " → 검색 결과를 보이지 않음", async () => { fx.always("GET", OPTIONS_URL, () => json(500, {})); await toList(); reply = () => ok(page([posting(9, { title: "[가상] 새 결과" })])); member = who; await pickSearchGroups(["OPEN_FIELD_HARVEST"]); await apply(); assert.doesNotMatch(text(), /새 결과/); });
-  test("[P2-2 보강] 세션 만료가 확인된 선택지 → 검색 요청 없음", async () => { fx.always("GET", OPTIONS_URL, () => json(401, {})); await toList(); const n = lists().length; assert.ok(btn("적용", form()).disabled); await act(async () => { form().dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); }); await settle(); assert.equal(lists().length, n); });
-});
 
-async function pickTime(label,value){
- const picker=container.querySelector('summary[aria-label="'+label+' 선택"]').parentElement;
- picker.open=true;await press([...picker.querySelectorAll('button')].find(b=>b.textContent===value));
-}
-async function pickSearchGroups(codes){
- const labels=[...container.querySelectorAll('.farm-search-work-groups label')];
- const names={OPEN_FIELD_HARVEST:'노지 수확',FACILITY_HARVEST:'시설 수확',OPEN_FIELD_TRANSPLANTING:'노지 정식'};
- for(const label of labels){const box=label.querySelector('input');const want=codes.some(c=>names[c]===label.textContent);if(box.checked!==want)await press(box);}
-}
-async function pickSearchCrops(codes){
- for(const code of codes){const crop=options().crops.find(c=>c.code===code);assert.ok(crop);await type(container.querySelector('input[aria-label="품목 찾기"]'),crop.name);const label=[...container.querySelectorAll('.farm-crop-detail-options label')].find(l=>l.textContent===crop.name);assert.ok(label);if(!label.querySelector('input').checked)await press(label.querySelector('input'));}
-}
+ test("누락 지역 보완 저장 뒤 재조회한 코드는 보완 UI를 닫고 근로자 시군 검색에 사용된다",async()=>{
+ member=EMPLOYER;let saved=false;
+ fx.always("GET",wg.MINE_URL,()=>ok(wg.mine(wg.posting({provinceCode:saved?"41":null,districtCode:saved?"41500":null}))));
+ fx.on("GET",REGION_URL(),ok(region()));fx.on("PUT",REGION_URL(),()=>{saved=true;return ok(stored())});
+ await start();await nav("내 공고");await press($(".farm-management-farms button"));await press(byText(container,".farm-job-card","[가상] 사과 수확"));
+ assert.ok($(".farm-posting-region"));await press(btn("검색 지역 확인·보완",$(".farm-posting-region")));
+ let d=$("[role=dialog]");await choose(d.querySelector('[name=provinceCode]'),"41");await choose(d.querySelector('[name=districtCode]'),"41500");await press(d.querySelector('input[type=checkbox]'));await press(btn("저장 내용 확인",d));await press(btn("검색 지역 저장",$("[role=dialog]")));
+ assert.equal(saved,true);assert.deepEqual(bodyOf(putCalls(fx)[0]),request(CHOICE,0));assert.equal($(".farm-posting-region"),null);
+ await act(async()=>root.unmount());container.remove();root=null;member=WORKER;await start();await nav("일자리");const f=$('form[aria-label="공고 서버 상세검색"]');await choose(f.querySelectorAll('select')[0],"41");await choose(f.querySelectorAll('select')[1],"41500");await press(btn("지역 추가",f));await press(btn("적용",f));assert.equal(lists().at(-1).get("regions"),"41500");
+ });

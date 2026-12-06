@@ -121,7 +121,7 @@ class JobLocationQueryTest {
 			assertThat(Arrays.stream(MyJobPostingsResponse.Posting.class.getRecordComponents()).map(c -> c.getName()))
 				.containsExactly("jobPostingId", "title", "description", "cropCode", "workTypeCode", "workLocation",
 					"timeZone", "headcount", "dailyWage", "schedules", "latitude", "longitude", "workGroupId",
-					"cropName", "workTypeName", "applicantCount", "pendingCount", "recruiting");
+					"cropName", "workTypeName", "applicantCount", "pendingCount", "recruiting", "provinceCode", "districtCode");
 		}
 
 		@Test

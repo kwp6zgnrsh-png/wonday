@@ -3,7 +3,8 @@ import FarmIcon from "./FarmIcon";
 import { shiftWorkMonth, workCalendarCells } from "../model/farmJobCalendar";
 import type { FarmSearchFilters } from "../model/farmSearch";
 
-export default function FarmScheduleFilter({ filters, onChange }: {
+export default function FarmScheduleFilter({ filters, onChange, showTime = true }: {
+  showTime?: boolean;
   filters: FarmSearchFilters;
   onChange: (filters: FarmSearchFilters) => void;
 }) {
@@ -31,7 +32,7 @@ export default function FarmScheduleFilter({ filters, onChange }: {
         </button>)}
         <button type="button" onClick={() => onChange({ ...filters, dates: [] })}>날짜 전체 해제</button>
       </div>}
-      <fieldset className="farm-schedule-times">
+      {showTime && <fieldset className="farm-schedule-times">
         <legend>일할 수 있는 시간</legend>
         <div className="form-grid">
           <label>가능한 시작 시각<input type="time" value={filters.startTime}
@@ -43,7 +44,7 @@ export default function FarmScheduleFilter({ filters, onChange }: {
         </div>
         <p>설정한 시간 안에 시작하고 끝나는 공고를 찾아요. 비워 두면 시간 제한 없이 검색해요.</p>
         {(filters.startTime || filters.endTime) && <button type="button" className="farm-schedule-time-reset" onClick={() => onChange({ ...filters, startTime: "", endTime: "" })}>시간 제한 해제</button>}
-      </fieldset>
+      </fieldset>}
     </div>
   );
 }

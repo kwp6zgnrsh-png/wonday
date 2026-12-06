@@ -16,7 +16,7 @@ public record MyJobPostingsResponse(List<Posting> jobPostings, Summary summary, 
     public record Posting(long jobPostingId, String title, String description, String cropCode, String workTypeCode,
         String workLocation, String timeZone, int headcount, long dailyWage, List<Schedule> schedules,
         BigDecimal latitude, BigDecimal longitude, String workGroupId,
-        String cropName, String workTypeName, long applicantCount, long pendingCount, boolean recruiting) {}
+        String cropName, String workTypeName, long applicantCount, long pendingCount, boolean recruiting, String provinceCode, String districtCode) {}
     public record Schedule(long workScheduleId, LocalDate workDate, LocalDateTime plannedStartAt,
         LocalDateTime plannedEndAt, LocalDateTime breakStartAt, LocalDateTime breakEndAt,
         WorkSchedule.Status status, int termsVersion, long applicantCount, long confirmedCount,

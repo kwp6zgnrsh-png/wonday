@@ -242,3 +242,9 @@ test("F01: null 시간대의 모집 중 true 응답은 계속 거절", async () 
   flow(json(200, mineBody([empPosting(1, { timeZone: null })])));
   assert.ok((await rejects(getEmployerPostings(EMPLOYER.id))) instanceof FarmEmployerJobError);
 });
+
+test("검색 지역 코드가 있거나 누락된 공고의 코드를 그대로 보존한다",async()=>{
+ for(const fields of [{provinceCode:"41",districtCode:"41500"},{provinceCode:null,districtCode:null}]){
+ flow(json(200,mineBody([empPosting(1,fields)])));const result=await getEmployerPostings(EMPLOYER.id);assert.equal(result.jobPostings[0].districtCode,fields.districtCode);assert.equal(result.jobPostings[0].provinceCode,fields.provinceCode);
+ }
+});

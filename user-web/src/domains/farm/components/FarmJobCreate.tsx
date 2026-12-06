@@ -1,3 +1,4 @@
+import FarmTimePicker from "./FarmTimePicker";
 import { useEffect, useMemo, useState } from "react";
 import { FarmJobCreateError, getPostingOptions } from "../api/farmJobCreateApi";
 import { postingDraft, postingWorkGroups } from "../model/farmJobCreateModel";
@@ -6,7 +7,7 @@ import type { FarmJobCreation } from "../hooks/useFarmJobCreation";
 import FarmWorkdayPicker from "./FarmWorkdayPicker";
 import FarmWorkplacePicker from "./FarmWorkplacePicker";
 import FarmCreateSearchRegion from "./FarmCreateSearchRegion";
-import { gyeonggiRegions } from "../../weather/gyeonggiRegions";
+
 import { experienceOptions } from "../model/farmSearch";
 
 export default function FarmJobCreate({ memberId, creation, onCheckSession, onMyJobs }: {
@@ -85,26 +86,37 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
           <label>작업 내용<textarea name="description" required placeholder="작업 내용과 준비물을 알려주세요" /></label>
           <label>필요 경력 (선택)<select name="experience" defaultValue=""><option value="">경력 조건 미기재</option>{experienceOptions.map(x => <option key={x}>{x}</option>)}</select></label>
           <label>복리후생·교통 안내 (선택)<input name="benefits" placeholder="예: 작업장 집결 장소와 교통편" /></label>
-          <p className="fine">필요 경력과 복리후생·교통 안내는 작업 내용에 항목별로 함께 저장해요.</p>
-          <label>작업지 시·군<select name="city" value={city} required onChange={event => setCity(event.currentTarget.value)}>
-            <option value="" disabled>경기도 시·군 선택</option>{gyeonggiRegions.map(x => <option key={x}>{x}</option>)}
-          </select></label>
-          <label>상세 작업지<input name="place" value={place} required maxLength={450} onChange={event => setPlace(event.currentTarget.value)} placeholder="예: 장호원읍 샘터길 12" /></label>
-          <input type="hidden" name="workLocation" value={address} />
-          <FarmWorkplacePicker address={address} disabled={blocked} />
-          <FarmCreateSearchRegion memberId={memberId} address={address} disabled={blocked} onCheckSession={onCheckSession} />
+
+          <FarmCreateSearchRegion memberId={memberId} address={address} disabled={blocked} onCheckSession={onCheckSession} onRegionNameChange={setCity}>
+            <label>작업장 상세 위치<input name="place" value={place} required maxLength={450} onChange={event => setPlace(event.currentTarget.value)} placeholder="예: 장호원읍 샘터길 12" /></label>
+            <input type="hidden" name="city" value={city} />
+            <input type="hidden" name="workLocation" value={address} />
+            <FarmWorkplacePicker compact address={address} disabled={blocked} />
+          </FarmCreateSearchRegion>
+          <FarmWorkdayPicker />
+          <aside className="farm-create-time-notice" aria-label="근무시간 입력 안내">
+            <p><span aria-hidden="true">✓</span><span>선택한 날짜에 아래의 같은 날 근무시간을 적용해요.</span></p>
+            <p><span aria-hidden="true">✓</span><span>휴게가 없으면 휴게 시각 두 칸을 모두 비워 주세요.</span></p>
+          </aside>
+          <FarmCreateTimes disabled={blocked} />
+          <hr className="farm-create-pay-divider" />
           <div className="form-grid">
             <label>일급 (원)<input name="wage" type="number" min="1" step="1" required defaultValue="120000" /></label>
             <label>하루 모집 인원<input name="count" type="number" min="1" step="1" required defaultValue="2" /></label>
-          </div>
-          <FarmWorkdayPicker />
-          <p className="fine">선택한 날짜에 아래의 같은 날 근무시간을 적용해요. 휴게가 없으면 휴게 시각 두 칸을 모두 비워 주세요.</p>
-          <div className="form-grid">{[["start", "시작", "08:00"], ["end", "종료", "17:00"], ["rs", "무급 휴게 시작", "12:00"], ["re", "무급 휴게 종료", "13:00"]].map(([name, label, value]) =>
-            <label key={name}>{label}<input name={name} type="time" required={name === "start" || name === "end"} defaultValue={value} /></label>)}
           </div>
           <button type="submit" className="primary">{creation.phase === "submitting" ? "공고 등록 중…" : "공고 등록하기 ↗"}</button>
         </fieldset>
       </form>
     </>}
   </>;
+}
+
+function FarmCreateTimes({ disabled }: { disabled: boolean }) {
+  const [values, setValues] = useState<Record<string, string>>({ start: "", end: "", rs: "", re: "" });
+  return <div className="form-grid farm-create-times">{[["start", "근무 시작"], ["end", "근무 종료"], ["rs", "무급 휴게 시작"], ["re", "무급 휴게 종료"]].map(([name, label]) =>
+    <div key={name}>
+      <input type="hidden" name={name} value={values[name]} />
+      <FarmTimePicker label={label} value={values[name]} placeholder="-- : --" disabled={disabled} onChange={value => setValues(current => ({ ...current, [name]: value }))} />
+    </div>
+  )}</div>;
 }

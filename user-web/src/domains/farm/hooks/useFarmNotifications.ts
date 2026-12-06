@@ -8,7 +8,7 @@ const visiblePage=()=>document.visibilityState!=="hidden";
 const empty=():Entry=>({page:null,count:null,pending:[],success:{}});
 export function useFarmNotifications(member:number,role:FarmRole,enabled=true){
  const key=role+":"+member;
- const [filters,setFilters]=useState<{key:string;status:"ALL"|"UNREAD";cursor:string|null}>({key,status:"ALL",cursor:null}),[attempt,setAttempt]=useState(0);
+ const [filters,setFilters]=useState<{key:string;status:"ALL"|"READ"|"UNREAD";cursor:string|null}>({key,status:"ALL",cursor:null}),[attempt,setAttempt]=useState(0);
  const status=filters.key===key?filters.status:"ALL",cursor=filters.key===key?filters.cursor:null;
  const owner=useMemo(()=>({member,role}),[member,role]),live=useRef(owner),ledger=useRef<Record<string,Entry>>({});
  const scope=useMemo(()=>({owner,status,cursor,attempt,enabled}),[owner,status,cursor,attempt,enabled]);
@@ -38,7 +38,7 @@ export function useFarmNotifications(member:number,role:FarmRole,enabled=true){
   }finally{if(write.current===t){write.current=null;setBusy(false);}}
  }
  const visible=enabled&&state?.owner===owner&&state.scope===scope?state:null;
- return {ready:visible?.ready??false,loading:enabled&&(visible?.loading??true),error:visible?.error??null,data:visible?.ready?visible.data:empty(),busy,status,mark,refresh:()=>setAttempt(n=>n+1),setStatus:(value:"ALL"|"UNREAD")=>{setFilters({key,status:value,cursor:null});},first:()=>{setFilters({key,status,cursor:null});setAttempt(n=>n+1);},next:()=>{if(visible?.data.page?.hasMore)setFilters({key,status,cursor:visible.data.page.nextCursor});}};
+ return {ready:visible?.ready??false,loading:enabled&&(visible?.loading??true),error:visible?.error??null,data:visible?.ready?visible.data:empty(),busy,status,mark,refresh:()=>setAttempt(n=>n+1),setStatus:(value:"ALL"|"READ"|"UNREAD")=>{setFilters({key,status:value,cursor:null});},first:()=>{setFilters({key,status,cursor:null});setAttempt(n=>n+1);},next:()=>{if(visible?.data.page?.hasMore)setFilters({key,status,cursor:visible.data.page.nextCursor});}};
 }
 
 export type FarmNotificationsActions=ReturnType<typeof useFarmNotifications>;
