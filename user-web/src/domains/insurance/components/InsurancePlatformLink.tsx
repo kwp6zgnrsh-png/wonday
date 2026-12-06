@@ -50,7 +50,7 @@ export default function InsurancePlatformLink({ member, onStatus, onComplete, on
     }}>개인정보 처리·도농 연계 약관 자세히 보기</button>;
   return <section className="insurance-platform-link" aria-label="농업 계정 연동">
     {!hideTitle && <h3>{agriworkName} 연동</h3>}
-    {termsOpen && termsHost && consentDocument && <ConsentDocument key={consentDocument.version} document={consentDocument} host={termsHost} onClose={() => setTermsOpen(false)} onRead={() => setReadConsentVersion(consentDocument.version)} onAgree={link.data?.consentRequired ? () => { setAcceptedVersion(consentDocument.version); setTermsOpen(false); } : undefined} />}
+    {termsOpen && termsHost && consentDocument && <ConsentDocument key={consentDocument.version} mode={link.data?.consentRequired === false ? "read" : "consent"} document={consentDocument} host={termsHost} onClose={() => setTermsOpen(false)} onRead={() => setReadConsentVersion(consentDocument.version)} onAgree={link.data?.consentRequired ? () => { setAcceptedVersion(consentDocument.version); setTermsOpen(false); } : undefined} />}
     {link.status === "loading" && <p role="status">연동 상태를 확인하고 있어요.</p>}
     {link.error && <p role="alert" className="farm-auth-error">{link.error.message}</p>}
     {consentError && <p role="alert" className="farm-auth-error">{consentError}</p>}
