@@ -467,3 +467,7 @@ describe("이탈·계정 변경", () => {
     assert.equal(button("같은 요청으로 전체 취소 결과 확인"), undefined);
   });
 });
+
+test("전체 취소 설명은 클릭 후 확인창 안에서만 표시",async()=>{
+ await render();assert.doesNotMatch(text(),/확정 근무까지 취소하고/);previewOk();await openDialog();assert.match(dialog().textContent,/확정 근무까지 취소하고/);assert.match(dialog().textContent,/기존 취소 기록은 유지/);await press(byText(dialog(),"button","돌아가기"));assert.doesNotMatch(text(),/확정 근무까지 취소하고/);
+});

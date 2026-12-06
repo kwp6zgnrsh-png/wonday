@@ -20,8 +20,8 @@ function displayedSnapshot(source: WorkGroupSnapshot, current: WorkGroupSnapshot
   return Date.parse(current.asOf) >= Date.parse(source.asOf) ? current : source;
 }
 
-export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot, sourceLoading, actions, onChanged }: {
-  memberId: number; postingId: number; snapshot: WorkGroupSnapshot; sourceLoading: boolean; actions: FarmWorkGroupUpdate; onChanged: () => void;
+export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot, sourceLoading, actions, onChanged, hideStartedControl = false }: {
+  hideStartedControl?: boolean; memberId: number; postingId: number; snapshot: WorkGroupSnapshot; sourceLoading: boolean; actions: FarmWorkGroupUpdate; onChanged: () => void;
 }) {
   const key = workGroupUpdateKey(memberId, postingId), entry = actions.states[key];
   const [base, setBase] = useState<WorkGroupSnapshot | null>(null), [draft, setDraft] = useState("");
@@ -143,13 +143,14 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
   }
   const displayed = displayedSnapshot(snapshot, entry?.current);
   const blocked = workGroupBlocked(displayed);
+  const hideControl = hideStartedControl && !!blocked?.includes("이미 시작한 일정");
   return <section ref={panel} tabIndex={-1} className="farm-work-group-update" aria-label="공고 작업군 수정">
     {!actions.ready ? <><p role="status">로그인 상태를 확인한 뒤 작업군을 수정하거나 결과를 확인해 주세요.</p>
       {actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
       <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button></> : <>
       <div className="farm-work-group-heading"><p className="farm-posting-workgroup"><span>작업군</span><strong>{workGroupName(displayed.posting.workGroupId)}</strong></p>
-        <button type="button" className="secondary" title={blocked || undefined} disabled={!!blocked || sourceLoading || actions.busy || entry?.loading || entry?.unresolved} onClick={event => { void begin(event.currentTarget); }}>작업군 수정</button></div>
-      {blocked && <p className="farm-edit-blocked-reason">{blocked}</p>}
+        {!hideControl && <button type="button" className="secondary" title={blocked || undefined} disabled={!!blocked || sourceLoading || actions.busy || entry?.loading || entry?.unresolved} onClick={event => { void begin(event.currentTarget); }}>작업군 수정</button>}</div>
+      {blocked && !hideControl && <p className="farm-edit-blocked-reason">{blocked}</p>}
 
 
       {entry?.loading && <p role="status">최신 공고와 전체 일정 버전을 확인하고 있어요.</p>}

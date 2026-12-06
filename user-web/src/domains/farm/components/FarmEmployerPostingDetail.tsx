@@ -89,11 +89,11 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
   if (actionSessionError?.sessionChanged) return closeSessionNotice;
   if (query.error?.sessionChanged) return <FarmEmployerQueryNotice compact query={query} onCheckSession={onCheckSession} />;
   const selectedDate = selection?.postingId===postingId && (!query.data || posting) ? selection : null;
-  if (selectedDate) return <article className="farm-job-detail farm-employer-job-detail">
+  if (selectedDate) return <article className="farm-job-detail farm-employer-job-detail farm-date-applicant-page">
     <FarmEmployerQueryNotice compact query={query} onCheckSession={onCheckSession} />
-    <div className="farm-employer-dates-heading"><h2>{posting?.title??selectedDate.title}</h2><button type="button" className="farm-results-refresh" aria-label="내 공고 새로고침" title="내 공고 새로고침" disabled={query.loading || !!query.error} onClick={query.refresh}><FarmIcon name="refresh" /></button></div>
+    <h2>{posting?.title??selectedDate.title}</h2>
     <FarmApplicants key={memberId + ":" + postingId + ":" + selectedDate.scheduleId} memberId={memberId} postingId={postingId}
-      backLabel={grouped?"← 지원자별 보기로":"← 날짜별 모집 현황으로"} scheduleId={selectedDate.scheduleId} initialApplicationId={selectedDate.applicationId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} completionActions={completionActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
+      onRefresh={query.refresh} backLabel={grouped?"← 지원자별 보기로":"← 날짜별 모집 현황으로"} scheduleId={selectedDate.scheduleId} initialApplicationId={selectedDate.applicationId} workDate={selectedDate.workDate} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} completionActions={completionActions} workCancellationActions={workCancellationActions} onSelectionChanged={query.refresh} onBack={() => setSelection(null)} onCheckSession={onCheckSession} />
   </article>;
   if(grouped&&posting)return <FarmPostingApplicants key={memberId+":"+postingId} memberId={memberId} postingId={postingId} title={posting.title} viewState={groupView} onViewStateChange={setGroupView} onBack={()=>setGrouped(false)} onCheckSession={onCheckSession} onOpen={date=>setSelection({postingId,scheduleId:date.workScheduleId,workDate:date.workDate,title:posting.title,applicationId:date.applicationId})}/>;
   return <article className="farm-job-detail farm-employer-job-detail">
@@ -126,12 +126,11 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
         <button type="button" className="secondary" disabled={actionBusy} onClick={()=>setGrouped(true)}>공고 지원자별 보기</button>
         <dl className="farm-posting-stats"><div><dt>지원자</dt><dd>{posting.applicantCount}명</dd></div><div><dt>지원 대기</dt><dd>{posting.pendingCount}명</dd></div></dl>
 
-        {workGroupUpdateActions && query.data ? <FarmWorkGroupUpdatePanel key={"work-group:" + memberId + ":" + postingId} memberId={memberId} postingId={postingId}
+        {workGroupUpdateActions && query.data ? <FarmWorkGroupUpdatePanel hideStartedControl key={"work-group:" + memberId + ":" + postingId} memberId={memberId} postingId={postingId}
           snapshot={{ posting, asOf: query.data.asOf }} sourceLoading={query.loading} actions={{ ...workGroupUpdateActions, busy:actionBusy }} onChanged={query.refresh} />
           : <p className="farm-posting-workgroup"><span>작업군</span><strong>{workGroupName(posting.workGroupId)}</strong></p>}
         {!posting.schedules.length && <p className="farm-empty">등록된 근무일이 없어요.</p>}
 
-        <p className="fine">날짜별 지원자 조회에서 명단·상세·연락처를 확인하세요. 모집 마감은 확정 근무를 유지하고, 날짜 전체 취소는 확정 근무까지 취소해요.</p>
       </section>
       <FarmWorkplaceMap address={posting.workLocation} registeredPin={posting.latitude !== null && posting.longitude !== null ? { latitude: posting.latitude, longitude: posting.longitude } : undefined} />
       <WorkplaceWeather address={posting.workLocation} />

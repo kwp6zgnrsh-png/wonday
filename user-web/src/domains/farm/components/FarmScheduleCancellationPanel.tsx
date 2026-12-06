@@ -156,6 +156,7 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
     ? observation : null;
   const observedSnapshot = currentObservation?.latest ?? snapshot;
   const blocked = scheduleCancellationBlocked(observedSnapshot);
+  const startedNotice = !!blocked?.includes("이미 시작한 날짜") && !entry?.unresolved && !entry?.result && !entry?.observedRemoved;
   const guidance = scheduleCancellationGuidance(observedSnapshot, entry);
   // 평소에는 부모 재조회 결과로 안내를 갱신한다. 재확인 대기 중의 오래된 안내만 감춘다.
   const notice = observation && (!retrying || currentObservation) ? guidance.notice : null;
@@ -166,10 +167,10 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
       <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button>
     </> : <>
       <button type="button" className="secondary farm-schedule-cancellation-trigger"
-        disabled={!guidance.canStart || sourceLoading || loading || actions.busy}
-        onClick={event => { void load(event.currentTarget); }}>이 날짜 모집 취소</button>
+        disabled={!guidance.canStart && !startedNotice || sourceLoading || loading || actions.busy}
+        onClick={event => { if (startedNotice) { window.alert(blocked!); return; } void load(event.currentTarget); }}>이 날짜 모집 취소</button>
 
-      {blocked && <p className="fine">{blocked}</p>}
+      {blocked && !startedNotice && <p className="fine">{blocked}</p>}
       {loading && <p role="status">최신 일정과 조건 버전을 확인하고 있어요.</p>}
       {entry?.phase === "submitting" && <p role="status">모집 취소를 처리하고 있어요.</p>}
       {entry?.result && <div role="status" className="farm-query-notice">
