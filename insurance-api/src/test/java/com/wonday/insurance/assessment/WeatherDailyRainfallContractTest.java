@@ -22,6 +22,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.wonday.insurance.assessment.WeatherAssessmentRequest.Observation;
 import com.wonday.insurance.assessment.WeatherAssessmentResult.TargetIndex;
+import com.wonday.insurance.weather.WeatherDailyRainfall;
+import com.wonday.insurance.weather.WeatherDailyRainfallRepository;
 
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;

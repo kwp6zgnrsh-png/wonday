@@ -6,12 +6,12 @@ import lombok.Getter;
 
 /* kwp6zgnrsh */
 @Getter
-class WeatherAssessmentRequestException extends RuntimeException {
+public class WeatherAssessmentRequestException extends RuntimeException {
 
 	private final HttpStatus status;
 	private final String errorCode;
 
-	WeatherAssessmentRequestException(
+	public WeatherAssessmentRequestException(
 		HttpStatus status,
 		String errorCode,
 		String message

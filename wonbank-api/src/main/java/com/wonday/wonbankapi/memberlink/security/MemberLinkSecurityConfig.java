@@ -27,7 +27,9 @@ public class MemberLinkSecurityConfig {
 				"/api/internal/one-won-verifications", "/api/internal/one-won-verifications/**",
 				"/api/internal/premium-payments", "/api/internal/premium-payments/**", "/api/internal/claim-payouts",
 				"/api/internal/claim-payouts/**", "/api/internal/salary-payments", "/api/internal/salary-payments/**",
-				"/api/internal/transactions", "/api/internal/transactions/**")
+				"/api/internal/transactions", "/api/internal/transactions/**", "/api/internal/account-grants",
+				"/api/internal/account-grants/**")
+			.csrf(AbstractHttpConfigurer::disable)
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
@@ -59,6 +61,9 @@ public class MemberLinkSecurityConfig {
 					"/api/internal/one-won-verifications/{verificationRef}/confirm")
 				.hasAuthority("MEMBER_LINK_SERVICE")
 
+				// 보험 서버의 계좌 동의 검증
+				.requestMatchers(HttpMethod.POST, "/api/internal/account-grants/verify")
+				.hasAuthority("INSURANCE_SERVICE")
 				.anyRequest()
 				.denyAll())
 			.exceptionHandling(errors -> errors.authenticationEntryPoint(

@@ -23,6 +23,8 @@ import com.wonday.insurance.assessment.WeatherAssessmentPreparationService.Repla
 import com.wonday.insurance.assessment.WeatherAssessmentRequest.CancellationReason;
 import com.wonday.insurance.assessment.WeatherAssessmentRequest.Work;
 import com.wonday.insurance.assessment.WeatherAssessmentRequestService.Creation;
+import com.wonday.insurance.weather.WeatherDailyRainfall;
+import com.wonday.insurance.weather.WeatherDailyRainfallCollector;
 import com.wonday.insurance.work.WorkGroupId;
 
 /* kwp6zgnrsh */

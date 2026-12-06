@@ -137,7 +137,7 @@ IntelliJ에서 각 모듈의 Gradle 프로젝트를 열고 표에 나온 애플�
 
 #### 보험 상품 조회 API
 
-프로젝트 서비스용 **WON데이 농작업 기상안심보험** 단일 연간 상품 데이터는 별도 SQL로 수동 등록한다. 이 변경에는 상품 자동 등록 마이그레이션을 포함하지 않는다. 보험료 `premiumTerms.status=PENDING_PRICING`은 미정이며 `amount=0`을 뜻하지 않는다. 프론트는 이를 ‘산정 중’으로 표시한다. 보험기간은 한국 시간 기준 가입일부터 1년이고 신규 계약 서버 계산에도 적용된다. 기존 상품 버전·저장 계약은 소급 수정하지 않는다. 상품 버전의 JSON 규칙은 상품 설명용 초안이며 모델/지급 연동을 완료했다는 의미가 아니다. 보험료·실제 판매 조건이 확정되지 않은 프로젝트용 상품이고 결제/출금은 발생하지 않는다.
+프로젝트 서비스용 **WON데이 농작업 기상안심보험** 단일 연간 상품 데이터는 별도 SQL로 수동 등록한다. 현재 확정 상품의 연 보험료는 139,000원이며 12회로 나누어 납부한다. 보험기간은 한국 시간 기준 가입일부터 1년이고 보장은 가입 즉시 시작한다. 신규 계약 생성 시 상품 버전의 확정 보험료 규칙을 검증해 회차별 청구를 함께 저장한다. 보험료 직접 납부와 동의한 계약의 자동출금은 원뱅킹 내부 모의 계좌를 사용한다. 과거의 `premiumTerms.status=PENDING_PRICING`은 미정 상태이며 `amount=0`을 뜻하지 않는다. 해당 버전을 현재 확정 납부 규칙으로 취급하지 않는다. [상품 기준](insurance-api/docs/annual-project-product.md)과 [보험료 납부·자동출금 안내](insurance-api/docs/premium-payments.md)를 참고한다.
 
 로그인 전에도 상품을 조회할 수 있다. 로컬 웹에서는 다음 상대 경로를 호출한다. Vite가 보험 API(8080)의 `/api/products` 경로로 전달한다.
 
@@ -457,6 +457,25 @@ V2는 응답의 `nationalityType`도 필수이며 요청과 같아야 한다. �
 
 계약 Location의 개발 프록시 회귀 검사는 저장소 루트에서 `node scripts/test_insurance_contract_proxy.mjs`로 실행한다. 별도 개발 서버나 DB 없이 임시 HTTP 서버와 두 웹의 실제 Vite 설정을 사용해, 가입 응답의 Location을 따라가 계약 JSON을 받는지 검사한다. 이 검사는 실제 농업 서버와의 가입 통합 검증과 별개다.
 
+#### 원뱅킹 연결·보험료 직접 납부·자동출금
+
+보험 회원과 원뱅킹 고객을 연결한 뒤, 원뱅킹에서 발급받은 `PREMIUM_PAYMENT` 계좌 동의를 보험 서버에 등록한다. 계좌 동의와 계약별 자동출금 설정은 별개다. 현재 보험료는 1~11회 각 11,600원, 마지막 회차 11,400원이며, 첫 납기는 가입 시각이고 이후 납기는 GMT+9 가입 시각을 기준으로 월별 계산한다.
+
+| 기능 | 보험 API | 정상 응답 |
+|---|---|---|
+| 원뱅킹 회원 연결·조회 | POST / GET `/api/banking/member-link` | 200 |
+| 납부 계좌 연결·해제 | PUT / DELETE `/api/banking/accounts/PREMIUM_PAYMENT` | 200 / 204 |
+| 등록 계좌 조회 | GET `/api/banking/accounts` | 200 |
+| 회차별 청구 조회·기존 계약 청구 생성 | GET / POST `/api/contracts/{contractId}/premium-bills` | 200 |
+| 회차 직접 납부 | POST `/api/contracts/{contractId}/premium-payments/{installmentNumber}` | 완료 200 / 결과 확인 중 202 |
+| 자동출금 설정 조회·활성화·해제 | GET / PUT / DELETE `/api/contracts/{contractId}/auto-payment` | 200 / 200 / 204 |
+
+모두 본인 계약을 사용하는 WORKER 세션이 필요하며 POST·PUT·DELETE에는 최신 CSRF 토큰을 보낸다. 자동출금은 **설정 시각 이상인 납기의 회차부터** 적용하고, 설정 이전에 납기가 지난 미납분은 직접 납부한다. 해제 후 다시 설정하면 새 설정 시각을 적용한다. 설정을 계속 유지하는 동안 발생한 적용 대상 회차의 미납은 재시도할 수 있다.
+
+자동출금 설정 API 자체는 출금하지 않는다. 신규 자동출금 배치와 기존 거래 확인 배치는 기본 비활성화이며 각각 `INSURANCE_PREMIUM_AUTO_PAYMENT_ENABLED`, `INSURANCE_PREMIUM_CONFIRMATION_ENABLED`로 켠다. 기존 거래 확인은 자동출금 해제 후에도 필요하며, 조회 결과가 없으면 같은 업무 키·요청 스냅샷으로 재전송할 수 있다. `202 CONFIRMING`을 실패로 단정하거나 신규 업무 건으로 재요청하지 않는다.
+
+[요청 예시·응답 상태·재시도·운영 설정·테스트 안내](insurance-api/docs/premium-payments.md)를 참고한다. 보험금 지급 요청과 원뱅킹 거래 결과 콜백 수신은 후속 구현 범위다.
+
 #### 근무 변경 기록 주기 조회
 
 보험 서버는 활성 농업 계정 연결을 대상으로 근로자별 변경 목록과 확정 근무 상세를 조회한다. 농업 서버에는 다음 두 API가 필요하다.
@@ -542,7 +561,7 @@ V5는 `platform_work_event`에 `intake_processed_at`, `intake_result`, `intake_n
 
 #### 보험 API 테스트 환경
 
-보험 API 테스트는 실행할 때마다 `insurance_test_<임의 UUID>` 스키마를 생성한다. 개발 데이터와 분리된 테스트 MySQL 인스턴스를 권장한다. `MYSQL_HOST`·`MYSQL_PORT`로 서버를 지정하고, 새 테스트 스키마를 생성할 수 있는 계정을 `MYSQL_TEST_USER`·`MYSQL_TEST_PASSWORD`로 전달한 뒤 보험 모듈에서 `./gradlew test`를 실행한다. 이 값이 없으면 기존 MySQL 접속 계정을 사용하며 스키마 생성 권한이 필요하다. CI의 테스트 계정은 작업마다 제공되는 임시 MySQL에만 적용한다. 로컬에 생성된 테스트 스키마는 검증 후 정리할 수 있다.
+보험 API의 공유 테스트 지원 코드는 테스트 JVM 안에서 MySQL 8.4 Testcontainers 인스턴스를 재사용하고, Spring 컨텍스트별 `insurance_test_<임의 UUID>` 스키마로 데이터를 격리한다. Docker가 실행 중이어야 하며, 기존 로컬 MySQL 주소·계정 대신 임시 컨테이너의 접속 정보를 적용한다. 테스트를 위해 개발 MySQL에 스키마 생성 권한을 추가하거나 실제 RabbitMQ 비밀번호를 공유할 필요는 없다. RabbitMQ 수신 통합 테스트는 별도 테스트 컨테이너를 사용하며 Python 워커를 실행할 필요가 없다. 테스트 종료 시 임시 컨테이너 정리를 따르므로, 이전 방식으로 개발 MySQL에 남은 테스트 스키마는 별도로 정리한다. 보험 모듈의 전체 검증은 `./gradlew clean test`로 실행한다.
 
 상품의 UTC 판매 시각은 Hibernate의 Java Time 직접 매핑으로 전달한다. 조회 시각은 DB DATETIME(6)에 맞춰 마이크로초 단위로 잘라 사용한다. 상품 ID는 0을 제외한 양의 10진 정수 표기를 허용한다. 상태 비교는 대소문자·악센트·후행 공백을 구분해 정확한 `ACTIVE`만 공개한다.
 

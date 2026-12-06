@@ -9,6 +9,7 @@ import com.wonday.insurance.assessment.WeatherAssessmentPreparationService.Plan;
 import com.wonday.insurance.assessment.WeatherAssessmentPreparationService.Ready;
 import com.wonday.insurance.assessment.WeatherAssessmentPreparationService.Replay;
 import com.wonday.insurance.assessment.WeatherAssessmentRequest.CancellationReason;
+import com.wonday.insurance.weather.WeatherDailyRainfallCollector;
 
 import lombok.RequiredArgsConstructor;
 
