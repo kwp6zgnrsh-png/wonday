@@ -54,6 +54,7 @@ class WeatherDailyCollection {
 					continue;
 				}
 				try {
+					if(requests.reuseRequest(request)){succeeded++;continue;}
 					var saved = collecting.collect(memberId, request.stationCode(), request.observationDate(), request.requestKey());
 					var ticket = requests.collectionTicket(memberId, request);
 					requests.finishRequest(request, true, saved.observationCount() == 0 ? "EMPTY_OBSERVATIONS" : null,

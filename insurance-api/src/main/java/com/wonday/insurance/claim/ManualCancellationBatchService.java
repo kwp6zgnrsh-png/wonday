@@ -30,6 +30,7 @@ class ManualCancellationBatchService {
         var imported=collection.collect();
         var cutoff=asOf.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
         Map<String,Integer> outcomes=new LinkedHashMap<>(); List<Long> failures=new ArrayList<>();
+        List<Long> newClaimIds=new ArrayList<>();
         long after=0;int processed=0;
         // 별도 이벤트 트랜잭션·계약 잠금·기존 중복 제약을 그대로 사용한다.
         for(int page=0;page<100;page++) {
@@ -37,7 +38,7 @@ class ManualCancellationBatchService {
             if(ids.isEmpty())break;
             for(long id:ids) {
                 after=id;
-                try { outcomes.merge(intake.processForDate(id,date,cutoff),1,Integer::sum);processed++; }
+                try { var outcome=intake.processForDateDetails(id,date,cutoff);outcomes.merge(outcome.result(),1,Integer::sum);newClaimIds.addAll(outcome.newClaimIds());processed++; }
                 catch(RuntimeException error) { failures.add(id); try {events.defer(id);} catch(RuntimeException ignored) { /* 원래 미처리 행은 보존된다. */ } }
             }
         }
@@ -45,9 +46,9 @@ class ManualCancellationBatchService {
         boolean more=remaining.total()>0;
         String state=imported.failures().isEmpty() && imported.remainingLinkIds().isEmpty() && failures.isEmpty() && !more ? "COMPLETED" : "PARTIAL";
         return new Result(date,asOf,state,imported,processed,outcomes,failures,more,
-            remaining.total(),remaining.retryWaiting(),ApiTime.fromUtc(remaining.nextRetryAt()));
+            remaining.total(),remaining.retryWaiting(),ApiTime.fromUtc(remaining.nextRetryAt()),List.copyOf(newClaimIds));
     }
     record Result(LocalDate date,OffsetDateTime asOf,String state,ManualWorkChangeCollection.Result collection,
                   int processedEvents,Map<String,Integer> outcomes,List<Long> failedEventIds,boolean hasMoreEvents,
-                  int remainingEvents,int retryWaitingEvents,OffsetDateTime nextRetryAt) {}
+                  int remainingEvents,int retryWaitingEvents,OffsetDateTime nextRetryAt,List<Long> newClaimIds) {}
 }

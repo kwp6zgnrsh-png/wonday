@@ -1,3 +1,4 @@
+import {DayCollectionProvider,DayCollectionControls,DayIntakeFeedback} from "./components/DayCollection";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./components/Icon";
 import wooriSymbol from "./assets/woori-financial-symbol.ico";
@@ -108,7 +109,7 @@ export default function App() {
     subtitle: "보험 서버에 등록된 관측소 기준정보를 확인하세요.",
   });
   return (
-    <div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : "management-shell"}`}>
+    <DayCollectionProvider enabled={["dashboard","weather","claims"].includes(route.page)}><div className={`admin-shell ${route.page === "dashboard" ? "dashboard-shell" : "management-shell"}`}>
       <a
         className="skip-link"
         href="#main-content"
@@ -193,7 +194,9 @@ export default function App() {
               </h1>
               {route.page !== "dashboard" && <p>{route.audit ? "담당자와 기간별로 처리 이력과 상태 변경을 확인하세요." : page.subtitle}</p>}
             </div>
+            {route.page==="claims"&&<DayCollectionControls/>}
           </div>
+          {route.page==="claims"&&<DayIntakeFeedback/>}
           {route.page === "activity" ? route.audit ? <ActivityAudit navigate={navigate}/> : <ActivityLogs navigate={navigate}/> : route.page === "guide" ? <Guide onTop={()=>jumpGuide("guide-intro")} onSectionChange={setGuideSection}/> : route.page === "dashboard" ? (
             <AdminDashboard key={dashboardVisit} onNavigate={(page, id) => navigate(page, id)} />
           ) : (
@@ -202,6 +205,6 @@ export default function App() {
 
         </main>
       </div>
-    </div>
+    </div></DayCollectionProvider>
   );
 }
