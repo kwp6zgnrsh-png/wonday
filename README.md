@@ -571,7 +571,7 @@ V5는 `platform_work_event`에 `intake_processed_at`, `intake_result`, `intake_n
 
 1. `GET /api/insurance/auth/csrf` 응답의 `headerName`과 `token`을 이후 POST 요청 헤더에 넣는다.
 2. `POST /api/insurance/auth/signup`에는 `loginId`, `name`, `password`를 JSON으로 보낸다.
-3. `POST /api/insurance/auth/login`에는 `loginId`와 `password`를 `application/x-www-form-urlencoded` 본문으로 보낸다. 로그인 URL에는 쿼리 문자열을 붙이지 않는다.
+3. `POST /api/insurance/auth/login`에는 `Content-Type: application/json`과 CSRF 헤더를 넣고 `loginId`와 `password` 문자열을 JSON 본문(`JSON.stringify({ loginId, password })`)으로 보낸다. 로그인 URL에는 쿼리 문자열을 붙이지 않는다.
 4. 로그인 후 `GET /api/insurance/auth/me`로 세션의 회원을 확인한다. 다시 POST 할 때는 새 CSRF 토큰을 사용한다.
 
 브라우저 스모크 테스트는 위 세 서버를 실행한 상태에서 저장소 루트에서 실행한다. 테스트가 두 웹에서 각각 시연용 보험 계정을 생성하므로 로컬 개발 DB를 사용한다.
