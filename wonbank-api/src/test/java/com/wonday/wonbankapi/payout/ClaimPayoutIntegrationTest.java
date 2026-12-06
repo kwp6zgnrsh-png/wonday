@@ -12,12 +12,15 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -61,6 +64,10 @@ import com.wonday.wonbankapi.outbox.dto.TransactionSucceededEvent;
 import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
+import com.wonday.wonbankapi.payout.dto.ClaimPayoutRequest;
+import com.wonday.wonbankapi.payout.entity.ClaimPayoutControl;
+import com.wonday.wonbankapi.payout.repository.ClaimPayoutControlRepository;
+import com.wonday.wonbankapi.payout.service.ClaimPayoutControlService;
 import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
@@ -144,8 +151,14 @@ class ClaimPayoutIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private ClaimPayoutControlRepository payoutControls;
+
 	@MockitoSpyBean
 	private BankEntryRepository entries;
+
+	@MockitoSpyBean
+	private ClaimPayoutControlService controlService;
 
 	@MockitoSpyBean
 	private OutboxEventRepository events;
@@ -164,6 +177,7 @@ class ClaimPayoutIntegrationTest {
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
+		payoutControls.deleteAll();
 		grants.deleteAll();
 		links.deleteAll();
 		accounts.deleteAll();
@@ -189,6 +203,102 @@ class ClaimPayoutIntegrationTest {
 		firstRecipient = createRecipient("receiver01", "42", "1002123456789", 50_000L);
 
 		secondRecipient = createRecipient("receiver02", "43", "1002987654321", 0L);
+	}
+
+	@ParameterizedTest(name = "정리 먼저 실행={0}")
+	@ValueSource(booleans = {true, false})
+	@DisplayName("지급과 이전 시도 정리는 같은 제어 행 잠금으로 직렬화된다")
+	void paymentAndResolutionSerializeOnSameControl(boolean resolutionFirst) throws Exception {
+		String request = attemptBody(firstRecipient.grantRef(), 1L);
+
+		// 최초 행 생성 충돌과 분리하여 기존 제어 행의 잠금 순서를 검증한다.
+		payoutControls.saveAndFlush(
+			ClaimPayoutControl.create(456L, firstRecipient.externalMemberId(), 100_000L, nowUtc()));
+
+		CountDownLatch firstLocked = new CountDownLatch(1);
+		CountDownLatch releaseFirst = new CountDownLatch(1);
+		CountDownLatch secondEntered = new CountDownLatch(1);
+
+		AtomicInteger invocationCount = new AtomicInteger();
+
+		ClaimPayoutControlService controlSpy = AopTestUtils.getUltimateTargetObject(controlService);
+
+		doAnswer(invocation -> {
+			int invocationNumber = invocationCount.incrementAndGet();
+
+			if (invocationNumber == 1) {
+				ClaimPayoutControl control = (ClaimPayoutControl)invocation.callRealMethod();
+
+				// 실제 DB 잠금을 획득한 상태에서 첫 번째 요청을 대기시킨다.
+				firstLocked.countDown();
+
+				if (!releaseFirst.await(10, TimeUnit.SECONDS)) {
+					throw new IllegalStateException("첫 번째 요청의 잠금 해제 신호를 받지 못했습니다.");
+				}
+
+				return control;
+			}
+
+			if (invocationNumber == 2) {
+				// 두 번째 요청은 이 지점 이후 실제 DB 잠금을 기다린다.
+				secondEntered.countDown();
+			}
+
+			return invocation.callRealMethod();
+		}).when(controlSpy).lock(any(ClaimPayoutRequest.class));
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+
+		try {
+			Future<MvcResult> first = executor.submit(
+				() -> mockMvc.perform(resolutionFirst ? resolve(request) : pay(request)).andReturn());
+
+			assertThat(firstLocked.await(5, TimeUnit.SECONDS)).as("첫 번째 요청이 제어 행 잠금을 획득해야 한다").isTrue();
+
+			Future<MvcResult> second = executor.submit(
+				() -> mockMvc.perform(resolutionFirst ? pay(request) : resolve(request)).andReturn());
+
+			assertThat(secondEntered.await(5, TimeUnit.SECONDS)).as("두 번째 요청이 제어 행 잠금 조회에 진입해야 한다").isTrue();
+
+			assertThatThrownBy(() -> second.get(250, TimeUnit.MILLISECONDS)).as(
+				"첫 번째 요청이 잠금을 유지하는 동안 두 번째 요청은 완료되지 않아야 한다").isInstanceOf(TimeoutException.class);
+
+			releaseFirst.countDown();
+
+			MvcResult firstResult = first.get(15, TimeUnit.SECONDS);
+			MvcResult secondResult = second.get(15, TimeUnit.SECONDS);
+
+			if (resolutionFirst) {
+				assertThat(firstResult.getResponse().getStatus()).isEqualTo(200);
+
+				assertThat(readString(firstResult, "$.status")).isEqualTo("RETRY_ALLOWED");
+
+				assertThat(secondResult.getResponse().getStatus()).isEqualTo(409);
+
+				assertState(250_000L, 50_000L, 0L, 0L);
+
+				assertThat(payoutControls.findByPayoutId(456L).orElseThrow().getAttemptNumber()).isEqualTo(2L);
+			} else {
+				assertThat(firstResult.getResponse().getStatus()).isEqualTo(200);
+
+				assertThat(secondResult.getResponse().getStatus()).isEqualTo(200);
+
+				assertThat(readString(secondResult, "$.status")).isEqualTo("PAID");
+
+				assertThat(readString(secondResult, "$.payment.transactionRef")).isEqualTo(
+					readString(firstResult, "$.transactionRef"));
+
+				assertState(150_000L, 150_000L, 0L, 1L);
+
+				assertThat(payoutControls.findByPayoutId(456L).orElseThrow().getAttemptNumber()).isEqualTo(1L);
+			}
+		} finally {
+			// 단언이 실패하더라도 잠금과 실행 스레드를 정리한다.
+			releaseFirst.countDown();
+			executor.shutdownNow();
+
+			assertThat(executor.awaitTermination(20, TimeUnit.SECONDS)).as("동시 요청 작업이 모두 종료되어야 한다").isTrue();
+		}
 	}
 
 	@Test
@@ -566,6 +676,105 @@ class ClaimPayoutIntegrationTest {
 			grant.getGrantRef());
 	}
 
+	@Test
+	@DisplayName("수령 동의 거절 후 이전 시도를 차단하고 새 동의로 한 번만 지급한다")
+	void resolvesRejectedAttemptAndPaysWithNewGrant() throws Exception {
+		revokeFirstGrant();
+
+		String original = attemptBody(firstRecipient.grantRef(), 1L);
+
+		mockMvc.perform(pay(original))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("CLAIM_PAYOUT_NOT_AUTHORIZED"));
+
+		assertState(250_000L, 50_000L, 0L, 0L);
+
+		AccountAccessGrant replacement = createReplacementGrant();
+
+		mockMvc.perform(resolve(original))
+			.andExpect(status().isOk())
+			.andExpect(header().string("Cache-Control", "no-store"))
+			.andExpect(jsonPath("$.payoutId").value(456))
+			.andExpect(jsonPath("$.attemptNumber").value(1))
+			.andExpect(jsonPath("$.status").value("RETRY_ALLOWED"))
+			.andExpect(jsonPath("$.nextAttemptNumber").value(2));
+
+		// 정리 요청을 반복해도 번호가 계속 증가하지 않는다.
+		mockMvc.perform(resolve(original))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.nextAttemptNumber").value(2));
+
+		// 늦게 도착한 이전 요청은 차단된다.
+		mockMvc.perform(pay(original)).andExpect(status().isConflict());
+
+		assertState(250_000L, 50_000L, 0L, 0L);
+
+		String next = attemptBody(replacement.getGrantRef(), 2L);
+
+		MvcResult paid = mockMvc.perform(pay(next)).andExpect(status().isOk()).andReturn();
+
+		String transactionRef = readString(paid, "$.transactionRef");
+
+		mockMvc.perform(pay(next))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.transactionRef").value(transactionRef));
+
+		assertState(150_000L, 150_000L, 0L, 1L);
+
+		assertThat(payoutControls.findByPayoutId(456L).orElseThrow().getAttemptNumber()).isEqualTo(2L);
+	}
+
+	@Test
+	@DisplayName("이미 성공한 지급은 동의가 철회돼도 기존 결과를 반환하고 추가 지급하지 않는다")
+	void resolvesAlreadySuccessfulPayment() throws Exception {
+		String original = attemptBody(firstRecipient.grantRef(), 1L);
+
+		MvcResult paid = mockMvc.perform(pay(original)).andExpect(status().isOk()).andReturn();
+
+		String transactionRef = readString(paid, "$.transactionRef");
+
+		revokeFirstGrant();
+
+		mockMvc.perform(resolve(original))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("PAID"))
+			.andExpect(jsonPath("$.payment.payoutId").value(456))
+			.andExpect(jsonPath("$.payment.transactionRef").value(transactionRef))
+			.andExpect(jsonPath("$.payment.amount").value(100_000));
+
+		mockMvc.perform(resolve(original))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.payment.transactionRef").value(transactionRef));
+
+		assertState(150_000L, 150_000L, 0L, 1L);
+
+		assertThat(payoutControls.findByPayoutId(456L).orElseThrow().getAttemptNumber()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("시도를 정리하지 않고 두 번째 번호로 지급하면 거절한다")
+	void rejectsUnapprovedNextAttempt() throws Exception {
+		String request = attemptBody(firstRecipient.grantRef(), 2L);
+
+		mockMvc.perform(pay(request)).andExpect(status().isConflict());
+
+		assertState(250_000L, 50_000L, 0L, 0L);
+
+		// 거절된 요청이 처음 생성한 제어 행도 함께 롤백되어야 한다.
+		assertThat(payoutControls.count()).isZero();
+	}
+
+	@Test
+	@DisplayName("농업 서버 토큰은 보험금 지급 시도 정리 API를 호출할 수 없다")
+	void rejectsFarmServiceResolution() throws Exception {
+		mockMvc.perform(post(URL + "/resolve").header("Authorization", "Bearer " + FARM_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(attemptBody(firstRecipient.grantRef(), 1L))).andExpect(status().isForbidden());
+
+		assertState(250_000L, 50_000L, 0L, 0L);
+		assertThat(payoutControls.count()).isZero();
+	}
+
 	private void assertUnauthorizedPayout() throws Exception {
 		mockMvc.perform(pay(body(456L, firstRecipient, "100000")))
 			.andExpect(status().isForbidden())
@@ -711,6 +920,27 @@ class ClaimPayoutIntegrationTest {
 		List<Integer> statuses = results.stream().map(result -> result.getResponse().getStatus()).toList();
 
 		assertThat(statuses).containsExactlyInAnyOrder(firstStatus, secondStatus);
+	}
+
+	private MockHttpServletRequestBuilder resolve(String request) {
+		return post(URL + "/resolve").header("Authorization", "Bearer " + INSURANCE_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON)
+			.accept(MediaType.APPLICATION_JSON)
+			.content(request);
+	}
+
+	private String attemptBody(String grantRef, long attemptNumber) {
+		return objectMapper.writeValueAsString(
+			Map.of("payoutId", 456L, "externalMemberId", firstRecipient.externalMemberId(), "grantRef", grantRef,
+				"amount", 100_000L, "attemptNumber", attemptNumber));
+	}
+
+	private AccountAccessGrant createReplacementGrant() {
+		AccountAccessGrant previous = grants.findById(firstRecipient.grantId()).orElseThrow();
+
+		return grants.saveAndFlush(
+			new AccountAccessGrant(previous.getLinkId(), previous.getCustomerId(), ServiceCode.INSURANCE,
+				previous.getAccountId(), Scope.PAYOUT_RECEIVE, "v1", nowUtc(), null));
 	}
 
 	private record Recipient(String externalMemberId, Long accountId, String accountRef, Long linkId, Long grantId,

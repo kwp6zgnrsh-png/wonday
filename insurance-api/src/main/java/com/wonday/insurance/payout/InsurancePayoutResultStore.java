@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.wonday.insurance.banking.WonbankClaimPayoutRequest;
+import com.wonday.insurance.banking.WonbankClaimPayoutResolutionResponse;
 import com.wonday.insurance.banking.WonbankClaimPayoutResponse;
 import com.wonday.insurance.claim.ClaimPayoutCompletionService;
 import com.wonday.insurance.payout.InsurancePayoutPlan.Execute;
@@ -134,6 +135,39 @@ class InsurancePayoutResultStore {
 		payouts.flush();
 	}
 
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+	public boolean allowNextAttempt(Execute plan, WonbankClaimPayoutResolutionResponse resolution) {
+		Objects.requireNonNull(plan, "지급 실행 계획이 필요합니다.");
+		Objects.requireNonNull(resolution, "원뱅킹 지급 시도 정리 결과가 필요합니다.");
+
+		if (resolution.status() != WonbankClaimPayoutResolutionResponse.Status.RETRY_ALLOWED
+			|| resolution.payoutId() != plan.payoutId() || resolution.attemptNumber() != plan.request()
+			.attemptNumber()) {
+
+			throw new IllegalArgumentException("지급 실행 계획과 재시도 허용 결과가 일치하지 않습니다.");
+		}
+
+		Long nextAttemptNumber = resolution.nextAttemptNumber();
+
+		if (nextAttemptNumber == null) {
+			throw new IllegalArgumentException("다음 지급 시도 번호가 필요합니다.");
+		}
+
+		InsurancePayout payout = lockAndValidate(plan);
+		LocalDateTime now = nowUtc();
+
+		if (!ownsLease(payout, plan, now)) {
+			return false;
+		}
+
+		payout.allowNextPaymentAttempt(plan.leaseToken(), plan.request().attemptNumber(), nextAttemptNumber.longValue(),
+			now);
+
+		payouts.flush();
+
+		return true;
+	}
+
 	private InsurancePayout lockAndValidate(Execute plan) {
 		WonbankClaimPayoutRequest request = plan.request();
 
@@ -153,9 +187,9 @@ class InsurancePayoutResultStore {
 		entityManager.refresh(payout, LockModeType.PESSIMISTIC_WRITE);
 
 		if (!Objects.equals(payout.getId(), plan.payoutId()) || payout.getAmount() != request.amount()
-			|| !Objects.equals(payout.getExternalMemberId(), request.externalMemberId()) || !Objects.equals(
-			payout.getGrantRef(), request.grantRef()) || !Objects.equals(payout.getDestinationAccountRef(),
-			plan.destinationAccountRef())) {
+			|| payout.getPaymentAttemptNumber() != request.attemptNumber() || !Objects.equals(
+			payout.getExternalMemberId(), request.externalMemberId()) || !Objects.equals(payout.getGrantRef(),
+			request.grantRef()) || !Objects.equals(payout.getDestinationAccountRef(), plan.destinationAccountRef())) {
 
 			throw new IllegalStateException("지급 실행 계획이 저장된 요청 정보와 다릅니다.");
 		}

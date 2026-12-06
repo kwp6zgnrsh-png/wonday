@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.wonday.insurance.banking.WonbankClaimPayoutClient;
 import com.wonday.insurance.banking.WonbankClaimPayoutException;
+import com.wonday.insurance.banking.WonbankClaimPayoutResolutionClient;
+import com.wonday.insurance.banking.WonbankClaimPayoutResolutionResponse;
 import com.wonday.insurance.banking.WonbankClaimPayoutResponse;
 import com.wonday.insurance.banking.WonbankClaimPayoutTransactionQueryClient;
 import com.wonday.insurance.banking.WonbankClaimPayoutTransactionResponse;
@@ -29,6 +31,7 @@ public class InsurancePayoutExecutionService {
 	private final WonbankClaimPayoutClient payments;
 	private final WonbankClaimPayoutTransactionQueryClient queries;
 	private final InsurancePayoutResultStore results;
+	private final WonbankClaimPayoutResolutionClient resolutions;
 
 	@Transactional(propagation = Propagation.NEVER)
 	public InsurancePayoutExecutionResult executeApproved(long claimCaseId) {
@@ -39,7 +42,7 @@ public class InsurancePayoutExecutionService {
 		}
 
 		if (plan instanceof InsurancePayoutPlan.Waiting waiting) {
-			return new InsurancePayoutExecutionResult(waiting.payoutId(), Status.CONFIRMING);
+			return pending(waiting.payoutId());
 		}
 
 		if (!(plan instanceof Execute execute)) {
@@ -47,8 +50,7 @@ public class InsurancePayoutExecutionService {
 		}
 
 		if (execute.recovery()) {
-			// 기존 요청의 성공 여부를 먼저 확인한다.
-			return queryAndResolve(execute, true, "WONBANK_PAYOUT_NOT_FOUND");
+			return queryAndResolve(execute, true, false, "WONBANK_PAYOUT_NOT_FOUND");
 		}
 
 		return sendPayment(execute);
@@ -57,25 +59,30 @@ public class InsurancePayoutExecutionService {
 	private InsurancePayoutExecutionResult sendPayment(Execute plan) {
 		WonbankClaimPayoutResponse response;
 
-		// 외부 통신 예외만 처리한다.
-		// 아래 결과 저장의 DB 예외를 통신 실패로 바꾸지 않는다.
 		try {
 			response = payments.pay(plan.request(), plan.destinationAccountRef());
 		} catch (WonbankClaimPayoutException exception) {
-			return queryAndResolve(plan, false, paymentErrorCode(exception));
+			boolean resolveIfMissing = switch (exception.getReason()) {
+				case NOT_AUTHORIZED, CONFLICT -> true;
+				default -> false;
+			};
+
+			return queryAndResolve(plan, false, resolveIfMissing, paymentErrorCode(exception));
 		} catch (WonbankCommunicationException exception) {
 			if (Thread.currentThread().isInterrupted()) {
 				return defer(plan, "WONBANK_PAYOUT_INTERRUPTED");
 			}
 
-			return queryAndResolve(plan, false, "WONBANK_PAYOUT_UNAVAILABLE");
+			return queryAndResolve(plan, false, false, "WONBANK_PAYOUT_UNAVAILABLE");
 		}
 
+		// DB 保存 실패를 외부 통신 실패로 처리하지 않도록
+		// 결과 저장은 위 예외 처리 범위 밖에서 실행한다.
 		return complete(plan, response);
 	}
 
 	private InsurancePayoutExecutionResult queryAndResolve(Execute plan, boolean resendIfMissing,
-		String missingErrorCode) {
+		boolean resolveIfMissing, String missingErrorCode) {
 		Optional<WonbankClaimPayoutTransactionResponse> found;
 
 		try {
@@ -88,13 +95,15 @@ public class InsurancePayoutExecutionService {
 		}
 
 		if (found.isEmpty()) {
+			if (resolveIfMissing) {
+				return resolvePreviousAttempt(plan);
+			}
+
 			if (resendIfMissing) {
-				// 지급 ID·회원·동의·금액을 변경하지 않고 재전송한다.
+				// 결과가 불명확하면 기존 시도와 요청을 그대로 재사용한다.
 				return sendPayment(plan);
 			}
 
-			// 이번 POST 결과를 아직 확인하지 못했다.
-			// 같은 실행 안에서 POST를 반복하지 않는다.
 			return defer(plan, missingErrorCode);
 		}
 
@@ -109,18 +118,45 @@ public class InsurancePayoutExecutionService {
 		};
 	}
 
+	private InsurancePayoutExecutionResult resolvePreviousAttempt(Execute plan) {
+		WonbankClaimPayoutResolutionResponse resolution;
+
+		try {
+			resolution = resolutions.resolve(plan.request(), plan.destinationAccountRef());
+		} catch (WonbankClaimPayoutException exception) {
+			return defer(plan, paymentErrorCode(exception));
+		} catch (WonbankCommunicationException exception) {
+			return defer(plan, Thread.currentThread().isInterrupted() ? "WONBANK_PAYOUT_INTERRUPTED" :
+				"WONBANK_PAYOUT_RESOLUTION_UNAVAILABLE");
+		}
+
+		if (resolution.status() == WonbankClaimPayoutResolutionResponse.Status.PAID) {
+
+			return complete(plan, Objects.requireNonNull(resolution.payment(), "정리 결과의 성공 거래가 필요합니다."));
+		}
+
+		// 원뱅킹의 차단이 확인된 경우에만 READY로 되돌린다.
+		// 저장 실패 시 기존 CONFIRMING 상태가 유지된다.
+		results.allowNextAttempt(plan, resolution);
+
+		// 새 지급은 다음 배치에서 현재 계좌·동의를 읽어 시작한다.
+		return pending(plan.payoutId());
+	}
+
 	private InsurancePayoutExecutionResult complete(Execute plan, WonbankClaimPayoutResponse response) {
 		boolean applied = results.complete(plan, response);
 
-		// 선점을 잃었다면 다른 작업자가 저장한 최신 결과를
-		// 후속 조회에서 확인하도록 보수적으로 반환한다.
 		return new InsurancePayoutExecutionResult(plan.payoutId(), applied ? Status.PAID : Status.CONFIRMING);
 	}
 
 	private InsurancePayoutExecutionResult defer(Execute plan, String errorCode) {
 		results.defer(plan, errorCode, RETRY_AFTER_SECONDS);
 
-		return new InsurancePayoutExecutionResult(plan.payoutId(), Status.CONFIRMING);
+		return pending(plan.payoutId());
+	}
+
+	private InsurancePayoutExecutionResult pending(long payoutId) {
+		return new InsurancePayoutExecutionResult(payoutId, Status.CONFIRMING);
 	}
 
 	private String paymentErrorCode(WonbankClaimPayoutException exception) {

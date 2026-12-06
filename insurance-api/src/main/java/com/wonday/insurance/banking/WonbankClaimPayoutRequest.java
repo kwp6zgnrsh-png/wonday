@@ -3,11 +3,12 @@ package com.wonday.insurance.banking;
 import java.util.UUID;
 
 /* kwp6zgnrsh */
-public record WonbankClaimPayoutRequest(long payoutId, String externalMemberId, String grantRef, long amount) {
+public record WonbankClaimPayoutRequest(long payoutId, String externalMemberId, String grantRef, long amount,
+										long attemptNumber) {
 
 	public WonbankClaimPayoutRequest {
-		if (payoutId <= 0 || amount <= 0) {
-			throw new IllegalArgumentException("유효한 보험금 지급 ID와 지급 금액이 필요합니다.");
+		if (payoutId <= 0 || amount <= 0 || attemptNumber <= 0) {
+			throw new IllegalArgumentException("유효한 보험금 지급 ID·금액·시도 번호가 필요합니다.");
 		}
 
 		if (externalMemberId == null) {
@@ -21,6 +22,11 @@ public record WonbankClaimPayoutRequest(long payoutId, String externalMemberId, 
 		}
 
 		grantRef = canonicalUuid(grantRef);
+	}
+
+	// 기존 호출은 첫 번째 지급 시도로 취급한다.
+	public WonbankClaimPayoutRequest(long payoutId, String externalMemberId, String grantRef, long amount) {
+		this(payoutId, externalMemberId, grantRef, amount, 1L);
 	}
 
 	static String canonicalUuid(String value) {

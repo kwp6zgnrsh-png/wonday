@@ -20,6 +20,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.wonday.insurance.banking.WonbankClaimPayoutClient;
 import com.wonday.insurance.banking.WonbankClaimPayoutException;
 import com.wonday.insurance.banking.WonbankClaimPayoutRequest;
+import com.wonday.insurance.banking.WonbankClaimPayoutResolutionClient;
+import com.wonday.insurance.banking.WonbankClaimPayoutResolutionResponse;
 import com.wonday.insurance.banking.WonbankClaimPayoutResponse;
 import com.wonday.insurance.banking.WonbankClaimPayoutTransactionQueryClient;
 import com.wonday.insurance.banking.WonbankClaimPayoutTransactionResponse;
@@ -62,11 +64,14 @@ class InsurancePayoutExecutionServiceTest {
 	@Mock
 	private InsurancePayoutResultStore results;
 
+	@Mock
+	private WonbankClaimPayoutResolutionClient resolutions;
+
 	private InsurancePayoutExecutionService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new InsurancePayoutExecutionService(preparations, payments, queries, results);
+		service = new InsurancePayoutExecutionService(preparations, payments, queries, results, resolutions);
 	}
 
 	@Test
@@ -132,6 +137,11 @@ class InsurancePayoutExecutionServiceTest {
 		verify(results).defer(plan, "WONBANK_PAYOUT_UNAVAILABLE", 30L);
 
 		verify(results, never()).complete(any(), any());
+
+		// 시간 초과와 조회 미발견만으로는 이전 시도를 정리하지 않는다.
+		verifyNoInteractions(resolutions);
+
+		verify(results, never()).allowNextAttempt(any(), any());
 	}
 
 	@Test
@@ -210,9 +220,77 @@ class InsurancePayoutExecutionServiceTest {
 		verify(results).defer(plan, "WONBANK_PAYOUT_QUERY_UNAVAILABLE", 30L);
 	}
 
+	@ParameterizedTest
+	@EnumSource(value = WonbankClaimPayoutException.Reason.class, names = {"NOT_AUTHORIZED", "CONFLICT"})
+	@DisplayName("지급 거절 후 거래가 없으면 이전 시도를 정리하고 다음 시도를 허용한다")
+	void resolvesRejectedAttempt(WonbankClaimPayoutException.Reason reason) {
+		Execute plan = stubPlan(false);
+
+		WonbankClaimPayoutResolutionResponse resolution = retryAllowedResponse();
+
+		when(payments.pay(plan.request(), ACCOUNT)).thenThrow(new WonbankClaimPayoutException(reason));
+
+		when(queries.find(plan.request(), ACCOUNT)).thenReturn(Optional.empty());
+
+		when(resolutions.resolve(plan.request(), ACCOUNT)).thenReturn(resolution);
+
+		when(results.allowNextAttempt(plan, resolution)).thenReturn(true);
+
+		InsurancePayoutExecutionResult result = service.executeApproved(CLAIM_ID);
+
+		assertConfirming(result);
+
+		InOrder order = inOrder(payments, queries, resolutions, results);
+
+		order.verify(payments).pay(plan.request(), ACCOUNT);
+		order.verify(queries).find(plan.request(), ACCOUNT);
+		order.verify(resolutions).resolve(plan.request(), ACCOUNT);
+		order.verify(results).allowNextAttempt(plan, resolution);
+
+		// 새 동의를 읽고 지급하는 것은 다음 배치에서 진행한다.
+		verify(payments, times(1)).pay(any(), anyString());
+
+		verify(results, never()).complete(any(), any());
+		verify(results, never()).defer(any(), anyString(), anyLong());
+	}
+
 	@Test
-	@DisplayName("동의 거절 후 거래가 없더라도 요청을 초기화하지 않고 재확인한다")
-	void preservesRequestAfterAuthorizationRejection() {
+	@DisplayName("거래 조회 직후 이전 지급이 성공했으면 정리 응답의 성공 거래를 반영한다")
+	void completesDelayedSuccessReturnedByResolution() {
+		Execute plan = stubPlan(false);
+
+		WonbankClaimPayoutResponse payment = paymentResponse();
+
+		WonbankClaimPayoutResolutionResponse resolution = new WonbankClaimPayoutResolutionResponse(PAYOUT_ID, 1L,
+			WonbankClaimPayoutResolutionResponse.Status.PAID, null, payment);
+
+		when(payments.pay(plan.request(), ACCOUNT)).thenThrow(
+			new WonbankClaimPayoutException(WonbankClaimPayoutException.Reason.NOT_AUTHORIZED));
+
+		when(queries.find(plan.request(), ACCOUNT)).thenReturn(Optional.empty());
+
+		when(resolutions.resolve(plan.request(), ACCOUNT)).thenReturn(resolution);
+
+		when(results.complete(plan, payment)).thenReturn(true);
+
+		InsurancePayoutExecutionResult result = service.executeApproved(CLAIM_ID);
+
+		assertPaid(result);
+
+		InOrder order = inOrder(payments, queries, resolutions, results);
+
+		order.verify(payments).pay(plan.request(), ACCOUNT);
+		order.verify(queries).find(plan.request(), ACCOUNT);
+		order.verify(resolutions).resolve(plan.request(), ACCOUNT);
+		order.verify(results).complete(plan, payment);
+
+		verify(results, never()).allowNextAttempt(any(), any());
+		verify(results, never()).defer(any(), anyString(), anyLong());
+	}
+
+	@Test
+	@DisplayName("이전 시도 정리 응답이 끊기면 요청을 초기화하지 않고 재확인한다")
+	void preservesSnapshotWhenResolutionTimesOut() {
 		Execute plan = stubPlan(false);
 
 		when(payments.pay(plan.request(), ACCOUNT)).thenThrow(
@@ -220,14 +298,130 @@ class InsurancePayoutExecutionServiceTest {
 
 		when(queries.find(plan.request(), ACCOUNT)).thenReturn(Optional.empty());
 
+		when(resolutions.resolve(plan.request(), ACCOUNT)).thenThrow(timeout());
+
 		InsurancePayoutExecutionResult result = service.executeApproved(CLAIM_ID);
 
 		assertConfirming(result);
 
-		verify(results).defer(plan, "WONBANK_PAYOUT_NOT_AUTHORIZED", 30L);
+		verify(results).defer(plan, "WONBANK_PAYOUT_RESOLUTION_UNAVAILABLE", 30L);
 
-		verify(payments).pay(plan.request(), ACCOUNT);
+		verify(results, never()).allowNextAttempt(any(), any());
 		verify(results, never()).complete(any(), any());
+	}
+
+	@Test
+	@DisplayName("원뱅킹이 이전 시도 정리를 거절하면 기존 요청으로 재확인한다")
+	void preservesSnapshotWhenResolutionIsRejected() {
+		Execute plan = stubPlan(false);
+
+		when(payments.pay(plan.request(), ACCOUNT)).thenThrow(
+			new WonbankClaimPayoutException(WonbankClaimPayoutException.Reason.NOT_AUTHORIZED));
+
+		when(queries.find(plan.request(), ACCOUNT)).thenReturn(Optional.empty());
+
+		when(resolutions.resolve(plan.request(), ACCOUNT)).thenThrow(
+			new WonbankClaimPayoutException(WonbankClaimPayoutException.Reason.CONFLICT));
+
+		InsurancePayoutExecutionResult result = service.executeApproved(CLAIM_ID);
+
+		assertConfirming(result);
+
+		verify(results).defer(plan, "WONBANK_PAYOUT_CONFLICT", 30L);
+
+		verify(results, never()).allowNextAttempt(any(), any());
+		verify(results, never()).complete(any(), any());
+	}
+
+	@Test
+	@DisplayName("복구 중 기존 요청이 거절되면 정리 API를 호출하며 새 요청을 반복하지 않는다")
+	void resolvesRejectedRecoveryWithoutPostingAgain() {
+		Execute plan = stubPlan(true);
+
+		WonbankClaimPayoutResolutionResponse resolution = retryAllowedResponse();
+
+		when(queries.find(plan.request(), ACCOUNT)).thenReturn(Optional.empty());
+
+		when(payments.pay(plan.request(), ACCOUNT)).thenThrow(
+			new WonbankClaimPayoutException(WonbankClaimPayoutException.Reason.NOT_AUTHORIZED));
+
+		when(resolutions.resolve(plan.request(), ACCOUNT)).thenReturn(resolution);
+
+		when(results.allowNextAttempt(plan, resolution)).thenReturn(true);
+
+		InsurancePayoutExecutionResult result = service.executeApproved(CLAIM_ID);
+
+		assertConfirming(result);
+
+		InOrder order = inOrder(queries, payments, resolutions, results);
+
+		// 복구에서는 먼저 조회하고 기존 요청을 한 번 재전송한다.
+		order.verify(queries).find(plan.request(), ACCOUNT);
+		order.verify(payments).pay(plan.request(), ACCOUNT);
+
+		// 재전송이 거절되면 다시 조회한 뒤 이전 시도를 정리한다.
+		order.verify(queries).find(plan.request(), ACCOUNT);
+		order.verify(resolutions).resolve(plan.request(), ACCOUNT);
+		order.verify(results).allowNextAttempt(plan, resolution);
+
+		verify(payments, times(1)).pay(any(), anyString());
+		verify(queries, times(2)).find(plan.request(), ACCOUNT);
+
+		verify(results, never()).defer(any(), anyString(), anyLong());
+	}
+
+	@Test
+	@DisplayName("재시도 허용 결과의 DB 저장 실패는 통신 장애로 바꾸지 않는다")
+	void propagatesNextAttemptStoreFailure() {
+		Execute plan = stubPlan(false);
+
+		WonbankClaimPayoutResolutionResponse resolution = retryAllowedResponse();
+
+		RuntimeException databaseFailure = new IllegalStateException("다음 지급 시도 저장 실패");
+
+		when(payments.pay(plan.request(), ACCOUNT)).thenThrow(
+			new WonbankClaimPayoutException(WonbankClaimPayoutException.Reason.NOT_AUTHORIZED));
+
+		when(queries.find(plan.request(), ACCOUNT)).thenReturn(Optional.empty());
+
+		when(resolutions.resolve(plan.request(), ACCOUNT)).thenReturn(resolution);
+
+		when(results.allowNextAttempt(plan, resolution)).thenThrow(databaseFailure);
+
+		assertThatThrownBy(() -> service.executeApproved(CLAIM_ID)).isSameAs(databaseFailure);
+
+		verify(results, never()).defer(any(), anyString(), anyLong());
+		verify(results, never()).complete(any(), any());
+	}
+
+	@Test
+	@DisplayName("선점을 잃어 다음 시도 전환이 반영되지 않아도 추가 지급하지 않는다")
+	void doesNotPayAgainWhenNextAttemptWasNotApplied() {
+		Execute plan = stubPlan(false);
+
+		WonbankClaimPayoutResolutionResponse resolution = retryAllowedResponse();
+
+		when(payments.pay(plan.request(), ACCOUNT)).thenThrow(
+			new WonbankClaimPayoutException(WonbankClaimPayoutException.Reason.NOT_AUTHORIZED));
+
+		when(queries.find(plan.request(), ACCOUNT)).thenReturn(Optional.empty());
+
+		when(resolutions.resolve(plan.request(), ACCOUNT)).thenReturn(resolution);
+
+		when(results.allowNextAttempt(plan, resolution)).thenReturn(false);
+
+		InsurancePayoutExecutionResult result = service.executeApproved(CLAIM_ID);
+
+		assertConfirming(result);
+
+		verify(payments, times(1)).pay(any(), anyString());
+		verify(results, never()).complete(any(), any());
+		verify(results, never()).defer(any(), anyString(), anyLong());
+	}
+
+	private WonbankClaimPayoutResolutionResponse retryAllowedResponse() {
+		return new WonbankClaimPayoutResolutionResponse(PAYOUT_ID, 1L,
+			WonbankClaimPayoutResolutionResponse.Status.RETRY_ALLOWED, 2L, null);
 	}
 
 	@Test

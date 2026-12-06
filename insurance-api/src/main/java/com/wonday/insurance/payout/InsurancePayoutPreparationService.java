@@ -134,8 +134,7 @@ class InsurancePayoutPreparationService {
 
 		WonbankClaimPayoutRequest request = new WonbankClaimPayoutRequest(payoutId,
 			Objects.requireNonNull(payout.getExternalMemberId()), Objects.requireNonNull(payout.getGrantRef()),
-			payout.getAmount());
-
+			payout.getAmount(), payout.getPaymentAttemptNumber());
 		return new InsurancePayoutPlan.Execute(payout.getClaimCaseId(), payoutId, leaseToken, recovery, request,
 			Objects.requireNonNull(payout.getDestinationAccountRef()));
 	}

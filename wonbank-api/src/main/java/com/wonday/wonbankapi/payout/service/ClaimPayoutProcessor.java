@@ -55,11 +55,12 @@ public class ClaimPayoutProcessor {
 	private final Clock clock;
 	private final String bankCode;
 	private final TransactionOutboxService outboxService;
+	private final ClaimPayoutControlService controlService;
 
 	public ClaimPayoutProcessor(BankCustomerRepository customers, ExternalMemberLinkRepository links,
 		BankAccountRepository accounts, AccountAccessGrantRepository grants, BankTransactionRepository transactions,
 		BankEntryRepository entries, TransactionOutboxService outboxService, InsurerAccountSettings insurerSettings,
-		Clock clock, @Value("${wonbank.account.bank-code}") String bankCode) {
+		Clock clock, @Value("${wonbank.account.bank-code}") String bankCode, ClaimPayoutControlService controlService) {
 		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
 			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
 		}
@@ -74,6 +75,7 @@ public class ClaimPayoutProcessor {
 		this.insurerSettings = insurerSettings;
 		this.clock = clock;
 		this.bankCode = bankCode;
+		this.controlService = controlService;
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
@@ -83,6 +85,10 @@ public class ClaimPayoutProcessor {
 		}
 
 		Objects.requireNonNull(request, "보험금 지급 요청이 필요합니다.");
+
+		// 고객·계좌·동의 검사 전에 제어 행부터 잠근다.
+		// 이후 추가할 정리 API도 같은 행을 먼저 잠근다.
+		controlService.bindForPayment(request);
 
 		VerificationTarget memberTarget = links.findTargetByServiceCodeAndExternalMemberIdAndRevokedAtIsNull(
 			ServiceCode.INSURANCE, request.externalMemberId()).orElseThrow(this::unauthorized);
