@@ -38,7 +38,7 @@ class LoginRequestFilterTest {
 
 	@Test
 	void rejectsCredentialsInQueryString() throws Exception {
-		MockHttpServletRequest request = formLogin("secret");
+		MockHttpServletRequest request = jsonLogin("secret");
 		request.setQueryString("password=secret");
 
 		filter.doFilter(request, response, chain);
@@ -48,8 +48,8 @@ class LoginRequestFilterTest {
 
 	@ParameterizedTest
 	@NullSource
-	@ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, MediaType.MULTIPART_FORM_DATA_VALUE, "not a media type"})
-	void rejectsNonFormContentType(String contentType) throws Exception {
+	@ValueSource(strings = {MediaType.APPLICATION_FORM_URLENCODED_VALUE, MediaType.MULTIPART_FORM_DATA_VALUE, "not a media type"})
+	void rejectsNonJsonContentType(String contentType) throws Exception {
 		MockHttpServletRequest request = loginPost();
 		request.setContentType(contentType);
 
@@ -59,36 +59,9 @@ class LoginRequestFilterTest {
 	}
 
 	@Test
-	void acceptsFormContentTypeWithCharset() throws Exception {
-		MockHttpServletRequest request = formLogin("secret");
-		request.setContentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE + ";charset=UTF-8");
-
-		filter.doFilter(request, response, chain);
-
-		assertPassedThrough();
-	}
-
-	@Test
-	void rejectsPasswordOverBcryptLimitBeforeAuthentication() throws Exception {
-		MockHttpServletRequest request = formLogin("a".repeat(PasswordPolicy.BCRYPT_MAX_BYTES + 1));
-
-		filter.doFilter(request, response, chain);
-
-		assertBlockedWith(401);
-	}
-
-	@Test
-	void passesPasswordAtBcryptLimit() throws Exception {
-		filter.doFilter(formLogin("a".repeat(PasswordPolicy.BCRYPT_MAX_BYTES)), response, chain);
-
-		assertPassedThrough();
-	}
-
-	@Test
-	void leavesMissingPasswordToSpringSecurity() throws Exception {
-		MockHttpServletRequest request = loginPost();
-		request.setContentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-		request.addParameter("loginId", "user");
+	void acceptsJsonContentTypeWithCharset() throws Exception {
+		MockHttpServletRequest request = jsonLogin("secret");
+		request.setContentType(MediaType.APPLICATION_JSON_VALUE + ";charset=UTF-8");
 
 		filter.doFilter(request, response, chain);
 
@@ -99,11 +72,10 @@ class LoginRequestFilterTest {
 		return new MockHttpServletRequest("POST", LoginRequestFilter.LOGIN_PATH);
 	}
 
-	private static MockHttpServletRequest formLogin(String password) {
+	private static MockHttpServletRequest jsonLogin(String password) {
 		MockHttpServletRequest request = loginPost();
-		request.setContentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-		request.addParameter("loginId", "user");
-		request.addParameter(LoginRequestFilter.PASSWORD_PARAMETER, password);
+		request.setContentType(MediaType.APPLICATION_JSON_VALUE);
+		request.setContent(com.wonday.farm.testsupport.FarmAuthClient.jsonCredentials("user", password).getBytes(java.nio.charset.StandardCharsets.UTF_8));
 		return request;
 	}
 

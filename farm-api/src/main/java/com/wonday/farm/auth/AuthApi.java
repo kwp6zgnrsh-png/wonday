@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// 로그인과 로그아웃은 SecurityConfig의 필터가 처리하고, 여기서는 CSRF 토큰과 본인 정보를 제공한다.
+// JSON 로그인은 LoginApi, 로그아웃은 SecurityConfig의 필터가 처리한다. 여기서는 CSRF 토큰과 본인 정보를 제공한다.
 @RestController
 @RequestMapping("/api/auth")
 public class AuthApi {
