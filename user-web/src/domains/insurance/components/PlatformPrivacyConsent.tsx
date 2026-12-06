@@ -4,7 +4,8 @@ import { createPortal } from "react-dom";
 import sections from "../model/platformConsentSections.json";
 import { platformDraftVersion } from "../model/platformConsentDraft";
 
-export function ConsentDocument({ onClose, host, onRead, onAgree, document: consentDocument, foreign = false, initialChoices = {}, onChoicesChange }: { onClose: () => void; host: HTMLElement; onRead?: () => void; onAgree?: (choices: Record<string,boolean>) => void; document?: { title: string; text: string; version: string }; foreign?: boolean; initialChoices?: Record<string,boolean>; onChoicesChange?: (choices: Record<string,boolean>) => void }) {
+export function ConsentDocument({ onClose, host, onRead, onAgree, document: consentDocument, foreign = false, initialChoices = {}, onChoicesChange, mode = "consent" }: { mode?: "consent" | "read"; onClose: () => void; host: HTMLElement; onRead?: () => void; onAgree?: (choices: Record<string,boolean>) => void; document?: { title: string; text: string; version: string }; foreign?: boolean; initialChoices?: Record<string,boolean>; onChoicesChange?: (choices: Record<string,boolean>) => void }) {
+ const readOnly = mode === "read";
  const [zoom,setZoom]=useState(100);
  const [choices,setChoices]=useState<Record<string,boolean>>(initialChoices);
  const [sectionError,setSectionError]=useState("");
@@ -17,6 +18,7 @@ export function ConsentDocument({ onClose, host, onRead, onAgree, document: cons
  </fieldset>;
  const requestClose=onClose;
  const finish=()=>{
+  if(readOnly){onClose();return;}
   const missing=sectionChoices.flatMap((titles,index)=>titles.map((title,item)=>({title,key:`${index}-${item}`}))).find(item=>requiredChoice(item.title) ? choices[item.key]!==true : item.title.includes("[선택]")&&choices[item.key]===undefined);
   if(missing){setSectionError(missing.title.includes("[선택]") ? "선택 항목의 동의 여부를 골라 주세요. 동의하지 않아도 진행할 수 있어요." : "필수 항목의 동의함을 모두 선택해 주세요.");const target=dialog.current?.querySelector<HTMLElement>(`[data-consent-choice="${missing.key}"]`);target?.scrollIntoView?.({block:"center",behavior:"smooth"});target?.querySelector<HTMLInputElement>('input')?.focus({preventScroll:true});return;}
   setSectionError("");onRead?.();if(onAgree)onAgree(choices);else onClose();
@@ -39,9 +41,9 @@ export function ConsentDocument({ onClose, host, onRead, onAgree, document: cons
   <header><div><small>{consentDocument?.version ?? "검토용 초안"}</small><h2>{consentDocument?.title ?? "도농인력중개플랫폼 연계 동의 약관"}</h2></div><button type="button" aria-label="동의서 닫기" onClick={requestClose}>×</button></header>
   <div className="consent-document-toolbar"><span>전체 문서</span><div><button type="button" aria-label="문서 축소" disabled={zoom===100} onClick={()=>setZoom(value=>value-10)}>−</button><output aria-live="polite">{zoom}%</output><button type="button" aria-label="문서 확대" disabled={zoom===150} onClick={()=>setZoom(value=>value+10)}>＋</button></div></div>
   <div className="consent-document-scroll" tabIndex={0} aria-label="약관 전체 문서"><div className="consent-document-paper" style={{fontSize:14*zoom/100}}>{documentSections.map((section,index)=><article className="consent-document-section" data-consent-section={index} key={section.title}>
-   {consentDocument ? <><ConsentText text={section.text}/>{choiceBox(section.title,`${index}-0`)}</> : section.html.split(choicePattern).map((part,partIndex)=>partIndex%2 ? choiceBox(part,`${index}-${(partIndex-1)/2}`) : <div key={partIndex} dangerouslySetInnerHTML={{__html:part}}/>)}
+   {consentDocument ? <><ConsentText text={section.text}/>{!readOnly&&choiceBox(section.title,`${index}-0`)}</> : section.html.split(choicePattern).map((part,partIndex)=>partIndex%2 ? !readOnly&&choiceBox(part,`${index}-${(partIndex-1)/2}`) : <div key={partIndex} dangerouslySetInnerHTML={{__html:part}}/>)}
   </article>)}</div></div>
-  <footer>{sectionError&&<p role="alert">{sectionError}</p>}<button type="button" className="primary" onClick={finish}>동의하기</button></footer>
+  <footer>{!readOnly&&sectionError&&<p role="alert">{sectionError}</p>}<button type="button" className="primary" onClick={finish}>{readOnly?"닫기":"동의하기"}</button></footer>
  </div>,host);
 }
 

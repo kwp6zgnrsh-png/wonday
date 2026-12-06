@@ -1,4 +1,5 @@
 import { AdminApiError, adminRequest } from "./adminApi";
+import { groupLabel } from "../lib/claimPresentation";
 import { getAdminClaim, getAdminClaimHistory, getAdminClaims, getAdminIdentity } from "./adminClaimApi";
 import type { ClaimDetail, ClaimSummary, ClaimHistory, CursorPage } from "./adminClaimApi";
 import { getAdminContractClaims, getAdminContract, getAdminContracts } from "./adminContractApi";
@@ -49,7 +50,7 @@ export function caseFromServer(summary: ClaimSummary, detail?: ClaimDetail, hist
     claim: { id: summary.id, memberId: summary.memberId, memberName: summary.memberName, contractId: summary.contractId,
       assignmentId: summary.assignmentId, productName: summary.productName, status: summary.status, openedAt: summary.openedAt,
       workDate: work?.agreedWorkDate ?? "상세에서 확인", startAt: work?.agreedStartAt ?? "", endAt: work?.agreedEndAt ?? "",
-      location: work?.agreedWorkLocation ?? "—", crop: work?.agreedCropCode ?? "—", workType: work?.agreedWorkTypeCode ?? "—",
+      location: work?.agreedWorkLocation ?? "—", crop: work?.agreedCropCode ?? "—", workType: work?.agreedWorkTypeCode ?? (work?.agreedWorkGroupId ? groupLabel(work.agreedWorkGroupId) : "—"),
       dailyWage: work?.agreedDailyWage ?? 0, latitude: work?.agreedLatitude ?? null, longitude: work?.agreedLongitude ?? null,
       cancelledAt: event?.occurredAt ?? "", reason: (["RAIN", "WIND", "HEAT"].includes(event?.weatherReasonCode ?? "") ? event!.weatherReasonCode : "OTHER") as ReviewCase["claim"]["reason"],
       reasonDetail: event?.reasonDetail ?? "등록된 상세 사유 없음", stationCode: detail?.weatherStation?.stationCode ?? null,

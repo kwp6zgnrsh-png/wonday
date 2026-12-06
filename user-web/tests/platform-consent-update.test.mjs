@@ -10,7 +10,7 @@ const { platformDraftVersion, readPlatformDraft } = await vite.ssrLoadModule("/s
 const { default: PlatformLink } = await vite.ssrLoadModule("/src/domains/insurance/components/InsurancePlatformLink.tsx");
 const { default: SignupConsent } = await vite.ssrLoadModule("/src/domains/insurance/components/PlatformPrivacyConsent.tsx");
 
-test("회원가입 체크는 MY와 동일한 전체 문서에서 동의하고 돌아와야 반영된다", async () => {
+test("회원가입 초안 체크는 전체 문서에서 동의하고 돌아와야 반영된다", async () => {
   const host=document.createElement('main');host.className='phone';document.body.append(host);
   const form=document.createElement('form');host.append(form);const root=createRoot(form);
   const press=async element=>{await React.act(async()=>element.click());};
@@ -29,7 +29,7 @@ test("회원가입 체크는 MY와 동일한 전체 문서에서 동의하고 �
     const draft=readPlatformDraft(form,false);assert.equal(draft.items['1-0'],true);assert.equal(draft.items['5-0'],false);
   }finally{await React.act(async()=>root.unmount());host.remove();}
 });
-test("회원가입과 MY가 공유하는 초안 뷰어는 첨부의 연간 가입·선택 사유 본문을 표시한다", async () => {
+test("회원가입용 초안 뷰어는 첨부의 연간 가입·선택 사유 본문을 표시한다", async () => {
   const host = document.createElement("main"); host.className = "phone"; document.body.append(host);
   const target = document.createElement("div"); host.append(target); const root = createRoot(target);
   try {
@@ -52,21 +52,17 @@ test("개정 초안은 이전 버전의 선택을 재사용하지 않는다", ()
   assert.equal(readPlatformDraft(form, false).version, "farm-platform-v4-draft");
 });
 
-test("초안 동의 완료는 MY 체크에 반영되고 다시 열어도 항목 선택을 유지한다", async () => {
+test("서버 연동 동의서가 없으면 초안을 대체하지 않고 재조회를 안내한다", async () => {
   const fx=installFetch();fx.always('GET','/api/insurance/platform/link',json(200,{linked:false,consentRequired:true,requiredConsentVersion:'farm-platform-v1',consentVersion:null,consentedAt:null}));
   const host=document.createElement('main');host.className='phone';document.body.append(host);const root=createRoot(host);
-  const press=async element=>{await React.act(async()=>{element.click();await flush();});};
   try {
     await React.act(async()=>{root.render(React.createElement(PlatformLink,{member:WORKER,onStatus(){},onSessionCheck(){}}));await flush(10);});
-    const checkbox=host.querySelector('[name=platformConsentAccepted]');await press(checkbox);
-    for(const input of host.querySelectorAll('.consent-choice-box input')){
-      const label=input.getAttribute('aria-label');
-      if((/^[ABC]\./.test(label)&&label.endsWith(' 동의함'))||(label.includes('[선택]')&&label.endsWith('동의하지 않음')))await press(input);
-    }
-    await press(host.querySelector('.consent-document-viewer footer button'));
-    assert.equal(checkbox.checked,true);assert.equal(host.querySelector('.consent-document-viewer'),null);
-    await press(checkbox);await press(checkbox);
-    assert.equal(host.querySelector('[data-consent-choice="1-0"] input').checked,true);
+    const checkbox=host.querySelector('[name=platformConsentAccepted]');
+    assert.equal(checkbox.disabled,true);assert.equal(checkbox.checked,false);
+    assert.match(host.textContent,/현재 연동 동의서를 확인하지 못했어요/);
+    assert.equal(host.querySelector('button[type=submit]').disabled,true);
+    await React.act(async()=>{host.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await flush();});
+    assert.equal(host.querySelector('.consent-document-viewer'),null);
     assert.equal(fx.calls.filter(call=>call.method==='POST').length,0);
   }finally{await React.act(async()=>root.unmount());host.remove();}
 });

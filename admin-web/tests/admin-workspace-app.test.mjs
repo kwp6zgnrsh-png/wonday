@@ -392,3 +392,11 @@ test("지급표 미등록은 승인 비활성 사유로 표시하고 보류는 �
   await mount("claims/101");assert.match($(".review-decision").textContent,/지급표가 아직 등록되지/);
   assert.ok(byText(container,"button","승인 검토").disabled);assert.ok(!byText(container,"button","보류 검토").disabled);
 });
+
+test("도농 작업군만 있는 신규 접수도 상세와 작업명을 표시한다",async()=>{
+  fx.on("GET","/api/insurance/admin/claims/101",json(200,{...DETAIL,work:{...DETAIL.work,agreedWorkTypeCode:null,agreedWorkGroupId:"OPEN_FIELD_HARVEST"}}));
+  await mount("claims/101","");
+  assert.ok($(".review-workspace"));
+  assert.match($(".review-work-facts").textContent,/노지 수확/);
+  assert.ok(!container.textContent.includes("응답 내용을 확인하지 못했어요"));
+});
