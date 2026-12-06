@@ -1,6 +1,19 @@
 package com.wonday.farm.auth;
 
 import jakarta.servlet.DispatcherType;
+import java.util.List;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -20,8 +33,8 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-		// Spring Security 필터에서 요청별 접근 권한과 로그인·로그아웃을 처리한다.
+	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokens, SecurityContextRepository contexts) throws Exception {
+		// 로그인 API도 기존 필터 체인의 세션 인증·CSRF·역할 검사를 사용한다.
 		return http
 			.authorizeHttpRequests(auth -> {
 				// 서버 내부의 오류 처리를 허용해 CSRF 차단 시 설정된 403 응답을 유지한다.
@@ -206,21 +219,33 @@ public class SecurityConfig {
 				}))
 			.requestCache(AbstractHttpConfigurer::disable)
 			.addFilterBefore(new LoginRequestFilter(), UsernamePasswordAuthenticationFilter.class)
-			// 폼의 loginId와 password를 검증하고, 성공하면 세션에 인증 정보를 저장한다.
-			.formLogin(login -> login
-				.loginPage(LoginRequestFilter.LOGIN_PATH)
-				.loginProcessingUrl(LoginRequestFilter.LOGIN_PATH)
-				.usernameParameter("loginId")
-				.passwordParameter(LoginRequestFilter.PASSWORD_PARAMETER)
-				.successHandler((request, response, authentication) ->
-					response.setStatus(HttpStatus.NO_CONTENT.value()))
-				.failureHandler((request, response, exception) ->
-					response.setStatus(HttpStatus.UNAUTHORIZED.value())))
+			.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
+			.securityContext(context -> context.securityContextRepository(contexts).requireExplicitSave(true))
+			.formLogin(AbstractHttpConfigurer::disable)
 			// CSRF 토큰을 포함한 POST 요청으로 현재 세션을 종료하고 204를 반환한다.
 			.logout(logout -> logout
 				.logoutUrl("/api/auth/logout")
 				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
 			.build();
+	}
+
+	@Bean
+	AuthenticationManager authenticationManager(UserDetailsService users, PasswordEncoder encoder) {
+		var provider = new DaoAuthenticationProvider(users);
+		provider.setPasswordEncoder(encoder);
+		return new ProviderManager(provider);
+	}
+
+	@Bean
+	CsrfTokenRepository csrfTokenRepository() { return new HttpSessionCsrfTokenRepository(); }
+
+	@Bean
+	SecurityContextRepository securityContextRepository() { return new HttpSessionSecurityContextRepository(); }
+
+	@Bean
+	SessionAuthenticationStrategy sessionAuthenticationStrategy(CsrfTokenRepository csrfTokens) {
+		return new CompositeSessionAuthenticationStrategy(List.of(
+			new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrfTokens)));
 	}
 
 	@Bean

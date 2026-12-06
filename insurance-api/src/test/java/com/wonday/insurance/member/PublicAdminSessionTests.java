@@ -1,5 +1,7 @@
 package com.wonday.insurance.member;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
@@ -106,8 +108,7 @@ class PublicAdminSessionTests {
 			assertThatThrownBy(() -> registration.register(id, "Worker", "test-password", NationalityType.DOMESTIC)).isInstanceOf(ResponseStatusException.class);
 		}
 		accounts.principal();
-		mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.formField("loginId", PublicAdminAccountService.LOGIN_ID).formField("password", PublicAdminAccountService.DISABLED_PASSWORD))
+		mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(PublicAdminAccountService.LOGIN_ID, PublicAdminAccountService.DISABLED_PASSWORD)))
 			.andExpect(status().isUnauthorized());
 	}
 

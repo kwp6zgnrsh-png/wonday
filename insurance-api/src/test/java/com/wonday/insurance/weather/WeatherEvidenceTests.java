@@ -1,5 +1,7 @@
 package com.wonday.insurance.weather;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -150,7 +152,7 @@ class WeatherEvidenceTests {
         var body=mvc.perform(post("/api/auth/signup").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"loginId\":\""+login+"\",\"password\":\"test-password\",\"name\":\"Fixture\"}"))
             .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         long id=((Number)JsonPath.read(body,"$.id")).longValue();if(isAdmin)jdbc.update("update member set role='ADMIN' where id=?",id);
-        return (MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED).formField("loginId",login).formField("password","test-password"))
+        return (MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(login, "test-password")))
             .andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
     }
 }

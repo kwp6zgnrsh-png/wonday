@@ -45,7 +45,7 @@ describe("요청 공통 옵션", () => {
 });
 
 describe("로그인", () => {
-  test("순서 CSRF → POST login → GET me, form-urlencoded 본문, CSRF 응답의 헤더 이름으로 토큰 전달, 서버 회원 반환", async () => {
+  test("순서 CSRF → POST login → GET me, JSON 본문, CSRF 응답의 헤더 이름으로 토큰 전달, 서버 회원 반환", async () => {
     fx.on("GET", "/api/farm/auth/csrf", json(200, { ...CSRF, headerName: "X-XSRF-CUSTOM", token: "tok-abc" }))
       .on("POST", "/api/farm/auth/login", empty(204)).on("GET", "/api/farm/auth/me", json(200, { ...EMPLOYER, extra: "ignored" }));
     const member = await loginFarm("  user01  ", "pw");
@@ -55,10 +55,9 @@ describe("로그인", () => {
     assert.equal(post.init.method, "POST");
     assert.equal(post.init.headers["X-XSRF-CUSTOM"], "tok-abc");
     assert.equal(post.init.headers["X-CSRF-TOKEN"], undefined);
-    assert.equal(post.init.headers["Content-Type"], "application/x-www-form-urlencoded;charset=UTF-8");
-    assert.ok(post.init.body instanceof URLSearchParams);
-    assert.equal(post.init.body.toString(), "loginId=user01&password=pw");
-    assert.deepEqual([...post.init.body.keys()], ["loginId", "password"]);
+    assert.equal(post.init.headers["Content-Type"], "application/json");
+    assert.equal(typeof post.init.body, "string");
+    assert.deepEqual(JSON.parse(post.init.body), { loginId: "user01", password: "pw" });
     assert.equal(fx.calls[2].init.headers["X-XSRF-CUSTOM"], undefined, "/me에는 CSRF 헤더 없음");
   });
 
@@ -66,12 +65,9 @@ describe("로그인", () => {
     const password = "  a&b+c=d%e f한/?#  ";
     loginFlow();
     await loginFarm("\t user 01 \n", password);
-    const body = fx.calls[1].init.body;
-    assert.equal(body.get("loginId"), "user 01");
-    assert.equal(body.get("password"), password);
-    const encoded = body.toString();
-    assert.match(encoded, /password=\+\+a%26b%2Bc%3Dd%25e\+f%ED%95%9C%2F%3F%23\+\+$/);
-    assert.equal(new URLSearchParams(encoded).get("password"), password, "서버가 해석한 값이 입력과 같음");
+    const body = JSON.parse(fx.calls[1].init.body);
+    assert.equal(body.loginId, "user 01");
+    assert.equal(body.password, password, "JSON을 해석한 값이 입력과 같음");
   });
 
   test("login 204만으로 성공하지 않음: 이후 /me 401·잘못된 회원·500이면 실패", async () => {

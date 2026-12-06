@@ -1,5 +1,7 @@
 package com.wonday.insurance.platform;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
@@ -256,7 +258,7 @@ class SalaryAccountApiTests {
 		if (role == MemberRole.ADMIN) tx(() -> { entities.createNativeQuery("update member set role = 'ADMIN' where id = :id")
 			.setParameter("id", memberId).executeUpdate(); return null; });
 		MockHttpSession session = (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf())
-			.contentType(MediaType.APPLICATION_FORM_URLENCODED).formField("loginId", loginId).formField("password", "test-password"))
+			.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(loginId, "test-password")))
 			.andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
 		return new Account(memberId, session);
 	}

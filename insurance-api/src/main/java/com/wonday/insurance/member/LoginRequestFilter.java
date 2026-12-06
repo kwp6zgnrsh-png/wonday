@@ -11,7 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-public final class LoginFormRequestFilter extends OncePerRequestFilter {
+public final class LoginRequestFilter extends OncePerRequestFilter {
 
 	private static final PathPatternRequestMatcher LOGIN =
 		PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/login");
@@ -25,24 +25,24 @@ public final class LoginFormRequestFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 		throws ServletException, IOException {
 		String query = request.getQueryString();
-		if (query != null && !query.isEmpty()) {
+		if (query != null) {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			return;
 		}
-		if (!isForm(request.getContentType())) {
+		if (!isJson(request.getContentType())) {
 			response.setStatus(HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE);
 			return;
 		}
-		// With no query string, the authentication filter reads parameters from the form body.
+		// Credentials are read only from the JSON body by LoginApi.
 		chain.doFilter(request, response);
 	}
 
-	private static boolean isForm(String contentType) {
+	private static boolean isJson(String contentType) {
 		if (contentType == null) {
 			return false;
 		}
 		try {
-			return MediaType.APPLICATION_FORM_URLENCODED.equalsTypeAndSubtype(MediaType.parseMediaType(contentType));
+			return MediaType.APPLICATION_JSON.equalsTypeAndSubtype(MediaType.parseMediaType(contentType));
 		} catch (InvalidMediaTypeException exception) {
 			return false;
 		}

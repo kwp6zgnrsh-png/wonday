@@ -1,5 +1,7 @@
 package com.wonday.insurance.member;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -182,11 +184,11 @@ class MemberAuthApiTests {
 	}
 
 	@Test
-	void loginRequiresFormContentType() throws Exception {
+	void loginRequiresJsonContentType() throws Exception {
 		CsrfRequest request = csrf(new MockHttpSession());
 		mvc.perform(request.authorize(post("/api/auth/login")
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{}")))
+				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+				.content("loginId=worker&password=secret")))
 			.andExpect(status().isUnsupportedMediaType());
 		mvc.perform(request.authorize(post("/api/auth/login")))
 			.andExpect(status().isUnsupportedMediaType());
@@ -228,8 +230,7 @@ class MemberAuthApiTests {
 	}
 
 	private static MockHttpServletRequestBuilder login(String loginId, String password) {
-		return post("/api/auth/login").contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.formField("loginId", loginId).formField("password", password);
+		return post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(loginId, password));
 	}
 
 	private static String newLoginId() {
