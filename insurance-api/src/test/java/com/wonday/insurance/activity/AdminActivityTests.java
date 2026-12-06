@@ -30,6 +30,8 @@ class AdminActivityTests {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder passwords;
     @Autowired com.wonday.insurance.member.WeatherBatchAccountService batchActor;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
+    @Autowired com.wonday.insurance.member.MemberAccessService memberAccess;
     Account admin,worker;
     record Account(long id,MockHttpSession session) {}
     @BeforeEach void setup() throws Exception { admin=account("ADMIN"); worker=account("WORKER"); }
@@ -110,6 +112,72 @@ class AdminActivityTests {
             .andExpect(jsonPath("$.items[1].action").value("WEATHER_COLLECT"))
             .andExpect(jsonPath("$.items[1].actorId").isEmpty())
             .andExpect(jsonPath("$.items[1].actorName").value("시스템"));
+    }
+    @Test void publicMonitorShowsRealHistoryWithoutStaffOrFreeTextButLegacyFeedStaysPrivate() throws Exception {
+        long claim=claim();
+        insert("insert into claim_history(claim_case_id,actor_id,action,to_status,reason,created_at) values (?,?,'HOLD','ON_HOLD','민감한 사유 010-1234-5678','2026-12-02 15:00:00')",claim,admin.id());
+        weather("2026-12-02 15:01:00");
+        var session=(MockHttpSession)mvc.perform(post("/api/auth/admin-demo-session").with(csrf())).andExpect(status().isOk()).andReturn().getRequest().getSession(false);
+        String publicBody=mvc.perform(get(PATH+"/monitor").session(session).param("date","2026-12-03"))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+            .andExpect(jsonPath("$.privateDetails").value(false)).andExpect(jsonPath("$.counts.total").value(2))
+            .andExpect(jsonPath("$.counts.warn").value(1)).andExpect(jsonPath("$.counts.error").value(1))
+            .andExpect(jsonPath("$.buckets.length()").value(24)).andExpect(jsonPath("$.buckets[0].total").value(2))
+            .andExpect(jsonPath("$.items[0].code").isEmpty()).andReturn().getResponse().getContentAsString();
+        assertThat(publicBody).doesNotContain("로그 담당자","민감한 사유","010-1234-5678","WEATHER_API_UNAVAILABLE");
+        mvc.perform(get(PATH).session(session)).andExpect(status().isForbidden());
+        mvc.perform(get(PATH+"/monitor").session(admin.session()).param("date","2026-12-03"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.privateDetails").value(true))
+            .andExpect(jsonPath("$.items[0].code").value("WEATHER_API_UNAVAILABLE"))
+            .andExpect(jsonPath("$.items[1].privateReason").value("민감한 사유 010-1234-5678"));
+    }
+    @Test void monitorCountsAllRowsAcrossPagesAndKeepsKoreanDateAndLevelHourFilters() throws Exception {
+        long claim=claim();
+        for(int i=0;i<55;i++)insert("insert into claim_history(claim_case_id,action,to_status,created_at) values (?,'AUTO_RECEIVED','REVIEWING','2026-12-02 15:00:00.123456')",claim);
+        weather("2026-12-02 14:59:59.999999",admin.id(),"477802A001","RETRY"); // Previous Korean day, must not be included.
+        weather("2026-12-02 15:01:00");
+        String body=mvc.perform(get(PATH+"/monitor").session(admin.session()).param("date","2026-12-03"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.counts.total").value(56)).andExpect(jsonPath("$.items.length()").value(50))
+            .andExpect(jsonPath("$.hasMore").value(true)).andReturn().getResponse().getContentAsString();
+        String cursor=JsonPath.read(body,"$.nextCursor");
+        mvc.perform(get(PATH+"/monitor").session(admin.session()).param("date","2026-12-03").param("cursor",cursor))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.counts.total").value(56)).andExpect(jsonPath("$.items.length()").value(6));
+        mvc.perform(get(PATH+"/monitor").session(admin.session()).param("date","2026-12-03").param("level","ERROR").param("hour","0"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.counts.total").value(56));
+        mvc.perform(get(PATH+"/monitor").session(admin.session()).param("date","2026-12-03").param("hour","1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(get(PATH+"/monitor").session(admin.session()).param("date","2026-12-03").param("q","%"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.counts.total").value(0));
+    }
+    @Test void monitorDoesNotGrantWorkerOrRevokedAdminsAccessAndRejectsInvalidQueries() throws Exception {
+        mvc.perform(get(PATH+"/monitor").param("date","2026-12-03")).andExpect(status().isUnauthorized());
+        mvc.perform(get(PATH+"/monitor").session(worker.session()).param("date","2026-12-03")).andExpect(status().isForbidden());
+        for(String query:List.of("hour=24","level=INVALID","cursor=!","date=2026-02-30","q="+"a".repeat(81))) {
+            String url=PATH+"/monitor?"+(query.startsWith("date=")?query:"date=2026-12-03&"+query);
+            mvc.perform(get(url).session(admin.session())).andExpect(status().isBadRequest());
+        }
+        jdbc.update("update member set role='WORKER' where id=?",admin.id());
+        mvc.perform(get(PATH+"/monitor").session(admin.session()).param("date","2026-12-03")).andExpect(status().isForbidden());
+    }
+    @Test void monitorSnapshotTimeUsesTheSameMicrosecondPrecisionAsStoredEventsAndFrontend() {
+        var clock=java.time.Clock.fixed(java.time.Instant.parse("2026-12-03T03:00:00.123456789Z"),java.time.ZoneOffset.UTC);
+        var monitor=new ActivityMonitorService(memberAccess,jdbc,clock);
+        var page=monitor.list(admin.id(),java.time.LocalDate.parse("2026-12-03"),"ALL","ALL","",null,null,50);
+        assertThat(page.asOf().toString()).isEqualTo("2026-12-03T12:00:00.123456+09:00");
+    }
+    @Test void failedBusinessHttpRequestPersistsOnlyAllowlistedMetadata() throws Exception {
+        long before=jdbc.queryForObject("select count(*) from operator_failure_log",Long.class);
+        mvc.perform(post("/api/contracts?password=DO_NOT_STORE_QUERY").session(worker.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"identityNumber\":\"DO_NOT_STORE_BODY\"}")).andExpect(status().isBadRequest());
+        // The HTTP logger commits independently; the test's earlier repeatable-read snapshot must not hide that commit.
+        var fresh=new org.springframework.transaction.support.TransactionTemplate(transactions);
+        fresh.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        Long logged=fresh.execute(s->jdbc.queryForObject("select count(*) from operator_failure_log",Long.class));
+        assertThat(logged).isEqualTo(before+1);
+        String row=fresh.execute(s->jdbc.queryForMap("select * from operator_failure_log order by id desc limit 1").toString());
+        assertThat(row).contains("CONTRACT_REQUEST","WARN","400","/api/contracts").doesNotContain("DO_NOT_STORE","identityNumber","password");
+        assertThat(OperatorFailureFilter.operation("GET",PATH+"/monitor")).isNull();
+        assertThat(OperatorFailureFilter.operation("POST","/api/auth/login")).isNull();
     }
     private Account account(String role) throws Exception {
         String login="activity-"+UUID.randomUUID();long id=insert("insert into member(login_id,password_hash,name,role) values (?,?,?,?)",login,passwords.encode("test-password"),"로그 담당자",role);

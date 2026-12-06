@@ -57,6 +57,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/admin/weather/batches").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/intake-batches").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/admin/activity-logs").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/admin/activity-logs/monitor").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/weather-station", "/api/admin/claims/*/reject").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/hold", "/api/admin/claims/*/resume", "/api/admin/claims/*/approve").hasRole("ADMIN")

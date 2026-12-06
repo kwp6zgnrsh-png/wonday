@@ -30,6 +30,13 @@ public class MemberAccessService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Private reviewer account required");
     }
 
+    @Transactional(readOnly = true)
+    public boolean canReadPrivateActivity(long memberId) {
+        requireAdmin(memberId);
+        var profile = members.findEnrollmentProfile(memberId).orElseThrow();
+        return !PublicAdminAccountService.LOGIN_ID.equalsIgnoreCase(profile.getLoginId());
+    }
+
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void lockAdmin(long memberId) {
 		var member = members.findForEnrollment(memberId)

@@ -1,5 +1,7 @@
 # 관리자 활동 로그
 
+이 문서는 기존 **일반 관리자 전용 감사 조회 API**의 계약이다. 현재 활동 로그 화면의 공개 정보 가림·발생 추이·자동 갱신은 별도의 [운영 활동 모니터](activity-monitor.md)를 사용한다. 이 API의 기존 권한은 유지한다.
+
 `GET /api/admin/activity-logs` (웹 프록시: `/api/insurance/admin/activity-logs`)는 기존 DB의 `claim_history`와 `weather_collection_attempt`를 읽어 한 목록으로 제공합니다. 브라우저 저장소나 화면 이동 이벤트로 기록을 재구성하지 않습니다. 기존 작업 트랜잭션에서 저장된 기록이므로 다른 관리자 세션과 재접속에서도 같은 이력을 조회합니다.
 
 ## 조회

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.jayway.jsonpath.JsonPath;
+import com.wonday.insurance.activity.OperatorFailureWriter;
 import com.wonday.insurance.config.SecurityConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ class AdminDemoSessionTests {
 	static final String PATH = "/api/auth/admin-demo-session", ORIGIN = "http://localhost:5174";
 	@Autowired MockMvc mvc;
 	@Autowired PasswordEncoder encoder;
+	@MockitoBean OperatorFailureWriter operationalLogs;
 	@MockitoBean MemberService members;
 	@MockitoBean AdminDemoAccountService accounts;
 	@MockitoBean PublicAdminAccountService publicAccounts;
