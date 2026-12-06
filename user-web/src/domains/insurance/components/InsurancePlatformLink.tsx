@@ -13,9 +13,6 @@ export default function InsurancePlatformLink({ member, onStatus, onComplete, on
 }) {
   const link = useInsurancePlatformLink(onStatus, onSessionExpired);
   const [termsOpen, setTermsOpen] = useState(false);
-  const [draftOpen, setDraftOpen] = useState(false);
-  const [draftChoices, setDraftChoices] = useState<Record<string,boolean>>({});
-  const [draftConfirmed, setDraftConfirmed] = useState(false);
   const [readConsentVersion, setReadConsentVersion] = useState<string | null>(null);
   const [acceptedVersion, setAcceptedVersion] = useState<string | null>(null);
   const [consentError, setConsentError] = useState("");
@@ -53,7 +50,6 @@ export default function InsurancePlatformLink({ member, onStatus, onComplete, on
     }}>개인정보 처리·도농 연계 약관 자세히 보기</button>;
   return <section className="insurance-platform-link" aria-label="농업 계정 연동">
     {!hideTitle && <h3>{agriworkName} 연동</h3>}
-    {draftOpen && termsHost && <ConsentDocument host={termsHost} foreign={foreign} initialChoices={draftChoices} onChoicesChange={choices=>{setDraftChoices(choices);setDraftConfirmed(false);}} onAgree={choices=>{setDraftChoices(choices);setDraftConfirmed(true);setDraftOpen(false);}} onClose={() => setDraftOpen(false)} />}
     {termsOpen && termsHost && consentDocument && <ConsentDocument key={consentDocument.version} document={consentDocument} host={termsHost} onClose={() => setTermsOpen(false)} onRead={() => setReadConsentVersion(consentDocument.version)} onAgree={link.data?.consentRequired ? () => { setAcceptedVersion(consentDocument.version); setTermsOpen(false); } : undefined} />}
     {link.status === "loading" && <p role="status">연동 상태를 확인하고 있어요.</p>}
     {link.error && <p role="alert" className="farm-auth-error">{link.error.message}</p>}
@@ -71,6 +67,7 @@ export default function InsurancePlatformLink({ member, onStatus, onComplete, on
       </> : <>
         {link.data.linked && <p role="status">연동 동의 내용이 변경되어 재동의가 필요해요.</p>}
         {!hideTitle && <p>본인 확인 후 농업 계정의 확정 근무·근무 조건·취소 기록을 보험 가입과 보상 심사에 사용해요.</p>}
+        {!consentDocument && <p role="status">현재 연동 동의서를 확인하지 못했어요. 연동 상태를 다시 확인해 주세요.</p>}
         <form key={link.data.requiredConsentVersion} className="insurance-platform-form" method="post" onSubmit={submit} aria-busy={link.busy}>
           <fieldset disabled={link.busy || link.error?.code === "CONSENT_VERSION_MISMATCH" || link.error?.status === 401 || link.error?.status === 403}>
             <label>이름<input name="identityName" defaultValue={member.name} required maxLength={100} autoComplete="name" /></label>
@@ -78,11 +75,10 @@ export default function InsurancePlatformLink({ member, onStatus, onComplete, on
             <label>내·외국인 구분{member.nationalityType ? <span>{foreign ? "외국인" : "내국인"}</span> :
               <select name="nationalityType" value={nationality} onChange={event => setNationality(event.target.value === "FOREIGN" ? "FOREIGN" : "DOMESTIC")}><option value="DOMESTIC">내국인</option><option value="FOREIGN">외국인</option></select>}</label>
             <label>{foreign ? "외국인등록번호" : "주민등록번호"}<input name="identityNumber" type="password" inputMode="numeric" autoComplete="off" required maxLength={14} placeholder="등록번호 13자리" /></label>
-            <label className="check-row"><input ref={consentCheckbox} type="checkbox" name="platformConsentAccepted" aria-haspopup="dialog" required checked={consentDocument ? acceptedVersion === link.data.requiredConsentVersion : draftConfirmed} onChange={() => {
-              if(!consentDocument&&draftConfirmed){setDraftConfirmed(false);return;}
+            <label className="check-row"><input ref={consentCheckbox} type="checkbox" name="platformConsentAccepted" aria-haspopup="dialog" required disabled={!consentDocument} checked={!!consentDocument && acceptedVersion === link.data.requiredConsentVersion} onChange={() => {
+              if (!consentDocument) return;
               if (acceptedVersion === link.data?.requiredConsentVersion) { setAcceptedVersion(null); return; }
               setTermsHost(consentCheckbox.current?.closest<HTMLElement>(".phone") ?? null);
-              if (!consentDocument) { setDraftOpen(true); return; }
               setTermsOpen(true);
             }} />개인정보 수집·이용 및 {agriworkName} 근무 정보 조회에 동의합니다.</label>
             <button className="primary" type="submit" disabled={!termsRead || acceptedVersion !== link.data.requiredConsentVersion}>{link.busy ? "본인 확인 중…" : "동의하고 본인 확인·연동"}</button>

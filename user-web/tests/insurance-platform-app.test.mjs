@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
 import { CSRF, WORKER, byText, click, deferred, empty, flush, html, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
-import { INPUT, LINKED, UNLINKED } from "./insurance-platform-fixtures.mjs";
+import { CONSENT_DOCUMENT, INPUT, LINKED, UNLINKED } from "./insurance-platform-fixtures.mjs";
 import { PRODUCT, DETAIL } from "./insurance-product-fixtures.mjs";
 
 installDom();
@@ -38,7 +38,7 @@ async function fill(consent = true) {
   if (!form.querySelector('[name=platformConsentAccepted]').checked) {
     await act(async () => click(form.querySelector('[name=platformConsentAccepted]')));
     const area = $(".consent-document-scroll");
-    assert.ok($(".consent-document-paper").textContent.includes("확정"));
+    assert.ok($(".consent-document-paper").textContent.includes("동의"));
     for (const input of container.querySelectorAll('.consent-choice-options input')) if (input.getAttribute('aria-label').endsWith(' 동의함')) await act(async()=>click(input));
     await press("button", "동의하기");
   }
@@ -93,7 +93,7 @@ test("MY 연동 약관은 가입 화면과 같은 전체 문서로 열리고 닫
   assert.equal(viewer.getAttribute("role"), "dialog");
   assert.equal(viewer.querySelectorAll(".consent-document-section").length, 1);
   assert.ok(viewer.textContent.includes("farm-platform-v1"));
-  assert.ok(viewer.textContent.includes("v1 확정 본문"));
+  for (const line of CONSENT_DOCUMENT.text.split("\n").filter(Boolean)) assert.ok(viewer.textContent.includes(line), line);
   await press('button[aria-label="동의서 닫기"]', "×");
 
   assert.equal($(".consent-document-viewer"), null);
