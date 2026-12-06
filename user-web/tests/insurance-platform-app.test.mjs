@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
 import { CSRF, WORKER, byText, click, deferred, empty, flush, html, installDom, installFetch, installTimers, json, setInput, viteServer } from "./farm-login-support.mjs";
-import { INPUT, LINKED, UNLINKED } from "./insurance-platform-fixtures.mjs";
+import { CONSENT_DOCUMENT, INPUT, LINKED, UNLINKED } from "./insurance-platform-fixtures.mjs";
 import { PRODUCT, DETAIL } from "./insurance-product-fixtures.mjs";
 
 installDom();
@@ -38,7 +38,7 @@ async function fill(consent = true) {
   if (!form.querySelector('[name=platformConsentAccepted]').checked) {
     await act(async () => click(form.querySelector('[name=platformConsentAccepted]')));
     const area = $(".consent-document-scroll");
-    assert.ok($(".consent-document-paper").textContent.includes("확정"));
+    assert.ok($(".consent-document-paper").textContent.includes("동의"));
     for (const input of container.querySelectorAll('.consent-choice-options input')) if (input.getAttribute('aria-label').endsWith(' 동의함')) await act(async()=>click(input));
     await press("button", "동의하기");
   }
@@ -93,7 +93,7 @@ test("MY 연동 약관은 가입 화면과 같은 전체 문서로 열리고 닫
   assert.equal(viewer.getAttribute("role"), "dialog");
   assert.equal(viewer.querySelectorAll(".consent-document-section").length, 1);
   assert.ok(viewer.textContent.includes("farm-platform-v1"));
-  assert.ok(viewer.textContent.includes("v1 확정 본문"));
+  for (const line of CONSENT_DOCUMENT.text.split("\n").filter(Boolean)) assert.ok(viewer.textContent.includes(line), line);
   await press('button[aria-label="동의서 닫기"]', "×");
 
   assert.equal($(".consent-document-viewer"), null);
@@ -300,4 +300,39 @@ test("본인 확인 중 앱을 언마운트하면 요청 중단·타이머 정�
   reply.resolve(json(200, LINKED)); await settle();
   assert.equal(posts()[0].signal.aborted, true); assert.equal(timers.timers.size, 0);
   assert.equal(localStorage.getItem("wonday-demo-connections"), null);
+});
+
+test("기존 연동 MY 약관은 열람 전용이며 동의 입력·POST 없이 닫는다", async () => {
+  fx.always("GET", "/api/insurance/platform/link", () => json(200, LINKED)); await mount();
+  for (const close of ["footer", "header", "escape"]) {
+    await press("button", "개인정보 처리·도농 연계 약관 자세히 보기");
+    const viewer = $(".consent-document-viewer"); assert.ok(viewer);
+    for (const line of CONSENT_DOCUMENT.text.split("\n").filter(Boolean)) assert.ok(viewer.textContent.includes(line), line);
+    assert.equal(viewer.querySelectorAll("input, .consent-choice-box").length, 0);
+    assert.equal(viewer.querySelector("footer button").textContent, "닫기");
+    assert.equal(viewer.querySelector('[role="alert"]'), null);
+    if (close === "footer") await press(".consent-document-viewer footer button", "닫기");
+    else if (close === "header") await press('button[aria-label="동의서 닫기"]', "×");
+    else { await act(async () => viewer.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }))); await settle(); }
+    assert.equal($(".consent-document-viewer"), null);
+    assert.equal($(".insurance-platform-form"), null);
+    assert.match($(".insurance-platform-link").textContent, /연동을 완료했어요/);
+    assert.equal(posts().length, 0);
+  }
+});
+
+test("기존 연결 재동의는 열람 모드로 우회하지 않고 명시적 동의를 요구한다", async () => {
+  const document = { ...CONSENT_DOCUMENT, version: "farm-platform-v2" };
+  fx.on("GET", "/api/insurance/platform/link", json(200, { ...LINKED, consentRequired: true, requiredConsentVersion: document.version, consentDocument: document }));
+  await mount(); const checkbox = $('[name="platformConsentAccepted"]');
+  await act(async () => click(checkbox));
+  assert.ok($(".consent-choice-box input"));
+  assert.equal($(".consent-document-viewer footer button").textContent, "동의하기");
+  await press(".consent-document-viewer footer button", "동의하기");
+  assert.match($(".consent-document-viewer [role=alert]").textContent, /필수 항목/);
+  assert.equal(checkbox.checked, false);
+  await act(async () => click($(".consent-choice-box input")));
+  await press(".consent-document-viewer footer button", "동의하기");
+  assert.equal($(".consent-document-viewer"), null); assert.equal(checkbox.checked, true);
+  assert.equal(posts().length, 0);
 });
