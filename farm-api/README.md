@@ -162,7 +162,7 @@ V6의 `work_schedule_revision`은 버전별 조건을 추가 저장한다. 첫 �
 | 요청 | 처리 |
 | --- | --- |
 | `GET /api/auth/csrf` | `headerName`, `token`을 받는다. |
-| `POST /api/auth/login` | `application/x-www-form-urlencoded` 본문에 `loginId`, `password`를 보내고 CSRF 헤더를 설정한다. URL에 쿼리 문자열이 있으면 `400`, 본문 형식이 다르면 `415`다. 성공은 `204`, 자격 증명 오류나 UTF-8 기준 72바이트를 넘는 비밀번호는 `401`이다. |
+| `POST /api/auth/login` | `application/json` 본문에 `loginId`, `password`를 보내고 CSRF 헤더를 설정한다. URL에 쿼리 문자열이 있으면 `400`, 본문 형식이 다르면 `415`, JSON이 잘못되었거나 필수 값이 없으면 `400`이다. 성공은 `204`, 자격 증명 오류나 UTF-8 기준 72바이트를 넘는 비밀번호는 `401`이다. |
 | `GET /api/auth/me` | 세션의 계정 ID, 이름, 역할을 받는다. 로그인하지 않았으면 `401`이다. |
 | `POST /api/auth/logout` | 로그인 후 새로 발급받은 CSRF 토큰을 헤더에 보내면 현재 세션이 종료된다. 성공은 `204`다. |
 
@@ -182,7 +182,7 @@ V6의 `work_schedule_revision`은 버전별 조건을 추가 저장한다. 첫 �
 | `.\gradlew.bat integrationTest` | 통합: `@Tag("integration")` + `@SpringBootTest` (Docker 필요) | 80% 이상 (`fullTest`에서 검사) | `build/reports/jacoco/jacocoIntegrationTestReport/html/index.html` |
 | `.\gradlew.bat fullTest` | 단위 + 통합, 커버리지 기준 둘 다 (Docker 필요) | 90% / 80% | 위 두 리포트와 합산 `build/reports/jacoco/test/html/index.html` |
 
-새 Spring 통합 테스트 클래스에는 `@Tag("integration")`과 `@Import(MySqlTestDatabase.class)`를 붙인다. 태그가 없으면 단위 테스트로 실행된다.
+새 Spring 통합 테스트 클래스에는 `@Tag("integration")`을 붙이고, DB가 필요하면 `@Import(MySqlTestDatabase.class)`를 사용한다. JSON 로그인 보안 MVC 슬라이스만 실행하는 `./gradlew integrationTest --tests '*JsonLoginSecurityTests'`는 DB/Docker가 필요 없다. 태그가 없으면 단위 테스트로 실행된다.
 
 운영 코드 결함을 재현하는 테스트에는 `@Tag("known-defect")`를 붙인다. 이 테스트는 결함이 고쳐지기 전까지 실패하므로 `test`에서 빠지며, `.\gradlew.bat knownDefectTest`로 따로 실행한다. 결함을 고친 뒤 태그를 지우면 일반 테스트로 실행된다. 두 측정 모두 `FarmApiApplication`을 제외하고, 단위 측정은 필터 체인 조립만 하는 `SecurityConfig`도 제외한다. 각 리포트 폴더 옆에 같은 이름의 XML 파일도 만들어진다.
 

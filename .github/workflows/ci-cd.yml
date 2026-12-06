@@ -58,6 +58,10 @@ jobs:
         if: matrix.app == 'farm-api'
         working-directory: farm-api
         run: ./gradlew --no-daemon unitTest jacocoUnitTestReport bootJar
+      - name: Run farm JSON login security regression tests (no DB)
+        if: matrix.app == 'farm-api'
+        working-directory: farm-api
+        run: ./gradlew --no-daemon integrationTest --tests com.wonday.farm.auth.JsonLoginSecurityTests
       - name: Run insurance tests and build executable JAR
         if: matrix.app == 'insurance-api'
         working-directory: ${{ matrix.app }}

@@ -72,9 +72,9 @@ describe("로그인 제출", () => {
     await submit("  user01 ", " p&w+=x ");
     await settle();
     assert.deepEqual(fx.auth(), ["GET /me", "GET /csrf", "POST /login", "GET /me"]);
-    const body = fx.calls[2].init.body;
-    assert.equal(body.get("loginId"), "user01");
-    assert.equal(body.get("password"), " p&w+=x ");
+    const body = JSON.parse(fx.calls[2].init.body);
+    assert.equal(body.loginId, "user01");
+    assert.equal(body.password, " p&w+=x ");
     assert.deepEqual(successes, [WORKER]);
     assert.equal(alertText(), null);
   });

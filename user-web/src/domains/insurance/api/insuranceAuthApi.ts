@@ -123,8 +123,8 @@ export async function loginInsurance(loginId: string, password: string, signal?:
     if (response.status !== 204) throw failed(response.status, "login");
   }, {
     method: "POST",
-    headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-    body: new URLSearchParams({ loginId: loginId.trim(), password }),
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ loginId: loginId.trim(), password }),
   }, signal);
   // 204만으로 화면을 인증하지 않는다. 세션이 연결된 /me 응답으로 회원·역할을 확정한다.
   const member = await getInsuranceMe(signal);

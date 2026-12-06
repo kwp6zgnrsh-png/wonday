@@ -43,7 +43,8 @@ public class MemberLinkSecurityConfig {
 
 				// 보험 서버의 보험료 납부·보험금 지급
 				.requestMatchers(HttpMethod.POST, "/api/internal/premium-payments",
-					"/api/internal/premium-payments/resolve", "/api/internal/claim-payouts")
+					"/api/internal/premium-payments/resolve", "/api/internal/claim-payouts",
+					"/api/internal/claim-payouts/resolve")
 				.hasAuthority("INSURANCE_SERVICE")
 
 				// 농업 서버의 급여 결과 조회

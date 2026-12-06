@@ -27,7 +27,9 @@ public class ClaimPayoutService {
 
 	public static final String OPERATION = "CLAIM_PAYOUT";
 
-	private static final String FINGERPRINT_VERSION = "wonbank:idempotency:claim-payout:v2";
+	private static final String FINGERPRINT_VERSION = "wonbank:idempotency:claim-payout:v3";
+
+	private static final String PREVIOUS_FINGERPRINT_VERSION = "wonbank:idempotency:claim-payout:v2";
 
 	private static final String LEGACY_FINGERPRINT_VERSION = "wonbank:idempotency:claim-payout:v1";
 
@@ -60,6 +62,7 @@ public class ClaimPayoutService {
 	private String calculateFingerprint(ClaimPayoutRequest request) {
 		MessageDigest digest = createRequestDigest(request, FINGERPRINT_VERSION);
 
+		updateField(digest, Long.toString(request.attemptNumber()));
 		updateField(digest, Long.toString(request.amount()));
 		updateField(digest, "KRW");
 
@@ -68,21 +71,34 @@ public class ClaimPayoutService {
 
 	private boolean matchesLegacyFingerprint(ClaimPayoutRequest request, String storedFingerprint,
 		String storedPayload) {
+		// 과거 요청에는 시도 번호가 없으므로 최초 시도에서만 호환한다.
+		if (request.attemptNumber() != 1L) {
+			return false;
+		}
+
+		MessageDigest previous = createRequestDigest(request, PREVIOUS_FINGERPRINT_VERSION);
+
+		updateField(previous, Long.toString(request.amount()));
+		updateField(previous, "KRW");
+
+		String previousFingerprint = HexFormat.of().formatHex(previous.digest());
+
+		if (storedFingerprint.equals(previousFingerprint)) {
+			return true;
+		}
+
 		ClaimPayoutResponse storedResponse = objectMapper.readValue(storedPayload, ClaimPayoutResponse.class);
 
 		String originalInsurerAccountRef = Objects.requireNonNull(storedResponse.insurerAccountRef(),
-			"기존 보험금 지급 응답에 공용 계좌 참조값이 없습니다.");
+			"기존 지급 결과의 보험사 계좌가 필요합니다.");
 
-		MessageDigest digest = createRequestDigest(request, LEGACY_FINGERPRINT_VERSION);
+		MessageDigest legacy = createRequestDigest(request, LEGACY_FINGERPRINT_VERSION);
 
-		// 기존 v1과 동일한 필드 순서를 유지한다.
-		updateField(digest, originalInsurerAccountRef);
-		updateField(digest, Long.toString(request.amount()));
-		updateField(digest, "KRW");
+		updateField(legacy, originalInsurerAccountRef);
+		updateField(legacy, Long.toString(request.amount()));
+		updateField(legacy, "KRW");
 
-		String legacyFingerprint = HexFormat.of().formatHex(digest.digest());
-
-		return storedFingerprint.equals(legacyFingerprint);
+		return storedFingerprint.equals(HexFormat.of().formatHex(legacy.digest()));
 	}
 
 	private MessageDigest createRequestDigest(ClaimPayoutRequest request, String version) {

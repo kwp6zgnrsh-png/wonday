@@ -17,7 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(controllers = {AdminDemoSessionApi.class, MemberAuthApi.class})
+@WebMvcTest(controllers = {AdminDemoSessionApi.class, MemberAuthApi.class, LoginApi.class}, properties = "spring.datasource.url=")
 @Import({SecurityConfig.class, MemberService.class})
 class AdminDemoRevocationTests {
 	@Autowired MockMvc mvc;

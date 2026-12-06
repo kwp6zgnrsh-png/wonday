@@ -22,6 +22,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import com.wonday.insurance.banking.WonbankClaimPayoutResolutionResponse;
 import com.wonday.insurance.banking.WonbankClaimPayoutResponse;
 import com.wonday.insurance.payout.InsurancePayoutPlan.Execute;
 
@@ -44,6 +45,12 @@ class InsurancePayoutResultStoreIntegrationTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private InsurancePayoutBackfillService backfill;
+
+	@Autowired
+	private InsurancePayoutCandidateReader candidates;
 
 	@MockitoBean
 	private Clock clock;
@@ -68,6 +75,176 @@ class InsurancePayoutResultStoreIntegrationTest {
 		insurerRef = UUID.randomUUID().toString();
 
 		createFixture();
+	}
+
+	@Test
+	@DisplayName("이전 시도 차단 후 같은 지급 건을 새 동의와 다음 번호로 완료한다")
+	void resumesSamePayoutWithNewGrant() {
+		Execute previous = prepare();
+
+		assertThat(previous.request().attemptNumber()).isEqualTo(1L);
+
+		at(NOW.plusSeconds(2));
+
+		assertThat(results.allowNextAttempt(previous, retryAllowed(previous))).isTrue();
+
+		Map<String, Object> ready = payout();
+
+		assertThat(ready.get("status")).isEqualTo("READY");
+		assertThat(((Number)ready.get("payment_attempt_number")).longValue()).isEqualTo(2L);
+
+		assertThat(ready.get("external_member_id")).isNull();
+		assertThat(ready.get("destination_account_ref")).isNull();
+		assertThat(ready.get("grant_ref")).isNull();
+		assertThat(ready.get("requested_at")).isNull();
+		assertThat(ready.get("lease_token")).isNull();
+		assertThat(ready.get("lease_until")).isNull();
+		assertThat(ready.get("transaction_ref")).isNull();
+
+		assertThat(claim().get("status")).isEqualTo("APPROVED");
+		assertThat(completedHistoryCount()).isZero();
+
+		// 같은 계좌에 새로 발급받은 동의를 연결한 상태를 준비한다.
+		String replacementGrant = UUID.randomUUID().toString();
+
+		assertThat(jdbc.update("""
+			update wonbank_account_link
+			set grant_ref = ?,
+			    verified_at = ?,
+			    version = version + 1
+			where member_id = ?
+			  and purpose = 'PAYOUT_RECEIVE'
+			""", replacementGrant, NOW.plusSeconds(2), memberId)).isEqualTo(1);
+
+		at(NOW.plusSeconds(3));
+
+		Execute current = prepare();
+
+		assertThat(current.payoutId()).isEqualTo(previous.payoutId());
+		assertThat(current.request().payoutId()).isEqualTo(payoutId);
+		assertThat(current.request().attemptNumber()).isEqualTo(2L);
+		assertThat(current.request().grantRef()).isEqualTo(replacementGrant);
+		assertThat(current.request().amount()).isEqualTo(AMOUNT);
+		assertThat(current.destinationAccountRef()).isEqualTo(accountRef);
+		assertThat(current.recovery()).isFalse();
+
+		at(NOW.plusSeconds(4));
+
+		WonbankClaimPayoutResponse payment = new WonbankClaimPayoutResponse(payoutId, transactionRef, insurerRef,
+			accountRef, AMOUNT, "KRW", NOW.plusSeconds(4).atOffset(ZoneOffset.UTC));
+
+		assertThat(results.complete(current, payment)).isTrue();
+
+		Map<String, Object> paid = payout();
+
+		assertThat(paid.get("status")).isEqualTo("PAID");
+		assertThat(paid.get("transaction_ref")).isEqualTo(transactionRef);
+		assertThat(paid.get("grant_ref")).isEqualTo(replacementGrant);
+
+		assertThat(((Number)paid.get("payment_attempt_number")).longValue()).isEqualTo(2L);
+
+		assertThat(claim().get("status")).isEqualTo("PAID");
+		assertThat(completedHistoryCount()).isEqualTo(1L);
+
+		// 동일 성공 결과를 반복 저장해도 지급 완료 이력은 추가되지 않는다.
+		assertThat(results.complete(current, payment)).isTrue();
+
+		assertThat(payout()).isEqualTo(paid);
+		assertThat(completedHistoryCount()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("다음 시도로 전환한 뒤 이전 작업자의 성공·오류·정리 응답은 반영하지 않는다")
+	void rejectsPreviousAttemptAfterTransition() {
+		Execute previous = prepare();
+
+		at(NOW.plusSeconds(2));
+
+		assertThat(results.allowNextAttempt(previous, retryAllowed(previous))).isTrue();
+
+		at(NOW.plusSeconds(3));
+
+		Execute current = prepare();
+
+		assertThat(current.request().attemptNumber()).isEqualTo(2L);
+
+		Map<String, Object> payoutBefore = payout();
+		Map<String, Object> claimBefore = claim();
+
+		assertThatThrownBy(() -> results.complete(previous, response(AMOUNT))).isInstanceOf(
+			IllegalStateException.class);
+
+		assertThatThrownBy(() -> results.defer(previous, "WONBANK_TIMEOUT", 30L)).isInstanceOf(
+			IllegalStateException.class);
+
+		assertThatThrownBy(() -> results.allowNextAttempt(previous, retryAllowed(previous))).isInstanceOf(
+			IllegalStateException.class);
+
+		assertThat(payout()).isEqualTo(payoutBefore);
+		assertThat(claim()).isEqualTo(claimBefore);
+		assertThat(completedHistoryCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("선점이 만료된 작업자는 재시도 허용 응답으로 지급 정보를 초기화하지 못한다")
+	void doesNotResetAfterLeaseExpiration() {
+		Execute plan = prepare();
+
+		Map<String, Object> payoutBefore = payout();
+		Map<String, Object> claimBefore = claim();
+
+		// 지급 준비 시 발급한 선점은 60초 시점에 만료된다.
+		at(NOW.plusSeconds(60));
+
+		assertThat(results.allowNextAttempt(plan, retryAllowed(plan))).isFalse();
+
+		assertThat(payout()).isEqualTo(payoutBefore);
+		assertThat(claim()).isEqualTo(claimBefore);
+		assertThat(completedHistoryCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("지급 완료 후 늦은 재시도 허용 응답은 완료 상태를 되돌리지 않는다")
+	void doesNotResetPaidPayout() {
+		Execute plan = prepare();
+
+		at(NOW.plusSeconds(2));
+
+		assertThat(results.complete(plan, response(AMOUNT))).isTrue();
+
+		Map<String, Object> payoutBefore = payout();
+		Map<String, Object> claimBefore = claim();
+
+		assertThat(results.allowNextAttempt(plan, retryAllowed(plan))).isFalse();
+
+		assertThat(payout()).isEqualTo(payoutBefore);
+		assertThat(claim()).isEqualTo(claimBefore);
+		assertThat(completedHistoryCount()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("다른 지급 시도의 정리 결과는 저장된 요청과 시도 번호를 변경하지 않는다")
+	void rejectsResolutionForDifferentAttempt() {
+		Execute plan = prepare();
+
+		Map<String, Object> payoutBefore = payout();
+		Map<String, Object> claimBefore = claim();
+
+		WonbankClaimPayoutResolutionResponse mismatched = new WonbankClaimPayoutResolutionResponse(payoutId, 2L,
+			WonbankClaimPayoutResolutionResponse.Status.RETRY_ALLOWED, 3L, null);
+
+		assertThatThrownBy(() -> results.allowNextAttempt(plan, mismatched)).isInstanceOf(
+			IllegalArgumentException.class);
+
+		assertThat(payout()).isEqualTo(payoutBefore);
+		assertThat(claim()).isEqualTo(claimBefore);
+		assertThat(completedHistoryCount()).isZero();
+	}
+
+	private WonbankClaimPayoutResolutionResponse retryAllowed(Execute plan) {
+		return new WonbankClaimPayoutResolutionResponse(plan.payoutId(), plan.request().attemptNumber(),
+			WonbankClaimPayoutResolutionResponse.Status.RETRY_ALLOWED,
+			Math.incrementExact(plan.request().attemptNumber()), null);
 	}
 
 	@Test
@@ -312,6 +489,209 @@ class InsurancePayoutResultStoreIntegrationTest {
 		assertThat(payout()).isEqualTo(before);
 		assertThat(claim().get("status")).isEqualTo("PAID");
 		assertThat(completedHistoryCount()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("승인 근거만 남은 청구는 저장된 승인 평가와 금액으로 지급 대기 건을 생성한다")
+	void backfillsMissingPayoutFromApproval() {
+		removeFixturePayout();
+
+		// 현재 평가 금액이 달라져도 최종 승인 당시 금액을 사용해야 한다.
+		jdbc.update("""
+			update risk_assessment
+			set calculated_amount = ?
+			where id = ?
+			""", AMOUNT + 1_000L, assessmentId);
+
+		Map<String, Object> approvalBefore = approvalSnapshot();
+		Map<String, Object> claimBefore = claim();
+
+		long createdId = backfill.backfillConfirmedUnpaidClaim(claimId);
+
+		assertThat(createdId).isPositive();
+
+		payoutId = createdId;
+
+		Map<String, Object> created = payout();
+
+		assertThat(((Number)created.get("claim_case_id")).longValue()).isEqualTo(claimId);
+
+		assertThat(((Number)created.get("approved_assessment_id")).longValue()).isEqualTo(assessmentId);
+
+		assertThat(((Number)created.get("amount")).longValue()).isEqualTo(AMOUNT);
+
+		assertThat(created.get("currency")).isEqualTo("KRW");
+		assertThat(created.get("status")).isEqualTo("READY");
+
+		assertThat(((Number)created.get("payment_attempt_number")).longValue()).isEqualTo(1L);
+
+		assertThat(created.get("requested_at")).isNull();
+		assertThat(created.get("transaction_ref")).isNull();
+		assertThat(created.get("paid_at")).isNull();
+		assertThat(created.get("lease_token")).isNull();
+
+		assertThat(approvalSnapshot()).isEqualTo(approvalBefore);
+		assertThat(claim()).isEqualTo(claimBefore);
+		assertThat(completedHistoryCount()).isZero();
+
+		// 생성된 지급 행은 기존 복구 배치에서 발견할 수 있어야 한다.
+		assertThat(candidates.findCandidates(1000)).contains(claimId);
+	}
+
+	@Test
+	@DisplayName("같은 승인 청구를 다시 이관해도 지급 행과 버전은 추가로 변경되지 않는다")
+	void backfillIsIdempotent() {
+		removeFixturePayout();
+
+		long firstId = backfill.backfillConfirmedUnpaidClaim(claimId);
+
+		payoutId = firstId;
+
+		Map<String, Object> before = payout();
+
+		long secondId = backfill.backfillConfirmedUnpaidClaim(claimId);
+
+		assertThat(secondId).isEqualTo(firstId);
+		assertThat(payoutCountForClaim()).isEqualTo(1L);
+		assertThat(payout()).isEqualTo(before);
+		assertThat(completedHistoryCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("이미 확인 중인 지급 건은 이관해도 요청과 선점을 초기화하지 않는다")
+	void backfillPreservesExistingConfirmingPayout() {
+		prepare();
+
+		Map<String, Object> payoutBefore = payout();
+		Map<String, Object> claimBefore = claim();
+
+		long existingId = backfill.backfillConfirmedUnpaidClaim(claimId);
+
+		assertThat(existingId).isEqualTo(payoutId);
+		assertThat(payoutCountForClaim()).isEqualTo(1L);
+		assertThat(payout()).isEqualTo(payoutBefore);
+		assertThat(claim()).isEqualTo(claimBefore);
+	}
+
+	@Test
+	@DisplayName("이미 지급 완료된 건은 이관해도 성공 결과와 완료 이력을 유지한다")
+	void backfillPreservesExistingPaidPayout() {
+		Execute plan = prepare();
+
+		at(NOW.plusSeconds(2));
+
+		assertThat(results.complete(plan, response(AMOUNT))).isTrue();
+
+		Map<String, Object> payoutBefore = payout();
+		Map<String, Object> claimBefore = claim();
+
+		long existingId = backfill.backfillConfirmedUnpaidClaim(claimId);
+
+		assertThat(existingId).isEqualTo(payoutId);
+		assertThat(payoutCountForClaim()).isEqualTo(1L);
+		assertThat(payout()).isEqualTo(payoutBefore);
+		assertThat(claim()).isEqualTo(claimBefore);
+		assertThat(completedHistoryCount()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("승인 근거가 없는 청구는 지급 행을 생성하지 않는다")
+	void backfillRejectsMissingApproval() {
+		removeFixturePayout();
+
+		jdbc.update("""
+			delete from claim_approval
+			where claim_case_id = ?
+			""", claimId);
+
+		Map<String, Object> claimBefore = claim();
+
+		assertThatThrownBy(() -> backfill.backfillConfirmedUnpaidClaim(claimId)).isInstanceOf(
+			org.springframework.web.server.ResponseStatusException.class);
+
+		assertThat(payoutCountForClaim()).isZero();
+		assertThat(claim()).isEqualTo(claimBefore);
+	}
+
+	@Test
+	@DisplayName("승인 상태가 아닌 청구는 지급 행을 생성하지 않는다")
+	void backfillRejectsUnapprovedClaim() {
+		removeFixturePayout();
+
+		jdbc.update("""
+			update claim_case
+			set status = 'REVIEWING'
+			where id = ?
+			""", claimId);
+
+		Map<String, Object> claimBefore = claim();
+
+		assertThatThrownBy(() -> backfill.backfillConfirmedUnpaidClaim(claimId)).isInstanceOf(
+			IllegalStateException.class);
+
+		assertThat(payoutCountForClaim()).isZero();
+		assertThat(claim()).isEqualTo(claimBefore);
+	}
+
+	@Test
+	@DisplayName("지급 완료 이력이 있는데 지급 행이 없으면 자동 재지급 대상으로 생성하지 않는다")
+	void backfillRejectsPaymentHistoryWithoutPayout() {
+		removeFixturePayout();
+
+		// 상태만 APPROVED로 남아 있어도 완료 이력이 있으면 대조가 필요하다.
+		jdbc.update("""
+			insert into claim_history (
+			    claim_case_id,
+			    assessment_id,
+			    actor_id,
+			    action,
+			    from_status,
+			    to_status,
+			    reason,
+			    created_at
+			) values (
+			    ?, ?, null,
+			    'PAYMENT_COMPLETED',
+			    'APPROVED',
+			    'PAID',
+			    '과거 지급 완료 이력',
+			    ?
+			)
+			""", claimId, assessmentId, NOW);
+
+		Map<String, Object> claimBefore = claim();
+
+		assertThatThrownBy(() -> backfill.backfillConfirmedUnpaidClaim(claimId)).isInstanceOf(
+			IllegalStateException.class).hasMessageContaining("지급 완료 이력");
+
+		assertThat(payoutCountForClaim()).isZero();
+		assertThat(claim()).isEqualTo(claimBefore);
+		assertThat(completedHistoryCount()).isEqualTo(1L);
+	}
+
+	private void removeFixturePayout() {
+		// 이 테스트가 생성한 지급 행만 제거한다.
+		assertThat(jdbc.update("""
+			delete from insurance_payout
+			where id = ?
+			  and claim_case_id = ?
+			""", payoutId, claimId)).isEqualTo(1);
+	}
+
+	private long payoutCountForClaim() {
+		return Objects.requireNonNull(jdbc.queryForObject("""
+			select count(*)
+			from insurance_payout
+			where claim_case_id = ?
+			""", Long.class, claimId)).longValue();
+	}
+
+	private Map<String, Object> approvalSnapshot() {
+		return jdbc.queryForMap("""
+			select *
+			from claim_approval
+			where claim_case_id = ?
+			""", claimId);
 	}
 
 	private Execute prepare() {

@@ -1,5 +1,7 @@
 package com.wonday.insurance.assessment;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -414,9 +416,7 @@ class AssessmentApprovalIntegrationTest {
 
 	private MockHttpSession login(String loginId) throws Exception {
 		return Objects.requireNonNull((MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf())
-				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
-				.formField("loginId", loginId)
-				.formField("password", PASSWORD))
+				.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(loginId, PASSWORD)))
 			.andExpect(status().isNoContent())
 			.andReturn()
 			.getRequest()

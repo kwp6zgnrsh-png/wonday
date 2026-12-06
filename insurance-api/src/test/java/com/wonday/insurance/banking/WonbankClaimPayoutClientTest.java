@@ -96,8 +96,11 @@ class WonbankClaimPayoutClientTest {
 		JsonNode sent = objectMapper.readTree(bodyCaptor.getValue());
 
 		assertThat(sent.isObject()).isTrue();
-		assertThat(sent.size()).isEqualTo(4);
+		assertThat(sent.size()).isEqualTo(5);
 
+		assertThat(sent.get("attemptNumber")).isNotNull();
+		assertThat(sent.get("attemptNumber").isIntegralNumber()).isTrue();
+		assertThat(sent.get("attemptNumber").longValue()).isEqualTo(1L);
 		assertThat(sent.get("payoutId").isIntegralNumber()).isTrue();
 		assertThat(sent.get("payoutId").longValue()).isEqualTo(PAYOUT_ID);
 

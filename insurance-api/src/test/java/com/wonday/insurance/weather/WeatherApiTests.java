@@ -1,5 +1,7 @@
 package com.wonday.insurance.weather;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -189,8 +191,7 @@ class WeatherApiTests {
 			.content("{\"loginId\":\""+login+"\",\"name\":\"Weather fixture\",\"password\":\"test-password\"}"))
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 		long id=number(result,"$.id"); if(admin) jdbc.update("update member set role='ADMIN' where id=?",id);
-		MockHttpSession session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.formField("loginId",login).formField("password","test-password")).andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
+		MockHttpSession session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(login, "test-password"))).andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
 		return new Account(id,session);
 	}
 	private static long number(String json,String path) { return ((Number)JsonPath.read(json,path)).longValue(); }

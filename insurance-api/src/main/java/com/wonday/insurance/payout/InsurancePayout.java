@@ -61,6 +61,9 @@ class InsurancePayout {
 	@Column(nullable = false, length = 32)
 	private Status status;
 
+	@Column(name = "payment_attempt_number", nullable = false)
+	private long paymentAttemptNumber = 1L;
+
 	@Nullable
 	@Column(name = "external_member_id", length = 19)
 	private String externalMemberId;
@@ -127,6 +130,49 @@ class InsurancePayout {
 		payout.status = Status.READY;
 
 		return payout;
+	}
+
+	// 원뱅킹에서 이전 시도가 차단됐음을 확인한 경로에서만 호출한다.
+	void allowNextPaymentAttempt(
+		String workerLeaseToken,
+		long expectedAttemptNumber,
+		long nextAttemptNumber,
+		LocalDateTime nowUtc
+	) {
+		LocalDateTime now = normalizeTime(nowUtc);
+
+		requireLeaseOwner(workerLeaseToken, now);
+		requireRequestSnapshot();
+
+		if (paymentAttemptNumber != expectedAttemptNumber
+			|| expectedAttemptNumber == Long.MAX_VALUE
+			|| nextAttemptNumber != expectedAttemptNumber + 1L) {
+
+			throw new IllegalArgumentException(
+				"원뱅킹이 허용한 다음 지급 시도 번호가 일치하지 않습니다."
+			);
+		}
+
+		if (transactionRef != null || insurerAccountRef != null || paidAt != null) {
+			throw new IllegalStateException(
+				"성공 결과가 있는 지급 건은 새 시도로 전환할 수 없습니다."
+			);
+		}
+
+		// 지급 ID와 승인 근거·금액은 유지한다.
+		paymentAttemptNumber = nextAttemptNumber;
+		status = Status.READY;
+
+		// 이전 요청은 차단됐으므로 다음 준비 단계에서 현재 설정을 다시 읽는다.
+		externalMemberId = null;
+		destinationAccountRef = null;
+		grantRef = null;
+		requestedAt = null;
+
+		leaseToken = null;
+		leaseUntil = null;
+		nextAttemptAt = null;
+		lastErrorCode = null;
 	}
 
 	void startPayment(String externalMemberId, String destinationAccountRef, String grantRef, String workerLeaseToken,
