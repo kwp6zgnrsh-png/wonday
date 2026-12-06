@@ -246,9 +246,9 @@ describe("다른 앱 이동·회원가입·보험", () => {
     assert.equal($(".farm-signup"), null);
     assert.equal(loginInput(), null);
     assert.ok($(".farm-home"), "가입 완료 후 홈 화면");
-    const login = new URLSearchParams(fx.calls.find(c => c.url.endsWith("/login")).init.body);
-    assert.equal(login.get("loginId"), SIGNUP_REQUEST.loginId);
-    assert.equal(login.get("password"), SIGNUP_REQUEST.password);
+    const login = JSON.parse(fx.calls.find(c => c.url.endsWith("/login")).init.body);
+    assert.equal(login.loginId, SIGNUP_REQUEST.loginId);
+    assert.equal(login.password, SIGNUP_REQUEST.password);
     await openMy();
     assert.match(profileText(), /서버 가입 회원님/);
     assert.equal(localStorage.getItem("wonday-farm-members-v1"), null);

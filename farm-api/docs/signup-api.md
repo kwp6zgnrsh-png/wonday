@@ -60,7 +60,7 @@
 
 1. `GET /api/auth/csrf` → 농업 쿠키·토큰 확보
 2. `POST /api/auth/signup` → JSON·동일 쿠키·CSRF 헤더 → 201
-3. 기존 `POST /api/auth/login` → 폼 본문 `loginId`, `password`·동일 쿠키·CSRF 헤더 → 204
+3. 기존 `POST /api/auth/login` → `application/json` 본문 `{"loginId":"...","password":"..."}`·동일 쿠키·CSRF 헤더 → 204
 4. `GET /api/auth/me` → 로그인 세션으로 조회
 5. 로그인 후 쓰기 요청 전에는 CSRF를 다시 조회한다.
 
