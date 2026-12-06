@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -47,6 +48,10 @@ class PremiumPaymentServiceTest {
 	private static final String FINGERPRINT_V1 = "ac796a4880cca6b24e1da82fac26d6665b199fafdbd48cddd3e6ce2a928c2229";
 
 	private static final String FINGERPRINT_V2 = "923dd2230e22d0d464ffce200755a8b6484795e8c9f823ece3d61719fd65b211";
+
+	private static final String FINGERPRINT_V3_ATTEMPT_1 = "f7bc5f4cb4c9a37257f14d393f57490f908b6e39fc6ef3aae2dbe421b504d2ec";
+
+	private static final String FINGERPRINT_V3_ATTEMPT_2 = "f55db3978c850e5e4099a214b75befa4442012ea44b133e0af0c089fe905040f";
 
 	private static final PremiumPaymentRequest REQUEST = new PremiumPaymentRequest(123L, 1L, "42", GRANT_REF, 10_000L);
 
@@ -85,16 +90,30 @@ class PremiumPaymentServiceTest {
 	}
 
 	@Test
-	@DisplayName("계약과 회차의 업무 참조값 및 고정된 v2 지문을 전달한다")
-	void delegatesWithV2Fingerprint() {
+	@DisplayName("최초 시도의 업무 키와 고정된 v3 지문을 전달한다")
+	void delegatesWithFixedV3Fingerprint() {
 		returnStoredResponse();
 
-		IdempotencyResponse result = service.pay(ServiceCode.INSURANCE, REQUEST);
-
-		assertThat(result).isSameAs(STORED_RESPONSE);
+		assertThat(service.pay(ServiceCode.INSURANCE, REQUEST)).isSameAs(STORED_RESPONSE);
 
 		verify(idempotencyService).execute(eq(ClientService.INSURANCE), eq("PREMIUM_PAYMENT"), eq(BUSINESS_REFERENCE),
-			eq(FINGERPRINT_V2), any(), any());
+			eq(FINGERPRINT_V3_ATTEMPT_1), any(), any());
+	}
+
+	@Test
+	@DisplayName("두 번째 시도는 같은 업무 키와 별도의 고정된 v3 지문을 사용한다")
+	void includesAttemptNumberInFingerprint() {
+		returnStoredResponse();
+
+		service.pay(ServiceCode.INSURANCE, REQUEST);
+		service.pay(ServiceCode.INSURANCE, secondAttempt());
+
+		ArgumentCaptor<String> fingerprints = ArgumentCaptor.forClass(String.class);
+
+		verify(idempotencyService, times(2)).execute(eq(ClientService.INSURANCE), eq("PREMIUM_PAYMENT"),
+			eq(BUSINESS_REFERENCE), fingerprints.capture(), any(), any());
+
+		assertThat(fingerprints.getAllValues()).containsExactly(FINGERPRINT_V3_ATTEMPT_1, FINGERPRINT_V3_ATTEMPT_2);
 	}
 
 	@Test
@@ -102,15 +121,24 @@ class PremiumPaymentServiceTest {
 	void replayDoesNotExecutePayment() {
 		returnStoredResponse();
 
-		IdempotencyResponse result = service.pay(ServiceCode.INSURANCE, REQUEST);
+		assertThat(service.pay(ServiceCode.INSURANCE, REQUEST)).isSameAs(STORED_RESPONSE);
 
-		assertThat(result).isSameAs(STORED_RESPONSE);
 		verifyNoInteractions(processor, objectMapper);
 	}
 
 	@Test
-	@DisplayName("저장된 당시 공용 계좌로 기존 v1 지문의 호환성을 확인한다")
-	void acceptsLegacyFingerprint() {
+	@DisplayName("최초 시도는 기존 v2 지문과 호환되며 응답을 다시 파싱하지 않는다")
+	void acceptsV2FingerprintForFirstAttempt() {
+		BiPredicate<String, String> matcher = captureLegacyMatcher(REQUEST);
+
+		assertThat(matcher.test(FINGERPRINT_V2, STORED_PAYLOAD)).isTrue();
+
+		verifyNoInteractions(processor, objectMapper);
+	}
+
+	@Test
+	@DisplayName("최초 시도는 저장 당시 공용 계좌를 사용하여 기존 v1 지문과 호환된다")
+	void acceptsV1FingerprintForFirstAttempt() {
 		BiPredicate<String, String> matcher = captureLegacyMatcher(REQUEST);
 
 		when(objectMapper.readValue(STORED_PAYLOAD, PremiumPaymentResponse.class)).thenReturn(response());
@@ -121,14 +149,39 @@ class PremiumPaymentServiceTest {
 	}
 
 	@ParameterizedTest
+	@ValueSource(strings = {FINGERPRINT_V1, FINGERPRINT_V2})
+	@DisplayName("두 번째 시도는 기존 v1 또는 v2 기록과 호환 처리하지 않는다")
+	void rejectsLegacyFingerprintForSecondAttempt(String fingerprint) {
+		BiPredicate<String, String> matcher = captureLegacyMatcher(secondAttempt());
+
+		assertThat(matcher.test(fingerprint, STORED_PAYLOAD)).isFalse();
+
+		verifyNoInteractions(processor, objectMapper);
+	}
+
+	@ParameterizedTest
 	@MethodSource("changedRequests")
 	@DisplayName("요청 내용이 달라지면 기존 v1 지문과 일치하지 않는다")
-	void rejectsChangedRequestForLegacyFingerprint(PremiumPaymentRequest changedRequest) {
+	void rejectsChangedRequestForV1(PremiumPaymentRequest changedRequest) {
 		BiPredicate<String, String> matcher = captureLegacyMatcher(changedRequest);
 
 		when(objectMapper.readValue(STORED_PAYLOAD, PremiumPaymentResponse.class)).thenReturn(response());
 
 		assertThat(matcher.test(FINGERPRINT_V1, STORED_PAYLOAD)).isFalse();
+
+		verifyNoInteractions(processor);
+	}
+
+	@ParameterizedTest
+	@MethodSource("changedRequests")
+	@DisplayName("요청 내용이 달라지면 기존 v2 지문과 일치하지 않는다")
+	void rejectsChangedRequestForV2(PremiumPaymentRequest changedRequest) {
+		BiPredicate<String, String> matcher = captureLegacyMatcher(changedRequest);
+
+		// v2가 일치하지 않으면 v1 호환성 확인도 수행한다.
+		when(objectMapper.readValue(STORED_PAYLOAD, PremiumPaymentResponse.class)).thenReturn(response());
+
+		assertThat(matcher.test(FINGERPRINT_V2, STORED_PAYLOAD)).isFalse();
 
 		verifyNoInteractions(processor);
 	}
@@ -173,7 +226,7 @@ class PremiumPaymentServiceTest {
 	}
 
 	@Test
-	@DisplayName("새 거래의 공용 계좌 설정 오류는 Processor에서 전달된다")
+	@DisplayName("새 거래의 공용 계좌 설정 오류는 호출부로 전달한다")
 	void propagatesMissingConfigurationForNewPayment() {
 		ResponseStatusException failure = new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
 			"보험사 공용 계좌가 설정되지 않았습니다.");
@@ -188,7 +241,7 @@ class PremiumPaymentServiceTest {
 	}
 
 	@Test
-	@DisplayName("계약이나 회차가 다르면 별도의 멱등성 요청 키를 사용한다")
+	@DisplayName("계약이나 회차가 다르면 별도의 업무 키를 사용한다")
 	void separatesContractsAndInstallments() {
 		returnStoredResponse();
 
@@ -207,7 +260,7 @@ class PremiumPaymentServiceTest {
 	}
 
 	@Test
-	@DisplayName("회원·동의·금액이 다르면 v2 지문도 다르다")
+	@DisplayName("회원과 동의 및 금액이 다르면 v3 지문도 다르다")
 	void changedPaymentDetailsChangeFingerprint() {
 		returnStoredResponse();
 
@@ -227,11 +280,11 @@ class PremiumPaymentServiceTest {
 
 		assertThat(fingerprints.getAllValues()).hasSize(4).doesNotHaveDuplicates();
 
-		assertThat(fingerprints.getAllValues().getFirst()).isEqualTo(FINGERPRINT_V2);
+		assertThat(fingerprints.getAllValues().getFirst()).isEqualTo(FINGERPRINT_V3_ATTEMPT_1);
 	}
 
 	@Test
-	@DisplayName("동의 UUID의 대소문자 차이는 동일한 v2 지문으로 처리한다")
+	@DisplayName("동의 UUID의 대소문자 차이는 동일한 v3 지문으로 처리한다")
 	void normalizesGrantReference() {
 		returnStoredResponse();
 
@@ -242,13 +295,13 @@ class PremiumPaymentServiceTest {
 		service.pay(ServiceCode.INSURANCE, uppercaseRequest);
 
 		verify(idempotencyService, times(2)).execute(eq(ClientService.INSURANCE), eq("PREMIUM_PAYMENT"),
-			eq(BUSINESS_REFERENCE), eq(FINGERPRINT_V2), any(), any());
+			eq(BUSINESS_REFERENCE), eq(FINGERPRINT_V3_ATTEMPT_1), any(), any());
 	}
 
 	@Test
 	@DisplayName("수납 처리 실패를 정상 응답으로 바꾸지 않는다")
 	void propagatesProcessorFailure() {
-		ResponseStatusException failure = new ResponseStatusException(HttpStatus.CONFLICT, "테스트용 수납 실패");
+		ResponseStatusException failure = new ResponseStatusException(HttpStatus.CONFLICT, "합성 수납 실패");
 
 		when(processor.process(ServiceCode.INSURANCE, REQUEST)).thenThrow(failure);
 
@@ -264,7 +317,7 @@ class PremiumPaymentServiceTest {
 	void propagatesSerializationFailure() {
 		PremiumPaymentResponse response = response();
 
-		IllegalStateException failure = new IllegalStateException("테스트용 직렬화 실패");
+		IllegalStateException failure = new IllegalStateException("합성 직렬화 실패");
 
 		when(processor.process(ServiceCode.INSURANCE, REQUEST)).thenReturn(response);
 
@@ -284,6 +337,10 @@ class PremiumPaymentServiceTest {
 			legacyMatcherCaptor.capture(), any());
 
 		return legacyMatcherCaptor.getValue();
+	}
+
+	private PremiumPaymentRequest secondAttempt() {
+		return new PremiumPaymentRequest(123L, 1L, "42", GRANT_REF, 10_000L, 2L);
 	}
 
 	private PremiumPaymentResponse response() {
