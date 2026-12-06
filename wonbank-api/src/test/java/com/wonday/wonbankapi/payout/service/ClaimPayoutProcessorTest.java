@@ -91,6 +91,9 @@ class ClaimPayoutProcessorTest {
 	@Mock
 	private TransactionOutboxService outboxService;
 
+	@Mock
+	private ClaimPayoutControlService controlService;
+
 	@Captor
 	private ArgumentCaptor<Iterable<BankEntry>> entryCaptor;
 
@@ -478,7 +481,7 @@ class ClaimPayoutProcessorTest {
 
 	private ClaimPayoutProcessor processorWithClock(Clock clock) {
 		return new ClaimPayoutProcessor(customers, links, accounts, grants, transactions, entries, outboxService,
-			new InsurerAccountSettings(INSURER_REF), clock, "020");
+			new InsurerAccountSettings(INSURER_REF), clock, "020", controlService);
 	}
 
 	private void prepareCustomer() {

@@ -1,6 +1,8 @@
 package com.wonday.insurance.claim;
 
 import com.wonday.insurance.member.MemberAccessService;
+import com.wonday.insurance.payout.InsurancePayoutCreationService;
+
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -21,6 +23,7 @@ class AdminClaimReviewService {
 	private final ClaimHistoryRepository history;
 	private final Clock clock;
 	private final ClaimApprovalPolicy approval;
+	private final InsurancePayoutCreationService payoutCreation;
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public void approve(long adminId, String rawId, String reason, OffsetDateTime expectedUpdatedAt,
@@ -41,6 +44,8 @@ class AdminClaimReviewService {
 		var now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
 		claim.reviewTransition(ClaimCase.REVIEWING, ClaimCase.APPROVED, now);
 		approval.save(id, adminId, decision, reason, claim.getUpdatedAt());
+		// 승인 근거와 지급 대기 건을 같은 트랜잭션에서 저장한다.
+		payoutCreation.createForApprovedClaim(id);
 		var entry = new ClaimHistory(id, adminId, "APPROVE", ClaimCase.REVIEWING, ClaimCase.APPROVED, reason.strip(), claim.getUpdatedAt());
 		entry.useAssessment(assessmentId);
 		history.saveAndFlush(entry);

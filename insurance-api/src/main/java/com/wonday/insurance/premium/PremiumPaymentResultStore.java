@@ -93,6 +93,70 @@ class PremiumPaymentResultStore {
 		return PremiumBillView.from(bill);
 	}
 
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void completeFromCallback(WonbankPremiumPaymentResponse response) {
+		Objects.requireNonNull(response, "수납 성공 결과가 필요합니다.");
+
+		List<Long> owners = entityManager.createQuery("""
+			select contract.memberId
+			from InsuranceContract contract
+			where contract.id = :contractId
+			""", Long.class).setParameter("contractId", response.contractId()).getResultList();
+
+		if (owners.size() != 1) {
+			throw contextChanged();
+		}
+
+		long memberId = owners.getFirst();
+
+		// 기존 수납 준비·결과 저장과 동일한 잠금 순서를 유지한다.
+		List<Object> members = entityManager.createQuery("""
+				select member
+				from Member member
+				where member.id = :memberId
+				""", Object.class)
+			.setParameter("memberId", memberId)
+			.setLockMode(LockModeType.PESSIMISTIC_WRITE)
+			.getResultList();
+
+		if (members.isEmpty()) {
+			throw contextChanged();
+		}
+
+		List<Object> contracts = entityManager.createQuery("""
+				select contract
+				from InsuranceContract contract
+				where contract.id = :contractId
+				  and contract.memberId = :memberId
+				""", Object.class)
+			.setParameter("contractId", response.contractId())
+			.setParameter("memberId", memberId)
+			.setLockMode(LockModeType.PESSIMISTIC_WRITE)
+			.getResultList();
+
+		if (contracts.isEmpty()) {
+			throw contextChanged();
+		}
+
+		PremiumBill bill = bills.findForUpdateByContractIdAndInstallmentNumber(response.contractId(),
+			Math.toIntExact(response.installmentNumber())).orElseThrow(this::contextChanged);
+
+		entityManager.refresh(bill, LockModeType.PESSIMISTIC_WRITE);
+
+		if (!Long.toString(memberId).equals(bill.getExternalMemberId())) {
+			throw contextChanged();
+		}
+
+		PremiumPaymentReceipt receipt = new PremiumPaymentReceipt(response.contractId(), response.installmentNumber(),
+			response.transactionRef(), response.sourceAccountRef(), response.insurerAccountRef(), response.amount(),
+			response.currency(), toUtc(response.completedAt()));
+
+		// 기존 청구의 금액·출금 계좌·성공 결과를 엔티티에서 대조한다.
+		bill.completeFromCallback(receipt, nowUtc());
+
+		bills.flush();
+	}
+
 	private PremiumBillView completeInternal(Execute plan, PremiumPaymentReceipt receipt) {
 		PremiumBill bill = lockBill(plan);
 		LocalDateTime now = nowUtc();

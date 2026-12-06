@@ -48,6 +48,10 @@ class ClaimPayoutServiceTest {
 
 	private static final String FINGERPRINT_V2 = "f489000b7061e4c52f1b7df4e59e5f66c892e43aef9027ebfd170b0ea98d3f9c";
 
+	private static final String FINGERPRINT_V3 = "b325e1172afdaa3ab78e1cda95a731e8975919585d00ef3ff987941e81dac4e3";
+
+	private static final String FINGERPRINT_V3_ATTEMPT_2 = "e9941a4c5e6b3d6d97adbd27353e63352c76757d70bd28da85bf58acbeb97be9";
+
 	private static final ClaimPayoutRequest REQUEST = new ClaimPayoutRequest(456L, "42", GRANT_REF, 100_000L);
 
 	private static final String STORED_PAYLOAD = """
@@ -84,8 +88,8 @@ class ClaimPayoutServiceTest {
 	}
 
 	@Test
-	@DisplayName("지급 건의 업무 참조값 및 고정된 v2 지문을 전달한다")
-	void delegatesWithV2Fingerprint() {
+	@DisplayName("지급 건의 업무 참조값 및 고정된 v3 지문을 전달한다")
+	void delegatesWithV3Fingerprint() {
 		returnStoredResponse();
 
 		IdempotencyResponse result = service.pay(ServiceCode.INSURANCE, REQUEST);
@@ -93,7 +97,48 @@ class ClaimPayoutServiceTest {
 		assertThat(result).isSameAs(STORED_RESPONSE);
 
 		verify(idempotencyService).execute(eq(ClientService.INSURANCE), eq("CLAIM_PAYOUT"), eq(BUSINESS_REFERENCE),
-			eq(FINGERPRINT_V2), any(), any());
+			eq(FINGERPRINT_V3), any(), any());
+	}
+
+	@Test
+	@DisplayName("최초 시도는 기존 v2 지문과 호환되며 응답 본문을 해석하지 않는다")
+	void acceptsPreviousV2Fingerprint() {
+		BiPredicate<String, String> matcher = captureLegacyMatcher(REQUEST);
+
+		assertThat(matcher.test(FINGERPRINT_V2, STORED_PAYLOAD)).isTrue();
+
+		verifyNoInteractions(objectMapper, processor);
+	}
+
+	@Test
+	@DisplayName("두 번째 시도는 기존 v1·v2 지문과 호환하지 않는다")
+	void rejectsLegacyFingerprintsForLaterAttempt() {
+		ClaimPayoutRequest request = new ClaimPayoutRequest(456L, "42", GRANT_REF, 100_000L, 2L);
+
+		BiPredicate<String, String> matcher = captureLegacyMatcher(request);
+
+		assertThat(matcher.test(FINGERPRINT_V1, STORED_PAYLOAD)).isFalse();
+
+		assertThat(matcher.test(FINGERPRINT_V2, STORED_PAYLOAD)).isFalse();
+
+		verifyNoInteractions(objectMapper, processor);
+	}
+
+	@Test
+	@DisplayName("같은 지급 건도 시도 번호가 다르면 지문이 달라진다")
+	void separatesAttemptFingerprints() {
+		returnStoredResponse();
+
+		service.pay(ServiceCode.INSURANCE, REQUEST);
+
+		service.pay(ServiceCode.INSURANCE, new ClaimPayoutRequest(456L, "42", GRANT_REF, 100_000L, 2L));
+
+		ArgumentCaptor<String> fingerprints = ArgumentCaptor.forClass(String.class);
+
+		verify(idempotencyService, times(2)).execute(eq(ClientService.INSURANCE), eq("CLAIM_PAYOUT"),
+			eq(BUSINESS_REFERENCE), fingerprints.capture(), any(), any());
+
+		assertThat(fingerprints.getAllValues()).containsExactly(FINGERPRINT_V3, FINGERPRINT_V3_ATTEMPT_2);
 	}
 
 	@Test
@@ -204,7 +249,7 @@ class ClaimPayoutServiceTest {
 	}
 
 	@Test
-	@DisplayName("회원·동의·금액이 다르면 v2 지문도 다르다")
+	@DisplayName("회원·동의·금액이 다르면 v3 지문도 다르다")
 	void changedPayoutDetailsChangeFingerprint() {
 		returnStoredResponse();
 
@@ -224,11 +269,11 @@ class ClaimPayoutServiceTest {
 
 		assertThat(fingerprints.getAllValues()).hasSize(4).doesNotHaveDuplicates();
 
-		assertThat(fingerprints.getAllValues().getFirst()).isEqualTo(FINGERPRINT_V2);
+		assertThat(fingerprints.getAllValues().getFirst()).isEqualTo(FINGERPRINT_V3);
 	}
 
 	@Test
-	@DisplayName("동의 UUID의 대소문자 차이는 동일한 v2 지문으로 처리한다")
+	@DisplayName("동의 UUID의 대소문자 차이는 동일한 v3 지문으로 처리한다")
 	void normalizesGrantReference() {
 		returnStoredResponse();
 
@@ -239,7 +284,7 @@ class ClaimPayoutServiceTest {
 		service.pay(ServiceCode.INSURANCE, uppercaseRequest);
 
 		verify(idempotencyService, times(2)).execute(eq(ClientService.INSURANCE), eq("CLAIM_PAYOUT"),
-			eq(BUSINESS_REFERENCE), eq(FINGERPRINT_V2), any(), any());
+			eq(BUSINESS_REFERENCE), eq(FINGERPRINT_V3), any(), any());
 	}
 
 	@Test

@@ -52,8 +52,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections/*/normalization").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections/*/observations", "/api/admin/weather/batches/history").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/weather/collections/*/normalization").hasRole("ADMIN")
-				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collection-jobs", "/api/admin/weather/collection-jobs/*",
-					"/api/admin/weather/collection-jobs/*/attempts").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collection-jobs", "/api/admin/weather/collection-jobs/*", "/api/admin/weather/collection-jobs/*/attempts").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/weather/collection-jobs/*/retry").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/contracts").hasRole("WORKER")
 				.requestMatchers(HttpMethod.GET, "/api/contracts", "/api/contracts/*").hasRole("WORKER")
@@ -91,6 +90,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/contracts/{contractId}/auto-payment").hasRole("WORKER")
 				.requestMatchers(HttpMethod.PUT, "/api/contracts/{contractId}/auto-payment").hasRole("WORKER")
 				.requestMatchers(HttpMethod.DELETE, "/api/contracts/{contractId}/auto-payment").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/claims/{claimId}/payout").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/admin/claims/{claimId}/payout").hasRole("ADMIN")
 				.anyRequest().denyAll())
 			.exceptionHandling(exceptions -> exceptions
 				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

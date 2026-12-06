@@ -292,21 +292,46 @@ class PremiumBill {
 		Objects.requireNonNull(receipt, "수납 완료 정보가 필요합니다.");
 
 		LocalDateTime now = normalizeTime(nowUtc);
-		LocalDateTime completed = normalizeTime(receipt.completedAtUtc());
 
 		validateReceipt(receipt);
 
+		if (status != Status.PAID) {
+			requireLeaseOwner(workerLeaseToken, now);
+		}
+
+		storeSuccess(receipt, now);
+	}
+
+	void completeFromCallback(PremiumPaymentReceipt receipt, LocalDateTime nowUtc) {
+		Objects.requireNonNull(receipt, "수납 완료 정보가 필요합니다.");
+
+		LocalDateTime now = normalizeTime(nowUtc);
+
+		if (status != Status.CONFIRMING && status != Status.PAID) {
+			throw new IllegalStateException("기존 수납 요청이 있는 청구만 콜백으로 완료할 수 있습니다.");
+		}
+
+		if (externalMemberId == null || sourceAccountRef == null || grantRef == null || requestedAt == null) {
+
+			throw new IllegalStateException("콜백과 대조할 최초 수납 요청 정보가 없습니다.");
+		}
+
+		validateReceipt(receipt);
+		storeSuccess(receipt, now);
+	}
+
+	private void storeSuccess(PremiumPaymentReceipt receipt, LocalDateTime now) {
+		LocalDateTime completed = normalizeTime(receipt.completedAtUtc());
+
 		if (status == Status.PAID) {
-			// 같은 완료 결과의 재반영은 허용하되 기존 결과는 변경하지 않는다.
 			if (!receipt.transactionRef().equals(transactionRef) || !receipt.insurerAccountRef()
 				.equals(insurerAccountRef) || !completed.equals(completedAt)) {
+
 				throw new IllegalStateException("이미 저장된 수납 완료 결과와 다릅니다.");
 			}
 
 			return;
 		}
-
-		requireLeaseOwner(workerLeaseToken, now);
 
 		transactionRef = receipt.transactionRef();
 		insurerAccountRef = receipt.insurerAccountRef();

@@ -474,7 +474,54 @@ V2는 응답의 `nationalityType`도 필수이며 요청과 같아야 한다. �
 
 자동출금 설정 API 자체는 출금하지 않는다. 신규 자동출금 배치와 기존 거래 확인 배치는 기본 비활성화이며 각각 `INSURANCE_PREMIUM_AUTO_PAYMENT_ENABLED`, `INSURANCE_PREMIUM_CONFIRMATION_ENABLED`로 켠다. 기존 거래 확인은 자동출금 해제 후에도 필요하며, 조회 결과가 없으면 같은 업무 키·요청 스냅샷으로 재전송할 수 있다. `202 CONFIRMING`을 실패로 단정하거나 신규 업무 건으로 재요청하지 않는다. 동의 거절·충돌 후 거래가 조회되지 않으면 보험 서버가 원뱅킹의 `/api/internal/premium-payments/resolve`로 이전 시도를 정리한다. 기존 성공이면 그 결과를 저장하고, 이전 시도 차단과 다음 번호 발급 및 새 동의 확인이 모두 끝난 경우에만 같은 회차를 다시 납부한다. 직접 납부는 JSON 응답 형식을 매핑 조건으로 선언하여 지원하지 않는 Accept 요청을 출금 전에 406으로 거절한다.
 
-[요청 예시·응답 상태·재시도·운영 설정·테스트 안내](insurance-api/docs/premium-payments.md)를 참고한다. 보험금 지급 요청과 원뱅킹 거래 결과 콜백 수신은 후속 구현 범위다.
+[요청 예시·응답 상태·재시도·운영 설정·테스트 안내](insurance-api/docs/premium-payments.md)를 참고한다.
+
+#### 직원 최종 승인과 보험금 지급
+
+직원이 `POST /api/admin/claims/{claimId}/approve`로 최종 승인하면 승인 근거와 `insurance_payout`의 지급 대기 건을 같은 트랜잭션으로 저장한다. 이 트랜잭션이 커밋된 뒤 원뱅킹 지급을 시작한다. 별도의 지급 버튼은 사용하지 않는다. 기존 승인 요청의 평가 ID·지급 구간·예상 금액·수정 시각 대조는 유지한다.
+
+```text
+직원 최종 승인
+  → 승인 근거 + 지급 대기 건 커밋
+  → 수령 계좌·동의 고정 + 지급 선점 커밋
+  → 원뱅킹 보험사 공용 계좌에서 회원 계좌로 이체
+  → 지급 건·청구 PAID + 완료 이력 함께 저장
+```
+
+승인 API의 `204`는 최종 승인 완료를 의미한다. 원뱅킹 지급 완료 여부는 아래 조회 API로 확인한다. 승인 커밋 뒤 지급 준비·통신·결과 저장이 실패해도 이미 완료된 승인을 실패로 응답하지 않는다.
+
+| 기능 | 보험 API | 권한·응답 |
+|---|---|---|
+| 수령 계좌 연결·해제 | PUT / DELETE `/api/banking/accounts/PAYOUT_RECEIVE` | 본인 WORKER 세션, 변경 시 CSRF |
+| 본인 지급 상태 조회 | GET `/api/claims/{claimId}/payout` | 본인 WORKER, 200 |
+| 직원 지급 상태 조회 | GET `/api/admin/claims/{claimId}/payout` | ADMIN, 200 |
+
+지급 상태는 `READY`·`CONFIRMING`·`PAID`다. 지급 건이 없거나 본인의 청구가 아니면 조회는 `404`를 반환한다. 응답은 `Cache-Control: no-store`이며 시각은 GMT+9다. 승인 이후 평가·금액을 다시 계산하지 않으며 `insurance_payout.id`를 원뱅킹의 `claim-payout:{payoutId}` 업무 키로 사용한다. 보험료 수납과 보험금 지급에는 원뱅킹의 같은 보험사 운영 계좌를 사용한다.
+
+`INSURANCE_PAYOUT_RECOVERY_ENABLED=true`와 `INSURANCE_WONBANK_ENABLED=true`이면 전용 배치가 이미 승인된 READY 건과 복구 시각이 된 CONFIRMING 건을 처리한다. 직원 승인 자체를 자동 실행하지 않는다. 복구는 기존 거래 조회부터 시작하고, 거래 미발견 시에도 최초 지급 ID·회원·동의·금액으로만 재전송한다. 현재 계좌 설정으로 요청을 덮어쓰지 않는다. 원뱅킹이 FAILED 거래를 반환하면 자동으로 새 지급을 만들지 않고 재확인 대상으로 유지한다.
+
+#### 원뱅킹 거래 결과 HTTP 콜백과 수신함
+
+금융거래 결과는 **원뱅킹 outbox → HTTP 콜백 → 보험 inbox**로 전달한다. RabbitMQ는 기상 위험지수 계산을 위한 파이썬 워커 연동에 사용하며 이 콜백 경로에는 사용하지 않는다.
+
+보험 수신 경로는 `POST /api/internal/wonbank/transaction-events`다. 원뱅킹은 콜백 전용 Bearer 토큰과 `Idempotency-Key: eventRef`, JSON 본문을 전송한다. 보험 회원 세션·CSRF는 사용하지 않는다. 보험 → 원뱅킹 호출용 `WONBANK_INSURANCE_SERVICE_TOKEN`과 콜백 토큰은 구분한다.
+
+검증한 이벤트를 `wonbank_callback_inbox`에 커밋한 다음 `204`를 반환한다. 같은 이벤트 ID·같은 내용은 상태와 버전을 바꾸지 않고 정상 응답하며, 같은 ID로 다른 내용이 오면 `409`다. DB 수신 저장 실패는 `503`으로 응답하여 원뱅킹 재전송 대상으로 남긴다. JSON 필드 순서와 같은 순간의 시간대 표기 차이는 동일 내용으로 비교한다.
+
+`INSURANCE_WONBANK_CALLBACK_PROCESSING_ENABLED=true`이면 저장된 PENDING 이벤트를 별도 배치가 처리한다. 보험료·보험금의 결과 반영과 수신함 PROCESSED 변경은 같은 트랜잭션으로 커밋한다. 실패하면 전체를 롤백하고 별도 트랜잭션에서 30·60·120·240·300초 간격으로 재예약한다. 1원 입금 성공 이벤트는 입금 사실을 보관하고 처리 완료로 기록할 뿐, 인증번호 확인이나 회원·계좌 연결을 완료하지 않는다.
+
+| 설정 | 로컬 예시·의미 |
+|---|---|
+| `WONBANK_API_BASE_URL` | 보험 → 원뱅킹: `http://127.0.0.1:8082`, 운영은 `http://127.0.0.1:18084` |
+| `WONBANK_OUTBOX_INSURANCE_CALLBACK_URL` | 원뱅킹에 설정: `http://127.0.0.1:8080/api/internal/wonbank/transaction-events` |
+| `WONBANK_OUTBOX_INSURANCE_CALLBACK_TOKEN` | 원뱅킹·보험 양쪽에 같은 콜백 전용 토큰 |
+| `INSURANCE_PAYOUT_RECOVERY_ENABLED` | 승인된 지급 건 복구 배치, 기본 false |
+| `INSURANCE_WONBANK_CALLBACK_PROCESSING_ENABLED` | 보험 수신함 처리 배치, 기본 false |
+| `WONBANK_OUTBOX_ENABLED` | 원뱅킹의 미전달 이벤트 발행, 기본 false |
+
+같은 운영 호스트의 보험 콜백 주소는 `http://127.0.0.1:18082/api/internal/wonbank/transaction-events`다. 보험 DB의 V32는 지급 실행 컬럼을, V33은 수신함을 추가한다. 수신 코드·마이그레이션·토큰·테스트를 먼저 확인하고 보험 수신함 처리와 지급 복구를 활성화한 다음 원뱅킹 outbox 발행을 켠다. outbox를 켜면 기존 미전달 이벤트도 전송되므로 이전 데이터와 설정도 확인한다.
+
+최신 전체 테스트와 실제 두 서버 간 콜백 성공은 별도 확인 항목이다. 위 동작 설명만으로 운영 검증 완료를 의미하지 않는다.
 
 #### 근무 변경 기록 주기 조회
 

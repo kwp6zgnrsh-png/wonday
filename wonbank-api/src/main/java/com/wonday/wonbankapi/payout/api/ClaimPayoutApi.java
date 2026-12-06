@@ -15,6 +15,8 @@ import com.wonday.wonbankapi.idempotency.dto.IdempotencyResponse;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.security.MemberLinkServicePrincipal;
 import com.wonday.wonbankapi.payout.dto.ClaimPayoutRequest;
+import com.wonday.wonbankapi.payout.dto.ClaimPayoutResolutionResponse;
+import com.wonday.wonbankapi.payout.service.ClaimPayoutResolutionService;
 import com.wonday.wonbankapi.payout.service.ClaimPayoutService;
 
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,19 @@ import lombok.RequiredArgsConstructor;
 public class ClaimPayoutApi {
 
 	private final ClaimPayoutService service;
+	private final ClaimPayoutResolutionService resolutions;
+
+	@PostMapping(value = "/resolve", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<ClaimPayoutResolutionResponse> resolve(
+		@AuthenticationPrincipal MemberLinkServicePrincipal principal, @RequestBody ClaimPayoutRequest request) {
+		if (principal == null) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "서버 인증이 필요합니다.");
+		}
+
+		ClaimPayoutResolutionResponse response = resolutions.resolve(principal.serviceCode(), request);
+
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
+	}
 
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<String> pay(@AuthenticationPrincipal MemberLinkServicePrincipal principal,

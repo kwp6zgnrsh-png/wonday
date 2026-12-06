@@ -1,10 +1,13 @@
 package com.wonday.insurance.claim;
 
 import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -13,7 +16,11 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 class ClaimHistory {
 	static final String REJECT = "REJECT";
-	void useAssessment(long id) { this.assessmentId = id; }
+
+	void useAssessment(long id) {
+		this.assessmentId = id;
+	}
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -62,8 +69,8 @@ class ClaimHistory {
 		this.createdAt = now;
 	}
 
-	ClaimHistory(long claimCaseId, long adminId, String action, String fromStatus, String toStatus,
-			String reason, LocalDateTime now) {
+	ClaimHistory(long claimCaseId, long adminId, String action, String fromStatus, String toStatus, String reason,
+		LocalDateTime now) {
 		this.claimCaseId = claimCaseId;
 		this.actorId = adminId;
 		this.action = action;
@@ -71,5 +78,24 @@ class ClaimHistory {
 		this.toStatus = toStatus;
 		this.reason = reason;
 		this.createdAt = now;
+	}
+
+	/* kwp6zgnrsh */
+	static ClaimHistory paymentCompleted(long claimCaseId, long assessmentId, String transactionRef,
+		LocalDateTime nowUtc) {
+		ClaimHistory entry = new ClaimHistory();
+
+		entry.claimCaseId = claimCaseId;
+		entry.assessmentId = assessmentId;
+
+		// 직원의 승인 이후 서버가 확인한 지급 완료 이력이다.
+		entry.actorId = null;
+		entry.action = "PAYMENT_COMPLETED";
+		entry.fromStatus = ClaimCase.APPROVED;
+		entry.toStatus = "PAID";
+		entry.reason = "원뱅킹 지급 완료: " + transactionRef;
+		entry.createdAt = nowUtc;
+
+		return entry;
 	}
 }
