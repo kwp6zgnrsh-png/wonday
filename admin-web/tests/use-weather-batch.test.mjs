@@ -4,7 +4,9 @@ import { byText, click, deferred, flush, installDom, installFetch, json, empty, 
 import { ADMIN } from "./fixtures.mjs";
 import { batch, BATCH_DATE } from "./weather-batch-fixtures.mjs";
 installDom(); const React = await import("react"), { createRoot } = await import("react-dom/client"); const { act, createElement: h } = React;
-const vite = await viteServer(); after(() => vite.close()); const { default: Card } = await vite.ssrLoadModule("/src/components/DashboardWeatherCard.tsx");
+const vite = await viteServer(); after(() => vite.close()); const {useWeatherBatch}=await vite.ssrLoadModule("/src/hooks/useWeatherBatch.ts");
+const {default:Picker}=await vite.ssrLoadModule("/src/components/WeatherBatchDatePicker.tsx");
+function Card({adminId,onDenied,onOpenJobs}){const [date,setDate]=React.useState(BATCH_DATE),q=useWeatherBatch(date,adminId,onDenied),d=q.data;const running=d?.state==='RUNNING';return h('section',null,h(Picker,{value:date,onChange:setDate}),h('div',{className:'overview-number'},h('b',null,d?d.successRate:'—')),h('div',{className:'preview-collection-actions'},h('button',{className:'primary',disabled:!d||q.loading||q.posting||!!q.error||running||d.state==='SUCCEEDED',onClick:()=>q.start(d.state==='COMPLETED_WITH_FAILURES')},q.posting?'수집 등록 중':d?.state==='COMPLETED_WITH_FAILURES'?'실패 건 재시도':'기상자료 수집'),h('button',{onClick:()=>{const u=new URL(location.href);u.searchParams.set('weatherDate',date);history.replaceState(null,'',u);onOpenJobs();}},'작업 보기')),q.error&&h('p',{role:'alert'},q.error),q.error&&h('button',{onClick:q.reload},'수집 상태 다시 확인'));}
 const ROOT = "/api/insurance/admin/weather/batches", SECOND = "2025-08-13";
 let fx, root, container, denied, opened, polls, realSet, realClear;
 const $ = s => document.querySelector(s);
@@ -28,7 +30,7 @@ test("지정 날짜 바로가기는 달력을 유지하고 해당 월·선택 �
   assert.equal(document.querySelectorAll(".calendar-day").length, 42);
   await press('[data-day="2025-07-22"]'); assert.equal($(".preview-calendar"), null); assert.match($(".station-picker-trigger").textContent, /2025.07.22/);
 });
-test("실제 서버 응답0→50→100을 표시하고 중복 등록·완료 후 폴링 방지", async () => {
+test("수집 훅은 응답0→50→100과 중복 등록·완료 후 폴링 방지를 유지", async () => {
   fx.on("POST", ROOT, json(202, batch(BATCH_DATE, 0, 0, true))); await mount(); await press("button", "기상자료 수집");
   assert.equal($(".preview-collection-actions .primary").disabled, true); assert.equal(polls.size, 1);
   async function tick(value) { fx.on("GET", ROOT + "?date=" + BATCH_DATE, json(200, value)); const [id, fn] = polls.entries().next().value; polls.delete(id); await act(async () => fn()); await settle(); }

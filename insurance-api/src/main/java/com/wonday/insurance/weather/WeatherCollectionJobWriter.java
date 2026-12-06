@@ -76,7 +76,7 @@ class WeatherCollectionJobWriter {
 		return new WeatherException(HttpStatus.CONFLICT, "WEATHER_IDEMPOTENCY_KEY_REUSED", "Request key was used for a different collection request");
 	}
 
-	public WeatherCollectionView complete(Ticket ticket, int count, String hash, String pages, boolean existingOnly) {
+	public WeatherCollectionView complete(Ticket ticket, int count, String hash, String pages) {
 		freshContext(); members.lockAdmin(ticket.memberId());
 		var job = required(ticket.jobId());
 		LocalDateTime now = now();
@@ -85,10 +85,7 @@ class WeatherCollectionJobWriter {
 			throw WeatherCollectionFailure.WEATHER_COLLECTION_RUN_SUPERSEDED.exception(job.getId(), ticket.attemptId());
 		}
 		if (job.expired(now)) throw WeatherCollectionFailure.WEATHER_COLLECTION_RUN_EXPIRED.exception(job.getId(), ticket.attemptId());
-		WeatherCollectionView stored = existingOnly
-			? collections.findByStationCodeAndObservationDateAndPayloadSha256(job.getStationCode(), job.getObservationDate(), hash)
-				.map(WeatherCollectionView::from).orElseThrow(() -> WeatherCollectionFailure.WEATHER_COLLECTION_STORAGE_UNAVAILABLE.exception(job.getId(), ticket.attemptId()))
-			: originals.save(ticket.memberId(), job.getStationCode(), job.getObservationDate(), count, hash, pages);
+		WeatherCollectionView stored = originals.save(ticket.memberId(), job.getStationCode(), job.getObservationDate(), count, hash, pages);
 		current(job).succeed(stored.id(), now);
 		job.succeed(stored.id(), now);
 		// 원본과 성공 이력은 같은 트랜잭션에서 확정한다. 한쪽만 커밋하지 않는다.

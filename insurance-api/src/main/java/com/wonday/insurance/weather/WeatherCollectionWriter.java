@@ -19,8 +19,6 @@ class WeatherCollectionWriter {
 	@Transactional
 	public WeatherCollectionView save(long memberId, String code, LocalDate date, int count, String hash, String pages) {
 		members.lockAdmin(memberId);
-		var found = collections.findByStationCodeAndObservationDateAndPayloadSha256(code, date, hash);
-		if (found.isPresent()) return WeatherCollectionView.from(found.get());
 		var now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
 		return WeatherCollectionView.from(collections.saveAndFlush(new WeatherCollection(code, date, count, hash, pages, now)));
 	}

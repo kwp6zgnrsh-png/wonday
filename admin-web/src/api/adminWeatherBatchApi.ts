@@ -3,7 +3,7 @@ import { getAdminIdentity } from "./adminClaimApi";
 import { weatherMessages, weatherToday } from "./adminWeatherApi";
 
 export type WeatherBatchTarget = { stationCode: string; observationDate: string; state: "PENDING" | "WAITING" | "RUNNING" | "SUCCEEDED" | "FAILED";
-  waitReason: string | null; errorCode: string | null; jobId: number | null; attemptId: number | null; collectionId?: number | null };
+  waitReason: string | null; errorCode: string | null; jobId: number | null; attemptId: number | null; collectionId?: number | null; sourceReused?: boolean };
 export type WeatherBatch = { date: string; asOf: string; state: "NOT_STARTED" | "RUNNING" | "SUCCEEDED" | "COMPLETED_WITH_FAILURES";
   total: number; succeeded: number; failed: number; pending: number; waiting: number; running: number; successRate: number; targets: WeatherBatchTarget[] };
 const invalid = () => new AdminApiError("수집 진행 응답을 확인하지 못했어요. 다시 조회해 주세요.");
@@ -27,6 +27,7 @@ export function parseWeatherBatch(value: unknown, date: string): WeatherBatch {
       || ![target.jobId, target.attemptId].every(v => v === null || count(v) && v > 0)
       || target.collectionId !== undefined && !(target.collectionId === null || count(target.collectionId) && target.collectionId > 0)) throw invalid();
     const key = target.stationCode + ":" + target.observationDate;
+    if(target.sourceReused!==undefined&&typeof target.sourceReused!=="boolean")throw invalid();
     if (seen.has(key)) throw invalid(); seen.add(key);
   }
   for (const [field, state] of [["succeeded", "SUCCEEDED"], ["failed", "FAILED"], ["waiting", "WAITING"], ["running", "RUNNING"]] as const)
@@ -35,12 +36,12 @@ export function parseWeatherBatch(value: unknown, date: string): WeatherBatch {
   if (v.state !== expected) throw invalid();
   return v;
 }
-const messages = { ...weatherMessages, WEATHER_SERVICE_NOT_CONFIGURED: "서버에 기상 API 인증키가 설정되지 않았어요." };
+const messages = { ...weatherMessages, WEATHER_BATCH_IN_PROGRESS: "선택한 날짜의 수집이 진행 중이에요. 상태를 확인해 주세요.", WEATHER_SERVICE_NOT_CONFIGURED: "서버에 기상 API 인증키가 설정되지 않았어요." };
 export function getWeatherBatch(date: string, signal?: AbortSignal) {
   validateDate(date);
   return adminRequest("admin/weather/batches?date=" + encodeURIComponent(date), v => parseWeatherBatch(v, date), signal, messages);
 }
-export async function startWeatherBatch(date: string, retryFailed: boolean, adminId: number, signal?: AbortSignal) {
+export async function startWeatherBatch(date: string, retryFailed: boolean, adminId: number, signal?: AbortSignal, forceRefresh = false, refreshKey?: string) {
   validateDate(date);
   const checkIdentity = async () => { if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요. 접근 상태를 다시 확인해 주세요.", 403); };
   await checkIdentity();
@@ -51,6 +52,6 @@ export async function startWeatherBatch(date: string, retryFailed: boolean, admi
   await checkIdentity();
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
   return adminRequest("admin/weather/batches", v => parseWeatherBatch(v, date), signal, messages, {
-    method: "POST", successStatus: 202, headers: { "X-CSRF-TOKEN": csrf, "Content-Type": "application/json" }, body: JSON.stringify({ date, retryFailed }),
+    method: "POST", successStatus: 202, headers: { "X-CSRF-TOKEN": csrf, "Content-Type": "application/json" }, body: JSON.stringify(forceRefresh ? { date, retryFailed: false, forceRefresh: true, refreshKey } : { date, retryFailed }),
   });
 }

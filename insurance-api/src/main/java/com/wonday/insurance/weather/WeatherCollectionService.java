@@ -10,8 +10,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,13 +61,7 @@ class WeatherCollectionService {
 			var batch = provider.observations(ticket.stationCode(), ticket.date());
 			String pages = json.writeValueAsString(batch.pages());
 			String hash = digest(pages);
-			try { return jobs.complete(ticket, batch.itemCount(), hash, pages, false); }
-			catch (DataIntegrityViolationException collision) {
-				if (!(collision.getCause() instanceof ConstraintViolationException violation)
-					|| violation.getConstraintName() == null || !violation.getConstraintName().contains("uq_weather_source")) throw collision;
-				// 이전 서버 등에서 같은 원본을 먼저 저장한 경우도 실패한 트랜잭션 밖에서 재사용한다.
-				return jobs.complete(ticket, batch.itemCount(), hash, pages, true);
-			}
+			return jobs.complete(ticket, batch.itemCount(), hash, pages);
 		} catch (RuntimeException error) {
 			var reason = WeatherCollectionFailure.from(error);
 			try { jobs.fail(ticket, reason); }

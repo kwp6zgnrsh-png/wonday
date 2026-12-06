@@ -5,7 +5,10 @@ import { ADMIN } from "./fixtures.mjs";
 import { batch } from "./weather-batch-fixtures.mjs";
 import { cancellationResult, partialResult, CANCELLATION_DATE as DATE } from "./cancellation-batch-fixtures.mjs";
 installDom(); const React = await import("react"), { createRoot } = await import("react-dom/client"); const { act, createElement: h } = React;
-const vite = await viteServer(); after(() => vite.close()); const { default: Card } = await vite.ssrLoadModule("/src/components/DashboardWeatherCard.tsx");
+const vite = await viteServer(); after(() => vite.close()); const {useCancellationBatch}=await vite.ssrLoadModule("/src/hooks/useCancellationBatch.ts");
+const {default:Picker}=await vite.ssrLoadModule("/src/components/WeatherBatchDatePicker.tsx");
+const {IntakeResultDetails}=await vite.ssrLoadModule("/src/components/DayCollection.tsx");
+function Card({adminId,onDenied}){const [date,setDate]=React.useState(DATE),q=useCancellationBatch(date,adminId,onDenied),r=q.result;return h('section',null,h(Picker,{value:date,onChange:setDate}),h('div',{className:'overview-number'},h('b',null,100)),h('div',{className:'preview-action-buttons'},h('button',{className:'preview-intake-button',disabled:q.phase==='running',onClick:q.run},'취소 수집·접수')),h('div',{className:'preview-intake-status','data-state':r?.state==='PARTIAL'?'partial':q.phase,role:q.error?'alert':'status'},q.error??(q.phase==='running'?'선택한 날짜의 취소 기록 확인 중':r?`${r.outcomes.RECEIVED?'취소 '+r.outcomes.RECEIVED+'건 접수 처리':r.state==='PARTIAL'?'접수 처리 0건':'추가 접수 없음'} · ${r.state==='PARTIAL'?'일부 미완료':'처리 완료'}`:'선택한 날짜의 취소 기록을 확인하고 접수합니다.'),h(IntakeResultDetails,{result:r})));}
 const ROOT = "/api/insurance/admin/claims/intake-batches", SECOND = "2025-08-13"; let fx, root, container, denied;
 const $ = s => document.querySelector(s), settle = async () => act(async () => { await flush(); });
 async function press(selector, text) { const node = text ? byText(document, selector, text) : $(selector); assert.ok(node, text ?? selector); await act(async () => click(node)); await settle(); }
@@ -18,8 +21,8 @@ beforeEach(() => {
     .always("GET", "/api/insurance/auth/me", () => json(200, ADMIN)).always("GET", "/api/insurance/auth/csrf", () => json(200, { headerName: "X-CSRF-TOKEN", token: "csrf" }));
 });
 afterEach(async () => { if (root) { await act(async () => root.unmount()); root = null; container.remove(); } });
-test("승인한 HTML의 두 버튼 배치를 유지하고 진입 시 자동 실행하지 않음", async () => {
-  await mount(); assert.equal($(".preview-action-buttons").children.length, 2); assert.match($(".preview-action-buttons").textContent, /기상자료 수집취소 수집·접수/);
+test("취소 수집 훅은 진입 시 자동 실행하지 않음", async () => {
+  await mount(); assert.equal($(".preview-action-buttons").children.length, 1);
   assert.equal(fx.calls.filter(c => c.method === "POST").length, 0); assert.match($(".preview-intake-status").textContent, /선택한 날짜/);
 });
 test("버튼은 선택한 날짜를 전송하고 실제 응답의 접수 처리만 표시하며 기상 퍼센티지는 유지", async () => {

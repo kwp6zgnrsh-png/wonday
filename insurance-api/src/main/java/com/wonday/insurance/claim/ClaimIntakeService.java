@@ -27,13 +27,20 @@ class ClaimIntakeService {
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
 	public String process(long eventId) {
-		return process(eventId,null,null);
+		return process(eventId,null,null,null);
 	}
 	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
 	public String processForDate(long eventId, java.time.LocalDate date, LocalDateTime cutoff) {
-		return process(eventId,date,cutoff);
+		return process(eventId,date,cutoff,null);
 	}
-	private String process(long eventId, java.time.LocalDate selectedDate, LocalDateTime cutoff) {
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+    public Outcome processForDateDetails(long eventId,java.time.LocalDate date,LocalDateTime cutoff) {
+        var ids=new java.util.ArrayList<Long>();
+        String result=process(eventId,date,cutoff,ids);
+        return new Outcome(result,List.copyOf(ids));
+    }
+    record Outcome(String result,List<Long> newClaimIds) {}
+    private String process(long eventId, java.time.LocalDate selectedDate, LocalDateTime cutoff,List<Long> newClaimIds) {
 		// 이벤트별 독립 트랜잭션이다. 업무 조건 미충족은 제외로 완료하고 시스템 오류는 예외로 롤백한다.
 		PlatformClaimEvents.Event event = events.lockPending(eventId);
 		if (event == null) return "ALREADY_PROCESSED";
@@ -67,6 +74,7 @@ class ClaimIntakeService {
 			history.saveAndFlush(new ClaimHistory(claim.getId(), now));
 			// 접수·이력·관측소 선정을 함께 확정한다. DB 오류/카탈로그 누락은 롤백되어 기존 접수 재시도 경로를 따른다.
 			stationSelections.selectForIntake(claim);
+			if(newClaimIds!=null)newClaimIds.add(claim.getId());
 			created++;
 		}
 		return finish(eventId, created > 0 ? "RECEIVED" : "ALREADY_RECEIVED");

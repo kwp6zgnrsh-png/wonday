@@ -21,6 +21,7 @@ class WeatherDailyRequests {
 	private final JdbcTemplate jdbc;
 	private final Clock clock;
 	private final WeatherCollectionJobWriter jobs;
+	private final WeatherSourceReuse reuse;
 	public void register(long memberId, LocalDate runDate, Collection<String> codes) {
 		var now = now();
 		for (LocalDate date : List.of(runDate.minusDays(1), runDate)) for (String code : codes) jdbc.update("""
@@ -54,31 +55,48 @@ class WeatherDailyRequests {
 	public List<Request> pending(long memberId) {
 		// 아직 검사하지 않은 요청과 오래 기다린 요청을 우선한다. 전날 회차를 오늘 날짜로 다시 만들지 않는다.
 		return jdbc.query("""
-			select id,run_date,station_code,observation_date,request_key from weather_daily_request
+			select id,run_date,station_code,observation_date,request_key,force_refresh from weather_daily_request
 			where requested_by_member_id=? and finished_at is null order by last_checked_at,id limit 100
 			""", (rs, i) -> new Request(rs.getLong("id"), rs.getObject("run_date",LocalDate.class), rs.getString("station_code"),
-				rs.getObject("observation_date",LocalDate.class),rs.getString("request_key")), memberId);
+				rs.getObject("observation_date",LocalDate.class),rs.getString("request_key"),rs.getBoolean("force_refresh")), memberId);
 	}
 	public void registerManual(long actorId, long adminId, LocalDate date, Collection<String> codes, boolean retryFailed) {
+        registerManual(actorId,adminId,date,codes,retryFailed,false,null);
+    }
+    public void registerManual(long actorId, long adminId, LocalDate date, Collection<String> codes, boolean retryFailed, boolean forceRefresh, String refreshKey) {
+		// Also serialize refresh keys across dates for the same administrator.
+        if(forceRefresh)jdbc.queryForObject("select id from member where id=? for update",Long.class,adminId);
 		// 날짜 행 잠금으로 중복 클릭·다중 관리자의 실패 재개를 직렬화한다.
 		jdbc.update("insert into weather_manual_run(run_date,requested_by_member_id,requested_at) values (?,?,?) on duplicate key update run_date=run_date", date, adminId, now());
 		jdbc.queryForObject("select run_date from weather_manual_run where run_date=? for update",LocalDate.class,date);
+        if(forceRefresh) {
+            var existing=jdbc.query("select run_date from weather_manual_refresh where requested_by_member_id=? and request_key=?",(rs,i)->rs.getObject(1,LocalDate.class),adminId,refreshKey);
+            if(!existing.isEmpty()) {
+                if(!date.equals(existing.getFirst()))throw new WeatherException(org.springframework.http.HttpStatus.CONFLICT,"WEATHER_IDEMPOTENCY_KEY_REUSED","Refresh key belongs to another date");
+                return;
+            }
+            var active=jdbc.queryForList("select station_code from weather_daily_request where run_date=? and finished_at is null",String.class,date);
+            if(active.stream().anyMatch(codes::contains))throw new WeatherException(org.springframework.http.HttpStatus.CONFLICT,"WEATHER_BATCH_IN_PROGRESS","The selected batch is still running");
+            jdbc.update("insert into weather_manual_refresh(requested_by_member_id,request_key,run_date,created_at) values (?,?,?,?)",adminId,refreshKey,date,now());
+        }
 		register(actorId,date,codes);
-		if (retryFailed) {
-			var active=java.util.Set.copyOf(codes);
-			for (var target : jdbc.query("select id,run_date,station_code,observation_date,request_key from weather_daily_request where run_date=? and state='FAILED' for update",
-				(rs,i)->new Request(rs.getLong(1),rs.getObject(2,LocalDate.class),rs.getString(3),rs.getObject(4,LocalDate.class),rs.getString(5)),date)) {
-				if (active.contains(target.stationCode()) && (target.observationDate().equals(date) || target.observationDate().equals(date.minusDays(1))))
-					reset(target.id(),java.util.UUID.randomUUID().toString());
-			}
-		}
-	}
-	private void reset(long id, String key) {
+        for(var target:jdbc.query("select id,station_code,observation_date,state from weather_daily_request where run_date=? for update",
+            (rs,i)->new Object[]{rs.getLong(1),rs.getString(2),rs.getObject(3,LocalDate.class),rs.getString(4)},date)) {
+            String code=(String)target[1];var observed=(LocalDate)target[2];String state=(String)target[3];
+            if(!codes.contains(code)||!(observed.equals(date)||observed.equals(date.minusDays(1))))continue;
+            boolean incomplete=!forceRefresh&&!retryFailed&&"SUCCEEDED".equals(state)&&reuse.find(code,observed,date).isEmpty();
+            if(forceRefresh || retryFailed&&"FAILED".equals(state) || incomplete)
+                reset((Long)target[0],java.util.UUID.randomUUID().toString(),forceRefresh||retryFailed);
+        }
+    }
+
+	private void reset(long id, String key) {reset(id,key,true);}
+	private void reset(long id, String key, boolean forceRefresh) {
 		rememberKey(id);
 		jdbc.update("""
-			update weather_daily_request set request_key=?,state='PENDING',wait_reason=null,last_error_code=null,
+			update weather_daily_request set request_key=?,force_refresh=?,source_reused=false,state='PENDING',wait_reason=null,last_error_code=null,
 			last_job_id=null,last_attempt_id=null,last_checked_at=null,finished_at=null where id=?
-			""",key,id);
+			""",key,forceRefresh,id);
 		rememberKey(id);
 	}
 	private void rememberKey(long id) {
@@ -92,13 +110,28 @@ class WeatherDailyRequests {
 	@Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
 	public List<Request> pendingDate(long memberId, LocalDate date) {
 		return jdbc.query("""
-			select id,run_date,station_code,observation_date,request_key from weather_daily_request
+			select id,run_date,station_code,observation_date,request_key,force_refresh from weather_daily_request
 			where requested_by_member_id=? and run_date=? and finished_at is null order by last_checked_at,id limit 100
-			""", (rs,i)->new Request(rs.getLong(1),rs.getObject(2,LocalDate.class),rs.getString(3),rs.getObject(4,LocalDate.class),rs.getString(5)),memberId,date);
+			""", (rs,i)->new Request(rs.getLong(1),rs.getObject(2,LocalDate.class),rs.getString(3),rs.getObject(4,LocalDate.class),rs.getString(5),rs.getBoolean(6)),memberId,date);
 	}
 	public WeatherCollectionJobWriter.Ticket collectionTicket(long memberId, Request request) {
 		return jobs.existingCollection(memberId,request.stationCode(),request.observationDate(),request.requestKey()).orElse(null);
 	}
+    public boolean reuseRequest(Request request) {
+        if(request.forceRefresh() || !currentKey(request))return false;
+        var source=reuse.find(request.stationCode(),request.observationDate(),request.runDate());
+        if(source.isEmpty())return false;
+        var saved=source.get();
+        // Keep an explicitly borrowed attempt in this round's history after a later refresh.
+        jdbc.update("""
+            insert into weather_daily_request_key(request_id,requested_by_member_id,request_key)
+            select ?,requested_by_member_id,request_key from weather_collection_attempt where id=?
+            on duplicate key update request_id=weather_daily_request_key.request_id
+            """,request.id(),saved.attemptId());
+        finish(request.id(),true,null,saved.jobId(),saved.attemptId());
+        jdbc.update("update weather_daily_request set source_reused=true where id=?",request.id());
+        return true;
+    }
 	public void finishRequest(Request request, boolean success, String code, Long jobId, Long attemptId) {
 		if (currentKey(request)) finish(request.id(),success,code,jobId,attemptId);
 	}
@@ -138,5 +171,7 @@ class WeatherDailyRequests {
 			""", reason, code, jobId, attemptId, now(), id);
 	}
 	private LocalDateTime now() { return LocalDateTime.ofInstant(clock.instant(),ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS); }
-	record Request(long id, LocalDate runDate, String stationCode, LocalDate observationDate, String requestKey) {}
+	record Request(long id, LocalDate runDate, String stationCode, LocalDate observationDate, String requestKey, boolean forceRefresh) {
+        Request(long id,LocalDate runDate,String code,LocalDate observed,String key){this(id,runDate,code,observed,key,false);}
+    }
 }

@@ -280,17 +280,13 @@ class WeatherCollectionJobTests {
 			mvc.perform(get(ROOT).session(admin.session()).param(query[0],query[1])).andExpect(status().isBadRequest());
 	}
 
-	@Test void sourceUniqueConflictIsRecoveredOutsideTheFailedTransaction() throws Exception {
-		Account admin=account(true); String pages=json.writeValueAsString(List.of("<weather/>"));
-		String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pages.getBytes(StandardCharsets.UTF_8)));
-		jdbc.update("insert into weather_collection (station_code,observation_date,observation_count,payload_sha256,payload_pages_json,collected_at) values (?,?,1,?,?,'2026-11-27 08:00:00')",CODE,DATE,hash,pages);
-		long existing=originals.findAll().getFirst().getId();
-		var real=mockingDetails(originals).getMockCreationSettings().getDefaultAnswer(); AtomicBoolean first=new AtomicBoolean(true);
-		doAnswer(call -> first.getAndSet(false)?java.util.Optional.empty():real.answer(call))
-			.when(originals).findByStationCodeAndObservationDateAndPayloadSha256(CODE,DATE,hash);
-		mvc.perform(collect(admin,DATE,null)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(existing));
-		assertThat(originals.count()).isEqualTo(1); assertThat(jobs.findAll().getFirst().getState()).isEqualTo(WeatherCollectionJob.State.SUCCEEDED);
-	}
+    @Test void identicalPayloadsFromDistinctRequestsPreserveBothSources() throws Exception {
+        Account admin=account(true);
+        long first=number(mvc.perform(collect(admin,DATE,null)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(),"$.id");
+        long second=number(mvc.perform(collect(admin,DATE,null)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(),"$.id");
+        assertThat(second).isNotEqualTo(first);assertThat(originals.count()).isEqualTo(2);
+        assertThat(originals.findById(first).orElseThrow().getPayloadPagesJson()).isEqualTo(originals.findById(second).orElseThrow().getPayloadPagesJson());
+    }
 
 	private long failedJob(Account admin) throws Exception {
 		failProvider();

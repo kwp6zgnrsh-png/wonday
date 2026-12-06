@@ -1,4 +1,6 @@
-import { useCallback, useState } from "react";
+import {useDayCollection,useDayAccessFailure} from "../hooks/dayCollectionContext";
+import {loadClaimIds} from "../api/adminWorkspaceApi";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminApiError } from "../api/adminApi";
 import { getAdminClaim, getAdminIdentity } from "../api/adminClaimApi";
 import type { ClaimSummary } from "../api/adminClaimApi";
@@ -46,13 +48,19 @@ function SelectedClaim({ claim, onDenied, onNavigate }: Props & { claim: ClaimSu
 function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate, adminId, refreshing, refreshError }: Props & {
   data: Dashboard; days: number; onDays: (days: number) => void; refresh: () => void; onDenied: Denied; adminId: number; refreshing: boolean; refreshError: AdminApiError | null;
 }) {
+  const day=useDayCollection()?.value;
+  const freshKey=day?.showNew&&day.intake.result?day.intake.result.newClaimIds.join(","):null;
+  const loadFresh=useCallback(async(signal:AbortSignal)=>freshKey===null?[]:(await loadClaimIds(freshKey?freshKey.split(",").map(Number):[],undefined,signal)).items.flatMap(row=>row.item?.source?[row.item.source.claim]:[]),[freshKey]);
+  const fresh=useAdminQuery(loadFresh,onDenied);
+  const recent=freshKey===null?data.recentClaims:fresh.status==="ready"?fresh.data:[];
+  const newIds=day?.intake.result?.newClaimIds??[];
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const reviewing = statusCount(data.claims, "REVIEWING"), approved = statusCount(data.claims, "APPROVED"), paid = statusCount(data.claims, "PAID"), rejected = statusCount(data.claims, "REJECTED");
   const processed = approved + paid + rejected;
   const progress = data.claims.total ? Math.round(processed / data.claims.total * 100) : 0;
-  const shown = data.recentClaims.filter(claim => (filter === "all" || claim.status === filter) && `${claim.memberName} ${claim.id}`.includes(search.trim()));
+  const shown = recent.filter(claim => (filter === "all" || claim.status === filter) && `${claim.memberName} ${claim.id}`.includes(search.trim()));
   const selected = shown.find(claim => claim.id === selectedId);
   const max = Math.max(1, ...data.dailyClaims.map(row => row.count));
   function changeFilter(value: string) { setFilter(value); setSelectedId(null); }
@@ -79,17 +87,21 @@ function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate, adm
   return <DashboardLayout className="admin-live-dashboard" cards={cards}
     toolbar={<div className="live-dashboard-toolbar"><div><p>조회 시각: {claimTime(data.generatedAt)}{refreshing && <span role="status"> · 집계 갱신 중 · 기존 {data.days}일 자료 표시</span>}</p>{refreshError && <p role="alert">최근 {days}일 집계를 갱신하지 못했어요. 표시된 자료는 마지막 확인 결과입니다. {refreshError.message}</p>}</div><button className="secondary small dashboard-heading-refresh" disabled={refreshing} onClick={refresh}><Icon name="refresh" size={15}/> 대시보드 새로고침</button></div>}
 
-    heading={<div className="customer-list-heading"><div className="customer-list-title"><h2>최근 고객 접수</h2><span>{shown.length}건</span></div><button className="workspace-link" onClick={() => onNavigate("claims")}>전체 접수 보기 <Icon name="arrow" size={16} /></button></div>}
-    filters={<div className="customer-filters" aria-label="최근 접수 상태 필터">{[["all", "전체 접수"], ["REVIEWING", "심사 중"], ["ON_HOLD", "심사 보류"], ["APPROVED", "지급 대기"], ["PAID", "지급 완료"], ["REJECTED", "미지급"]].map(([status, label]) => <button key={status} className={filter === status ? "active" : ""} aria-pressed={filter === status} onClick={() => changeFilter(status)}>{label}<span>{data.recentClaims.filter(claim => status === "all" || claim.status === status).length}</span></button>)}</div>}
-    list={<div className="dashboard-customers live-recent-claims"><label className="dashboard-search"><Icon name="search" size={18} /><input aria-label="고객 또는 접수번호 검색" placeholder="고객 이름, 접수번호 검색" value={search} onChange={event => { setSearch(event.target.value); setSelectedId(null); }} /></label>
-      <div className="dashboard-customer-list" role="region" aria-label="고객 접수 목록" tabIndex={0}>{shown.map(claim => <button key={claim.id} className={`dashboard-customer ${selectedId === claim.id ? "selected" : ""}`} aria-pressed={selectedId === claim.id} onClick={() => setSelectedId(claim.id)}><span className="customer-row-name"><strong>{claim.memberName}<small>접수 #{claim.id}</small></strong><small>{claimTime(claim.openedAt)}</small></span><span className="customer-row-status" data-stage={claim.status}>{claimStatus(claim.status)}</span><Icon name="chevron" size={15} /></button>)}
-        {!shown.length && <p className="dashboard-empty">{data.recentClaims.length ? "검색 조건에 맞는 고객이 없습니다." : "등록된 보상 접수가 없어요"}</p>}</div>
-      <p className="customer-list-footer">최근 등록 ID 순 최대 10건 · 목록 내 검색·필터</p></div>}
+    heading={<div className="customer-list-heading"><div className="customer-list-title"><h2>{freshKey!==null?"이번 수집 보상 접수":"최근 보상 접수"}</h2><span>{shown.length}건</span></div><button className="workspace-link" onClick={()=>freshKey!==null?day?.showAll():onNavigate("claims")}>전체 접수 보기 <Icon name="arrow" size={16} /></button></div>}
+    filters={<div className="customer-filters" aria-label="최근 접수 상태 필터">{[["all", "전체 접수"], ["REVIEWING", "심사 중"], ["ON_HOLD", "심사 보류"], ["APPROVED", "지급 대기"], ["PAID", "지급 완료"], ["REJECTED", "미지급"]].map(([status, label]) => <button key={status} className={filter === status ? "active" : ""} aria-pressed={filter === status} onClick={() => changeFilter(status)}>{label}<span>{recent.filter(claim => status === "all" || claim.status === status).length}</span></button>)}</div>}
+    list={<div className="dashboard-customers live-recent-claims">{day&&(day.intake.phase!=="idle")&&<div className="combined-intake-result" role={day.intake.error?"alert":"status"}>{day.intake.error??(day.intake.phase==="running"?"도농의 취소 기록을 확인하고 있어요.":newIds.length?`새 보상 접수 ${newIds.length}건이 들어왔어요.`:"새로 생성된 보상 접수가 없어요.")}</div>}{freshKey!==null&&fresh.status!=="ready"&&<p role={fresh.status==="error"?"alert":"status"}>{fresh.status==="error"?<>{fresh.error.message}<button className="text-button" onClick={fresh.refresh}>새 접수 다시 조회</button></>:"새 접수를 불러오는 중이에요."}</p>}<label className="dashboard-search"><Icon name="search" size={18} /><input aria-label="고객 또는 접수번호 검색" placeholder="고객 이름, 접수번호 검색" value={search} onChange={event => { setSearch(event.target.value); setSelectedId(null); }} /></label>
+      <div className="dashboard-customer-list" role="region" aria-label="고객 접수 목록" tabIndex={0}>{shown.map(claim => <button key={claim.id} className={`dashboard-customer ${selectedId === claim.id ? "selected" : ""}`} aria-pressed={selectedId === claim.id} onClick={() => setSelectedId(claim.id)}><span className="customer-row-name"><strong>{claim.memberName}{newIds.includes(claim.id)&&<em className="new-claim-badge">NEW</em>}<small>접수 #{claim.id}</small></strong><small>{claimTime(claim.openedAt)}</small></span><span className="customer-row-status" data-stage={claim.status}>{claimStatus(claim.status)}</span><Icon name="chevron" size={15} /></button>)}
+        {!shown.length && <p className="dashboard-empty">{freshKey!==null ? "표시할 새 접수가 없어요." : data.recentClaims.length ? "검색 조건에 맞는 고객이 없습니다." : "등록된 보상 접수가 없어요"}</p>}</div>
+      <p className="customer-list-footer">{freshKey!==null?`이번 실행 신규 ${newIds.length}건 · 최대 20건 표시`:"최근 등록 ID 순 최대 10건 · 목록 내 검색·필터"}</p></div>}
     detail={selected ? <SelectedClaim key={selected.id} claim={selected} onNavigate={onNavigate} onDenied={onDenied} /> : <DashboardSelectionEmpty hasItems={shown.length > 0} />} />;
 }
 function DashboardResults({ days, onDays, onDenied, onNavigate, adminId }: Props & { days: number; onDays: (days: number) => void; onDenied: Denied; adminId: number }) {
   const load = useCallback((signal: AbortSignal) => getAdminDashboard(days, signal), [days]);
   const query = useAdminQuery(load, onDenied);
+  const day=useDayCollection()?.value;
+  const received=day?.intake.result;
+  const refreshed=useRef(received);
+  useEffect(()=>{if(received&&received!==refreshed.current){refreshed.current=received;query.refresh();}},[received,query]);
   const [previous, setPrevious] = useState<Dashboard | null>(null);
   if (query.status === "ready" && previous !== query.data) setPrevious(query.data);
   // 집계 갱신으로 카드를 재생성하면 진행 중인 접수 POST가 끊긴다. 권한 상실만 기존 자료를 제거한다.
@@ -99,7 +111,7 @@ function DashboardResults({ days, onDays, onDenied, onNavigate, adminId }: Props
     if (query.status === "error") return <section className="panel admin-query-error"><p role="alert">{query.error.message}</p><button className="secondary" onClick={query.refresh}>다시 조회</button></section>;
     return <section className="panel"><p role="status">대시보드 집계를 불러오는 중이에요.</p><PeriodSelect value={days} onChange={onDays} options={[7, 14]} label="접수 추이 조회 기간" /></section>;
   }
-  return <DashboardReady data={data} days={days} onDays={onDays} refresh={query.refresh} onDenied={onDenied} onNavigate={onNavigate} adminId={adminId} refreshing={query.status === "loading"} refreshError={query.status === "error" ? query.error : null} />;
+  return <DashboardReady key={day?.runId??0} data={data} days={days} onDays={onDays} refresh={query.refresh} onDenied={onDenied} onNavigate={onNavigate} adminId={adminId} refreshing={query.status === "loading"} refreshError={query.status === "error" ? query.error : null} />;
 }
 function DashboardWorkspace(props: Props & { onDenied: Denied; adminId: number }) {
   const [days, setDays] = useState(7);
@@ -109,6 +121,7 @@ export default function AdminDashboard(props: Props) {
   const access = useAdminQuery(getAdminIdentity);
   const [accessError, setAccessError] = useState<AdminApiError | null>(null);
   const onDenied = useCallback((error: AdminApiError) => setAccessError(error), []);
+  useDayAccessFailure(accessError??access.error);
   if (access.status === "loading") return <section className="panel"><p role="status">관리자 접근 상태를 확인하고 있어요.</p></section>;
   if (access.status === "error" || accessError) return <section className="panel admin-access-error"><p role="alert">{accessError?.message ?? access.error?.message}</p>
     <button className="secondary" onClick={() => { setAccessError(null); access.refresh(); }}>접근 상태 다시 확인</button></section>;

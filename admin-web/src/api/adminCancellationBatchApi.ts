@@ -6,7 +6,7 @@ export type CancellationBatch = {
   date: string; asOf: string; state: "COMPLETED" | "PARTIAL";
   collection: { totalLinks: number; completedLinks: number; pages: number; savedEvents: number; remainingLinkIds: number[]; failures: { linkId: number; code: string }[] };
   processedEvents: number; outcomes: Record<string, number>; failedEventIds: number[]; hasMoreEvents: boolean;
-  remainingEvents: number; retryWaitingEvents: number; nextRetryAt: string | null;
+  remainingEvents: number; retryWaitingEvents: number; nextRetryAt: string | null; newClaimIds: number[];
 };
 const object = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
@@ -18,6 +18,7 @@ export const canRunCancellationBatch = (date: string, now = Date.now()) => valid
 export function parseCancellationBatch(value: unknown, date: string): CancellationBatch {
   if (!object(value) || value.date !== date || value.asOf !== date + "T18:00:00+09:00" || !object(value.collection) || !object(value.outcomes)) throw invalid();
   for (const key of ["processedEvents", "remainingEvents", "retryWaitingEvents"]) if (!count(value[key])) throw invalid();
+  if (!ids(value.newClaimIds)) throw invalid();
   const c = value.collection;
   for (const key of ["totalLinks", "completedLinks", "pages", "savedEvents"]) if (!count(c[key])) throw invalid();
   if (!ids(c.remainingLinkIds) || !Array.isArray(c.failures) || !c.failures.every(v => object(v) && count(v.linkId) && v.linkId > 0 && code(v.code))) throw invalid();
@@ -35,7 +36,7 @@ export function parseCancellationBatch(value: unknown, date: string): Cancellati
     remainingLinkIds: c.remainingLinkIds, failures: failures.map(v => ({ linkId: v.linkId, code: v.code })),
   }, processedEvents: value.processedEvents as number, outcomes: Object.fromEntries(Object.entries(value.outcomes)) as Record<string, number>,
     failedEventIds: value.failedEventIds, hasMoreEvents: value.hasMoreEvents, remainingEvents: value.remainingEvents as number,
-    retryWaitingEvents: value.retryWaitingEvents as number, nextRetryAt: value.nextRetryAt as string | null };
+    retryWaitingEvents: value.retryWaitingEvents as number, nextRetryAt: value.nextRetryAt as string | null, newClaimIds: value.newClaimIds as number[] };
 }
 const messages = { INVALID_BATCH_DATE: "처리할 근무일을 다시 선택해 주세요.", BATCH_CUTOFF_NOT_REACHED: "선택한 근무일의 한국시간 18시 이후에 실행할 수 있어요." };
 export async function runCancellationBatch(date: string, adminId: number, signal?: AbortSignal, onPostStart?: () => void) {
