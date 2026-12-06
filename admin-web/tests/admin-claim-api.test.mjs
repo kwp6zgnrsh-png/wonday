@@ -121,3 +121,15 @@ test("화면 이동으로 취소한 뒤 늦게 도착한 401·403도 접근 오�
     assert.equal(timers.pending.size, 0);
   }
 });
+
+test("신규 작업군 방식의 null 작업코드를 허용하고 둘 다 없는 입력은 거절", async () => {
+  for (const group of ["OPEN_FIELD_HARVEST", "FACILITY_TRANSPLANTING", "FACILITY_PESTICIDE_SPRAYING"]) {
+    const detail={...DETAIL,work:{...DETAIL.work,agreedWorkTypeCode:null,agreedWorkGroupId:group}};
+    fx.on("GET","/api/insurance/admin/claims/101",json(200,detail));
+    assert.deepEqual(await api.getAdminClaim(101),detail);
+  }
+  for(const code of [null, "", undefined]) {
+    fx.on("GET","/api/insurance/admin/claims/101",json(200,{...DETAIL,work:{...DETAIL.work,agreedWorkTypeCode:code,agreedWorkGroupId:null}}));
+    await assert.rejects(api.getAdminClaim(101));
+  }
+});

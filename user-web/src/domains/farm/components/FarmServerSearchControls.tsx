@@ -90,10 +90,10 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
         {name:"작업군",values:draft.workGroupIds.map(code=>postingWorkGroups.find(([id])=>id===code)?.[1]??code)},
         {name:"근무일",values:[...new Set([...draft.dates,...(day?[day]:[])])]},
       ].map(({name,values},index)=><div className="farm-search-condition-item" key={name}>
-        <button type="button" aria-expanded={conditionSummary===index} onClick={()=>setConditionSummary(conditionSummary===index?null:index)}>{index===0?<span className="farm-region-filter-label">근무<br/>지역</span>:name} <b>{values.length}</b><span className="farm-condition-triangle" aria-hidden="true">▾</span></button>
+        <button type="button" className={values.length ? "has-selection" : undefined} aria-expanded={conditionSummary===index} onClick={()=>setConditionSummary(conditionSummary===index?null:index)}>{index===0?<span className="farm-region-filter-label">근무<br/>지역</span>:name} <b>{values.length}</b><span className="farm-condition-triangle" aria-hidden="true">▾</span></button>
         {conditionSummary===index&&<div className="farm-search-condition-values" role="region" aria-label={"선택한 "+name}>
-          {values.length?values.map(value=><span key={value}>{value}</span>):<span>선택한 조건이 없어요.</span>}
-          {index===3&&(draft.startTime||draft.endTime)&&<span>{draft.startTime||"시작 제한 없음"} ~ {draft.endTime||"종료 제한 없음"}</span>}
+          {values.length?values.map(value=><span className="farm-selected-condition" key={value}>{value}</span>):<span>선택한 조건이 없어요.</span>}
+          {index===3&&(draft.startTime||draft.endTime)&&<span className="farm-selected-condition">{draft.startTime||"시작 제한 없음"} ~ {draft.endTime||"종료 제한 없음"}</span>}
         </div>}
       </div>)}
     </div>

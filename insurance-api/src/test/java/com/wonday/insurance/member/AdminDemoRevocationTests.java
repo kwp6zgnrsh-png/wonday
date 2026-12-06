@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.wonday.insurance.activity.OperatorFailureWriter;
 import com.wonday.insurance.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import({SecurityConfig.class, MemberService.class})
 class AdminDemoRevocationTests {
 	@Autowired MockMvc mvc;
+	@MockitoBean OperatorFailureWriter operationalLogs;
 	@MockitoBean MemberService members;
 	@MockitoBean AdminDemoAccountService accounts;
 	@MockitoBean PublicAdminAccountService publicAccounts;

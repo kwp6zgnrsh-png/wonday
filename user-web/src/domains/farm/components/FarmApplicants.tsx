@@ -1,5 +1,6 @@
+import FarmIcon from "./FarmIcon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { applicantFilters, FarmApplicantError, getApplicantContact, getApplicantDetail, getApplicants } from "../api/farmApplicantApi";
+import { FarmApplicantError, getApplicantContact, getApplicantDetail, getApplicants } from "../api/farmApplicantApi";
 import type { Applicant, ApplicantContact, ApplicantDetail, ApplicantFilter } from "../api/farmApplicantApi";
 import { useApplicantResource } from "../hooks/useFarmApplicants";
 import FarmApplicantSelection from "./FarmApplicantSelection";
@@ -24,8 +25,8 @@ export function ApplicantError({error,onRetry,onCheckSession}:{error:FarmApplica
  return <div className="farm-auth-error" role="alert"><p>{error.message}</p><button type="button" className="secondary" onClick={error.sessionChanged?onCheckSession:onRetry}>{error.sessionChanged?"로그인 상태 확인":"다시 조회"}</button></div>;
 }
 type Scope={memberId:number;postingId:number;scheduleId:number;onCheckSession:()=>void};
-export default function FarmApplicants({memberId,postingId,scheduleId,workDate,onBack,onCheckSession,selectionActions,changeReasonActions,onSelectionChanged,earlyEndActions,completionActions,workCancellationActions,initialApplicationId,backLabel}:Scope&{workDate:string;initialApplicationId?:number;backLabel?:string;onBack:()=>void;selectionActions?:FarmSelection;changeReasonActions?:FarmChangeReason;onSelectionChanged?:()=>void;earlyEndActions?:FarmEarlyEnd;completionActions?:FarmWorkCompletion;workCancellationActions?:FarmWorkCancellation}){
- const [status,setStatus]=useState<ApplicantFilter>("PENDING"),[limit,setLimit]=useState(20),[cursor,setCursor]=useState<string|null>(null);
+export default function FarmApplicants({memberId,postingId,scheduleId,workDate,onBack,onCheckSession,selectionActions,changeReasonActions,onSelectionChanged,earlyEndActions,completionActions,workCancellationActions,initialApplicationId,backLabel,onRefresh}:Scope&{workDate:string;onRefresh?:()=>void;initialApplicationId?:number;backLabel?:string;onBack:()=>void;selectionActions?:FarmSelection;changeReasonActions?:FarmChangeReason;onSelectionChanged?:()=>void;earlyEndActions?:FarmEarlyEnd;completionActions?:FarmWorkCompletion;workCancellationActions?:FarmWorkCancellation}){
+ const [status,setStatus]=useState<ApplicantFilter>("ALL"),[limit,setLimit]=useState(20),[cursor,setCursor]=useState<string|null>(null);
  const [selected,setSelected]=useState<number|null>(initialApplicationId??null),[blocked,setBlocked]=useState<FarmApplicantError|null>(null);
  const read=useCallback((signal:AbortSignal)=>getApplicants(memberId,postingId,scheduleId,status,limit,cursor,signal),[memberId,postingId,scheduleId,status,limit,cursor]);
  const query=useApplicantResource(read);
@@ -40,19 +41,15 @@ export default function FarmApplicants({memberId,postingId,scheduleId,workDate,o
 
  if(changeSessionError)return <ApplicantError error={new FarmApplicantError(changeSessionError.message,changeSessionError.status,changeSessionError.code,true)} onRetry={reset} onCheckSession={onCheckSession}/>;
  return <section className="farm-server-applicants" aria-label="날짜별 지원자 명단">
-  <button type="button" className="text-button" onClick={onBack}>{backLabel??"← 날짜별 모집 현황으로"}</button>
-  <h3>{(query.data?.workDate??workDate).replaceAll("-",".")} 지원자</h3>
-  <p className="fine">현재 회차의 지원자를 지원 시각순으로 조회해요. 같은 시각이면 지원 번호순이에요. 공고별 지원자별 보기에서는 여러 날짜를 사람별로 묶어 볼 수 있어요.</p>
+  <div className="farm-date-applicant-heading"><button type="button" className="farm-date-applicant-back" aria-label={backLabel??"← 날짜별 모집 현황으로"} onClick={onBack}><span aria-hidden="true">‹</span></button><h3>{(query.data?.workDate??workDate).replaceAll("-",".")} 지원자</h3><button type="button" className="farm-results-refresh" aria-label={onRefresh?"내 공고 새로고침":"지원자 새로고침"} disabled={query.loading} onClick={()=>{if(selected===null)reset();else query.refresh();onRefresh?.();}}><FarmIcon name="refresh" /></button></div>
   {selected!==null?<><button type="button" className="secondary" onClick={()=>{setSelected(null);query.refresh();}}>지원자 목록으로</button>
    <ApplicantDetailView key={memberId+":"+postingId+":"+scheduleId+":"+selected} memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicationId={selected} onCheckSession={onCheckSession} onSessionBlocked={setBlocked} selectionActions={selectionActions} changeReasonActions={changeReasonActions} earlyEndActions={earlyEndActions} completionActions={completionActions} workCancellationActions={workCancellationActions} recruitmentStatus={query.data?.recruitmentStatus} remainingSlots={query.data?.remainingSlots} onChanged={()=>{query.refresh();onSelectionChanged?.();}}/></>:<>
-   <div className="farm-segmented farm-applicant-filters" role="group" aria-label="지원 상태 필터">{applicantFilters.map(value=><button type="button" key={value} aria-pressed={status===value} onClick={()=>{setStatus(value);setCursor(null);}}>{labels[value]}</button>)}</div>
+   <div className="farm-segmented farm-applicant-filters" role="group" aria-label="지원 상태 필터">{(["ALL","PENDING","NOT_SELECTED","SELECTED"] as const).map(value=><button type="button" key={value} aria-pressed={status===value} onClick={()=>{setStatus(value);setCursor(null);}}>{labels[value]}</button>)}</div>
    <label className="farm-query-caption">조회 인원<select value={limit} onChange={e=>{setLimit(Number(e.currentTarget.value));setCursor(null);}}>{[20,50,100].map(n=><option value={n} key={n}>{n}명</option>)}</select></label>
-   <button type="button" className="secondary" onClick={reset}>처음부터 새로 조회</button>
    {query.loading&&<p role="status">지원자 명단을 불러오고 있어요.</p>}
    {query.error&&<ApplicantError error={query.error} onRetry={query.error.code==="INVALID_CURSOR"?reset:query.refresh} onCheckSession={onCheckSession}/>}
    {query.data&&<>
-    <p className="farm-query-caption">정원 {query.data.headcount}명 · 확정 {query.data.confirmedCount}명 · 남은 자리 {query.data.remainingSlots}명</p>
-    <p className="fine">이번 페이지 {query.data.items.length}명 · 전체 인원 집계가 아니에요.</p>
+    <dl className="farm-date-applicant-counts">{[["정원",query.data.headcount],["확정",query.data.confirmedCount],["남은 자리",query.data.remainingSlots]].map(([label,count])=><div key={label}><dt>{label}</dt><dd>{count}명</dd></div>)}</dl>
     {!query.data.items.length&&<p className="farm-empty" role="status">선택한 상태의 지원자가 없어요.</p>}
     {query.data.items.map(a=><button type="button" className="farm-management-applicant" key={a.applicationId} onClick={()=>setSelected(a.applicationId)}>
       <span><strong>{a.name||"이름 미등록"}</strong><small>{a.maskedPhone??(a.phoneState==="NOT_REGISTERED"?"연락처 미등록":"연락처 형식 확인 필요")}</small><small>지원일시: {applied(a)} · {a.applicationRound}회차</small><small>{confirmation(a)}</small></span>

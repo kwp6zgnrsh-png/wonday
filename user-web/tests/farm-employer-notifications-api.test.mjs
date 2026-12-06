@@ -48,7 +48,7 @@ test("UNREAD 응답에 읽은 항목이 있으면 실패, 같은 커서를 다�
   fx.on("GET", LIST("ALL", 20, "c1"), ok(page([note(3)], "c1"))); await fail(list({ cursor: "c1" }));
 });
 test("조회 조건 오류는 요청 없이 실패(status·limit·커서 형식)", async () => {
-  for (const o of [{ status: "READ" }, { limit: 0 }, { limit: 101 }, { limit: 1.5 }, { cursor: "a/b" }, { cursor: "" }]) await fail(list(o), { status: 400 });
+  for (const o of [{ status: "INVALID" }, { limit: 0 }, { limit: 101 }, { limit: 1.5 }, { cursor: "a/b" }, { cursor: "" }]) await fail(list(o), { status: 400 });
   assert.equal(fx.calls.length, 0);
 });
 for (const [l, who] of [["로그아웃", null], ["다른 회원", { ...EMPLOYER, id: E + 1 }], ["근로자 역할", { ...EMPLOYER, role: "WORKER" }]]) {
@@ -115,4 +115,13 @@ test("잘못된 알림 ID는 요청 없이 실패", async () => {
 test("고용주 응답에 근로자 대상 항목(근로자 역할 조회 규칙)과 혼동 없음: WORKER 조회는 이름이 있으면 실패", async () => {
   session = WORKER; fx.on("GET", LIST(), ok(page([note(3, { kind: "SELECTED", workerName: "가상 지원자" })])));
   await fail(api.getNotifications(WORKER.id, "WORKER", "ALL", 20, null));
+});
+
+test("READ 필터는 읽은 알림만 허용하고 커서를 전달한다", async () => {
+  fx.on("GET", LIST("READ", 2, "read_1"), ok(page([note(8, {readAt:FIRST_READ_AT})], "read_2")));
+  const result = await list({status:"READ",limit:2,cursor:"read_1"});
+  assert.equal(result.items[0].readAt,FIRST_READ_AT);
+  assert.equal(result.nextCursor,"read_2");
+  fx.on("GET",LIST("READ"),ok(page([note(9)])));
+  await fail(list({status:"READ"}));
 });

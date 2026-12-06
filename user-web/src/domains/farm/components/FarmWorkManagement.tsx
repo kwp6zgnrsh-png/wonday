@@ -55,7 +55,7 @@ export default function FarmWorkManagement({ jobs, works, selectedFarmId, onChoo
             {["전체", "지원 중", "근무 확정"].map((item) => <button type="button" key={item} aria-pressed={status === item} onClick={() => setStatus(item)}>{item === "지원 중" ? "지원 대기" : item}</button>)}
           </div>)}</div>;
   return <section className="farm-work-management" aria-label="농장별 공고 및 지원 관리">
-    {!farms.length ? <div className="farm-empty"><p>등록한 농장이 없어요. 공고를 등록하면 작업지가 지도에 표시돼요.</p>
+    {!farms.length ? <div className="farm-empty"><p>등록한 농장이 없어요.<br />공고를 등록하면 작업지가 지도에 표시돼요.</p>
       <button type="button" className="primary" onClick={onCreate}>공고 등록</button></div> : <>
       <div className="farm-management-map">
         <FarmRegionMap jobs={jobs} selected={region} onChoose={(value) => { setRegion(value); onChooseFarm(""); }}

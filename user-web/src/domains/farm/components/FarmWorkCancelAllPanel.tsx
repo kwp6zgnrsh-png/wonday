@@ -95,7 +95,7 @@ export default function FarmWorkCancelAllPanel({memberId,postingId,scheduleId,ti
  const finished=confirmation?.items.some(x=>["EARLY_ENDED","COMPLETED"].includes(x.workStatus));
  const valid=!!reasonCode&&(reasonCode!=="WEATHER"||!!weatherReasonCode)&&detailLength<=500&&!finished;
  return <section ref={panelRef} tabIndex={-1} className="farm-work-cancel-all" aria-label="날짜 전체 작업 취소">
-   <p className="fine">확정 근무까지 취소하고, 현재 회차의 지원 대기자는 미선정 처리해요. 기존 취소 기록은 유지해요.</p>
+
    {!actions.ready?<><p role="status">로그인 상태를 확인한 뒤 전체 취소를 진행해 주세요.</p><button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button></>:<>
      {receipt&&<div className="farm-query-notice" role="status"><p>요청 당시 작업 전체 취소 결과</p>
        <p>새 취소 {receipt.newlyCancelledCount}명 · 기존 취소 {receipt.alreadyCancelledCount}명 유지 · 미선정 처리 {receipt.notSelectedCount}명</p>
@@ -114,6 +114,7 @@ export default function FarmWorkCancelAllPanel({memberId,postingId,scheduleId,ti
    </>}
    {confirmation&&actions.ready&&<div className="modal-shade" data-farm-close-modal="true" onClick={()=>setConfirmation(null)}><section ref={dialogRef} className="sheet" role="dialog" aria-modal="true" aria-label="날짜 전체 작업 취소 확인" onClick={event=>event.stopPropagation()}>
      <h3>{confirmation.workDate} 작업을 전체 취소할까요?</h3><p>{title}</p>
+     <p>확정 근무까지 취소하고, 현재 회차의 지원 대기자는 미선정 처리해요. 기존 취소 기록은 유지해요.</p>
      <p>새로 취소할 확정 근무 {confirmation.confirmedCount}명</p>
      <p>이미 취소된 근무 {confirmation.alreadyCancelledCount}명 — 기존 기록 유지</p>
      <p>미선정 처리할 지원 대기 {confirmation.pendingCount}명</p>

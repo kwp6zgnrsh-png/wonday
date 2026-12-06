@@ -3,7 +3,7 @@ import { getAdminIdentity } from "./adminClaimApi";
 import { weatherMessages, weatherToday } from "./adminWeatherApi";
 
 export type WeatherBatchTarget = { stationCode: string; observationDate: string; state: "PENDING" | "WAITING" | "RUNNING" | "SUCCEEDED" | "FAILED";
-  waitReason: string | null; errorCode: string | null; jobId: number | null; attemptId: number | null };
+  waitReason: string | null; errorCode: string | null; jobId: number | null; attemptId: number | null; collectionId?: number | null };
 export type WeatherBatch = { date: string; asOf: string; state: "NOT_STARTED" | "RUNNING" | "SUCCEEDED" | "COMPLETED_WITH_FAILURES";
   total: number; succeeded: number; failed: number; pending: number; waiting: number; running: number; successRate: number; targets: WeatherBatchTarget[] };
 const invalid = () => new AdminApiError("수집 진행 응답을 확인하지 못했어요. 다시 조회해 주세요.");
@@ -24,7 +24,8 @@ export function parseWeatherBatch(value: unknown, date: string): WeatherBatch {
     if (!object(target) || typeof target.stationCode !== "string" || !/^[A-Z0-9]{1,10}$/.test(target.stationCode)
       || ![date, previous].includes(target.observationDate) || !["PENDING", "WAITING", "RUNNING", "SUCCEEDED", "FAILED"].includes(target.state)
       || ![target.waitReason, target.errorCode].every(v => v === null || typeof v === "string")
-      || ![target.jobId, target.attemptId].every(v => v === null || count(v) && v > 0)) throw invalid();
+      || ![target.jobId, target.attemptId].every(v => v === null || count(v) && v > 0)
+      || target.collectionId !== undefined && !(target.collectionId === null || count(target.collectionId) && target.collectionId > 0)) throw invalid();
     const key = target.stationCode + ":" + target.observationDate;
     if (seen.has(key)) throw invalid(); seen.add(key);
   }

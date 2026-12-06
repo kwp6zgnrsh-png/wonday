@@ -108,3 +108,13 @@ describe("수정 가능 판정(서버 조회 기준)", () => {
     finally { if (old === undefined) delete process.env.TZ; else process.env.TZ = old; }
   });
 });
+
+test("화면용 시작 판정은 확정 인원과 무관하고 서버 경계·시간대를 따른다",()=>{
+ const current=snapshot(row({confirmedCount:1}));
+ assert.equal(m.scheduleHasStarted({...current,asOf:"2026-12-19T22:59:59.999999999Z"}),false);
+ assert.equal(m.scheduleHasStarted({...current,asOf:"2026-12-19T23:00:00Z"}),true);
+ assert.equal(m.scheduleHasStarted({...current,asOf:"2026-12-19T23:00:00Z",timeZone:null}),false);
+ assert.equal(m.scheduleHasStarted({...current,asOf:"invalid"}),false);
+ assert.equal(m.scheduleHasStarted({...current,asOf:"2026-12-19T23:00:00Z",schedule:row({plannedStartAt:null})}),false);
+ assert.match(m.scheduleEditBlocked({...current,asOf:"2026-12-19T23:00:00Z"}),/확정 근무/);
+});

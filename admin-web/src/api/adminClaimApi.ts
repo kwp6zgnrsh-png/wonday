@@ -9,7 +9,7 @@ export type ClaimContract = { id: number; productVersionId: number; productCode:
 export type ClaimSource = { eventId: number; changeId: number; sourceVersion: string; changeType: string; reasonCode: string;
   weatherReasonCode: string | null; reasonDetail: string | null; occurredAt: string; sourceUpdatedAt: string; receivedAt: string };
 export type ClaimWork = { assignmentId: number; workerId: number; confirmedAt: string; agreedWorkDate: string; agreedTimeZone: string;
-  agreedWorkLocation: string; agreedCropCode: string; agreedWorkTypeCode: string; agreedWorkGroupId: string | null;
+  agreedWorkLocation: string; agreedCropCode: string; agreedWorkTypeCode: string | null; agreedWorkGroupId: string | null;
   agreedStartAt: string; agreedEndAt: string; agreedBreakStartAt: string | null; agreedBreakEndAt: string | null;
   agreedDailyWage: number; agreedLatitude: number | null; agreedLongitude: number | null };
 export type ClaimStation = { claimCaseId: number; stationId: number; provider: string; stationCode: string; name: string;
@@ -56,13 +56,14 @@ function detail(value: unknown, claimId: number): ClaimDetail {
   const intakeSource = pick<ClaimSource>(value.intakeSource, { eventId: id, changeId: id, sourceVersion: text, changeType: text, reasonCode: text,
     weatherReasonCode: nullable(text), reasonDetail: nullable(string), occurredAt: time, sourceUpdatedAt: time, receivedAt: time });
   const work = pick<ClaimWork>(value.work, { assignmentId: id, workerId: id, confirmedAt: time, agreedWorkDate: date, agreedTimeZone: text,
-    agreedWorkLocation: text, agreedCropCode: text, agreedWorkTypeCode: text, agreedWorkGroupId: nullable(text), agreedStartAt: time, agreedEndAt: time,
+    agreedWorkLocation: text, agreedCropCode: text, agreedWorkTypeCode: nullable(text), agreedWorkGroupId: nullable(text), agreedStartAt: time, agreedEndAt: time,
     agreedBreakStartAt: nullable(time), agreedBreakEndAt: nullable(time), agreedDailyWage: id, agreedLatitude: nullable(latitude), agreedLongitude: nullable(longitude) });
   const weatherStation = value.weatherStation === null ? null : pick<ClaimStation>(value.weatherStation, {
     claimCaseId: id, stationId: id, provider: text, stationCode: text, name: text, address: nullable(string), latitude, longitude,
     distanceMeters: value => number(value) && value >= 0, selectionRule: text, selectedAt: time });
   if (claim.id !== claimId || contract.id !== claim.contractId || contract.productVersionNo !== claim.productVersionNo ||
       work.assignmentId !== claim.assignmentId || weatherStation && weatherStation.claimCaseId !== claimId ||
+      work.agreedWorkTypeCode === null && work.agreedWorkGroupId === null ||
       (work.agreedLatitude === null) !== (work.agreedLongitude === null) || Date.parse(work.agreedEndAt) <= Date.parse(work.agreedStartAt) ||
       Date.parse(contract.coverageTo) <= Date.parse(contract.coverageFrom)) throw invalid();
   const review = value.review === undefined ? undefined : pick<ReviewDecision>(value.review, {
@@ -114,10 +115,12 @@ function readAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
     return pick<AdminIdentity>(value, { id, name: text, role: value => value === "ADMIN" });
   }, signal, messages);
 }
-export async function getAdminIdentity(signal?: AbortSignal): Promise<AdminIdentity> {
+export async function getAdminIdentity(signal?: AbortSignal, onAccessLost?: (error: AdminClaimError) => void): Promise<AdminIdentity> {
   try { return await readAdminIdentity(signal); }
   catch (error) {
     if (!(error instanceof AdminClaimError) || ![401, 403].includes(error.status ?? 0) || signal?.aborted) throw error;
+    // Notify sensitive views before asynchronous public-session preparation can fail or change identity.
+    onAccessLost?.(error);
     // 기존 일반·시연 세션은 서버가 공개 ADMIN 모드를 명시할 때만 공유 관리자 세션으로 교체한다.
     const prepared = await prepareAdminDemoSession(signal, error.status === 403);
     if (prepared === "PREVIEW" || prepared !== "SESSION" && error.code === "ADMIN_DEMO_PREVIEW") { showPublicAdminPreview(signal); throw error; }

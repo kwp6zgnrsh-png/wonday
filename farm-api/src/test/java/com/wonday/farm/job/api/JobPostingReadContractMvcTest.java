@@ -221,6 +221,6 @@ class JobPostingReadContractMvcTest {
 		return new MyJobPostingsResponse.Posting(id, "공고 " + id, "설명", "FC01", code, "경기 이천", "GMT+9", 3, 120000 + id,
 			List.of(new MyJobPostingsResponse.Schedule(10 + id, LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20).atTime(8, 0),
 				LocalDate.of(2026, 12, 20).atTime(17, 0), null, null, WorkSchedule.Status.OPEN, 1, 4, 1, 2, 3, true)),
-			new BigDecimal("37.1"), new BigDecimal("127.1"), "OPEN_FIELD_HARVEST", "사과", code == null ? null : "수확", 4, 3, true);
+			new BigDecimal("37.1"), new BigDecimal("127.1"), "OPEN_FIELD_HARVEST", "사과", code == null ? null : "수확", 4, 3, true, "41", "41500");
 	}
 }

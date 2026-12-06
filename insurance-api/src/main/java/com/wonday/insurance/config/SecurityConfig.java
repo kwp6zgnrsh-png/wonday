@@ -39,6 +39,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections", "/api/admin/weather/collections/*").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/weather/collections").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections/*/normalization").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collections/*/observations", "/api/admin/weather/batches/history").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/weather/collections/*/normalization").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/weather/collection-jobs", "/api/admin/weather/collection-jobs/*",
 					"/api/admin/weather/collection-jobs/*/attempts").hasRole("ADMIN")
@@ -56,6 +57,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/admin/weather/batches").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/intake-batches").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/admin/activity-logs").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/admin/activity-logs/monitor").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/admin/claims/*/weather-station").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/weather-station", "/api/admin/claims/*/reject").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, "/api/admin/claims/*/hold", "/api/admin/claims/*/resume", "/api/admin/claims/*/approve").hasRole("ADMIN")

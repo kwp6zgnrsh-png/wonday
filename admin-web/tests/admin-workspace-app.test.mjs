@@ -5,6 +5,8 @@ import { ADMIN, CLAIM, DETAIL, HISTORY, page } from "./fixtures.mjs";
 import { CONTRACT, CONTRACT_DETAIL } from "./contract-fixtures.mjs";
 import { CUSTOMER, CUSTOMER_DETAIL, CUSTOMER_CONTRACT } from "./customer-fixtures.mjs";
 import { STATION, JOB, COLLECTION, SUCCESS_JOB } from "./weather-fixtures.mjs";
+import {evidence,progress,historyFixture} from "./weather-evidence-fixtures.mjs";
+import {batch} from "./weather-batch-fixtures.mjs";
 import { dashboardFixture } from "./dashboard-fixtures.mjs";
 installDom(); const React=await import("react"), {createRoot}=await import("react-dom/client");
 const {act,createElement:h}=React, vite=await viteServer(); after(()=>vite.close());
@@ -17,6 +19,14 @@ async function go(hash){await act(async()=>{location.hash=hash;window.dispatchEv
 async function mount(route,query="preview=1"){history.replaceState(null,"","/"+(query?"?"+query:"")+"#"+route);container=document.createElement("div");document.body.append(container);root=createRoot(container);await act(async()=>root.render(h(App)));await settle();}
 beforeEach(()=>{
   localStorage.clear();sessionStorage.clear();fx=installFetch();timers=installTimers();
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  for(const date of new Set([today,JOB.observationDate,'2026-11-29'])){
+    fx.always('GET','/api/insurance/admin/weather/batches?date='+date,()=>json(200,batch(date)))
+      .always('GET','/api/insurance/admin/weather/batches/history?date='+date,()=>json(200,{date,events:[],truncated:false}));
+  }
+  fx.always('GET','/api/insurance/admin/weather/collections/501/observations',()=>json(200,evidence()))
+    .always('GET','/api/insurance/admin/weather/collections/501',()=>json(200,{collection:COLLECTION,pages:['<original/>']}));
+
   window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};window.HTMLDialogElement.prototype.close=function(){this.open=false;};
   fx.always("GET","/api/insurance/auth/me",()=>json(200,ADMIN))
     .always("GET","/api/insurance/admin/dashboard?days=7",()=>json(200,dashboardFixture()))
@@ -37,7 +47,7 @@ beforeEach(()=>{
 });
 afterEach(async()=>{if(root){await act(async()=>root.unmount());container.remove();root=null;}timers.restore();});
 
-for (const [route,selector] of [["contracts",".contract-sheet.contract-claims-sheet"],["contracts/42",".contract-linked-row"],["customers",".workflow-layout"],["customers/3",".customer-detail-columns"],["claims",".review-selection-workspace"],["claims/101",".review-workspace"],["payments",".payment-workspace"],["weather",".operations-workspace"],[`weather/${JOB.id}`,".operations-detail-columns"],["stations",".station-sheet"],["dashboard",".admin-live-dashboard"]]) {
+for (const [route,selector] of [["contracts",".contract-sheet.contract-claims-sheet"],["contracts/42",".contract-linked-row"],["customers",".workflow-layout"],["customers/3",".customer-detail-columns"],["claims",".review-selection-workspace"],["claims/101",".review-workspace"],["payments",".payment-workspace"],["weather",".operations-workspace"],[`weather/${JOB.id}`,".preview-data-detail"],["stations",".station-sheet"],["dashboard",".admin-live-dashboard"]]) {
   for (const query of ["","preview=1"]) test(`${query || "기본 주소"}#${route}: 동일한 확정 화면·실제 API 사용`,async()=>{
     await mount(route,query);assert.ok($(selector),selector);
     assert.equal(new URL(location.href).searchParams.has("preview"),false);assert.equal(location.hash,"#"+route);
@@ -51,7 +61,7 @@ test("preview만 replaceState로 제거하고 관측소·날짜·주소지·기�
   const length=history.length;await mount(`weather/${JOB.id}`,query);
   const params=new URL(location.href).searchParams;assert.equal(params.has("preview"),false);assert.equal(params.get("weatherStation"),STATION.stationCode);
   assert.equal(params.get("weatherDate"),JOB.observationDate);assert.equal(params.get("weatherLocation"),"가평 로컬 농장");assert.equal(params.get("custom"),"keep");
-  assert.equal(location.hash,`#weather/${JOB.id}`);assert.equal(history.length,length);assert.ok($(".operations-detail-columns"));
+  assert.equal(location.hash,`#weather/${JOB.id}`);assert.equal(history.length,length);assert.ok($(".preview-data-detail"));
 });
 test("진입 뒤 오래된 해시 링크로 이동해도 preview만 제거하고 고객 ID 유지",async()=>{
   await mount("contracts","");await act(async()=>{history.replaceState(null,"","/?preview=1&custom=keep#customers/3");window.dispatchEvent(new HashChangeEvent("hashchange"));});await settle();
@@ -113,10 +123,12 @@ test("preview 권한 오류는 더미 자료로 대체하지 않고 실제 화�
   fx.on("GET","/api/insurance/admin/contracts?limit=20",empty(403));await mount("contracts");
   assert.ok($(".admin-access-error"));assert.ok(!$(".contract-sheet"));assert.ok(!container.textContent.includes("윤다온"));
 });
-test("preview 수집·관측소 화면도 원래 배치에 서버 목록을 사용",async()=>{
-  await mount("weather");assert.ok($(".operations-workspace .review-selection-list"));
-  assert.ok(!container.textContent.includes("예시 데이터"));await press(".review-selection-list button",STATION.name);
-  assert.ok($(".operations-detail-columns"));assert.ok($(".admin-weather-retry"));
+test("기상자료는 오른쪽 회차 목록과 기존 상세 경로를 사용",async()=>{
+  fx.on('GET','/api/insurance/admin/weather/batches?date='+JOB.observationDate,json(200,progress()));
+  fx.always('GET',`/api/insurance/admin/weather/collection-jobs/${JOB.id}`,()=>json(200,SUCCESS_JOB));
+  await mount('weather','weatherRunDate='+JOB.observationDate);assert.ok($('.preview-work-list'));
+  assert.equal($('.review-selection-left input[type=search]'),null);
+  await press('.preview-work-list button',STATION.name);assert.ok($('.preview-data-detail'));assert.ok($('.observations-table'));
 });
 test("지급 화면은 서버 상태를 조회하고 고정 승인 고객·금액을 추가하지 않음",async()=>{
   await mount("payments");assert.ok($(".payment-workspace"));assert.ok(!$(".payment-information"));
@@ -171,7 +183,7 @@ test("preview 재시도 완료 후 새 상세를 조회하면서 실행 결과 �
   fx.always("GET",`/api/insurance/admin/weather/collection-jobs/${JOB.id}`,()=>json(200,SUCCESS_JOB))
     .always("GET","/api/insurance/admin/weather/collections/501",()=>json(200,{collection:COLLECTION,pages:["not-for-ui"]}));
   await press("button","재시도 실행");assert.match(container.textContent,/수집 결과를 확인했어요/);
-  assert.match($(".operations-job-information").textContent,/144건/);assert.ok(!container.textContent.includes("not-for-ui"));
+  assert.match($(".data-meta").textContent,/144건/);assert.ok(!container.textContent.includes("not-for-ui"));
 });
 
 // PR #87: 계약 개별 링크·부분 실패·기상 조건/부가 근거·심사 근거 회귀.
@@ -210,26 +222,21 @@ test("다음 계약 페이지의 접수 상세 실패도 정상 계약을 추가
 test("계약의 접수 상세 403은 부분 오류로 낮추지 않고 전체 자료를 숨김",async()=>{
   fx.on("GET","/api/insurance/admin/claims/101",empty(403));await mount("contracts","");assert.ok($(".admin-access-error"));assert.equal($(".contract-sheet"),null);
 });
-test("기상 링크의 날짜 변경은 새 첫 페이지로 조회하고 초기화는 관측소·날짜·커서를 제거",async()=>{
-  const initial=`/api/insurance/admin/weather/collection-jobs?limit=20&stationCode=${STATION.stationCode}&date=${JOB.observationDate}`;
-  const changed=`/api/insurance/admin/weather/collection-jobs?limit=20&stationCode=${STATION.stationCode}&date=2026-11-29`;
-  fx.on("GET",initial,json(200,page([JOB],true))).on("GET",changed,json(200,page([])));
-  await mount("weather",`weatherStation=${STATION.stationCode}&weatherDate=${JOB.observationDate}&custom=keep`);
-  await act(async()=>setInput($('.date-filter input'),"2026-11-29"));await settle();
-  assert.ok(fx.calls.some(c=>c.url===changed));assert.equal($('.date-filter input').value,"2026-11-29");assert.equal(byText(container,"button","더 불러오기"),undefined);
-  await press("button","필터 초기화");assert.equal($('.date-filter input').value,"");assert.equal($('.table-toolbar input[type=search]').value,"");
-  assert.equal(new URL(location.href).searchParams.has("weatherStation"),false);assert.equal(new URL(location.href).searchParams.get("custom"),"keep");
-  assert.equal(fx.calls.filter(c=>c.url==="/api/insurance/admin/weather/collection-jobs?limit=20").length,1);assert.ok(fx.calls.every(c=>!c.url.includes("beforeId=")));
+test("날짜 변경은 새 회차를 조회하고 이전 검색·상세를 초기화",async()=>{
+  await mount('weather',`weatherRunDate=${JOB.observationDate}&custom=keep`);
+  await act(async()=>setInput($('[aria-label="작업 목록 관측소 검색"]'),'없는 관측소'));await settle();
+  await act(async()=>setInput($('[aria-label="수집 기준일"]'),'2026-11-29'));await settle();
+  assert.ok(fx.calls.some(c=>c.url==='/api/insurance/admin/weather/batches?date=2026-11-29'));
+  assert.equal($('[aria-label="작업 목록 관측소 검색"]').value,'');assert.equal(new URL(location.href).searchParams.get('custom'),'keep');
 });
-test("기상 검색 관측소 변경·상태 선택도 서버 조건과 같은 첫 페이지를 사용",async()=>{
-  const other={...STATION,stationCode:"477802A002",name:"다른 관측소"};
-  fx.on("GET","/api/insurance/weather/stations",json(200,[STATION,other]));
-  fx.on("GET",`/api/insurance/admin/weather/collection-jobs?limit=20&stationCode=${STATION.stationCode}`,json(200,page([JOB],true)));
-  const target=`/api/insurance/admin/weather/collection-jobs?limit=20&stationCode=${other.stationCode}`;
-  fx.on("GET",target,json(200,page([]))).on("GET",target.replace("&stationCode","&state=FAILED&stationCode"),json(200,page([])));
-  await mount("weather",`weatherStation=${STATION.stationCode}`);
-  await act(async()=>setInput($('.table-toolbar input[type=search]'),other.stationCode));await settle();assert.ok(fx.calls.some(c=>c.url===target));
-  await press(".customer-filters button","실패");assert.ok(fx.calls.some(c=>c.url===target.replace("&stationCode","&state=FAILED&stationCode")));
+test("회차 검색과 상태 필터는 작업 목록에 적용하고 로그에는 적용하지 않음",async()=>{
+  fx.on('GET','/api/insurance/admin/weather/batches?date='+JOB.observationDate,json(200,progress()));
+  fx.on('GET','/api/insurance/admin/weather/batches/history?date='+JOB.observationDate,json(200,historyFixture()));
+  await mount('weather','weatherRunDate='+JOB.observationDate);
+  await act(async()=>setInput($('[aria-label="작업 목록 관측소 검색"]'),STATION.stationCode));await settle();
+  assert.equal(container.querySelectorAll('.preview-work-list>button').length,1);
+  await press('.preview-batch-tabs button','수집 실패');assert.equal(container.querySelectorAll('.preview-work-list>button').length,0);
+  await press('.preview-batch-tabs button','실시간 로그');assert.equal($('[aria-label="작업 목록 관측소 검색"]'),null);assert.equal(container.querySelectorAll('.live-event').length,2);
 });
 for(const extra of ["attempts","original"])test(`응답 유실 뒤 ${extra} 500에도 작업·재시도 유지, 같은 키 재전송과 부가 조회 복구`,async()=>{
   const job={...JOB,lastCollectionId:COLLECTION.id};
@@ -239,22 +246,22 @@ for(const extra of ["attempts","original"])test(`응답 유실 뒤 ${extra} 500�
   const retry=`/api/insurance/admin/weather/collection-jobs/${JOB.id}/retry`;
   fx.on("POST",retry,new Error("lost"));await mount(`weather/${JOB.id}`,"");await press("button","재시도 준비");await press("button","재시도 실행");
   const first=fx.calls.find(c=>c.method==="POST");assert.ok(byText(container,"button","동일 요청 다시 보내기"));
-  const path=extra==="attempts"?`/api/insurance/admin/weather/collection-jobs/${JOB.id}/attempts?limit=20`:`/api/insurance/admin/weather/collections/${COLLECTION.id}`;
+  const path=extra==="attempts"?`/api/insurance/admin/weather/collection-jobs/${JOB.id}/attempts?limit=20`:`/api/insurance/admin/weather/collections/${COLLECTION.id}/observations`;
   fx.on("GET",path,empty(500));await go("#contracts");await go(`#weather/${JOB.id}`);
-  assert.ok($(".operations-detail-columns"));assert.ok(byText(container,"button","동일 요청 다시 보내기"));assert.match(container.textContent,extra==="attempts"?/수집 시도 이력을 확인하지 못/:/저장 원본 정보를 확인하지 못/);
+  assert.ok($(".preview-data-detail"));assert.ok(byText(container,"button","동일 요청 다시 보내기"));assert.match(container.textContent,/자료를 불러오지 못/);
   const same=deferred();fx.on("POST",retry,same.promise);await press("button","동일 요청 다시 보내기");
   const calls=fx.calls.filter(c=>c.method==="POST");assert.equal(calls.length,2);assert.equal(calls[1].init.headers["Idempotency-Key"],first.init.headers["Idempotency-Key"]);
   same.resolve(empty(503));await settle();
-  await press("button",extra==="attempts"?"시도 이력 다시 조회":"저장 원본 다시 조회");assert.ok(!container.textContent.includes(extra==="attempts"?"수집 시도 이력을 확인하지 못":"저장 원본 정보를 확인하지 못"));
+  await press("button",extra==="attempts"?"수집 이력 다시 조회":"관측자료 다시 조회");assert.ok(!container.textContent.includes(extra==="attempts"?"수집 시도 이력을 확인하지 못":"저장 원본 정보를 확인하지 못"));
 });
 test("시도 이력이 지연돼도 작업·재시도를 먼저 표시하고 원본 정보는 독립적으로 표시",async()=>{
   const waiting=deferred();fx.on("GET",`/api/insurance/admin/weather/collection-jobs/${JOB.id}`,json(200,{...JOB,lastCollectionId:COLLECTION.id}))
     .on("GET",`/api/insurance/admin/weather/collection-jobs/${JOB.id}/attempts?limit=20`,waiting.promise)
-    .on("GET",`/api/insurance/admin/weather/collections/${COLLECTION.id}`,json(200,{collection:COLLECTION}));
-  await mount(`weather/${JOB.id}`,"");assert.ok($(".admin-weather-retry"));assert.match(container.textContent,/144건/);assert.match(container.textContent,/수집 근거를 불러오는 중/);
-  waiting.resolve(json(200,page([])));await settle();assert.ok(!container.textContent.includes("수집 근거를 불러오는 중"));
+    .on("GET",`/api/insurance/admin/weather/collections/${COLLECTION.id}/observations`,json(200,evidence()));
+  await mount(`weather/${JOB.id}`,"");assert.ok($(".admin-weather-retry"));assert.match(container.textContent,/144건/);assert.match(container.textContent,/수집 이력을 확인하고 있어요/);
+  waiting.resolve(json(200,page([])));await settle();assert.ok(!container.textContent.includes("수집 이력을 확인하고 있어요"));
 });
-for(const path of [`/api/insurance/admin/weather/collection-jobs/${JOB.id}/attempts?limit=20`,`/api/insurance/admin/weather/collections/${COLLECTION.id}`])test(`기상 부가 근거 403은 실제 작업과 재시도를 모두 숨김: ${path}`,async()=>{
+for(const path of [`/api/insurance/admin/weather/collection-jobs/${JOB.id}/attempts?limit=20`,`/api/insurance/admin/weather/collections/${COLLECTION.id}/observations`])test(`기상 부가 근거 403은 실제 작업과 재시도를 모두 숨김: ${path}`,async()=>{
   fx.on("GET",`/api/insurance/admin/weather/collection-jobs/${JOB.id}`,json(200,{...JOB,lastCollectionId:COLLECTION.id})).on("GET",path,empty(403));
   await mount(`weather/${JOB.id}`,"");assert.ok($(".admin-access-error"));assert.equal($(".admin-weather-retry"),null);
 });
@@ -384,4 +391,12 @@ test("지급표 미등록은 승인 비활성 사유로 표시하고 보류는 �
   fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,review:{ready:false,approved:false,blockedReason:"PAYOUT_TABLE_MISSING",assessmentId:null,targetIndex:null,score:null,payoutBandId:null,amount:null,ruleVersion:null}}));
   await mount("claims/101");assert.match($(".review-decision").textContent,/지급표가 아직 등록되지/);
   assert.ok(byText(container,"button","승인 검토").disabled);assert.ok(!byText(container,"button","보류 검토").disabled);
+});
+
+test("도농 작업군만 있는 신규 접수도 상세와 작업명을 표시한다",async()=>{
+  fx.on("GET","/api/insurance/admin/claims/101",json(200,{...DETAIL,work:{...DETAIL.work,agreedWorkTypeCode:null,agreedWorkGroupId:"OPEN_FIELD_HARVEST"}}));
+  await mount("claims/101","");
+  assert.ok($(".review-workspace"));
+  assert.match($(".review-work-facts").textContent,/노지 수확/);
+  assert.ok(!container.textContent.includes("응답 내용을 확인하지 못했어요"));
 });

@@ -158,8 +158,7 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
           </button></>}
         </div>
         {employer && serverMode && <div className="farm-home-employer-stats" role="group" aria-label="내 공고 전체 집계">
-          {([["등록 공고", employerSummary?.postingCount, "건"], ["모집 중", employerSummary?.recruitingPostingCount, "건"],
-            ["지원자", employerSummary?.applicantCount, "명"], ["지원 대기", employerSummary?.pendingCount, "명"]] as const).map(([label, value, unit]) =>
+          {([["등록 공고", employerSummary?.postingCount, "건"], ["모집 중", employerSummary?.recruitingPostingCount, "건"]] as const).map(([label, value, unit]) =>
             <button type="button" className="farm-home-stat-card" key={label} onClick={onManage}><span>{label}</span><strong>{value ?? "—"}{unit}</strong><FarmIcon name="arrow" /></button>)}
         </div>}
       </section>
@@ -170,8 +169,9 @@ export function FarmHome({ displayName, employer, jobs, preferences, availableDa
     </div>
   );
 }
-export function FarmJobList({ onRefresh, employer, serverSearchContent, serverRegionContent, serverMatchedContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
+export function FarmJobList({ onRefresh, refreshDisabled = false, employer, serverSearchContent, serverRegionContent, serverMatchedContent, serverSearchKey, regionContent, jobs, mode, onModeChange, filters, onFilterChange, searchFilters, onSearchFilterChange, preferences, onSettings, onOpen, openDays, availableDates, favoriteIds = [], onToggleFavorite, serverMode = false, serverPending = false }: {
   onRefresh?: () => void;
+  refreshDisabled?: boolean;
   serverRegionContent?: ReactNode;
   serverMode?: boolean;
   serverPending?: boolean;
@@ -212,13 +212,14 @@ export function FarmJobList({ onRefresh, employer, serverSearchContent, serverRe
     <section className="farm-list" aria-labelledby="farm-list-title">
       <div className="farm-list-intro">
         <h2 id="farm-list-title">{employer ? "내 공고 관리" : "일자리 정보"}</h2>
+        {employer && onRefresh && <button type="button" className="farm-results-refresh" aria-label="내 공고 새로고침" title="내 공고 새로고침" disabled={refreshDisabled} onClick={onRefresh}><FarmIcon name="refresh" /></button>}
       </div>
       {!employer && <div className="farm-segmented farm-browse-modes" role="group" aria-label="일자리 메뉴">
         {browseModes.map((value) => (
           <button key={value} type="button" aria-pressed={value === mode} onClick={() => { if (value !== mode) onModeChange(value); }}>{value}</button>
         ))}
       </div>}
-      {mode === "일자리 상세검색" && <fieldset className="farm-server-search-fields" disabled={workerServerMode && !serverSearchContent}>{workerServerMode && serverSearchContent ? serverSearchContent : <FarmSearchEditor applied={searchFilters} jobs={jobs} onApply={onSearchFilterChange} regionContent={employer ? regionContent : undefined} onPanelChange={setSearchPanel} />}</fieldset>}
+      {mode === "일자리 상세검색" && <fieldset className="farm-server-search-fields" disabled={workerServerMode && !serverSearchContent}>{workerServerMode && serverSearchContent ? serverSearchContent : <FarmSearchEditor showTime={!employer} applied={searchFilters} jobs={jobs} onApply={onSearchFilterChange} regionContent={employer ? regionContent : undefined} onPanelChange={setSearchPanel} />}</fieldset>}
       {workerServerMode && mode === "지역별 일자리" && serverRegionContent}
       {!workerServerMode && mode === "맞춤 일자리" && (
         <section className="farm-search-note" aria-label="맞춤 조건">
@@ -326,7 +327,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
             <strong>{displayName || (employer ? "이온농장" : "김하루")}님</strong>
           </div>
         </div>
-        <div className="farm-profile-metrics" role="group" aria-label="내 일자리 현황">
+        <div className={employer ? "farm-profile-metrics farm-employer-profile-metrics" : "farm-profile-metrics"} role="group" aria-label="내 일자리 현황">
           {metrics.map(([label, count, unit], index) => (
             <button key={label} type="button" aria-pressed={onMetricSelect && (employer || index !== 0) ? activeMetric === label : undefined}
               aria-controls={!employer && index !== 0 ? "farm-profile-content" : undefined}
@@ -345,7 +346,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
                   }
                 } else onManage();
               }}>
-              <strong>{count}{unit ?? "건"}</strong><span>{label}</span>
+              <strong>{count}{unit ?? "건"}</strong><span>{label}</span>{employer && <FarmIcon name="arrow" />}
             </button>
           ))}
         </div>

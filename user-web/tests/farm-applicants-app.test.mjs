@@ -71,7 +71,7 @@ describe("진입 경로", () => {
     assert.deepEqual(listCalls(fx), [], "날짜를 고르기 전에는 지원자 조회 없음");
     await press(scheduleButtons()[0]);
     assert.equal(listCalls(fx).at(-1).url.split("?")[0], "/api/farm/job-postings/1/schedules/11/applications");
-    assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "PENDING", limit: "20" });
+    assert.deepEqual(queryOf(listCalls(fx).at(-1)), { status: "ALL", limit: "20" });
     assert.ok(text().includes("2026.12.20 지원자"));
     assert.ok(text().includes("가상 지원자 1") && text().includes("가상 지원자 2"));
     await press(byText(container, "button", "날짜별 모집 현황으로"));

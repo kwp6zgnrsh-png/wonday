@@ -61,12 +61,12 @@ afterEach(async () => { if (root) await unmount(); clock.restore(); });
 describe("고용주 홈 집계·목록", () => {
   test("홈 집계는 서버 요약(지원자 3명, 공고 합 4명 아님), 카드는 공고별 서버 인원, 시연 공고 미표시, 조회만", async () => {
     await mount(); await openFarm();
-    assert.deepEqual(stats(), { "등록 공고": "2건", "모집 중": "1건", "지원자": "3명", "지원 대기": "1명" });
+    assert.deepEqual(stats(), { "등록 공고": "2건", "모집 중": "1건" });
     assert.ok(text().includes("[가상] 사과 수확") && text().includes("[가상] 배 선별"));
     for (const title of LOCAL_TITLES) assert.ok(!text().includes(title), "시연 공고 미표시: " + title);
     const facts = [...container.querySelectorAll(".farm-home-job-facts")].map(f => f.textContent);
     assert.ok(facts.includes("지원 현황지원자 2명 · 지원 대기 1명"));
-    assert.match(text(), /조회 기준: /);
+    assert.doesNotMatch(text(), /조회 기준: /);
     assert.deepEqual(writes(), []);
     assert.ok(!fx.calls.some(c => c.url.includes("/csrf")));
     assert.ok(!fx.calls.some(c => c.url.startsWith("/api/farm/job-postings?")), "근로자 목록 API 미호출");
@@ -75,7 +75,7 @@ describe("고용주 홈 집계·목록", () => {
   test("조회 중: 집계 '—', 결과 '—건', 0건·빈 목록 안내 없음", async () => {
     const pending = deferred(); reply = () => pending.promise;
     await mount(); await openFarm();
-    assert.deepEqual(stats(), { "등록 공고": "—건", "모집 중": "—건", "지원자": "—명", "지원 대기": "—명" });
+    assert.deepEqual(stats(), { "등록 공고": "—건", "모집 중": "—건" });
     assert.match($(".farm-home-results").textContent, /—건/);
     assert.match(text(), /내 공고와 모집 현황을 불러오고 있어요/);
     assert.ok(!text().includes("조건에 맞는 등록 공고가 없어요"));
@@ -86,18 +86,18 @@ describe("고용주 홈 집계·목록", () => {
     reply = () => json(500, {});
     await mount(); await openFarm();
     assert.ok($(".farm-auth-error[role=alert]"));
-    assert.equal(stats()["지원 대기"], "—명");
+    assert.equal(stats()["등록 공고"], "—건");
     assert.ok(!text().includes("조건에 맞는 등록 공고가 없어요"));
     assert.ok(!/등록 공고\s*0건/.test($(".farm-home-results").textContent));
     reply = () => json(200, BODY());
     await press(byText(container, ".farm-auth-error button", "다시 조회"));
-    assert.equal(stats()["지원자"], "3명");
+    assert.equal(stats()["모집 중"], "1건");
   });
 
   test("실제 0건: 집계 0과 빈 목록 안내", async () => {
     reply = () => json(200, mineBody([]));
     await mount(); await openFarm();
-    assert.deepEqual(stats(), { "등록 공고": "0건", "모집 중": "0건", "지원자": "0명", "지원 대기": "0명" });
+    assert.deepEqual(stats(), { "등록 공고": "0건", "모집 중": "0건" });
     assert.match($(".farm-home-results").textContent, /0건/);
     assert.match(text(), /조건에 맞는 등록 공고가 없어요/);
   });
@@ -163,14 +163,14 @@ describe("내 공고·MY", () => {
   test("MY 집계: 등록 공고·모집 중·지원 대기는 서버 요약", async () => {
     await mount(); await openFarm(); await nav("MY");
     const metrics = [...container.querySelectorAll(".farm-profile-metrics button")].map(b => b.textContent);
-    assert.deepEqual(metrics, ["2건등록 공고", "1건모집 중", "1명지원 대기"]);
+    assert.deepEqual(metrics, ["2건등록 공고", "1건모집 중", "3명지원자", "1명지원 대기"]);
   });
 
   test("MY 조회 실패 → 집계 '—', 0건으로 표시하지 않음", async () => {
     reply = () => json(503, {});
     await mount(); await openFarm(); await nav("MY");
     const metrics = [...container.querySelectorAll(".farm-profile-metrics button")].map(b => b.textContent);
-    assert.deepEqual(metrics, ["—건등록 공고", "—건모집 중", "—명지원 대기"]);
+    assert.deepEqual(metrics, ["—건등록 공고", "—건모집 중", "—명지원자", "—명지원 대기"]);
   });
 });
 
@@ -185,7 +185,7 @@ describe("상세", () => {
     assert.ok(rows[0].includes("지원자2명") && rows[0].includes("지원 대기1명") && rows[0].includes("확정 인원1명") && rows[0].includes("남은 정원2명"));
     assert.ok(rows[1].includes("22:00–다음 날 06:00"), rows[1]);
     assert.ok(rows[1].includes("무급 휴게 없음"));
-    assert.match(text(), /지원자 2명 · 지원 대기 1명/);
+    assert.deepEqual([...container.querySelectorAll(".farm-posting-stats dd")].map(el=>el.textContent), ["2명", "1명"]);
     assert.deepEqual(writes(), []);
   });
 

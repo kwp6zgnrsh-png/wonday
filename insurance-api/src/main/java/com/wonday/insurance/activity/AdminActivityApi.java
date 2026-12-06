@@ -13,7 +13,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/activity-logs")
 public class AdminActivityApi {
     private final AdminActivityService activities;
-    public AdminActivityApi(AdminActivityService activities) { this.activities = activities; }
+    private final ActivityMonitorService monitor;
+    public AdminActivityApi(AdminActivityService activities,ActivityMonitorService monitor) { this.activities = activities;this.monitor=monitor; }
+
+    @GetMapping("/monitor")
+    public ResponseEntity<ActivityMonitorService.Page> monitor(@AuthenticationPrincipal MemberPrincipal admin,
+            @RequestParam java.time.LocalDate date, @RequestParam(defaultValue="ALL") String level,
+            @RequestParam(defaultValue="ALL") String service, @RequestParam(defaultValue="") String q,
+            @RequestParam(required=false) Integer hour,@RequestParam(required=false) String cursor,
+            @RequestParam(defaultValue="50") int limit) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(monitor.list(admin.memberId(),date,level,service,q,hour,cursor,limit));
+    }
 
     @GetMapping
     public ResponseEntity<AdminActivityService.Page> list(@AuthenticationPrincipal MemberPrincipal admin,
