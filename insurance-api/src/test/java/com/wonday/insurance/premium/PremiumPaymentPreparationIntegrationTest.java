@@ -361,6 +361,51 @@ class PremiumPaymentPreparationIntegrationTest {
 		assertThat(((Number)row().get("version")).longValue()).isEqualTo(1L);
 	}
 
+	@Test
+	@DisplayName("새 출금 준비는 청구에 저장된 시도 번호를 실행 계획에 포함한다")
+	void includesPersistedAttemptNumberInExecutionPlan() {
+		// 원뱅킹의 다음 시도 허용을 반영한 상태를 테스트 데이터로 준비한다.
+		jdbc.update("""
+			update premium_bill
+			set payment_attempt_number = 2,
+			    version = version + 1
+			where contract_id = ?
+			  and installment_number = 1
+			""", contractId);
+
+		Execute execution = execute(prepare());
+
+		assertThat(execution.request().attemptNumber()).isEqualTo(2L);
+		assertThat(execution.request().contractId()).isEqualTo(contractId);
+		assertThat(execution.request().installmentNumber()).isEqualTo(1L);
+
+		assertThat(execution.recovery()).isFalse();
+		assertThat(row().get("status")).isEqualTo("CONFIRMING");
+	}
+
+	@Test
+	@DisplayName("결과 확인 선점을 인계해도 기존 요청의 시도 번호를 유지한다")
+	void preservesAttemptNumberDuringRecovery() {
+		jdbc.update("""
+			update premium_bill
+			set payment_attempt_number = 2,
+			    version = version + 1
+			where contract_id = ?
+			  and installment_number = 1
+			""", contractId);
+
+		Execute first = execute(prepare());
+
+		expireLease();
+
+		Execute recovered = execute(prepare());
+
+		assertThat(recovered.recovery()).isTrue();
+		assertThat(recovered.request().attemptNumber()).isEqualTo(2L);
+		assertThat(recovered.request()).isEqualTo(first.request());
+		assertThat(recovered.leaseToken()).isNotEqualTo(first.leaseToken());
+	}
+
 	private PremiumPaymentPlan prepare() {
 		return preparation.prepare(memberId, contractId, 1);
 	}

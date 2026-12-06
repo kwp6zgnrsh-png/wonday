@@ -23,6 +23,7 @@ import com.wonday.insurance.banking.WonbankCommunicationException;
 import com.wonday.insurance.banking.WonbankPremiumPaymentClient;
 import com.wonday.insurance.banking.WonbankPremiumPaymentException;
 import com.wonday.insurance.banking.WonbankPremiumPaymentRequest;
+import com.wonday.insurance.banking.WonbankPremiumPaymentResolutionClient;
 import com.wonday.insurance.banking.WonbankPremiumPaymentResponse;
 import com.wonday.insurance.banking.WonbankPremiumTransactionQueryClient;
 import com.wonday.insurance.banking.WonbankPremiumTransactionResponse;
@@ -62,11 +63,14 @@ class PremiumPaymentServiceTest {
 	@Mock
 	private PremiumPaymentResultStore results;
 
+	@Mock
+	private WonbankPremiumPaymentResolutionClient resolutions;
+
 	private PremiumPaymentService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new PremiumPaymentService(preparations, payments, queries, results, 30L);
+		service = new PremiumPaymentService(preparations, payments, queries, results, resolutions, 30L);
 	}
 
 	@Test
@@ -197,6 +201,10 @@ class PremiumPaymentServiceTest {
 			new WonbankPremiumPaymentException(WonbankPremiumPaymentException.Reason.CONFLICT));
 		when(queries.find(plan.request(), ACCOUNT_REF)).thenReturn(Optional.empty());
 		when(results.defer(plan, "WONBANK_PREMIUM_CONFLICT", 30L)).thenReturn(pending);
+		when(resolutions.resolve(plan.request(), ACCOUNT_REF))
+			.thenThrow(new WonbankPremiumPaymentException(
+				WonbankPremiumPaymentException.Reason.CONFLICT
+			));
 
 		assertThat(pay()).isSameAs(pending);
 

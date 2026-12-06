@@ -100,6 +100,12 @@ class PremiumPaymentPreparationService {
 		WonbankPremiumDebitAccount account = debitAccounts.readForPayment(memberId);
 
 		LocalDateTime now = nowUtc();
+
+		if (automatic && !sources.isBeforeCoverageEnd(memberId, contractId, now)) {
+			throw new PremiumBillingException(HttpStatus.CONFLICT, "PREMIUM_AUTO_PAYMENT_NOT_ALLOWED",
+				"보장 기간이 종료된 계약은 신규 자동출금을 시작할 수 없습니다.");
+		}
+
 		String token = UUID.randomUUID().toString();
 
 		if (!automatic) {
@@ -162,7 +168,8 @@ class PremiumPaymentPreparationService {
 		LocalDateTime nextAttemptAt = bill.getNextAttemptAt();
 
 		if (bill.getStatus() != Status.READY || bill.getDueAt().isBefore(enabledAt) || now.isBefore(bill.getDueAt())
-			|| (nextAttemptAt != null && now.isBefore(nextAttemptAt))) {
+			|| (nextAttemptAt != null && now.isBefore(nextAttemptAt)) || !sources.isBeforeCoverageEnd(memberId,
+			contractId, now)) {
 			return Optional.empty();
 		}
 
@@ -246,7 +253,8 @@ class PremiumPaymentPreparationService {
 		}
 
 		WonbankPremiumPaymentRequest request = new WonbankPremiumPaymentRequest(bill.getContractId(),
-			bill.getInstallmentNumber(), bill.getExternalMemberId(), bill.getGrantRef(), bill.getAmount());
+			bill.getInstallmentNumber(), bill.getExternalMemberId(), bill.getGrantRef(), bill.getAmount(),
+			bill.getPaymentAttemptNumber());
 
 		return new PremiumPaymentPlan.Execute(memberId, bill.getId(), token, recovery, request,
 			bill.getSourceAccountRef());

@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.wonday.insurance.banking.WonbankCommunicationException;
 import com.wonday.insurance.banking.WonbankPremiumPaymentClient;
 import com.wonday.insurance.banking.WonbankPremiumPaymentException;
+import com.wonday.insurance.banking.WonbankPremiumPaymentResolutionClient;
+import com.wonday.insurance.banking.WonbankPremiumPaymentResolutionResponse;
 import com.wonday.insurance.banking.WonbankPremiumPaymentResponse;
 import com.wonday.insurance.banking.WonbankPremiumTransactionQueryClient;
 import com.wonday.insurance.banking.WonbankPremiumTransactionResponse;
@@ -24,9 +26,11 @@ class PremiumPaymentService {
 	private final WonbankPremiumTransactionQueryClient queries;
 	private final PremiumPaymentResultStore results;
 	private final long retryAfterSeconds;
+	private final WonbankPremiumPaymentResolutionClient resolutions;
 
 	PremiumPaymentService(PremiumPaymentPreparationService preparations, WonbankPremiumPaymentClient payments,
 		WonbankPremiumTransactionQueryClient queries, PremiumPaymentResultStore results,
+		WonbankPremiumPaymentResolutionClient resolutions,
 		@Value("${insurance.premium.confirmation-retry-seconds:30}") long retryAfterSeconds) {
 		if (retryAfterSeconds < 1 || retryAfterSeconds > 3600) {
 			throw new IllegalArgumentException("보험료 결과 재확인 간격은 1~3600초여야 합니다.");
@@ -36,14 +40,22 @@ class PremiumPaymentService {
 		this.payments = payments;
 		this.queries = queries;
 		this.results = results;
+		this.resolutions = resolutions;
 		this.retryAfterSeconds = retryAfterSeconds;
 	}
 
 	@Transactional(propagation = Propagation.NEVER)
 	public PremiumBillView pay(long memberId, long contractId, int installmentNumber) {
-		PremiumPaymentPlan plan = preparations.prepare(memberId, contractId, installmentNumber);
+		PremiumBillView result = execute(preparations.prepare(memberId, contractId, installmentNumber));
 
-		return execute(plan);
+		if (!"READY".equals(result.status())) {
+			return result;
+		}
+
+		// 이전 시도 차단과 새 동의 확인으로 READY가 된 경우에만
+		// 사용자의 이번 납부 요청에서 새 시도를 한 번 실행한다.
+		// 반복 루프로 무제한 재출금하지 않는다.
+		return execute(preparations.prepare(memberId, contractId, installmentNumber));
 	}
 
 	@Transactional(propagation = Propagation.NEVER)
@@ -136,9 +148,32 @@ class PremiumPaymentService {
 			return applyFoundTransaction(plan, found.get());
 		}
 
-		// 한 번의 실행에서 실패한 POST를 즉시 반복하지 않는다.
-		// 다음 복구 시점에 조회부터 다시 진행한다.
+		if ("WONBANK_PREMIUM_NOT_AUTHORIZED".equals(originalErrorCode) || "WONBANK_PREMIUM_CONFLICT".equals(
+			originalErrorCode)) {
+			return resolveRejectedAttempt(plan);
+		}
+
+		// 시간 초과나 통신 실패만으로 이전 시도를 종료하지 않는다.
 		return defer(plan, originalErrorCode);
+	}
+
+	private PremiumBillView resolveRejectedAttempt(Execute plan) {
+		WonbankPremiumPaymentResolutionResponse response;
+
+		try {
+			response = resolutions.resolve(plan.request(), plan.sourceAccountRef());
+		} catch (WonbankCommunicationException exception) {
+			return defer(plan, communicationCode(exception));
+		} catch (WonbankPremiumPaymentException exception) {
+			return defer(plan, paymentCode(exception));
+		}
+
+		// 원격 호출 오류 처리와 로컬 저장 오류 처리를 구분한다.
+		return switch (response.status()) {
+			case PAID -> results.complete(plan, response.payment());
+
+			case RETRY_ALLOWED -> results.reopenAfterResolution(plan, response, retryAfterSeconds);
+		};
 	}
 
 	private PremiumBillView applyFoundTransaction(Execute plan, WonbankPremiumTransactionResponse transaction) {

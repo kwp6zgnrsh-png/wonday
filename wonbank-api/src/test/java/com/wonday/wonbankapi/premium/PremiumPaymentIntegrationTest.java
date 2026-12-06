@@ -60,6 +60,7 @@ import com.wonday.wonbankapi.outbox.dto.TransactionSucceededEvent;
 import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
+import com.wonday.wonbankapi.premium.repository.PremiumPaymentControlRepository;
 import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
@@ -143,6 +144,9 @@ class PremiumPaymentIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private PremiumPaymentControlRepository controls;
+
 	@MockitoSpyBean
 	private BankEntryRepository entries;
 
@@ -165,6 +169,7 @@ class PremiumPaymentIntegrationTest {
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
+		controls.deleteAll();
 		grants.deleteAll();
 		links.deleteAll();
 		accounts.deleteAll();

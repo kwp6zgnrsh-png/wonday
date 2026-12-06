@@ -30,7 +30,6 @@ public class MemberLinkSecurityConfig {
 				"/api/internal/transactions", "/api/internal/transactions/**", "/api/internal/account-grants",
 				"/api/internal/account-grants/**")
 			.csrf(AbstractHttpConfigurer::disable)
-			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
 			.requestCache(AbstractHttpConfigurer::disable)
@@ -43,7 +42,8 @@ public class MemberLinkSecurityConfig {
 				.hasAuthority("FARM_SERVICE")
 
 				// 보험 서버의 보험료 납부·보험금 지급
-				.requestMatchers(HttpMethod.POST, "/api/internal/premium-payments", "/api/internal/claim-payouts")
+				.requestMatchers(HttpMethod.POST, "/api/internal/premium-payments",
+					"/api/internal/premium-payments/resolve", "/api/internal/claim-payouts")
 				.hasAuthority("INSURANCE_SERVICE")
 
 				// 농업 서버의 급여 결과 조회

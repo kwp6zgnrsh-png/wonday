@@ -1,10 +1,12 @@
 package com.wonday.insurance.premium;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.wonday.insurance.member.MemberAccessService;
@@ -52,5 +54,22 @@ class PremiumBillingSourceReader {
 		}
 
 		return sources.getFirst();
+	}
+
+	@Transactional(propagation = Propagation.MANDATORY)
+	public boolean isBeforeCoverageEnd(long memberId, long contractId, LocalDateTime nowUtc) {
+		Long count = entityManager.createQuery("""
+				select count(contract)
+				from InsuranceContract contract
+				where contract.id = :contractId
+				  and contract.memberId = :memberId
+				  and contract.coverageTo > :now
+				""", Long.class)
+			.setParameter("contractId", contractId)
+			.setParameter("memberId", memberId)
+			.setParameter("now", nowUtc)
+			.getSingleResult();
+
+		return count != null && count == 1L;
 	}
 }

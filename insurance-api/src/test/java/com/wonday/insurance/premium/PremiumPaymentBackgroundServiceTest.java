@@ -18,6 +18,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import com.wonday.insurance.banking.WonbankCommunicationException;
 import com.wonday.insurance.banking.WonbankPremiumPaymentClient;
 import com.wonday.insurance.banking.WonbankPremiumPaymentRequest;
+import com.wonday.insurance.banking.WonbankPremiumPaymentResolutionClient;
 import com.wonday.insurance.banking.WonbankPremiumPaymentResponse;
 import com.wonday.insurance.banking.WonbankPremiumTransactionQueryClient;
 import com.wonday.insurance.banking.WonbankPremiumTransactionResponse;
@@ -48,6 +49,9 @@ class PremiumPaymentBackgroundServiceTest {
 	private PremiumPaymentPreparationService preparations;
 
 	@Mock
+	private WonbankPremiumPaymentResolutionClient resolutions;
+
+	@Mock
 	private WonbankPremiumPaymentClient payments;
 
 	@Mock
@@ -60,7 +64,7 @@ class PremiumPaymentBackgroundServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new PremiumPaymentService(preparations, payments, queries, results, 30L);
+		service = new PremiumPaymentService(preparations, payments, queries, results, resolutions, 30L);
 	}
 
 	@Test

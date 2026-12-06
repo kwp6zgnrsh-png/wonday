@@ -11,9 +11,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -291,6 +295,73 @@ class PremiumAutoPaymentEffectiveTimeIntegrationTest {
 			assertThat(recovered.request()).isEqualTo(first.request());
 			assertThat(recovered.sourceAccountRef()).isEqualTo(first.sourceAccountRef());
 			assertThat(recovered.leaseToken()).isNotEqualTo(first.leaseToken());
+		});
+	}
+
+	@ParameterizedTest
+	@CsvSource({"1, true", "0, false", "-1, false"})
+	@DisplayName("보장 종료 직전에는 자동출금이 가능하고 종료 시각부터는 조회·선점·활성화를 차단한다")
+	void appliesSameCoverageBoundary(long remainingMicros, boolean allowed) {
+		LocalDateTime coverageTo = NOW.plusNanos(remainingMicros * 1000L);
+
+		jdbc.update("""
+			update insurance_contract
+			set coverage_to = ?
+			where id = ?
+			""", coverageTo, contractId);
+
+		if (allowed) {
+			assertThat(reader.findAutomaticPayments(20)).containsExactly(candidate());
+
+			autoPayments.enable(memberId, contractId);
+
+			assertThat(preparation.prepareAutomatic(candidate())).isPresent();
+		} else {
+			Map<String, Object> before = row();
+
+			assertThat(reader.findAutomaticPayments(20)).isEmpty();
+			assertThat(preparation.prepareAutomatic(candidate())).isEmpty();
+
+			assertThatThrownBy(() -> autoPayments.enable(memberId, contractId)).isInstanceOfSatisfying(
+				PremiumBillingException.class,
+				exception -> assertThat(exception.getCode()).isEqualTo("PREMIUM_AUTO_PAYMENT_NOT_ALLOWED"));
+
+			assertThat(row()).isEqualTo(before);
+		}
+	}
+
+	@Test
+	@DisplayName("만기 전에 시작한 거래는 종료 시각 이후에도 기존 요청으로 확인한다")
+	void confirmsPaymentStartedBeforeCoverageEnded() {
+		PremiumPaymentPlan firstPlan = preparation.prepareAutomatic(candidate()).orElseThrow();
+
+		assertThat(firstPlan).isInstanceOf(Execute.class);
+
+		Execute first = (Execute)firstPlan;
+
+		// 신규 출금은 만기 전에 시작했고, 이후 만기와 선점 만료가 도래한 상태.
+		jdbc.update("""
+			update insurance_contract
+			set coverage_to = ?
+			where id = ?
+			""", NOW, contractId);
+
+		jdbc.update("""
+			update premium_bill
+			set lease_until = ?,
+			    version = version + 1
+			where id = ?
+			""", NOW, billId);
+
+		assertThat(reader.findAutomaticPayments(20)).isEmpty();
+		assertThat(reader.findConfirmations(20)).containsExactly(candidate());
+
+		PremiumPaymentPlan recovered = preparation.prepareConfirmation(candidate()).orElseThrow();
+
+		assertThat(recovered).isInstanceOfSatisfying(Execute.class, execution -> {
+			assertThat(execution.recovery()).isTrue();
+			assertThat(execution.request()).isEqualTo(first.request());
+			assertThat(execution.leaseToken()).isNotEqualTo(first.leaseToken());
 		});
 	}
 

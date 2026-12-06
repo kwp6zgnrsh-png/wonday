@@ -27,9 +27,11 @@ public class PremiumPaymentService {
 
 	public static final String OPERATION = "PREMIUM_PAYMENT";
 
-	private static final String FINGERPRINT_VERSION = "wonbank:idempotency:premium-payment:v2";
+	private static final String FINGERPRINT_V3 = "wonbank:idempotency:premium-payment:v3";
 
-	private static final String LEGACY_FINGERPRINT_VERSION = "wonbank:idempotency:premium-payment:v1";
+	private static final String FINGERPRINT_V2 = "wonbank:idempotency:premium-payment:v2";
+
+	private static final String FINGERPRINT_V1 = "wonbank:idempotency:premium-payment:v1";
 
 	private final IdempotencyService idempotencyService;
 	private final PremiumPaymentProcessor processor;
@@ -58,31 +60,45 @@ public class PremiumPaymentService {
 	}
 
 	private String calculateFingerprint(PremiumPaymentRequest request) {
-		MessageDigest digest = createRequestDigest(request, FINGERPRINT_VERSION);
+		MessageDigest digest = createRequestDigest(request, FINGERPRINT_V3);
 
+		updateField(digest, Long.toString(request.attemptNumber()));
 		updateField(digest, Long.toString(request.amount()));
 		updateField(digest, "KRW");
 
-		return HexFormat.of().formatHex(digest.digest());
+		return finish(digest);
 	}
 
+	// 과거 형식에는 시도 번호가 없으므로 최초 시도에만 대응한다.
 	private boolean matchesLegacyFingerprint(PremiumPaymentRequest request, String storedFingerprint,
 		String storedPayload) {
+		if (request.attemptNumber() != 1L) {
+			return false;
+		}
+
+		MessageDigest v2Digest = createRequestDigest(request, FINGERPRINT_V2);
+
+		updateField(v2Digest, Long.toString(request.amount()));
+		updateField(v2Digest, "KRW");
+
+		if (storedFingerprint.equals(finish(v2Digest))) {
+			return true;
+		}
+
+		// v1은 당시 공용 계좌가 지문에 포함돼 있다.
+		// 현재 설정 대신 저장된 성공 응답의 계좌를 사용한다.
 		PremiumPaymentResponse storedResponse = objectMapper.readValue(storedPayload, PremiumPaymentResponse.class);
 
 		String originalInsurerAccountRef = Objects.requireNonNull(storedResponse.insurerAccountRef(),
 			"기존 보험료 수납 응답에 공용 계좌 참조값이 없습니다.");
 
-		MessageDigest digest = createRequestDigest(request, LEGACY_FINGERPRINT_VERSION);
+		MessageDigest v1Digest = createRequestDigest(request, FINGERPRINT_V1);
 
-		// 기존 v1과 동일한 필드 순서를 유지한다.
-		updateField(digest, originalInsurerAccountRef);
-		updateField(digest, Long.toString(request.amount()));
-		updateField(digest, "KRW");
+		updateField(v1Digest, originalInsurerAccountRef);
+		updateField(v1Digest, Long.toString(request.amount()));
+		updateField(v1Digest, "KRW");
 
-		String legacyFingerprint = HexFormat.of().formatHex(digest.digest());
-
-		return storedFingerprint.equals(legacyFingerprint);
+		return storedFingerprint.equals(finish(v1Digest));
 	}
 
 	private MessageDigest createRequestDigest(PremiumPaymentRequest request, String version) {
@@ -104,6 +120,10 @@ public class PremiumPaymentService {
 
 		digest.update(length);
 		digest.update(bytes);
+	}
+
+	private String finish(MessageDigest digest) {
+		return HexFormat.of().formatHex(digest.digest());
 	}
 
 	private MessageDigest sha256() {

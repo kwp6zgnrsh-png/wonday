@@ -60,8 +60,8 @@ class BankSchemaMigrationTest {
 	private Flyway flyway;
 
 	@Test
-	@DisplayName("Flyway가 V10까지 적용하여 12개 테이블을 생성하고 재실행하지 않는다")
-	void flywayCreatesTwelveTablesAndDoesNotReapplyMigrations() {
+	@DisplayName("Flyway가 V11까지 적용하여 13개 테이블을 생성하고 재실행하지 않는다")
+	void flywayCreatesThirteenTablesAndDoesNotReapplyMigrations() {
 		assertThat(jdbc.queryForList("""
 			select table_name
 			from information_schema.tables
@@ -69,13 +69,89 @@ class BankSchemaMigrationTest {
 			  and table_name <> 'flyway_schema_history'
 			""", String.class)).containsExactlyInAnyOrder("bank_customer", "bank_account", "external_member_link",
 			"account_access_grant", "account_verification", "bank_transaction", "bank_entry", "idempotency_request",
-			"outbox_event", "bank_crypto_key_registry", "one_won_verification", "bank_notification");
+			"outbox_event", "bank_crypto_key_registry", "one_won_verification", "bank_notification",
+			"premium_payment_control");
 
-		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("10");
+		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("11");
 
 		flyway.validate();
 
 		assertThat(flyway.migrate().migrationsExecuted).isZero();
+	}
+
+	@Test
+	@Transactional
+	@DisplayName("보험료 출금 제어는 회차 중복과 잘못된 금액·시도 번호·버전·시각을 거절한다")
+	void premiumPaymentControlsEnforceBusinessKeyAndValidState() {
+		jdbc.update("""
+			insert into premium_payment_control (
+			    contract_id,
+			    installment_number,
+			    external_member_id,
+			    amount,
+			    attempt_number,
+			    created_at,
+			    updated_at,
+			    version
+			)
+			values (
+			    123,
+			    1,
+			    '42',
+			    10000,
+			    1,
+			    '2026-12-06 01:00:00',
+			    '2026-12-06 01:00:00',
+			    0
+			)
+			""");
+
+		assertThatThrownBy(() -> jdbc.update("""
+			insert into premium_payment_control (
+			    contract_id,
+			    installment_number,
+			    external_member_id,
+			    amount,
+			    attempt_number,
+			    created_at,
+			    updated_at,
+			    version
+			)
+			values (
+			    123,
+			    1,
+			    '43',
+			    20000,
+			    1,
+			    '2026-12-06 01:00:00',
+			    '2026-12-06 01:00:00',
+			    0
+			)
+			""")).isInstanceOf(DataIntegrityViolationException.class);
+
+		assertCheck(() -> jdbc.update("""
+			update premium_payment_control
+			set amount = 0
+			where contract_id = 123 and installment_number = 1
+			"""), "ck_premium_payment_control_amount");
+
+		assertCheck(() -> jdbc.update("""
+			update premium_payment_control
+			set attempt_number = 0
+			where contract_id = 123 and installment_number = 1
+			"""), "ck_premium_payment_control_attempt");
+
+		assertCheck(() -> jdbc.update("""
+			update premium_payment_control
+			set version = -1
+			where contract_id = 123 and installment_number = 1
+			"""), "ck_premium_payment_control_version");
+
+		assertCheck(() -> jdbc.update("""
+			update premium_payment_control
+			set updated_at = '2026-12-06 00:59:59'
+			where contract_id = 123 and installment_number = 1
+			"""), "ck_premium_payment_control_time");
 	}
 
 	@Test

@@ -42,6 +42,7 @@ class PremiumPaymentCandidateReader {
 				     and setting.enabledAt is not null
 				     and bill.dueAt >= setting.enabledAt
 				     and contract.status = 'ACTIVE'
+				     and contract.coverageTo > :now
 				     and contract.termsAccepted = true
 				     and bill.status = :status
 				     and bill.dueAt <= :now

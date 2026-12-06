@@ -472,6 +472,25 @@ class PremiumAutoPaymentApiIntegrationTest {
 		verifyNoInteractions(http);
 	}
 
+	@Test
+	@DisplayName("저장 상태가 ACTIVE여도 보장 기간이 끝났으면 자동출금 신청을 거절한다")
+	void rejectsExpiredCoverageEvenWhenStoredStatusIsActive() throws Exception {
+		jdbc.update("""
+			update insurance_contract
+			set coverage_to = ?,
+			    status = 'ACTIVE'
+			where id = ?
+			""", nowUtc().minusSeconds(1), contractId);
+
+		enable(memberSession)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code")
+				.value("PREMIUM_AUTO_PAYMENT_NOT_ALLOWED"));
+
+		assertThat(settingCount()).isZero();
+		verifyNoInteractions(http);
+	}
+
 	private int enableConcurrently(CountDownLatch ready, CountDownLatch start) throws Exception {
 		ready.countDown();
 

@@ -470,9 +470,9 @@ V2는 응답의 `nationalityType`도 필수이며 요청과 같아야 한다. �
 | 회차 직접 납부 | POST `/api/contracts/{contractId}/premium-payments/{installmentNumber}` | 완료 200 / 결과 확인 중 202 |
 | 자동출금 설정 조회·활성화·해제 | GET / PUT / DELETE `/api/contracts/{contractId}/auto-payment` | 200 / 200 / 204 |
 
-모두 본인 계약을 사용하는 WORKER 세션이 필요하며 POST·PUT·DELETE에는 최신 CSRF 토큰을 보낸다. 자동출금은 **설정 시각 이상인 납기의 회차부터** 적용하고, 설정 이전에 납기가 지난 미납분은 직접 납부한다. 해제 후 다시 설정하면 새 설정 시각을 적용한다. 설정을 계속 유지하는 동안 발생한 적용 대상 회차의 미납은 재시도할 수 있다.
+모두 본인 계약을 사용하는 WORKER 세션이 필요하며 POST·PUT·DELETE에는 최신 CSRF 토큰을 보낸다. 자동출금은 **설정 시각 이상인 납기의 회차부터** 적용하고, 설정 이전에 납기가 지난 미납분은 직접 납부한다. 해제 후 다시 설정하면 새 설정 시각을 적용한다. 설정을 계속 유지하는 동안 발생한 적용 대상 회차의 미납은 보장 만기 전에 자동 재시도할 수 있다. 신규 자동출금 후보·선점·활성화는 모두 `coverageTo > 현재 시각`을 요구하며, 만기와 같은 시각부터 차단한다. 만기 전에 시작한 거래의 결과 확인은 계속한다.
 
-자동출금 설정 API 자체는 출금하지 않는다. 신규 자동출금 배치와 기존 거래 확인 배치는 기본 비활성화이며 각각 `INSURANCE_PREMIUM_AUTO_PAYMENT_ENABLED`, `INSURANCE_PREMIUM_CONFIRMATION_ENABLED`로 켠다. 기존 거래 확인은 자동출금 해제 후에도 필요하며, 조회 결과가 없으면 같은 업무 키·요청 스냅샷으로 재전송할 수 있다. `202 CONFIRMING`을 실패로 단정하거나 신규 업무 건으로 재요청하지 않는다.
+자동출금 설정 API 자체는 출금하지 않는다. 신규 자동출금 배치와 기존 거래 확인 배치는 기본 비활성화이며 각각 `INSURANCE_PREMIUM_AUTO_PAYMENT_ENABLED`, `INSURANCE_PREMIUM_CONFIRMATION_ENABLED`로 켠다. 기존 거래 확인은 자동출금 해제 후에도 필요하며, 조회 결과가 없으면 같은 업무 키·요청 스냅샷으로 재전송할 수 있다. `202 CONFIRMING`을 실패로 단정하거나 신규 업무 건으로 재요청하지 않는다. 동의 거절·충돌 후 거래가 조회되지 않으면 보험 서버가 원뱅킹의 `/api/internal/premium-payments/resolve`로 이전 시도를 정리한다. 기존 성공이면 그 결과를 저장하고, 이전 시도 차단과 다음 번호 발급 및 새 동의 확인이 모두 끝난 경우에만 같은 회차를 다시 납부한다. 직접 납부는 JSON 응답 형식을 매핑 조건으로 선언하여 지원하지 않는 Accept 요청을 출금 전에 406으로 거절한다.
 
 [요청 예시·응답 상태·재시도·운영 설정·테스트 안내](insurance-api/docs/premium-payments.md)를 참고한다. 보험금 지급 요청과 원뱅킹 거래 결과 콜백 수신은 후속 구현 범위다.
 

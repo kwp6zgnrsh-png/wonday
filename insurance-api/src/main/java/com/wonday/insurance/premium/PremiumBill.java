@@ -78,6 +78,9 @@ class PremiumBill {
 	@Column(name = "requested_at")
 	private LocalDateTime requestedAt;
 
+	@Column(name = "payment_attempt_number", nullable = false)
+	private long paymentAttemptNumber = 1L;
+
 	@Nullable
 	@Column(name = "transaction_ref", length = 36)
 	private String transactionRef;
@@ -147,6 +150,56 @@ class PremiumBill {
 		bill.updatedAt = created;
 
 		return bill;
+	}
+
+	void reopenWithNextAttempt(String workerLeaseToken, long expectedAttemptNumber, long nextAttemptNumber,
+		String expectedGrantRef, String newGrantRef, LocalDateTime nowUtc) {
+		LocalDateTime now = normalizeTime(nowUtc);
+
+		requireLeaseOwner(workerLeaseToken, now);
+
+		if (paymentAttemptNumber != expectedAttemptNumber) {
+			throw new IllegalStateException("현재 청구의 출금 시도 번호가 변경되었습니다.");
+		}
+
+		if (paymentAttemptNumber == Long.MAX_VALUE || nextAttemptNumber != paymentAttemptNumber + 1L) {
+			throw new IllegalArgumentException("원뱅킹이 허용한 바로 다음 출금 시도 번호가 필요합니다.");
+		}
+
+		String previousGrant = normalizeUuid(expectedGrantRef);
+		String replacementGrant = normalizeUuid(newGrantRef);
+
+		if (externalMemberId == null || sourceAccountRef == null || grantRef == null || requestedAt == null) {
+			throw new IllegalStateException("정리할 기존 출금 요청 정보가 없습니다.");
+		}
+
+		if (!grantRef.equals(previousGrant)) {
+			throw new IllegalStateException("원뱅킹에서 정리한 이전 출금 동의가 일치하지 않습니다.");
+		}
+
+		if (grantRef.equals(replacementGrant)) {
+			throw new IllegalArgumentException("이전 동의와 다른 새 출금 동의가 필요합니다.");
+		}
+
+		if (transactionRef != null || insurerAccountRef != null || completedAt != null) {
+			throw new IllegalStateException("성공 결과가 있는 청구는 다시 납부할 수 없습니다.");
+		}
+
+		// 모든 검증이 끝난 뒤 다음 시도의 준비 상태로 전환한다.
+		paymentAttemptNumber = nextAttemptNumber;
+		status = Status.READY;
+
+		externalMemberId = null;
+		sourceAccountRef = null;
+		grantRef = null;
+		requestedAt = null;
+
+		leaseToken = null;
+		leaseUntil = null;
+		nextAttemptAt = null;
+		lastErrorCode = null;
+
+		touch(now);
 	}
 
 	void startPayment(String externalMemberId, String sourceAccountRef, String grantRef, String leaseToken,
@@ -334,29 +387,17 @@ class PremiumBill {
 		LocalDateTime now = normalizeTime(nowUtc);
 
 		if (status != Status.READY) {
-			throw new IllegalStateException(
-				"출금 전 청구만 직접 납부 대기 시간을 해제할 수 있습니다."
-			);
+			throw new IllegalStateException("출금 전 청구만 직접 납부 대기 시간을 해제할 수 있습니다.");
 		}
 
-		if (externalMemberId != null
-			|| sourceAccountRef != null
-			|| grantRef != null
-			|| requestedAt != null
-			|| leaseToken != null
-			|| leaseUntil != null
-			|| transactionRef != null
-			|| insurerAccountRef != null
+		if (externalMemberId != null || sourceAccountRef != null || grantRef != null || requestedAt != null
+			|| leaseToken != null || leaseUntil != null || transactionRef != null || insurerAccountRef != null
 			|| completedAt != null) {
-			throw new IllegalStateException(
-				"기존 수납 요청이 있는 청구의 대기 시간을 해제할 수 없습니다."
-			);
+			throw new IllegalStateException("기존 수납 요청이 있는 청구의 대기 시간을 해제할 수 없습니다.");
 		}
 
 		if (now.isBefore(dueAt)) {
-			throw new IllegalStateException(
-				"납부 예정일 이전에는 직접 납부할 수 없습니다."
-			);
+			throw new IllegalStateException("납부 예정일 이전에는 직접 납부할 수 없습니다.");
 		}
 
 		if (nextAttemptAt == null && lastErrorCode == null) {

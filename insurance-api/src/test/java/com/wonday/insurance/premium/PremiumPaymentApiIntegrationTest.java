@@ -413,8 +413,26 @@ class PremiumPaymentApiIntegrationTest {
 		verifyNoInteractions(http);
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"application/xml", "text/plain"})
+	@DisplayName("지원하지 않는 응답 형식은 출금 전에 406으로 거절하고 청구를 변경하지 않는다")
+	void rejectsUnsupportedAcceptBeforePayment(String accept) throws Exception {
+		Map<String, Object> before = row();
+
+		mvc.perform(
+				post(API, contractId, 1).session(memberSession).with(csrf()).accept(MediaType.parseMediaType(accept)))
+			.andExpect(status().isNotAcceptable());
+
+		assertThat(row()).isEqualTo(before);
+		assertThat(row().get("status")).isEqualTo("READY");
+		assertThat(row().get("requested_at")).isNull();
+		assertThat(row().get("transaction_ref")).isNull();
+
+		verifyNoInteractions(http);
+	}
+
 	private ResultActions pay(MockHttpSession session) throws Exception {
-		return mvc.perform(post(API, contractId, 1).session(session).with(csrf()));
+		return mvc.perform(post(API, contractId, 1).session(session).with(csrf()).accept(MediaType.APPLICATION_JSON));
 	}
 
 	private void stubPostSuccess() {

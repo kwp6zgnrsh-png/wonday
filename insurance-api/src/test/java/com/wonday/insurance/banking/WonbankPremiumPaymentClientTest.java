@@ -96,7 +96,9 @@ class WonbankPremiumPaymentClientTest {
 
 		JsonNode sent = objectMapper.readTree(body.getValue());
 
-		assertThat(sent.size()).isEqualTo(5);
+		assertThat(sent.size()).isEqualTo(6);
+		assertThat(sent.get("attemptNumber").isIntegralNumber()).isTrue();
+		assertThat(sent.get("attemptNumber").longValue()).isEqualTo(1L);
 		assertThat(sent.get("contractId").isIntegralNumber()).isTrue();
 		assertThat(sent.get("contractId").longValue()).isEqualTo(CONTRACT_ID);
 		assertThat(sent.get("installmentNumber").isIntegralNumber()).isTrue();
@@ -112,6 +114,38 @@ class WonbankPremiumPaymentClientTest {
 		verifyNoMoreInteractions(http);
 	}
 
+	@Test
+	@DisplayName("두 번째 출금 시도 번호를 JSON 정수로 전송한다")
+	void transmitsSecondAttemptNumber() {
+		stubResponse(200, SUCCESS);
+
+		WonbankPremiumPaymentRequest secondAttempt =
+			new WonbankPremiumPaymentRequest(
+				CONTRACT_ID,
+				INSTALLMENT,
+				MEMBER_ID,
+				GRANT_REF,
+				AMOUNT,
+				2L
+			);
+
+		client.pay(secondAttempt, ACCOUNT_REF);
+
+		ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+
+		verify(http).post(eq(PATH), body.capture());
+
+		JsonNode sent = objectMapper.readTree(body.getValue());
+
+		assertThat(sent.get("attemptNumber").isIntegralNumber()).isTrue();
+		assertThat(sent.get("attemptNumber").longValue()).isEqualTo(2L);
+		assertThat(sent.get("contractId").longValue()).isEqualTo(CONTRACT_ID);
+		assertThat(sent.get("installmentNumber").longValue()).isEqualTo(INSTALLMENT);
+		assertThat(sent.get("grantRef").asString()).isEqualTo(GRANT_REF);
+
+		verifyNoMoreInteractions(http);
+	}
+	
 	@Test
 	@DisplayName("과거 성공 응답의 보험사 계좌가 달라도 정상 결과로 읽는다")
 	void acceptsOriginalInsurerAccountFromReplay() {

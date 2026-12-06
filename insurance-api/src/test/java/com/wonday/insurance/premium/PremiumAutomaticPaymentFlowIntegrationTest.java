@@ -16,6 +16,8 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -66,6 +68,14 @@ class PremiumAutomaticPaymentFlowIntegrationTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private PremiumPaymentService paymentService;
+
+	@Autowired
+	private ObjectMapper objectMapper;
+
+	private static final String RESOLUTION_PATH = "/api/internal/premium-payments/resolve";
 
 	@MockitoBean
 	private WonbankHttpClient http;
@@ -198,6 +208,161 @@ class PremiumAutomaticPaymentFlowIntegrationTest {
 
 		verify(http, times(1)).post(eq(BANK_POST), anyString());
 		verify(http, never()).get(anyString());
+	}
+
+	@Test
+	@DisplayName("거절된 이전 시도를 정리한 뒤 새 계좌와 동의로 같은 회차를 납부한다")
+	void retriesRejectedPaymentWithReplacementGrant() {
+		String newAccountRef = "88888888-8888-4888-8888-888888888888";
+
+		String newGrantRef = "77777777-7777-4777-8777-777777777777";
+
+		when(http.get(anyString())).thenReturn(new WonbankHttpResponse(404, """
+			{"code":"TRANSACTION_NOT_FOUND"}
+			"""));
+
+		when(http.post(eq(RESOLUTION_PATH), anyString())).thenAnswer(invocation -> {
+			assertOutsideTransaction();
+
+			return new WonbankHttpResponse(200, """
+				{
+				  "contractId": %d,
+				  "installmentNumber": 1,
+				  "attemptNumber": 1,
+				  "status": "RETRY_ALLOWED",
+				  "nextAttemptNumber": 2,
+				  "payment": null
+				}
+				""".formatted(contractId));
+		});
+
+		when(http.post(eq(BANK_POST), anyString())).thenAnswer(invocation -> {
+			assertOutsideTransaction();
+
+			String body = invocation.getArgument(1);
+			JsonNode request = objectMapper.readTree(body);
+
+			if (request.get("attemptNumber").longValue() == 1L) {
+				assertThat(request.get("grantRef").asString()).isEqualTo(GRANT_REF);
+
+				return new WonbankHttpResponse(403, """
+					{"code":"PREMIUM_PAYMENT_NOT_AUTHORIZED"}
+					""");
+			}
+
+			assertThat(request.get("attemptNumber").longValue()).isEqualTo(2L);
+			assertThat(request.get("grantRef").asString()).isEqualTo(newGrantRef);
+
+			return new WonbankHttpResponse(200, paymentJson().replace(ACCOUNT_REF, newAccountRef));
+		});
+
+		// 새 동의가 없으면 이전 스냅샷을 유지한다.
+		PremiumBillView first = paymentService.pay(memberId, contractId, 1);
+
+		assertThat(first.status()).isEqualTo("CONFIRMING");
+		assertThat(row().get("grant_ref")).isEqualTo(GRANT_REF);
+		assertThat(row().get("last_error_code")).isEqualTo("WONBANK_NEW_GRANT_REQUIRED");
+		assertThat(((Number)row().get("payment_attempt_number")).longValue()).isEqualTo(1L);
+
+		// 새 동의 등록과 재확인 시각 도래를 테스트 데이터로 준비한다.
+		jdbc.update("""
+			update wonbank_account_link
+			set account_ref = ?,
+			    grant_ref = ?,
+			    verified_at = ?,
+			    linked_at = ?,
+			    unlinked_at = null,
+			    version = version + 1
+			where member_id = ?
+			  and purpose = 'PREMIUM_PAYMENT'
+			""", newAccountRef, newGrantRef, NOW, NOW, memberId);
+
+		jdbc.update("""
+			update premium_bill
+			set next_attempt_at = ?
+			where id = ?
+			""", NOW, billId);
+
+		PremiumBillView paid = paymentService.pay(memberId, contractId, 1);
+
+		assertThat(paid.status()).isEqualTo("PAID");
+		assertThat(paid.transactionRef()).isEqualTo(transactionRef);
+
+		assertThat(row().get("source_account_ref")).isEqualTo(newAccountRef);
+		assertThat(row().get("grant_ref")).isEqualTo(newGrantRef);
+		assertThat(((Number)row().get("payment_attempt_number")).longValue()).isEqualTo(2L);
+
+		Map<String, Object> completed = row();
+
+		paymentService.pay(memberId, contractId, 1);
+
+		assertThat(row()).isEqualTo(completed);
+
+		// 이전 요청 두 번과 새 시도 한 번. 완료 후 재요청은 추가 POST가 없다.
+		verify(http, times(3)).post(eq(BANK_POST), anyString());
+		verify(http, times(2)).post(eq(RESOLUTION_PATH), anyString());
+	}
+
+	@Test
+	@DisplayName("정리 응답에서 기존 성공을 확인하면 새 시도를 시작하지 않는다")
+	void completesExistingSuccessFromResolution() {
+		when(http.post(eq(BANK_POST), anyString())).thenReturn(new WonbankHttpResponse(409, """
+			{"code":"PREMIUM_PAYMENT_CONFLICT"}
+			"""));
+
+		when(http.get(anyString())).thenReturn(new WonbankHttpResponse(404, """
+			{"code":"TRANSACTION_NOT_FOUND"}
+			"""));
+
+		when(http.post(eq(RESOLUTION_PATH), anyString())).thenAnswer(invocation -> {
+			assertOutsideTransaction();
+
+			return new WonbankHttpResponse(200, """
+				{
+				  "contractId": %d,
+				  "installmentNumber": 1,
+				  "attemptNumber": 1,
+				  "status": "PAID",
+				  "nextAttemptNumber": null,
+				  "payment": %s
+				}
+				""".formatted(contractId, paymentJson()));
+		});
+
+		PremiumBillView result = paymentService.pay(memberId, contractId, 1);
+
+		assertThat(result.status()).isEqualTo("PAID");
+		assertThat(result.transactionRef()).isEqualTo(transactionRef);
+		assertThat(((Number)row().get("payment_attempt_number")).longValue()).isEqualTo(1L);
+
+		paymentService.pay(memberId, contractId, 1);
+
+		verify(http, times(1)).post(eq(BANK_POST), anyString());
+		verify(http, times(1)).post(eq(RESOLUTION_PATH), anyString());
+	}
+
+	@Test
+	@DisplayName("정리 응답도 시간 초과이면 시도 번호와 기존 동의를 유지한다")
+	void preservesOriginalAttemptWhenResolutionTimesOut() {
+		when(http.post(eq(BANK_POST), anyString())).thenReturn(new WonbankHttpResponse(403, """
+			{"code":"PREMIUM_PAYMENT_NOT_AUTHORIZED"}
+			"""));
+
+		when(http.get(anyString())).thenReturn(new WonbankHttpResponse(404, """
+			{"code":"TRANSACTION_NOT_FOUND"}
+			"""));
+
+		when(http.post(eq(RESOLUTION_PATH), anyString())).thenThrow(
+			new WonbankCommunicationException(WonbankCommunicationException.Reason.TIMEOUT));
+
+		PremiumBillView result = paymentService.pay(memberId, contractId, 1);
+
+		assertThat(result.status()).isEqualTo("CONFIRMING");
+		assertThat(row().get("grant_ref")).isEqualTo(GRANT_REF);
+		assertThat(row().get("source_account_ref")).isEqualTo(ACCOUNT_REF);
+		assertThat(row().get("last_error_code")).isEqualTo("WONBANK_TIMEOUT");
+
+		assertThat(((Number)row().get("payment_attempt_number")).longValue()).isEqualTo(1L);
 	}
 
 	@Test

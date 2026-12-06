@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -14,8 +15,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.wonday.insurance.banking.WonbankPremiumPaymentRequest;
+import com.wonday.insurance.banking.WonbankPremiumPaymentResolutionResponse;
 import com.wonday.insurance.banking.WonbankPremiumPaymentResponse;
 import com.wonday.insurance.banking.WonbankPremiumTransactionResponse;
+import com.wonday.insurance.banklink.WonbankPremiumDebitAccount;
+import com.wonday.insurance.banklink.WonbankPremiumDebitAccountReader;
 import com.wonday.insurance.premium.PremiumBill.Status;
 import com.wonday.insurance.premium.PremiumPaymentPlan.Execute;
 
@@ -31,6 +35,7 @@ class PremiumPaymentResultStore {
 	private final PremiumBillRepository bills;
 	private final EntityManager entityManager;
 	private final Clock clock;
+	private final WonbankPremiumDebitAccountReader debitAccounts;
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
 	public PremiumBillView complete(Execute plan, WonbankPremiumPaymentResponse response) {
@@ -154,13 +159,66 @@ class PremiumPaymentResultStore {
 
 		entityManager.refresh(bill, LockModeType.PESSIMISTIC_WRITE);
 
-		if (!Objects.equals(bill.getId(), plan.billId()) || bill.getAmount() != request.amount()
-			|| !request.externalMemberId().equals(bill.getExternalMemberId()) || !request.grantRef()
-			.equals(bill.getGrantRef()) || !plan.sourceAccountRef().equals(bill.getSourceAccountRef())) {
+		if (!Objects.equals(bill.getId(), plan.billId()) || bill.getPaymentAttemptNumber() != request.attemptNumber()
+			|| bill.getAmount() != request.amount() || !request.externalMemberId().equals(bill.getExternalMemberId())
+			|| !request.grantRef().equals(bill.getGrantRef()) || !plan.sourceAccountRef()
+			.equals(bill.getSourceAccountRef())) {
 			throw contextChanged();
 		}
 
 		return bill;
+	}
+
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+	public PremiumBillView reopenAfterResolution(Execute plan, WonbankPremiumPaymentResolutionResponse response,
+		long retryAfterSeconds) {
+		Objects.requireNonNull(plan, "기존 수납 준비 정보가 필요합니다.");
+		Objects.requireNonNull(response, "출금 시도 정리 결과가 필요합니다.");
+
+		if (retryAfterSeconds < 1 || retryAfterSeconds > 3600) {
+			throw new IllegalArgumentException("재확인 간격은 1~3600초여야 합니다.");
+		}
+
+		WonbankPremiumPaymentRequest request = plan.request();
+		Long nextAttemptNumber = response.nextAttemptNumber();
+
+		if (response.status() != WonbankPremiumPaymentResolutionResponse.Status.RETRY_ALLOWED
+			|| response.contractId() != request.contractId()
+			|| response.installmentNumber() != request.installmentNumber()
+			|| response.attemptNumber() != request.attemptNumber() || response.payment() != null
+			|| request.attemptNumber() == Long.MAX_VALUE || nextAttemptNumber == null
+			|| nextAttemptNumber != request.attemptNumber() + 1L) {
+			throw invalidResponse();
+		}
+
+		PremiumBill bill = lockBill(plan);
+
+		if (!ownsCurrentLease(bill, plan, nowUtc())) {
+			return PremiumBillView.from(bill);
+		}
+
+		Optional<WonbankPremiumDebitAccount> replacement = debitAccounts.findReplacementForPayment(plan.memberId(),
+			request.grantRef());
+
+		LocalDateTime now = nowUtc();
+
+		if (!ownsCurrentLease(bill, plan, now)) {
+			return PremiumBillView.from(bill);
+		}
+
+		if (replacement.isEmpty()) {
+			// 원뱅킹에서 이전 시도는 차단했더라도
+			// 새 동의가 없으면 기존 요청 정보를 유지한다.
+			bill.deferConfirmation(plan.leaseToken(), "WONBANK_NEW_GRANT_REQUIRED", now.plusSeconds(retryAfterSeconds),
+				now);
+		} else {
+			bill.reopenWithNextAttempt(plan.leaseToken(), request.attemptNumber(), nextAttemptNumber,
+				request.grantRef(), replacement.orElseThrow().grantRef(), now);
+		}
+
+		bills.flush();
+
+		return PremiumBillView.from(bill);
 	}
 
 	private boolean ownsCurrentLease(PremiumBill bill, Execute plan, LocalDateTime now) {

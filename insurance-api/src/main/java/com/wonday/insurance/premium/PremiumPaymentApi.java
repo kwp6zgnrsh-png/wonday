@@ -2,6 +2,7 @@ package com.wonday.insurance.premium;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 /* kwp6zgnrsh */
 @RestController
-@RequestMapping("/api/contracts/{contractId}/premium-payments")
+@RequestMapping(value = "/api/contracts/{contractId}/premium-payments", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequiredArgsConstructor
 class PremiumPaymentApi {
 

@@ -55,11 +55,12 @@ public class PremiumPaymentProcessor {
 	private final Clock clock;
 	private final String bankCode;
 	private final TransactionOutboxService outboxService;
+	private final PremiumPaymentControlService controls;
 
 	public PremiumPaymentProcessor(BankCustomerRepository customers, ExternalMemberLinkRepository links,
 		BankAccountRepository accounts, AccountAccessGrantRepository grants, BankTransactionRepository transactions,
 		BankEntryRepository entries, TransactionOutboxService outboxService, InsurerAccountSettings insurerSettings,
-		Clock clock, @Value("${wonbank.account.bank-code}") String bankCode) {
+		Clock clock, @Value("${wonbank.account.bank-code}") String bankCode, PremiumPaymentControlService controls) {
 		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
 			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
 		}
@@ -74,6 +75,7 @@ public class PremiumPaymentProcessor {
 		this.insurerSettings = insurerSettings;
 		this.clock = clock;
 		this.bankCode = bankCode;
+		this.controls = controls;
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
@@ -83,6 +85,9 @@ public class PremiumPaymentProcessor {
 		}
 
 		Objects.requireNonNull(request, "보험료 수납 요청이 필요합니다.");
+
+		// 회차별 제어 행을 잠근 뒤, 동의 생성·철회와 동일하게 고객부터 잠근다.
+		controls.bindForPayment(request);
 
 		VerificationTarget memberTarget = links.findTargetByServiceCodeAndExternalMemberIdAndRevokedAtIsNull(
 			ServiceCode.INSURANCE, request.externalMemberId()).orElseThrow(this::unauthorized);

@@ -22,6 +22,7 @@ import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -93,6 +94,9 @@ class PremiumPaymentProcessorTest {
 	@Captor
 	private ArgumentCaptor<Iterable<BankEntry>> entryCaptor;
 
+	@Mock
+	private PremiumPaymentControlService controls;
+
 	private PremiumPaymentProcessor processor;
 	private BankCustomer customer;
 	private BankCustomer insurer;
@@ -150,8 +154,9 @@ class PremiumPaymentProcessorTest {
 		assertThat(source.getBalance()).isEqualTo(10_000L);
 		assertThat(destination.getBalance()).isEqualTo(10_200L);
 
-		InOrder lockOrder = inOrder(customers, links, accounts, grants);
+		InOrder lockOrder = inOrder(controls, customers, links, accounts, grants);
 
+		lockOrder.verify(controls).bindForPayment(REQUEST);
 		lockOrder.verify(customers).findForAccountGrantById(CUSTOMER_ID);
 		lockOrder.verify(links).findForGrantByIdAndCustomerId(LINK_ID, CUSTOMER_ID);
 		lockOrder.verify(accounts).findForBalanceChangeById(Math.min(sourceId, destination.getId()));
@@ -421,9 +426,26 @@ class PremiumPaymentProcessorTest {
 		order.verify(outboxService).recordSucceeded(any(BankTransaction.class));
 	}
 
+	@Test
+	@DisplayName("시도 번호 검증이 실패하면 고객·계좌 조회와 거래 저장을 하지 않는다")
+	void stopsBeforeFinancialAccessWhenAttemptIsRejected() {
+		ResponseStatusException failure = new ResponseStatusException(HttpStatus.CONFLICT, "이미 차단된 출금 시도입니다.");
+
+		doThrow(failure).when(controls).bindForPayment(REQUEST);
+
+		assertThatThrownBy(() -> processor.process(ServiceCode.INSURANCE, REQUEST)).isSameAs(failure);
+
+		verify(controls).bindForPayment(REQUEST);
+
+		verifyNoInteractions(customers, links, accounts, grants, transactions, entries, outboxService);
+
+		assertThat(source.getBalance()).isEqualTo(20_000L);
+		assertThat(destination.getBalance()).isEqualTo(200L);
+	}
+
 	private PremiumPaymentProcessor processorWithClock(Clock clock) {
 		return new PremiumPaymentProcessor(customers, links, accounts, grants, transactions, entries, outboxService,
-			new InsurerAccountSettings(INSURER_REF), clock, "020");
+			new InsurerAccountSettings(INSURER_REF), clock, "020", controls);
 	}
 
 	private void prepareCustomer() {

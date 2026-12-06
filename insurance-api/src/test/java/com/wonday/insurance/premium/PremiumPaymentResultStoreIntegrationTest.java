@@ -209,6 +209,49 @@ class PremiumPaymentResultStoreIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("청구의 시도 번호가 바뀌면 이전 시도의 완료와 재예약을 모두 거절한다")
+	void rejectsResultsFromPreviousAttempt() {
+		jdbc.update("""
+			update premium_bill
+			set payment_attempt_number = 2,
+			    version = version + 1
+			where id = ?
+			""", billId);
+
+		Map<String, Object> before = row();
+
+		// 기존 plan은 시도 번호 1번이다.
+		assertBillingFailure(() -> store.complete(plan, payment()), HttpStatus.CONFLICT,
+			"PREMIUM_PAYMENT_CONTEXT_CHANGED");
+
+		assertBillingFailure(() -> store.defer(plan, "WONBANK_TIMEOUT", 30L), HttpStatus.CONFLICT,
+			"PREMIUM_PAYMENT_CONTEXT_CHANGED");
+
+		assertThat(row()).isEqualTo(before);
+	}
+
+	@Test
+	@DisplayName("현재 시도 번호와 일치하는 성공 결과는 정상 저장한다")
+	void completesCurrentAttempt() {
+		jdbc.update("""
+			update premium_bill
+			set payment_attempt_number = 2,
+			    version = version + 1
+			where id = ?
+			""", billId);
+
+		Execute currentPlan = new Execute(memberId, billId, FIRST_TOKEN, false,
+			new WonbankPremiumPaymentRequest(contractId, 1L, Long.toString(memberId), GRANT_REF, 11_600L, 2L),
+			ACCOUNT_REF);
+
+		PremiumBillView result = store.complete(currentPlan, payment());
+
+		assertThat(result.status()).isEqualTo("PAID");
+		assertThat(result.transactionRef()).isEqualTo(transactionRef);
+		assertThat(((Number)row().get("payment_attempt_number")).longValue()).isEqualTo(2L);
+	}
+
+	@Test
 	@DisplayName("선점 인계 후 이전 작업자의 완료와 재예약은 반영하지 않는다")
 	void ignoresPreviousWorker() {
 		jdbc.update("""

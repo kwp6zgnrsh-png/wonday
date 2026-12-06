@@ -67,6 +67,11 @@ class PremiumAutoPaymentService {
 
 		LocalDateTime now = nowUtc();
 
+		if (!sources.isBeforeCoverageEnd(memberId, contractId, now)) {
+			throw new PremiumBillingException(HttpStatus.CONFLICT, "PREMIUM_AUTO_PAYMENT_NOT_ALLOWED",
+				"보장 기간이 종료된 계약은 자동출금을 신청할 수 없습니다.");
+		}
+
 		PremiumAutoPayment setting = existing.orElseGet(() -> PremiumAutoPayment.create(contractId, now));
 
 		setting.enable(now);
