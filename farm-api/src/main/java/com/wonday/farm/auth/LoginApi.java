@@ -1,5 +1,9 @@
 package com.wonday.farm.auth;
 
+import com.wonday.farm.member.signup.serialization.SignupStringDeserializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -9,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class LoginApi {
+    private static final Logger log = LoggerFactory.getLogger(LoginApi.class);
     private final AuthenticationManager authentication;
     private final SessionAuthenticationStrategy sessions;
     private final SecurityContextRepository contexts;
@@ -45,13 +51,22 @@ public class LoginApi {
             SecurityContextHolder.setContext(context);
             contexts.saveContext(context, request, response);
             return ResponseEntity.noContent().build();
+        } catch (AuthenticationServiceException unavailable) {
+            // 원시 예외 메시지·스택에는 쿼리나 식별정보가 포함될 수 있어 타입만 남긴다.
+            log.error("LOGIN_AUTHENTICATION_SERVICE_FAILURE type={} causeType={}",
+                unavailable.getClass().getSimpleName(), unavailable.getCause() == null
+                    ? "none" : unavailable.getCause().getClass().getSimpleName());
+            SecurityContextHolder.clearContext();
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         } catch (AuthenticationException rejected) {
             SecurityContextHolder.clearContext();
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
     }
 
-    record LoginRequest(@NotBlank @Size(max = 100) String loginId, @NotBlank String password) {
+    record LoginRequest(
+            @NotBlank @Size(max = 100) @JsonDeserialize(using = SignupStringDeserializer.class) String loginId,
+            @NotBlank @JsonDeserialize(using = SignupStringDeserializer.class) String password) {
         @Override public String toString() { return "LoginRequest[redacted]"; }
     }
 }

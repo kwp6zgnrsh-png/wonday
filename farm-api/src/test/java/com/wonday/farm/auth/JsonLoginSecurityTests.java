@@ -1,6 +1,10 @@
 package com.wonday.farm.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.jayway.jsonpath.JsonPath;
@@ -15,6 +19,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,11 +36,13 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class JsonLoginSecurityTests {
     static final String PASSWORD = " p&w+=한 ";
     @Autowired MockMvc mvc;
+    @MockitoSpyBean AuthenticationManager authentication;
     @TestConfiguration(proxyBeanMethods = false)
     static class Accounts {
         @Bean UserDetailsService accounts(PasswordEncoder encoder) {
             String normal = encoder.encode(PASSWORD), limit = encoder.encode("a".repeat(69) + "한");
             return login -> {
+                if (login.equals("lookup-down")) throw new DataAccessResourceFailureException("synthetic database unavailable");
                 if (!java.util.Set.of("worker", "employer", "limit").contains(login)) throw new UsernameNotFoundException("not found");
                 return new FarmPrincipal(7L, login, login.equals("limit") ? limit : normal, "JSON 로그인 검증", login.equals("employer") ? MemberRole.EMPLOYER : MemberRole.WORKER);
             };
@@ -76,6 +86,29 @@ class JsonLoginSecurityTests {
             mvc.perform(authorize(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body),session,csrf(session))).andExpect(status().isBadRequest());
             mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
         }
+    }
+    @Test void numericAndBooleanCredentialsAre400BeforeAuthentication() throws Exception {
+        clearInvocations(authentication);
+        for (String body : java.util.List.of(
+                "{\"loginId\":123,\"password\":\"secret\"}",
+                "{\"loginId\":true,\"password\":\"secret\"}",
+                "{\"loginId\":\"worker\",\"password\":123}",
+                "{\"loginId\":\"worker\",\"password\":false}")) {
+            var session = new MockHttpSession();
+            mvc.perform(authorize(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body),
+                session, csrf(session))).andExpect(status().isBadRequest());
+            assertThat(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)).isNull();
+            mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
+        }
+        verify(authentication, never()).authenticate(any());
+    }
+    @Test void accountLookupFailureKeepsAnonymousSessionWithoutRotation() throws Exception {
+        var session = new MockHttpSession(); session.setNew(false);
+        String oldId = session.getId(), token = csrf(session);
+        mvc.perform(authorize(login("lookup-down", PASSWORD), session, token)).andExpect(status().isUnauthorized());
+        assertThat(session.getId()).isEqualTo(oldId);
+        assertThat(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)).isNull();
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
     }
     @Test void bcryptLimitStillCountsUtf8BytesAndPreservesExactPassword() throws Exception {
         var session = new MockHttpSession(); String token = csrf(session), boundary = "a".repeat(69) + "한";

@@ -22,8 +22,9 @@ user-web의 농업 로그인·세션 복원·로그아웃은 farm-api와 연결�
 서버 기준 경로는 /api/auth/...이고 프록시가 /api/farm을 /api로 바꾼다.
 요청에는 credentials: same-origin과 cache: no-store를 사용한다.
 FARMSESSION 쿠키는 브라우저·서버가 관리하며 JavaScript로 읽거나 저장하지 않는다.
-로그인 본문은 `JSON.stringify({ loginId, password })`로 전송한다. URL 쿼리는 400, 폼 등 JSON 이외 형식은 415, JSON 구문/필수 필드 오류는 400이다. 비밀번호 오류·미등록 계정·UTF-8 72바이트 초과는 401이며, 세션 ID 교체·로그인 후 CSRF 토큰 재발급은 유지한다.
+로그인 본문은 `JSON.stringify({ loginId, password })`로 전송한다. URL 쿼리는 400, 폼 등 JSON 이외 형식은 415, JSON 구문/필수 필드 오류와 loginId·password의 비문자열(숫자·불리언 등) 타입은 400이다. 비밀번호 오류·미등록 계정·UTF-8 72바이트 초과는 401이며, 세션 ID 교체·로그인 후 CSRF 토큰 재발급은 유지한다.
 비밀번호·CSRF·회원 응답을 localStorage/sessionStorage/console에 저장하지 않는다.
+내부 계정 조회 장애는 기존과 같이 401로 응답하되 서버에 LOGIN_AUTHENTICATION_SERVICE_FAILURE와 예외 타입만 ERROR로 기록한다. 로그인ID·비밀번호·원시 예외 메시지/스택은 기록하지 않고, 단순 자격 증명 불일치는 이 장애 로그에 포함하지 않는다.
 
 실제 역할은 /me의 WORKER·EMPLOYER다. 로그인 전 역할 탭은 화면 선택만 위한 값이며 서버 권한을 부여하지 않는다.
 선택한 탭과 다른 역할로 로그인해도 실제 서버 역할의 화면을 사용한다.
@@ -114,10 +115,12 @@ location /api/farm/ {
 주소와 포트는 배포 서버의 실제 농업 서버 실행 설정에 맞춘다.
 보험 경로를 덮어쓰거나 공통 /api/auth 경로를 브라우저에서 직접 사용하지 않는다.
 
-## 검증 범위
+## 검증 방법
 
-사용자 요청에 따라 단위·통합·화면 테스트, 서버 실행, 실제 로그인 HTTP 요청, 커밋·푸시는 실행하지 않는다.
-확인은 TypeScript 컴파일·변경 파일 ESLint·공백/변경 범위의 정적 확인으로 한정한다.
-실제 세션 쿠키·CSRF·배포 프록시·브라우저 로그인은 사용자 수동 확인과 후속 검증이 필요하다.
+PR CI는 기존 도농 단위 테스트에 더해 다음 DB 없는 보안 MVC 검사를 별도 단계로 실행한다.
 
-정적 확인 결과: TypeScript tsc -b 통과, 변경한 TS/TSX·Vite 설정 ESLint --max-warnings 0 통과, 공백·충돌 표시 검사 통과. 보험 프록시 설정의 기존 구간이 그대로인 것도 확인했다.
+```shell
+./gradlew --no-daemon integrationTest --tests com.wonday.farm.auth.JsonLoginSecurityTests
+```
+
+필터 체인·세션/CSRF 교체·역할·로그아웃·JSON 타입 오류·계정 조회 장애를 검사한다. 이 명령은 전체 Docker/MySQL 통합 검증을 대신하지 않는다. 배포 환경의 실제 쿠키·프록시·브라우저 연결은 별도 확인한다.

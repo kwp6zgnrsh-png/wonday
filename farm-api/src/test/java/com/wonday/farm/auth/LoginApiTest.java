@@ -4,6 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.slf4j.LoggerFactory;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import com.wonday.farm.member.MemberRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +34,14 @@ class LoginApiTest {
     private final LoginApi api = new LoginApi(manager, sessions, contexts);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
-    @AfterEach void clear() { SecurityContextHolder.clearContext(); }
+    private final Logger logger = (Logger) LoggerFactory.getLogger(LoginApi.class);
+    private final ListAppender<ILoggingEvent> events = new ListAppender<>();
+    @BeforeEach void captureLoginLog() { events.start(); logger.addAppender(events); }
+    @AfterEach void clear() {
+        logger.detachAppender(events);
+        events.stop();
+        SecurityContextHolder.clearContext();
+    }
 
     @Test void authenticatesWithOriginalPasswordAndSavesOnlyAfterSessionStrategy() {
         var principal = new FarmPrincipal(7L, "worker", "hash", "테스트 근로자", MemberRole.WORKER);
@@ -57,6 +72,24 @@ class LoginApiTest {
         assertThat(result.getBody()).isNull();
         assertThat(request.getSession(false)).isNull();
         verifyNoInteractions(sessions, contexts);
+        assertThat(events.list).isEmpty();
+    }
+    @Test void accountLookupFailureLogsOnlyDiagnosticTypesAndNeverSavesAuthentication() {
+        var cause = new DataAccessResourceFailureException("private account worker-secret password-secret query");
+        when(manager.authenticate(any())).thenThrow(new InternalAuthenticationServiceException("private provider detail", cause));
+        var result = api.login(new LoginApi.LoginRequest("worker-secret", "password-secret"), request, response);
+        assertThat(result.getStatusCode().value()).isEqualTo(401);
+        assertThat(result.getBody()).isNull();
+        assertThat(request.getSession(false)).isNull();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verifyNoInteractions(sessions, contexts);
+        assertThat(events.list).hasSize(1);
+        var event = events.list.getFirst();
+        assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+        assertThat(event.getFormattedMessage()).contains("LOGIN_AUTHENTICATION_SERVICE_FAILURE",
+            "InternalAuthenticationServiceException", "DataAccessResourceFailureException")
+            .doesNotContain("worker-secret", "password-secret", "private", "query");
+        assertThat(event.getThrowableProxy()).isNull();
     }
     @Test void rejectedSessionCannotPersistAuthentication() {
         var authenticated = UsernamePasswordAuthenticationToken.authenticated("worker", null, java.util.List.of());
