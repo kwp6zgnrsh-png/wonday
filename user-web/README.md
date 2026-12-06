@@ -141,7 +141,7 @@ export default defineConfig([
 | 기능 | 웹 요청 | 처리 |
 |---|---|---|
 | 가입 | `POST /api/insurance/auth/signup` | 이름·아이디·비밀번호·내/외국인 구분 전송. 생성 후 로그인은 별도로 수행 |
-| 로그인 | `GET /api/insurance/auth/csrf` → `POST /api/insurance/auth/login` → `GET /api/insurance/auth/me` | form-urlencoded 로그인 후 실제 세션 회원 확인 |
+| 로그인 | `GET /api/insurance/auth/csrf` → `POST /api/insurance/auth/login` → `GET /api/insurance/auth/me` | JSON 문자열 `loginId`·`password`와 CSRF 헤더로 로그인 후 실제 세션 회원 확인 |
 | 상태 복원 | `GET /api/insurance/auth/me` | 401은 미로그인, 서버 오류는 재확인 안내 |
 | 로그아웃 | 새 CSRF 조회 → `POST /api/insurance/auth/logout` | 204 확인 후 화면 상태 초기화. 실패 시 회원 상태 유지 |
 

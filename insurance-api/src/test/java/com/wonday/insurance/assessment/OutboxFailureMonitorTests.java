@@ -1,5 +1,7 @@
 package com.wonday.insurance.assessment;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -30,8 +32,7 @@ class OutboxFailureMonitorTests {
 
     @Test void failureAfterKoreanMidnightUsesFailureDateAndLatestAttemptTimeNotCreationDate() throws Exception {
         var fixture=new WeatherAssessmentRecoveryFixtures(jdbc,json).create();
-        var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED)
-            .formField("loginId",fixture.adminLogin()).formField("password",WeatherAssessmentRecoveryFixtures.PASSWORD))
+        var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(fixture.adminLogin(), WeatherAssessmentRecoveryFixtures.PASSWORD)))
             .andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
         var created=LocalDateTime.parse("2026-12-02T14:59:50"); // GMT+9 23:59:50
         var failed=LocalDateTime.parse("2026-12-02T15:00:05");  // GMT+9 following day 00:00:05

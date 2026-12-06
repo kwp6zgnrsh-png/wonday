@@ -11,13 +11,14 @@ afterEach(() => timers.restore());
 const csrf = () => fx.on("GET", "/api/insurance/auth/csrf", json(200, CSRF));
 const signup = { loginId: " new-worker ", name: " 가입 이름 ", password: "sample-&+password", nationalityType: "FOREIGN" };
 
-test("보험 로그인은 CSRF → form POST → /me 검증, 쿠키·헤더·비밀번호 인코딩 유지", async () => {
+test("보험 로그인은 CSRF → JSON POST → /me 검증, 쿠키·헤더·비밀번호 원문 유지", async () => {
   csrf().on("POST", "/api/insurance/auth/login", empty(204)).on("GET", "/api/insurance/auth/me", json(200, WORKER));
   assert.deepEqual(await api.loginInsurance(" worker ", "pass +&한글"), WORKER);
   assert.deepEqual(fx.calls.map(c => c.url), ["/api/insurance/auth/csrf", "/api/insurance/auth/login", "/api/insurance/auth/me"]);
   const post = fx.calls[1];
-  assert.equal(post.init.body.get("loginId"), "worker");
-  assert.equal(post.init.body.get("password"), "pass +&한글");
+  assert.equal(post.init.headers["Content-Type"], "application/json");
+  assert.equal(typeof post.init.body, "string");
+  assert.deepEqual(JSON.parse(post.init.body), { loginId: "worker", password: "pass +&한글" });
   assert.equal(post.init.headers[CSRF.headerName], CSRF.token);
   for (const call of fx.calls) { assert.equal(call.init.credentials, "same-origin"); assert.equal(call.init.cache, "no-store"); assert.equal(call.init.redirect, "error"); }
 });

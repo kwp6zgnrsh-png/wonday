@@ -1,5 +1,7 @@
 package com.wonday.insurance.banklink;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import com.wonday.insurance.banking.WonbankCommunicationException;
 import com.wonday.insurance.banking.WonbankHttpClient;
 import com.wonday.insurance.banking.WonbankHttpResponse;
@@ -537,9 +539,7 @@ class WonbankAccountLinkIntegrationTest {
 
 	private MockHttpSession login(String loginId) throws Exception {
 		MvcResult result = mvc.perform(post("/api/auth/login").with(csrf())
-			.contentType(MediaType.APPLICATION_FORM_URLENCODED)
-			.formField("loginId", loginId)
-			.formField("password", PASSWORD)).andExpect(status().isNoContent()).andReturn();
+			.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(loginId, PASSWORD))).andExpect(status().isNoContent()).andReturn();
 
 		return Objects.requireNonNull((MockHttpSession)result.getRequest().getSession(false));
 	}

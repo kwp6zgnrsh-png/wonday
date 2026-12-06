@@ -1,14 +1,25 @@
 package com.wonday.insurance.config;
 
-import com.wonday.insurance.member.LoginFormRequestFilter;
+import com.wonday.insurance.member.LoginRequestFilter;
 import com.wonday.insurance.member.AdminDemoProperties;
 import com.wonday.insurance.member.AdminDemoSessionGuard;
 import com.wonday.insurance.member.PublicAdminProperties;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import jakarta.servlet.DispatcherType;
+import java.util.List;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -27,7 +38,7 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokens, AdminDemoProperties demo, PublicAdminProperties publicAdmin) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokens, SecurityContextRepository contexts, AdminDemoProperties demo, PublicAdminProperties publicAdmin) throws Exception {
 		return http
 			.authorizeHttpRequests(auth -> auth
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
@@ -85,16 +96,10 @@ public class SecurityConfig {
 				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 			.requestCache(AbstractHttpConfigurer::disable)
 			.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
-			.addFilterBefore(new LoginFormRequestFilter(), UsernamePasswordAuthenticationFilter.class)
+			.addFilterBefore(new LoginRequestFilter(), UsernamePasswordAuthenticationFilter.class)
 			.addFilterBefore(new AdminDemoSessionGuard(demo, publicAdmin), AnonymousAuthenticationFilter.class)
-			.formLogin(login -> login
-				.loginPage("/api/auth/login")
-				.loginProcessingUrl("/api/auth/login")
-				.usernameParameter("loginId")
-				.successHandler((request, response, authentication) ->
-					response.setStatus(HttpStatus.NO_CONTENT.value()))
-				.failureHandler((request, response, exception) ->
-					response.setStatus(HttpStatus.UNAUTHORIZED.value())))
+			.securityContext(context -> context.securityContextRepository(contexts).requireExplicitSave(true))
+			.formLogin(AbstractHttpConfigurer::disable)
 			.logout(logout -> logout
 				.logoutUrl("/api/auth/logout")
 				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
@@ -103,6 +108,22 @@ public class SecurityConfig {
 
 	@Bean
 	CsrfTokenRepository csrfTokenRepository() { return new HttpSessionCsrfTokenRepository(); }
+
+	@Bean
+	AuthenticationManager authenticationManager(UserDetailsService users, PasswordEncoder encoder) {
+		var provider = new DaoAuthenticationProvider(users);
+		provider.setPasswordEncoder(encoder);
+		return new ProviderManager(provider);
+	}
+
+	@Bean
+	SecurityContextRepository securityContextRepository() { return new HttpSessionSecurityContextRepository(); }
+
+	@Bean
+	SessionAuthenticationStrategy sessionAuthenticationStrategy(CsrfTokenRepository csrfTokens) {
+		return new CompositeSessionAuthenticationStrategy(List.of(
+			new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrfTokens)));
+	}
 
 	@Bean
 	PasswordEncoder passwordEncoder() {

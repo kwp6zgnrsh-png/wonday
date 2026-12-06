@@ -41,7 +41,7 @@
 아래 요청 경로는 보험 API 직접 호출 기준이다. 웹의 보험 프록시를 사용하면 `/api/insurance/` 경로로 변환한다. 보험 사용자 API에는 `INSURANCESESSION` 쿠키를 유지하며 WORKER 권한과 본인 계약을 사용한다.
 
 1. `GET /api/auth/csrf`로 CSRF 토큰을 조회한다.
-2. `POST /api/auth/login`에 `application/x-www-form-urlencoded`로 `loginId`, `password`를 보내고 토큰 헤더를 함께 전달한다.
+2. `POST /api/auth/login`에 `application/json` 본문으로 `loginId`, `password`를 보내고 토큰 헤더를 함께 전달한다.
 3. 로그인 성공 후 CSRF 토큰을 다시 조회한다.
 4. POST·PUT·DELETE 요청에 새 토큰을 응답의 `headerName` 이름으로 전달한다. JSON 요청은 `Content-Type: application/json`, 응답은 `Accept: application/json`을 사용한다.
 

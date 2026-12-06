@@ -1,5 +1,7 @@
 package com.wonday.insurance.activity;
 
+import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -181,7 +183,7 @@ class AdminActivityTests {
     }
     private Account account(String role) throws Exception {
         String login="activity-"+UUID.randomUUID();long id=insert("insert into member(login_id,password_hash,name,role) values (?,?,?,?)",login,passwords.encode("test-password"),"로그 담당자",role);
-        var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_FORM_URLENCODED).formField("loginId",login).formField("password","test-password"))
+        var session=(MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(login, "test-password")))
             .andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
         return new Account(id,session);
     }
