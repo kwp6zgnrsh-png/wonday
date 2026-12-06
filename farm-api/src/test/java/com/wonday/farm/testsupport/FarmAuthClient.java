@@ -67,11 +67,27 @@ public final class FarmAuthClient implements AutoCloseable {
 
 	public HttpResponse<String> post(String path, String contentType, String body, CsrfHeader csrf)
 			throws IOException, InterruptedException {
+		return post(path, contentType, body, csrf, java.util.Map.of());
+	}
+
+	// 기존 호출은 그대로 두고 요청 키가 필요한 실제 HTTP 검증에만 헤더를 추가한다.
+	public HttpResponse<String> post(String path, String contentType, String body, CsrfHeader csrf,
+			java.util.Map<String, String> headers) throws IOException, InterruptedException {
 		var request = request(path).header("Content-Type", contentType);
+		headers.forEach(request::header);
 		if (csrf != null) {
 			request.header(csrf.name(), csrf.value());
 		}
 		return client.send(request.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+			HttpResponse.BodyHandlers.ofString());
+	}
+
+	// 사유 보완의 실제 PUT도 기존 세션 쿠키·CSRF·요청 제한을 그대로 사용한다.
+	public HttpResponse<String> put(String path, String contentType, String body, CsrfHeader csrf)
+			throws IOException, InterruptedException {
+		var request = request(path).header("Content-Type", contentType);
+		if (csrf != null) request.header(csrf.name(), csrf.value());
+		return client.send(request.PUT(HttpRequest.BodyPublishers.ofString(body)).build(),
 			HttpResponse.BodyHandlers.ofString());
 	}
 

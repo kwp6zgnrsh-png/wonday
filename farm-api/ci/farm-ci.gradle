@@ -1,0 +1,134 @@
+// CI 전용 작업. 로컬 test/fullTest와 known-defect 제외 정책은 변경하지 않는다.
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.Exec
+import org.gradle.api.tasks.testing.Test
+import org.gradle.testing.jacoco.tasks.JacocoReport
+import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
+
+sourceSets {
+    ciSupport {
+        java.srcDirs = ['ci/java']
+        compileClasspath = sourceSets.test.runtimeClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+}
+def inventoryFile = layout.buildDirectory.file('ci/integration-inventory.json')
+def inventory = tasks.register('ciIntegrationInventory', JavaExec) {
+    dependsOn tasks.named('testClasses'), tasks.named('ciSupportClasses')
+    classpath = sourceSets.ciSupport.runtimeClasspath
+    mainClass = 'com.wonday.farm.ci.IntegrationInventory'
+    inputs.files(sourceSets.test.output.classesDirs)
+    outputs.file(inventoryFile)
+    args inventoryFile.get().asFile.absolutePath
+    args sourceSets.test.output.classesDirs.files.collect { it.absolutePath }
+}
+def planFile = layout.buildDirectory.file('ci/partition.json')
+def weightsFile = file('ci/integration-weights.json')
+def makePlan = tasks.register('ciTestPartition') {
+    dependsOn inventory
+    inputs.file(inventoryFile)
+    inputs.files(sourceSets.test.output.classesDirs)
+    inputs.file(weightsFile)
+    outputs.file(planFile)
+    doLast {
+        def paths = []
+        sourceSets.test.output.classesDirs.files.each { root ->
+            fileTree(root).matching { include '**/*.class' }.files.each { entry ->
+                paths.add(root.toPath().relativize(entry.toPath()).toString().replace(File.separatorChar, '/' as char))
+            }
+        }
+        if (paths.empty || paths.toSet().size() != paths.size()) {
+            throw new GradleException('Empty or overlapping compiled test class paths')
+        }
+        // 최상위 클래스와 모든 @Nested 클래스는 반드시 같은 러너로 보낸다.
+        def owner = { path -> path.replaceAll(/\$.*\.class$/, '.class').replace('/', '.').replaceAll(/\.class$/, '') }
+        def roots = paths.collect(owner).toSet().toList()
+        def weights = new JsonSlurper().parse(weightsFile)
+        roots.sort { a, b ->
+            def order = (weights[b] ?: 1.0) <=> (weights[a] ?: 1.0)
+            order == 0 ? a <=> b : order
+        }
+        def totals = [0.0d, 0.0d]
+        def assigned = [:]
+        roots.each { name ->
+            int index = totals[0] <= totals[1] ? 0 : 1
+            assigned[name] = index + 1
+            totals[index] += (weights[name] ?: 1.0) as double
+        }
+        def expectedOwners = new JsonSlurper().parse(inventoryFile.get().asFile)
+        if (!assigned.keySet().containsAll(expectedOwners)) throw new GradleException('Discovered tests outside partition')
+        def classes = paths.sort().collectEntries { path -> [(path): assigned[owner(path)]] }
+        def output = planFile.get().asFile
+        output.parentFile.mkdirs()
+        output.text = JsonOutput.prettyPrint(JsonOutput.toJson([schema: 1, shards: 2, classes: classes, owners: assigned, integrationOwners: expectedOwners, estimatedWeights: totals])) + '\n'
+    }
+}
+
+tasks.register('ciUnitTest', Test) {
+    group = 'verification'
+    description = 'CI unit tests, excluding integration and known-defect tags.'
+    dependsOn makePlan
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { excludeTags 'integration', 'known-defect' }
+}
+
+tasks.register('ciIntegrationTest', Test) {
+    group = 'verification'
+    description = 'One of two exhaustive class partitions, each with its own isolated MySQL container.'
+    inputs.property('farmCiShard', providers.gradleProperty('farmCiShard').orElse('missing'))
+    dependsOn makePlan
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    maxParallelForks = 1
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
+    useJUnitPlatform { includeTags 'integration'; excludeTags 'known-defect' }
+    doFirst {
+        def shard = providers.gradleProperty('farmCiShard').orNull
+        if (!(shard in ['1', '2'])) throw new GradleException('Specify -PfarmCiShard=1 or 2')
+        def plan = new JsonSlurper().parse(planFile.get().asFile)
+        if (!plan.classes.values().contains(shard.toInteger())) throw new GradleException('Empty shard')
+        plan.classes.each { path, group -> if (group != shard.toInteger()) exclude(path) }
+        logger.lifecycle('Farm integration shard {} / 2 (serial, isolated Testcontainers MySQL)', shard)
+    }
+}
+
+// 다운로드한 실행 데이터와 동일 바이트코드만 사용한다. 테스트/컴파일 작업에 의존하지 않는다.
+def inputRoot = layout.buildDirectory.dir('ci-input')
+def unitExec = inputRoot.map { it.file('unit/jacoco.exec') }
+def integrationExec = files(inputRoot.map { it.file('integration-1/jacoco.exec') }, inputRoot.map { it.file('integration-2/jacoco.exec') })
+def canonicalClasses = { excludes -> fileTree(inputRoot.get().dir('unit/classes')) { exclude excludes } }
+def verifyInputs = tasks.register('ciVerifyInputs', Exec) {
+    commandLine providers.gradleProperty('farmCiPython').orElse('python3').get(), 'ci/farm_ci.py', 'verify'
+}
+['Unit', 'Integration', 'Merged'].each { kind ->
+    def executions = kind == 'Unit' ? files(unitExec) : kind == 'Integration' ? integrationExec : files(unitExec, integrationExec)
+    def exclusions = kind == 'Unit' ? ['com/wonday/farm/FarmApiApplication.class', 'com/wonday/farm/auth/SecurityConfig*.class'] : ['com/wonday/farm/FarmApiApplication.class']
+    tasks.register('ciJacoco' + kind + 'Report', JacocoReport) {
+        dependsOn verifyInputs
+        executionData executions
+        classDirectories.setFrom(canonicalClasses(exclusions))
+        sourceDirectories.setFrom(files(sourceSets.main.allSource.srcDirs))
+        reports {
+            xml.required = true
+            html.required = true
+            xml.outputLocation = layout.buildDirectory.file('reports/jacoco/ci' + kind + '/report.xml')
+            html.outputLocation = layout.buildDirectory.dir('reports/jacoco/ci' + kind + '/html')
+        }
+    }
+    if (kind != 'Merged') {
+        tasks.register('ciJacoco' + kind + 'Gate', JacocoCoverageVerification) {
+            dependsOn verifyInputs
+            executionData executions
+            classDirectories.setFrom(canonicalClasses(exclusions))
+            violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = kind == 'Unit' ? 0.90 : 0.80 } } }
+        }
+    }
+}
+tasks.register('ciCoverage') {
+    group = 'verification'
+    description = 'Validate three CI bundles; report unit/integration/merged coverage; enforce 90%/80%.'
+    dependsOn 'ciJacocoUnitReport', 'ciJacocoIntegrationReport', 'ciJacocoMergedReport', 'ciJacocoUnitGate', 'ciJacocoIntegrationGate'
+}

@@ -5,7 +5,6 @@ import com.wonday.farm.testsupport.MySqlTestDatabase;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -13,12 +12,11 @@ import org.springframework.data.jpa.repository.Query;
 
 // 실행은 별도 승인된 통합 검증에서만 한다. 실제 저장소의 SQL을 MySQL에서 실행한다.
 @Tag("integration")
+@org.junit.jupiter.api.parallel.ResourceLock("farm-integration-mysql")
+@org.junit.jupiter.api.parallel.Execution(org.junit.jupiter.api.parallel.ExecutionMode.SAME_THREAD)
 class PostingApplicantGroupPagingIntegrationTest {
     @Test void reapplicationBetweenPagesKeepsFirstPostingWorkerAnchor() throws Exception {
-        String schema = "group_paging_" + UUID.randomUUID().toString().replace("-", "");
-        try (Connection c = MySqlTestDatabase.rootConnection(""); var sql = c.createStatement()) {
-            sql.executeUpdate("CREATE DATABASE " + schema + " CHARACTER SET utf8mb4");
-        }
+        String schema = MySqlTestDatabase.createSchema("group_paging");
         try {
             Flyway.configure().dataSource(MySqlTestDatabase.rootJdbcUrl(schema), "root", MySqlTestDatabase.rootPassword())
                 .locations("classpath:db/migration").load().migrate();
@@ -37,9 +35,7 @@ class PostingApplicantGroupPagingIntegrationTest {
                 assertThat(groups(c, 0, 10, "PENDING")).containsExactly(10L,29L,30L);
             }
         } finally {
-            try (Connection c = MySqlTestDatabase.rootConnection(""); var sql = c.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + schema);
-            }
+            MySqlTestDatabase.dropSchema(schema);
         }
     }
     private static List<Long> groups(Connection c, long after, int limit, String filter) throws Exception {

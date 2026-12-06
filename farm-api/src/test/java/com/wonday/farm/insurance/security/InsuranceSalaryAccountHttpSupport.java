@@ -28,23 +28,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.mysql.MySQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-// 실제 .env를 읽지 않는다. ServiceConnection이 빠지면 개발 DB 대신 닫힌 포트로 실패하게 한다.
-@TestPropertySource(properties = {
-	"spring.config.import=",
-	"spring.datasource.url=jdbc:mysql://127.0.0.1:1/do_not_use_development_db",
-	"spring.datasource.username=unused-test-only",
-	"spring.datasource.password=unused-test-only",
-	"farm.identity.lookup-mode=LEGACY",
-	"farm.identity.encryption-key=",
-	"farm.identity.hmac-key=",
-	"farm.salary-account.encryption-key="
-})
-abstract class InsuranceSalaryAccountHttpSupport {
+// 공통 격리 기반에서 .env·DB 연결·테스트 키·외부 연동을 통제한다.
+abstract class InsuranceSalaryAccountHttpSupport extends com.wonday.farm.testsupport.FarmIntegrationTestSupport {
 	static final String SERVICE_TOKEN = "insurance-salary-http-test-token";
 	static final String PASSWORD = "security-http-login-test";
 	static final String REMOVED_DEMO_API = "/demo/api/insurance/salary-account";

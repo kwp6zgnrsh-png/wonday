@@ -37,3 +37,12 @@ farm:
     hmac-key: ${FARM_IDENTITY_HMAC_KEY:}
   salary-account:
     encryption-key: ${FARM_SALARY_ACCOUNT_ENCRYPTION_KEY:}
+
+# UNIQUE 충돌의 HMAC/로그인 ID 값만 가린다. 로그 수준·SQL 코드·제약 이름·스택은 유지한다.
+# 메시지와 예외 문자열을 함께 처리하고 콘솔/파일에 같은 규칙을 적용한다.
+logging:
+  pattern:
+    console: >-
+      %d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p %property{PID} --- [%thread] %logger : %replace(%msg%n%wEx){'(?m)(Duplicate entry ).*( for key )','$1[redacted]$2'}
+    file: >-
+      %d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p %property{PID} --- [%thread] %logger : %replace(%msg%n%wEx){'(?m)(Duplicate entry ).*( for key )','$1[redacted]$2'}

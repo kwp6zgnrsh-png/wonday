@@ -17,15 +17,13 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
 // 별도로 승인된 MySQL 8.4 통합 검증에서만 실행한다. 단위 테스트 실행에서는 제외된다.
 @Tag("integration")
 @SpringBootTest
-@Import(MySqlTestDatabase.class)
 @Transactional
-class LegacySearchRegionCollationIntegrationTest {
+class LegacySearchRegionCollationIntegrationTest extends com.wonday.farm.testsupport.FarmIntegrationTestSupport {
     @PersistenceContext EntityManager entityManager;
 
     @Test

@@ -1,0 +1,36 @@
+# main/application.yaml을 읽지 않는 통합 테스트 전용 설정. .env import·환경변수 치환 없음.
+server:
+  port: 0
+  servlet:
+    session:
+      cookie:
+        name: FARMSESSION
+        http-only: true
+        same-site: lax
+spring:
+  application:
+    name: farm-api-integration-test
+  datasource:
+    url: jdbc:mysql://127.0.0.1:1/do_not_use_development_db
+    username: unused-test-only
+    password: unused-test-only
+    # 컨텍스트 캐시에 남은 풀도 고려해 연결 수를 제한한다. 동시 HTTP 2건의 여유는 유지한다.
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    clean-disabled: true
+
+# UNIQUE 충돌의 HMAC/로그인 ID 값만 가린다. 로그 수준·SQL 코드·제약 이름·스택은 유지한다.
+# 메시지와 예외 문자열을 함께 처리하고 콘솔/파일에 같은 규칙을 적용한다.
+logging:
+  pattern:
+    console: >-
+      %d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p %property{PID} --- [%thread] %logger : %replace(%msg%n%wEx){'(?m)(Duplicate entry ).*( for key )','$1[redacted]$2'}
+    file: >-
+      %d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p %property{PID} --- [%thread] %logger : %replace(%msg%n%wEx){'(?m)(Duplicate entry ).*( for key )','$1[redacted]$2'}
