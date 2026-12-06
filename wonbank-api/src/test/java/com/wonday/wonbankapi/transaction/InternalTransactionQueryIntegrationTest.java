@@ -50,6 +50,7 @@ import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
+import com.wonday.wonbankapi.premium.repository.PremiumPaymentControlRepository;
 import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -135,6 +136,9 @@ class InternalTransactionQueryIntegrationTest {
 	@Autowired
 	private OutboxEventRepository events;
 
+	@Autowired
+	private PremiumPaymentControlRepository controls;
+
 	@MockitoSpyBean
 	private InsurerAccountSettings insurerSettings;
 
@@ -157,6 +161,7 @@ class InternalTransactionQueryIntegrationTest {
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
+		controls.deleteAll();
 		grants.deleteAll();
 		links.deleteAll();
 		accounts.deleteAll();
