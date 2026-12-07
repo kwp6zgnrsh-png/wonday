@@ -1099,7 +1099,7 @@ function App() {
                   <>
                     {!isEmployer && <FarmFavoriteNotice hideChecking={tab === "마이페이지"} actions={farmFavoriteActions} titles={Object.fromEntries([...listedJobs.map(job => [job.id, job.title]), ...farmFavoriteActions.items.map(item => [item.posting.jobPostingId, item.posting.title]), ...(detail ? [[detail.id, detail.title]] : [])])} />}
                     {farmAuth.error && <p className="farm-auth-error" role="alert">{farmAuth.error}</p>}
-                    {farmInsuranceGuide.notice && <p className="fine" role="status">{farmInsuranceGuide.notice}</p>}
+                    {farmInsuranceGuide.notice && !farmInsuranceGuide.showGuide && <p className="fine" role="status">{farmInsuranceGuide.notice}</p>}
                     {!isEmployer && ["홈", "마이페이지"].includes(tab) && <>
                       {applicationCountQuery.loading && <p className="fine" role="status">전체 지원 건수를 확인하고 있어요.</p>}
                       {applicationCountQuery.error && !isApplicationSessionError(applicationCountQuery.error) && <ApplicationQueryError error={applicationCountQuery.error} onRetry={applicationCountQuery.refresh} onCheckSession={() => { void farmAuth.refresh(); }} />}
@@ -1714,7 +1714,7 @@ function App() {
               </>}
               <h2 hidden={modal === "보험 회원가입"} onClick={modal === "지원 완료" ? () => setModal("") : undefined}>{modal === "취소 확인" && cancellationTarget ? cancellationTarget.status === "지원 중" ? "지원을 취소할까요?" : "근무를 취소할까요?" : modal === "보험 앱으로 이동할까요?" ? (insuranceHandoffEnglish ? "WONday Insurance" : "WONDAY 보험") : modal}</h2>
               {modal === "보험 앱으로 이동할까요?" ? <FarmApplicationBanner handoff english={insuranceHandoffEnglish} onInsurance={launchInsurance} onDismiss={() => setModal("")} /> : modal === "지원 완료" ? (
-                <FarmApplicationBanner onInsurance={() => { setModal(""); setApp("insurance"); nav("상품"); }} onDismiss={() => {
+                <FarmApplicationBanner statusNotice={farmInsuranceGuide.notice} onInsurance={() => { setModal(""); setApp("insurance"); nav("상품"); }} onDismiss={() => {
                   setModal("");
                   setApp("farm");
                   nav("내 근무");

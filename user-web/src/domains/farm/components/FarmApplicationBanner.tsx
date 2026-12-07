@@ -1,17 +1,19 @@
 import wooriSymbol from "../../../shared/assets/woori-financial-symbol.ico";
 import FarmIcon from "./FarmIcon";
 
-export default function FarmApplicationBanner({ onInsurance, onDismiss, handoff = false, english = false }: {
+export default function FarmApplicationBanner({ onInsurance, onDismiss, handoff = false, english = false, statusNotice }: {
   english?: boolean;
   handoff?: boolean;
   onInsurance: () => void;
   onDismiss: () => void;
+  statusNotice?: string;
 }) {
   return (
     <div className="farm-application-complete">
       <div className="farm-application-intro">
         <p>{!handoff && <>선택한 날짜에 지원했어요.<br /></>}{english ? "Explore WONday insurance." : "WONDAY 보험 상품을 확인해 보세요."}</p>
         <p className="farm-application-enrollment-note">{english ? "You can enroll before your work is confirmed." : "근무가 확정되기 전에도 가입할 수 있어요."}</p>
+        {statusNotice && <p className="fine" role="status">{statusNotice}</p>}
       </div>
       <section className="farm-wonday-banner" aria-labelledby="farm-wonday-banner-title">
         <div className="farm-wonday-brand">

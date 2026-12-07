@@ -73,19 +73,45 @@ describe("시작 조건과 상태별 표시", () => {
     assert.deepEqual(view(), { showGuide: false, status: "INSURED", notice: "" });
   });
 
-  test("NOT_INSURED일 때만 안내 창 표시, 별도 문구 없음", async () => {
+  test("NOT_INSURED → 안내 창 표시, 별도 문구 없음", async () => {
     fx.on("GET", INS_URL, json(200, { status: "NOT_INSURED" }));
     await mount(); await run(() => hook.begin());
     assert.deepEqual(view(), { showGuide: true, status: "NOT_INSURED", notice: "" });
   });
 
-  test("LINK_REQUIRED → 계정 연결 확인 문구, 안내 창 없음", async () => {
+  test("LINK_REQUIRED → 미가입으로 바꾸지 않고 연결 확인 문구와 안내 창 표시", async () => {
     fx.on("GET", INS_URL, json(200, { status: "LINK_REQUIRED" }));
     await mount(); await run(() => hook.begin());
-    assert.equal(hook.showGuide, false);
+    assert.equal(hook.showGuide, true);
     assert.equal(hook.status, "LINK_REQUIRED");
     assert.match(hook.notice, LINK_NOTICE);
     assert.match(hook.notice, /지원은 완료됐어요/);
+  });
+
+  test("LINK_REQUIRED 안내를 닫거나 회원이 바뀌면 이전 안내를 다시 표시하지 않음", async () => {
+    fx.always("GET", INS_URL, () => json(200, { status: "LINK_REQUIRED" }));
+    await mount(); await run(() => hook.begin());
+    assert.equal(hook.showGuide, true);
+    await run(() => hook.dismiss());
+    assert.deepEqual(view(), { showGuide: false, status: null, notice: "" });
+    await settle();
+    assert.equal(insCalls().length, 1);
+    await run(() => hook.begin());
+    assert.equal(hook.showGuide, true);
+    session = B;
+    await mount(B.id);
+    assert.deepEqual(view(), { showGuide: false, status: null, notice: "" });
+  });
+
+  test("계정 변경 전에 시작한 늦은 LINK_REQUIRED 응답은 배너를 띄우지 않음", async () => {
+    const late = lateIgnoringAbort();
+    fx.on("GET", INS_URL, late.promise);
+    await mount(); await run(() => hook.begin());
+    session = B;
+    await mount(B.id);
+    assert.equal(insCalls()[0].signal.aborted, true);
+    late.resolve(json(200, { status: "LINK_REQUIRED" })); await settle();
+    assert.deepEqual(view(), { showGuide: false, status: null, notice: "" });
   });
 
   for (const [label, reply] of [["503", json(503, { code: "INSURANCE_STATUS_UNAVAILABLE" })], ["통신 실패", new TypeError("Failed to fetch")],
