@@ -45,7 +45,7 @@ afterEach(async () => { if (root) { await act(async () => root.unmount()); root 
 test("대시보드는 관리자 세션 확인 후 서버 집계·접수 추이·기상 수집률을 표시", async () => {
   await mount(); const content = $(".admin-live-dashboard").textContent;
   assert.match(content, /전체 1건/); assert.match(content, /기상 수집률/); assert.match(content, /0 \/ 46건 기상자료 수집 완료/); assert.match(content, /2026-11-25 ~ 2026-12-01/);
-  assert.equal($(".preview-banner"), null); assert.equal($(".collection-card"), null); assert.ok(!content.includes("예시 산정액")); assert.equal($('[name=password]'), null);
+  assert.doesNotMatch(content, /GMT/); assert.equal($(".preview-banner"), null); assert.equal($(".collection-card"), null); assert.ok(!content.includes("예시 산정액")); assert.equal($('[name=password]'), null);
   assert.equal(fx.calls[0].url, "/api/insurance/auth/me"); assert.ok(fx.calls.every(call => call.method === "GET"));
 });
 test("관리자 확인 중에는 집계를 요청하지 않으며 미인증·권한 오류에서 재확인 가능", async () => {
