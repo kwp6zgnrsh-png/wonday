@@ -1,4 +1,9 @@
 services:
+  redis:
+    extends:
+      file: compose.redis.yaml
+      service: redis
+
   mysql:
     image: mysql:8.4
     environment:
@@ -36,5 +41,6 @@ services:
       - rabbitmq-data:/var/lib/rabbitmq
 
 volumes:
+  redis-data:
   mysql-data:
   rabbitmq-data:

@@ -1,4 +1,16 @@
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: 2s
+      timeout: 2s
+  session:
+    data:
+      redis:
+        namespace: wonday:session:wonbank
+        repository-type: default
   config:
     import:
       - "optional:file:../.env[.properties]"
@@ -20,6 +32,13 @@ spring:
 
 server:
   port: ${WONBANK_API_PORT:8082}
+  servlet:
+    session:
+      timeout: ${SESSION_TIMEOUT:30m}
+      cookie:
+        name: WONBANKSESSION
+        http-only: true
+        same-site: lax
 
 wonbank:
   account:

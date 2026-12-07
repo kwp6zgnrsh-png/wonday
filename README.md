@@ -729,3 +729,16 @@ Step06의 입력·경계 출처·20/40/70 지급표·계산·실행·검증은 [
 - `__wonday_demo_admin__`과 DB UNIQUE 비교상 같은 로그인 ID는 가입 단계에서 예약한다. 실제 `member.login_id` 문자셋·콜레이션을 사용해 대소문자·악센트·패딩의 비교 차이를 반영한다. 기존 충돌 회원을 덮어쓰거나 승격하지 않는다. DB 스키마 변경은 없다.
 - 선택적 시연 세션은 세션 ID·CSRF를 회전하고 서버 쿠키로 유지한다. 브라우저 저장소에는 자격증명을 남기지 않으며 동시 준비는 한 번으로 합친다. 공개 시안은 기본 설정에서 서버 시연 세션도 발급하지 않는다.
 - 서버 검증: `AdminDemoSessionTests`, `AdminDemoDisabledTests`, `AdminDemoRevocationTests`, `AdminDemoAccountServiceTests`, `AdminDemoDatabaseTests`. DB 테스트는 `insurance_test_admin_demo_<UUID>`만 사용한다.
+
+
+## Redis 세션 저장소
+
+세 API는 Spring Session으로 Redis에 로그인 세션을 저장한다. 농업·보험·원뱅킹은 각각
+`wonday:session:farm`, `wonday:session:insurance`, `wonday:session:wonbank` namespace와
+`FARMSESSION`, `INSURANCESESSION`, `WONBANKSESSION` 쿠키를 사용한다.
+같은 서비스 A/B는 공유하고 서비스 간 로그인은 독립적이다.
+
+`.env.example`을 참고해 로컬 `.env`에 생성한 Redis 비밀번호를 설정하고 `docker compose up -d redis`로 실행한다.
+Redis 준비 없이 새 API를 배포하지 않는다. 서버 담당자의 사전 준비·환경변수·배포/복구 순서는
+[Redis 세션 배포 인계서](docs/deployment/redis-sessions.md)를 따른다.
+CI는 기존 테스트와 별도로 실제 실행 JAR A/B의 Redis 저장·공유·분리·로그아웃·만료와 은행 SSE를 검사한다.

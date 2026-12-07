@@ -8,6 +8,9 @@ server:
         http-only: true
         same-site: lax
 spring:
+  autoconfigure:
+    # MockHttpSession 계약은 유지하고 실제 Redis A/B 인증은 별도 HTTP CI로 검사한다.
+    exclude: org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
   application:
     name: farm-api-integration-test
   datasource:

@@ -2,6 +2,7 @@ server:
   port: 8081
   servlet:
     session:
+      timeout: ${SESSION_TIMEOUT:30m}
       cookie:
         # 보험 API와 같은 호스트에서 실행해도 농업 세션 쿠키를 이름으로 구분한다.
         name: FARMSESSION
@@ -10,6 +11,18 @@ server:
         same-site: lax
 
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: 2s
+      timeout: 2s
+  session:
+    data:
+      redis:
+        namespace: wonday:session:farm
+        repository-type: default
   config:
     import:
       - "optional:file:../.env[.properties]"

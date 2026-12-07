@@ -9,7 +9,12 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -32,6 +37,22 @@ public class BankNotificationSseRegistry {
 	private final ConcurrentMap<Long, ConcurrentMap<String, Connection>> connections = new ConcurrentHashMap<>();
 
 	private final Semaphore capacity = new Semaphore(MAX_TOTAL_CONNECTIONS);
+
+	private final SessionRepository<?> sessionRepository;
+
+	// Servlet 세션을 사용하는 기존 단위 테스트/호출자와의 호환 경로다.
+	public BankNotificationSseRegistry() {
+		this((SessionRepository<?>)null);
+	}
+
+	@Autowired
+	public BankNotificationSseRegistry(ObjectProvider<SessionRepository<?>> repositories) {
+		this(repositories.getIfAvailable());
+	}
+
+	BankNotificationSseRegistry(SessionRepository<?> sessionRepository) {
+		this.sessionRepository = sessionRepository;
+	}
 
 	public SseEmitter open(Long customerId, HttpSession session) {
 		if (customerId == null || customerId <= 0 || session == null || !isAuthenticatedSession(session, customerId)) {
@@ -146,7 +167,19 @@ public class BankNotificationSseRegistry {
 
 	private boolean isAuthenticatedSession(HttpSession session, Long customerId) {
 		try {
-			Object stored = session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+			Object stored;
+
+			if (sessionRepository == null) {
+				stored = session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+			} else {
+				// SSE가 잡고 있는 HttpSession 객체는 다른 인스턴스의 로그아웃/만료를 반영하지 않는다.
+				// ready/heartbeat/알림을 보낼 때마다 공유 저장소의 현재 인증을 확인한다.
+				Session current = sessionRepository.findById(session.getId());
+				if (current == null) {
+					return false;
+				}
+				stored = current.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+			}
 
 			if (!(stored instanceof SecurityContext context)) {
 				return false;
@@ -165,8 +198,8 @@ public class BankNotificationSseRegistry {
 			return customerId.equals(principal.getCustomerId()) && authentication.getAuthorities()
 				.stream()
 				.anyMatch(authority -> "ROLE_CUSTOMER".equals(authority.getAuthority()));
-		} catch (IllegalStateException exception) {
-			// 로그아웃·만료로 무효화된 세션이다.
+		} catch (IllegalStateException | DataAccessException exception) {
+			// 로그아웃·만료 또는 Redis 장애 때 알림을 보내지 않는다.
 			return false;
 		}
 	}

@@ -21,6 +21,9 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedConstruction;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.session.MapSession;
+import org.springframework.session.SessionRepository;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -86,6 +89,61 @@ class BankNotificationSseRegistryTest {
 	@AfterEach
 	void tearDown() {
 		emitterConstruction.close();
+	}
+
+	@Test
+	@DisplayName("다른 인스턴스가 Redis 세션을 삭제하면 기존 SSE에 더 이상 알림을 보내지 않는다")
+	void closesStreamAfterSharedSessionDeletion() {
+		MockHttpSession session = authenticatedSession(1L);
+		SessionRepository<MapSession> repository = sharedSessionRepository(session);
+		registry = new BankNotificationSseRegistry(repository);
+		SseEmitter emitter = registry.open(1L, session);
+
+		when(repository.findById(session.getId())).thenReturn(null);
+		registry.sendNotification(1L, SIGNAL);
+
+		assertThat(probe(emitter).sent).hasSize(1);
+		assertThat(registry.connectedCustomerIds()).isEmpty();
+		verify(emitter).complete();
+	}
+
+	@Test
+	@DisplayName("공유 저장소 인증이 제거되면 캐시된 HttpSession 인증을 재사용하지 않는다")
+	void closesStreamWhenSharedAuthenticationIsRemoved() {
+		MockHttpSession session = authenticatedSession(1L);
+		SessionRepository<MapSession> repository = sharedSessionRepository(session);
+		registry = new BankNotificationSseRegistry(repository);
+		SseEmitter emitter = registry.open(1L, session);
+
+		when(repository.findById(session.getId())).thenReturn(new MapSession(session.getId()));
+		registry.heartbeat();
+
+		assertThat(probe(emitter).sent).hasSize(1);
+		verify(emitter).complete();
+	}
+
+	@Test
+	@DisplayName("Redis 조회 장애 때 기존 SSE 인증을 신뢰하지 않고 연결을 정리한다")
+	void closesStreamWhenSharedSessionStoreIsUnavailable() {
+		MockHttpSession session = authenticatedSession(1L);
+		SessionRepository<MapSession> repository = sharedSessionRepository(session);
+		registry = new BankNotificationSseRegistry(repository);
+		SseEmitter emitter = registry.open(1L, session);
+
+		when(repository.findById(session.getId())).thenThrow(new DataAccessResourceFailureException("unavailable"));
+		registry.heartbeat();
+
+		assertThat(probe(emitter).sent).hasSize(1);
+		verify(emitter).complete();
+	}
+
+	@SuppressWarnings("unchecked")
+	private SessionRepository<MapSession> sharedSessionRepository(MockHttpSession session) {
+		SessionRepository<MapSession> repository = mock(SessionRepository.class);
+		MapSession stored = new MapSession(session.getId());
+		stored.setAttribute(CONTEXT_KEY, session.getAttribute(CONTEXT_KEY));
+		when(repository.findById(session.getId())).thenReturn(stored);
+		return repository;
 	}
 
 	@Test

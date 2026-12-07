@@ -1,0 +1,35 @@
+name: wonday-redis
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a generated REDIS_PASSWORD}
+    ports:
+      - "${REDIS_BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+    command:
+      - sh
+      - -ec
+      - |
+        case "$$REDIS_PASSWORD" in
+          ''|*[!A-Za-z0-9_-]*|replace-*|change-*)
+            echo 'Set a generated Redis password using letters, digits, _ or -.' >&2; exit 1 ;;
+        esac
+        [ "$${#REDIS_PASSWORD}" -ge 32 ] || { echo 'Redis password must be at least 32 characters.' >&2; exit 1; }
+        umask 077
+        printf '%s\n' 'bind 0.0.0.0' 'protected-mode yes' 'appendonly yes' \
+          'appendfsync everysec' 'maxmemory-policy noeviction' 'dir /data' \
+          "requirepass $$REDIS_PASSWORD" > /data/session-redis.conf
+        exec /usr/local/bin/docker-entrypoint.sh redis-server /data/session-redis.conf
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    volumes:
+      - redis-data:/data
+
+volumes:
+  redis-data:

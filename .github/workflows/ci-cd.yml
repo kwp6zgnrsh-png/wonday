@@ -73,8 +73,8 @@ jobs:
         run: |
           mkdir -p release
           cp build/libs/"$APP"-*.jar "release/$RELEASE_NAME.jar"
+      # PR에서도 실제 Redis A/B 검증에 동일 JAR를 사용한다.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: github.event_name != 'pull_request'
         with:
           name: ${{ matrix.app }}
           path: ${{ matrix.app }}/release/
@@ -297,6 +297,82 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  redis-sessions:
+    name: Redis session sharing and isolation
+    needs: [backend, farm-unit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="MYSQL_PWD=ci-root mysql -h127.0.0.1 -uroot -Nse 'SELECT 1'"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+      # 격리된 일회성 CI Redis다. 운영 서버의 인증/포트 설정은 compose.redis.yaml을 쓴다.
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: farm-ci-unit
+          path: session-artifacts/farm-api
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: insurance-api
+          path: session-artifacts/insurance-api
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wonbank-api
+          path: session-artifacts/wonbank-api
+      - name: Verify real Redis sessions with three production JAR pairs
+        env:
+          MYSQL_TEST_USER: root
+          MYSQL_TEST_PASSWORD: ci-root
+          MYSQL_PORT: ${{ job.services.mysql.ports['3306'] }}
+          REDIS_PORT: ${{ job.services.redis.ports['6379'] }}
+          REDIS_PASSWORD: ''
+        run: python3 scripts/verify_redis_sessions.py --artifact-root session-artifacts
+      - name: Preserve Redis session verification
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: redis-session-verification
+          path: output/redis-session-verification/
+          retention-days: 7
+      - name: Package deployment owner handoff (does not deploy Redis)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: redis-deployment-support
+          include-hidden-files: true
+          path: |
+            compose.redis.yaml
+            infra/redis/.env.example
+            infra/redis/check_connection.py
+            docs/deployment/redis-sessions.md
+          if-no-files-found: error
+          retention-days: 7
+
   frontend:
     name: Lint and build ${{ matrix.app }}
     runs-on: ubuntu-24.04
@@ -341,7 +417,7 @@ jobs:
   deploy:
     name: Deploy to Ubuntu
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.WONDAY_DEPLOY_ENABLED == 'true'
-    needs: [backend, frontend, farm-coverage]
+    needs: [backend, frontend, farm-coverage, redis-sessions]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
