@@ -17,6 +17,7 @@ import socket
 import subprocess
 import threading
 import time
+import zipfile
 from urllib.error import HTTPError
 from urllib.request import Request, build_opener, HTTPCookieProcessor
 
@@ -85,6 +86,36 @@ class Verification:
                        'jar_sha256': {kind: hashlib.sha256(path.read_bytes()).hexdigest() for kind, path in self.jars.items()},
                        'source_revision': os.environ.get('GITHUB_SHA', 'local-uncommitted'),
                        'namespaces': NAMESPACES, 'cookies': COOKIES}
+
+    def prepare_probe(self):
+        probe = self.output / 'probe'
+        libraries = probe / 'lib'
+        classes = probe / 'classes'
+        libraries.mkdir(parents=True, exist_ok=True)
+        classes.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(self.jars['insurance']) as archive:
+            for name in archive.namelist():
+                if name.startswith('BOOT-INF/lib/') and name.endswith('.jar'):
+                    (libraries / Path(name).name).write_bytes(archive.read(name))
+        javac = shutil.which('javac')
+        if not javac:
+            raise RuntimeError('JDK 21 javac required for verification-only save gate')
+        completed = subprocess.run([javac, '-encoding', 'UTF-8', '-cp', str(libraries / '*'),
+                                    '-d', str(classes),
+                                    str(ROOT / 'scripts/redis-session-probe/SessionRaceInitializer.java')],
+                                   capture_output=True, text=True)
+        # These dependency copies are only needed by javac; keep CI artifacts small.
+        for library in libraries.glob('*.jar'):
+            library.unlink()
+        if completed.returncode:
+            (probe / 'compile.log').write_text(completed.stdout + completed.stderr, encoding='utf-8')
+            raise RuntimeError('Verification-only save gate compilation failed')
+        metadata = classes / 'META-INF'
+        metadata.mkdir(exist_ok=True)
+        (metadata / 'spring.factories').write_text(
+            'org.springframework.context.ApplicationContextInitializer='
+            'com.wonday.verification.SessionRaceInitializer\n', encoding='utf-8')
+        self.probe_classes = classes
 
     def save(self):
         (self.output / 'result.json').write_text(json.dumps(self.result, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -156,6 +187,9 @@ class Verification:
             'RABBITMQ_PASSWORD': secrets.token_urlsafe(24), 'SPRING_RABBITMQ_LISTENER_SIMPLE_AUTO_STARTUP': 'false',
             'SPRING_RABBITMQ_LISTENER_DIRECT_AUTO_STARTUP': 'false', 'SPRING_TASK_SCHEDULING_POOL_SIZE': '1',
         })
+        if self.args.default_repository:
+            package = {'farm': 'com.wonday.farm', 'insurance': 'com.wonday.insurance', 'wonbank': 'com.wonday.wonbankapi'}[kind]
+            env['SPRING_AUTOCONFIGURE_EXCLUDE'] = package + '.session.AtomicRedisSessionAutoConfiguration'
         return env
 
     def start(self, kind, peer):
@@ -168,11 +202,13 @@ class Verification:
         if not java:
             raise RuntimeError('Java 21 executable required')
         self.processes[kind, peer] = subprocess.Popen(
-            [java, '-Xms64m', '-Xmx256m', '-XX:ActiveProcessorCount=2', '-Dfile.encoding=UTF-8', '-jar', str(self.jars[kind])],
+            [java, '-Xms64m', '-Xmx256m', '-XX:ActiveProcessorCount=2', '-Dfile.encoding=UTF-8',
+             '-Dloader.path=' + str(self.probe_classes),
+             '-cp', str(self.jars[kind]), 'org.springframework.boot.loader.launch.PropertiesLauncher'],
             env=self.environment(kind, port), cwd=self.output, stdout=log, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
         log.close()
-        deadline = time.monotonic() + 150
+        deadline = time.monotonic() + self.args.startup_timeout
         while time.monotonic() < deadline:
             if self.processes[kind, peer].poll() is not None:
                 raise RuntimeError('Application startup failed; inspect ' + kind + ' log')
@@ -216,6 +252,11 @@ class Verification:
         code, _ = client.request(a, '/api/auth/signup', 'POST', body, client.csrf(a))
         if code != 201:
             raise RuntimeError(kind + ': synthetic signup failed')
+        if self.args.race_only:
+            self.save_races(kind)
+            self.corrupt_session(kind)
+            self.stop(kind, 0)
+            return
         before = client.cookie(kind)
         old_csrf = client.csrf(a)
         code, _ = client.request(a, '/api/auth/login', 'POST', {'loginId': self.login_id, 'password': self.password})
@@ -245,8 +286,67 @@ class Verification:
         self.redis('EXPIRE', expiring_key, 1)
         time.sleep(1.2)
         self.check(kind, 'expired Redis session rejected by A and B', expiring.request(a, '/api/auth/me')[0] == expiring.request(b, '/api/auth/me')[0] == 401)
+        self.save_races(kind)
+        self.corrupt_session(kind)
         self.stop(kind, 0)
         print(kind + ': Redis HTTP session checks passed', flush=True)
+
+    def save_races(self, kind):
+        a, b = self.ports[kind]
+        for mode in ('logout', 'expiry'):
+            client = Client()
+            cookie = self.login(client, kind, b)
+            key = self.key(kind, cookie)
+            csrf = client.csrf(b)
+            race_id = kind + '-' + mode + '-' + secrets.token_hex(6)
+            prefix = 'wonday:verification:save-race:' + race_id
+            result = {}
+            headers = {'Cookie': COOKIES[kind] + '=' + cookie, 'X-Redis-Save-Race': race_id}
+            def in_flight():
+                try:
+                    result['status'] = Client().request(a, '/api/auth/me', headers=headers)[0]
+                except Exception as error:
+                    result['error_type'] = type(error).__name__
+            request = threading.Thread(target=in_flight, daemon=True)
+            request.start()
+            try:
+                deadline = time.monotonic() + 12
+                while self.redis('EXISTS', prefix + ':paused') == 0 and time.monotonic() < deadline:
+                    time.sleep(.02)
+                self.check(kind, mode + ' race reaches controlled session-save boundary',
+                           self.redis('EXISTS', prefix + ':paused') == 1)
+                if mode == 'logout':
+                    self.check(kind, 'concurrent logout accepted',
+                               client.request(b, '/api/auth/logout', 'POST', headers=csrf)[0] == 204)
+                else:
+                    self.redis('PEXPIRE', key, 80)
+                    deadline = time.monotonic() + 3
+                    while self.redis('EXISTS', key) and time.monotonic() < deadline:
+                        time.sleep(.02)
+                self.check(kind, mode + ' removes session before paused save resumes', self.redis('EXISTS', key) == 0)
+            finally:
+                self.redis('SETEX', prefix + ':release', 40, '1')
+                request.join(timeout=18)
+                self.redis('DEL', prefix + ':paused', prefix + ':release')
+            self.check(kind, mode + ' in-flight request finishes without server error',
+                       not request.is_alive() and result.get('status') in (200, 401))
+            self.check(kind, mode + ' late save leaves no partial or resurrected hash', self.redis('EXISTS', key) == 0)
+            for peer, port in (('A', a), ('B', b)):
+                status, _ = Client().request(port, '/api/auth/me', headers={'Cookie': COOKIES[kind] + '=' + cookie})
+                self.check(kind, mode + ' old cookie returns 401 on ' + peer, status == 401)
+
+    def corrupt_session(self, kind):
+        a, b = self.ports[kind]
+        for missing in ('creationTime', 'lastAccessedTime', 'maxInactiveInterval'):
+            client = Client()
+            cookie = self.login(client, kind, b)
+            key = self.key(kind, cookie)
+            self.redis('HDEL', key, missing)
+            status, _ = Client().request(a, '/api/auth/me', headers={'Cookie': COOKIES[kind] + '=' + cookie})
+            self.check(kind, 'missing ' + missing + ' maps to 401 and removes corrupt hash',
+                       status == 401 and self.redis('EXISTS', key) == 0)
+            self.check(kind, 'corrupt-session old cookie also returns 401 on peer',
+                       Client().request(b, '/api/auth/me', headers={'Cookie': COOKIES[kind] + '=' + cookie})[0] == 401)
 
     def cross_services(self):
         client = Client()
@@ -299,9 +399,11 @@ class Verification:
     def run(self):
         try:
             if self.redis('PING') != b'PONG': raise RuntimeError('Redis unavailable')
+            self.prepare_probe()
             for kind in SERVICES: self.service(kind)
-            self.cross_services()
-            self.sse()
+            if not self.args.race_only:
+                self.cross_services()
+                self.sse()
             self.result['status'] = 'passed'
         except Exception as error:
             self.result['status'] = 'failed'
@@ -318,6 +420,9 @@ class Verification:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--artifact-root', type=Path)
+    parser.add_argument('--default-repository', action='store_true', help='Reproduce the original default-repository race; expected to fail')
+    parser.add_argument('--race-only', action='store_true', help='Focused race reproduction; full CI omits this flag')
+    parser.add_argument('--startup-timeout', type=int, default=150)
     parser.add_argument('--output', type=Path, default=ROOT / 'output/redis-session-verification')
     parser.add_argument('--mysql-port', type=int, default=int(os.environ.get('MYSQL_PORT', '3306')))
     parser.add_argument('--redis-port', type=int, default=int(os.environ.get('REDIS_PORT', '6379')))

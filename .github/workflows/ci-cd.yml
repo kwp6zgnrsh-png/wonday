@@ -345,6 +345,8 @@ jobs:
         with:
           name: wonbank-api
           path: session-artifacts/wonbank-api
+      - name: Verify legacy and full-stack Compose configuration
+        run: python3 scripts/verify_compose_config.py
       - name: Verify real Redis sessions with three production JAR pairs
         env:
           MYSQL_TEST_USER: root

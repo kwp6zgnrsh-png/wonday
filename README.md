@@ -6,7 +6,7 @@
 
 성능·금액표 재현과 코드 구성은 [기상 모델 안내](worker/README.md)를 따른다.
 
-로컬에서는 MySQL과 RabbitMQ를 Docker Compose로 띄우고, 두 Spring Boot API와 두 React 웹은 각각 실행한다.
+로컬에서는 MySQL·RabbitMQ·Redis를 Docker Compose로 띄우고, 두 Spring Boot API와 두 React 웹은 각각 실행한다.
 
 ---
 
@@ -23,11 +23,13 @@ git clone https://github.com/kwp6zgnrsh-png/wonday.git
 cd wonday
 ```
 
-루트에 로컬 환경 파일을 한 번 만들어야 한다**.**
+루트에 로컬 환경 파일을 한 번 만들어야 한다.
 
 macOS·Linux에서는 `cp .env.example .env`
 
 Windows PowerShell에서는 `Copy-Item .env.example .env`를 실행한다.
+
+**이미 `.env`가 있으면 복사로 덮어쓰지 않는다.** 기존 MySQL·RabbitMQ 비밀번호와 암호화 키는 유지하고, 아래 Redis 항목만 추가하거나 갱신한다.
 
 | 루트 `.env` 항목 | 설정할 값 |
 | --- | --- |
@@ -35,6 +37,31 @@ Windows PowerShell에서는 `Copy-Item .env.example .env`를 실행한다.
 | `MYSQL_ROOT_PASSWORD` | 로컬 MySQL 관리자 비밀번호 |
 | `MYSQL_PASSWORD` | 두 API가 사용하는 MySQL 계정 `wonday`의 비밀번호 |
 | `RABBITMQ_PASSWORD` | 보험 API와 RabbitMQ 관리 화면에서 사용하는 계정 `wonday`의 비밀번호 |
+| `REDIS_PASSWORD` | 아래 명령으로 생성한 64자리 hex 비밀번호. 자리표시자는 사용 불가 |
+| `REDIS_HOST` | 로컬 API 기준 `127.0.0.1` |
+| `REDIS_PORT` | 기본 `6379`. 기존 Redis가 사용 중이면 비어 있는 포트로 변경 |
+| `REDIS_BIND_ADDRESS` | 로컬에서는 `127.0.0.1` |
+| `SESSION_TIMEOUT` | 기본 `30m` |
+
+**Redis 비밀번호 생성은 Compose 실행 전에 완료한다.** macOS·Linux에서는 다음 명령을 사용한다.
+
+```bash
+openssl rand -hex 32
+```
+
+Windows PowerShell에서는 다음 명령을 사용할 수 있다(OpenSSL 설치 불필요).
+
+```powershell
+$redisBytes = New-Object byte[] 32
+$redisGenerator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$redisGenerator.GetBytes($redisBytes)
+$redisGenerator.Dispose()
+-join ($redisBytes | ForEach-Object { $_.ToString('x2') })
+```
+
+생성한 값을 기존 `.env`의 `REDIS_PASSWORD=` 뒤에 저장한다. 항목이 없으면 추가한다.
+`replace-*`·`change-*` 자리표시자, 32자 미만, 영문·숫자·`_`·`-` 외의 문자는 Redis 시작 시 거부한다.
+세 API도 같은 `.env`의 Redis 연결 값을 사용한다.
 
 첫 실행 전에 예시 비밀번호를 각자 정한 로컬 값으로 바꾼다.
 Git에는 `.env.example`만 공유한다.
@@ -79,14 +106,24 @@ nvm current   # v26.13.1
 
 ## **실행 순서**
 
-### **1. MySQL과 RabbitMQ**
+### **1. MySQL·RabbitMQ·Redis**
 
-저장소 루트에서 실행한다. `--wait`는 초기 DB 접속과 RabbitMQ 기동이 확인될 때까지 기다린다.
+앞 단계에서 `.env`의 Redis 비밀번호를 생성·저장한 뒤 저장소 루트에서 실행한다.
+`--wait`는 세 서비스의 healthcheck 성공까지 기다린다.
 
 ```bash
-docker compose up -d --wait
-docker compose ps
+docker compose -f compose.yaml -f compose.local.yaml up -d --wait
+docker compose -f compose.yaml -f compose.local.yaml ps
 ```
+
+기존 MySQL·RabbitMQ만 관리할 때는 아래 경로를 유지한다. `compose.yaml`은 Redis를 참조하지 않아
+`REDIS_PASSWORD`가 없는 기존 `.env`로도 설정 조회·기동이 가능하다. 이 명령만으로는 Redis 세션을 쓰는 API의 실행 준비가 끝나지 않는다.
+
+```bash
+docker compose -f compose.yaml up -d --wait
+```
+
+기존 볼륨을 지우는 `down -v`는 실행하지 않는다.
 
 처음 생성된 MySQL 볼륨에는 `farm_db`와 `insurance_db`가 만들어진다. 
 
@@ -738,7 +775,7 @@ Step06의 입력·경계 출처·20/40/70 지급표·계산·실행·검증은 [
 `FARMSESSION`, `INSURANCESESSION`, `WONBANKSESSION` 쿠키를 사용한다.
 같은 서비스 A/B는 공유하고 서비스 간 로그인은 독립적이다.
 
-`.env.example`을 참고해 로컬 `.env`에 생성한 Redis 비밀번호를 설정하고 `docker compose up -d redis`로 실행한다.
+`.env.example`을 참고해 로컬 `.env`에 생성한 Redis 비밀번호를 설정하고 `docker compose -f compose.yaml -f compose.local.yaml up -d --wait`로 실행한다.
 Redis 준비 없이 새 API를 배포하지 않는다. 서버 담당자의 사전 준비·환경변수·배포/복구 순서는
 [Redis 세션 배포 인계서](docs/deployment/redis-sessions.md)를 따른다.
 CI는 기존 테스트와 별도로 실제 실행 JAR A/B의 Redis 저장·공유·분리·로그아웃·만료와 은행 SSE를 검사한다.

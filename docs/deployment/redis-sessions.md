@@ -18,8 +18,15 @@
 | `scripts/verify_redis_sessions.py` | 일회성 DB/Redis에서 실제 JAR A/B를 검사하는 CI 전용 스크립트 |
 
 기존 CI의 농업 단위/통합 분할과 커버리지 집계는 유지했다.
+`verify_compose_config.py`는 개발자 `.env`를 읽지 않고 임시 환경 파일로 기존/전체 구성을 검증한다.
 별도 `Redis session sharing and isolation` 작업이 빌드된 세 실행 JAR를 두 인스턴스씩 띄워
 세션 저장·A/B 공유·플랫폼 분리·CSRF·로그아웃·만료·프로세스 중단/재시작·은행 SSE를 검사한다.
+요청 A의 저장 직전에 멈추고 B에서 로그아웃하거나 TTL을 만료시킨 뒤 A를 재개해,
+부분 해시/세션이 재생성되지 않고 이전 쿠키가 양쪽에서 401인지 확인한다.
+세 필수 메타데이터가 각각 누락된 해시도 삭제 후 401로 처리하는지 검사한다.
+제어 장치 `scripts/redis-session-probe/SessionRaceInitializer.java`는 검증 때만 외부 클래스 경로로 로드하며 배포 JAR에 포함하지 않는다.
+기존 저장소 재현은 동일 스크립트의 `--default-repository --race-only`로 실행할 수 있으며,
+삭제된 세션의 늦은 저장 검사에서 실패하는 것이 예상 결과다. CI는 이 옵션 없이 전체 검사를 실행한다.
 기존 MockHttpSession 기반 테스트는 test 리소스에서 Spring Session 자동설정만 제외한다.
 실제 Redis 검사는 **test 리소스가 들어 있지 않은 배포용 JAR**로 수행하므로 이 제외 설정을 사용하지 않는다.
 
@@ -34,6 +41,18 @@ Redis 검증 성공도 기존 `deploy` 작업의 의존 조건에 추가했다.
 그 도우미의 내부 구현은 이 저장소에서 확인할 수 없어 이번 변경에서 수정하지 않았다.
 Redis 설치/환경 파일/기존 도우미의 사전점검은 서버 담당자가 아래 내용으로 반영해야 한다.
 Redis는 API를 배포할 때마다 삭제하거나 재생성하지 않는다.
+
+## 저장 경쟁과 로컬 실행 호환성
+
+세 API의 `AtomicRedisSessionRepository`는 Spring Session의 해시 형식·직렬화·서비스 namespace를 유지한다.
+기존 세션의 존재와 필수 메타데이터 확인, 세션 ID 회전, 변경 필드 저장, 만료 시각 적용은 하나의 Lua 실행으로 처리한다.
+로그아웃/TTL 만료로 이미 삭제된 세션의 늦은 저장은 버린다. 불완전하거나 만료된 스냅샷은
+읽은 메타데이터가 그대로일 때만 삭제하고 미인증으로 처리한다. Redis 장애는 정상 미인증으로 숨기지 않는다.
+
+로컬 기존 `compose.yaml`은 MySQL·RabbitMQ만 정의하므로 Redis 비밀번호 없는 기존 `.env`도 읽을 수 있다.
+전체 스택은 먼저 README 최초 설정에 따라 `.env`에 생성한 Redis 비밀번호를 추가하고
+`docker compose -f compose.yaml -f compose.local.yaml up -d --wait`로 실행한다.
+서버 Redis만 설치할 때는 아래의 독립 `compose.redis.yaml`을 사용한다.
 
 ## 1. 서버에서 Redis 준비
 
