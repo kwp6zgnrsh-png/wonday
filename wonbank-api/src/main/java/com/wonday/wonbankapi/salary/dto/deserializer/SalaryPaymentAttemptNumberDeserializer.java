@@ -1,0 +1,35 @@
+package com.wonday.wonbankapi.salary.dto.deserializer;
+
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
+
+/* kwp6zgnrsh */
+public class SalaryPaymentAttemptNumberDeserializer extends ValueDeserializer<Long> {
+
+	@Override
+	public Long deserialize(JsonParser parser, DeserializationContext context) {
+		if (!parser.hasToken(JsonToken.VALUE_NUMBER_INT)) {
+			return context.reportInputMismatch(Long.class, "급여 지급 시도 번호는 소수점 없는 JSON 정수여야 합니다.");
+		}
+
+		long value = parser.getLongValue();
+
+		if (value <= 0) {
+			return context.reportInputMismatch(Long.class, "급여 지급 시도 번호는 양수여야 합니다.");
+		}
+
+		return value;
+	}
+
+	@Override
+	public Long getAbsentValue(DeserializationContext context) {
+		return 1L;
+	}
+
+	@Override
+	public Long getNullValue(DeserializationContext context) {
+		return context.reportInputMismatch(Long.class, "급여 지급 시도 번호는 null일 수 없습니다.");
+	}
+}

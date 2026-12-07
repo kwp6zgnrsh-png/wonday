@@ -65,6 +65,7 @@ class WorkScheduleUpdateHttpIntegrationTest extends FarmIntegrationTestSupport {
     @MockitoBean(name="jobClock") Clock jobClock;
     @MockitoBean(name="insuranceChangeClock") Clock changeClock;
     @MockitoBean(name="workCompletionClock") Clock completionClock;
+    @MockitoBean(name="farmWonbankClock") Clock wonbankClock;
     @MockitoSpyBean NotificationWriter notifications;
     private final AtomicReference<Instant> now=new AtomicReference<>();
     private final List<FarmAuthClient> clients=new ArrayList<>();
@@ -83,6 +84,7 @@ class WorkScheduleUpdateHttpIntegrationTest extends FarmIntegrationTestSupport {
         start=date.atTime(8,0).atZone(ZoneId.of("Asia/Seoul")).toInstant();
         now.set(start.minusSeconds(3600));when(changeClock.instant()).thenAnswer(invocation -> now.get());
         when(completionClock.instant()).thenAnswer(invocation -> now.get());
+        when(wonbankClock.instant()).thenAnswer(invocation -> now.get());
         when(jobClock.instant()).thenAnswer(invocation -> now.get());
         when(jobClock.getZone()).thenReturn(ZoneOffset.UTC);
         posting=insert("INSERT INTO job_posting (employer_id,title,description,crop_code,work_location,default_headcount,"

@@ -60,8 +60,8 @@ class BankSchemaMigrationTest {
 	private Flyway flyway;
 
 	@Test
-	@DisplayName("Flyway가 V12까지 적용하여 14개 테이블을 생성하고 재실행하지 않는다")
-	void flywayCreatesFourteenTablesAndDoesNotReapplyMigrations() {
+	@DisplayName("Flyway가 V13까지 적용하여 15개 테이블을 생성하고 재실행하지 않는다")
+	void flywayCreatesFifteenTablesAndDoesNotReapplyMigrations() {
 		assertThat(jdbc.queryForList("""
 			select table_name
 			from information_schema.tables
@@ -70,9 +70,9 @@ class BankSchemaMigrationTest {
 			""", String.class)).containsExactlyInAnyOrder("bank_customer", "bank_account", "external_member_link",
 			"account_access_grant", "account_verification", "bank_transaction", "bank_entry", "idempotency_request",
 			"outbox_event", "bank_crypto_key_registry", "one_won_verification", "bank_notification",
-			"premium_payment_control", "claim_payout_control");
+			"premium_payment_control", "claim_payout_control", "salary_payment_control");
 
-		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("12");
+		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("13");
 
 		flyway.validate();
 

@@ -18,6 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -39,6 +40,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
@@ -59,6 +61,10 @@ import com.wonday.wonbankapi.outbox.dto.TransactionSucceededEvent;
 import com.wonday.wonbankapi.outbox.entity.OutboxEvent;
 import com.wonday.wonbankapi.outbox.repository.OutboxEventRepository;
 import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
+import com.wonday.wonbankapi.salary.dto.SalaryPaymentResolutionResponse;
+import com.wonday.wonbankapi.salary.repository.SalaryPaymentControlRepository;
+import com.wonday.wonbankapi.salary.service.SalaryPaymentControlService;
+import com.wonday.wonbankapi.salary.service.SalaryPaymentResolutionService;
 import com.wonday.wonbankapi.support.TestDatabase;
 import com.wonday.wonbankapi.support.TestFixtures;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
@@ -139,6 +145,9 @@ class SalaryPaymentIntegrationTest {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private SalaryPaymentControlRepository salaryControls;
+
 	@MockitoSpyBean
 	private BankEntryRepository entries;
 
@@ -147,6 +156,12 @@ class SalaryPaymentIntegrationTest {
 
 	@MockitoSpyBean
 	private TransactionOutboxService outboxService;
+
+	@MockitoSpyBean
+	private SalaryPaymentControlService salaryControlService;
+
+	@MockitoSpyBean
+	private SalaryPaymentResolutionService salaryResolutions;
 
 	private Party employer;
 	private Party firstWorker;
@@ -159,6 +174,7 @@ class SalaryPaymentIntegrationTest {
 		entries.deleteAll();
 		requests.deleteAll();
 		transactions.deleteAll();
+		salaryControls.deleteAll();
 		grants.deleteAll();
 		links.deleteAll();
 		accounts.deleteAll();
@@ -538,6 +554,291 @@ class SalaryPaymentIntegrationTest {
 			.content(body(789L, employer, firstWorker, "120000"))).andExpect(status().isUnsupportedMediaType());
 
 		assertState(500_000L, 10_000L, 0L, 0L);
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {true, false})
+	@DisplayName("출금 또는 수령 동의 철회 후 이전 시도를 차단하고 새 동의로 한 번 지급한다")
+	void paysWithNewGrantAfterBlockingOldAttempt(boolean employerSide) throws Exception {
+		revokeGrant(employerSide);
+
+		String original = salaryAttemptBody(employer, firstWorker, "1");
+
+		mockMvc.perform(pay(original)).andExpect(status().isForbidden());
+
+		assertState(500_000L, 10_000L, 0L, 0L);
+
+		mockMvc.perform(salaryResolution(original))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("RETRY_ALLOWED"))
+			.andExpect(jsonPath("$.nextAttemptNumber").value(2));
+
+		Party payer = employerSide ? renewSalaryGrant(employer, true) : employer;
+
+		Party recipient = employerSide ? firstWorker : renewSalaryGrant(firstWorker, false);
+
+		String next = salaryAttemptBody(payer, recipient, "2");
+
+		MvcResult paid = mockMvc.perform(pay(next)).andExpect(status().isOk()).andReturn();
+
+		String transactionRef = readString(paid, "$.transactionRef");
+
+		// 같은 새 요청을 반복해도 추가 지급하지 않는다.
+		mockMvc.perform(pay(next))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.transactionRef").value(transactionRef));
+
+		// 이전 번호의 늦은 요청도 추가 지급하지 못한다.
+		mockMvc.perform(pay(original)).andExpect(status().isConflict());
+
+		// 이전 정리 요청을 다시 보내면 실제 성공 결과를 회수한다.
+		mockMvc.perform(salaryResolution(original))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("PAID"))
+			.andExpect(jsonPath("$.payment.transactionRef").value(transactionRef));
+
+		assertState(380_000L, 130_000L, 0L, 1L);
+
+		assertThat(salaryControls.findAll().getFirst().getAttemptNumber()).isEqualTo(2L);
+	}
+
+	@Test
+	@DisplayName("지급이 먼저 제어 행을 잠그면 정리는 기다린 뒤 기존 성공을 반환한다")
+	void resolutionWaitsForSalaryAndReturnsSuccess() throws Exception {
+		SalaryPaymentControlService controlTarget = AopTestUtils.getUltimateTargetObject(salaryControlService);
+
+		SalaryPaymentResolutionService resolutionTarget = AopTestUtils.getUltimateTargetObject(salaryResolutions);
+
+		CountDownLatch paymentPaused = new CountDownLatch(1);
+		CountDownLatch releasePayment = new CountDownLatch(1);
+		CountDownLatch resolutionEntered = new CountDownLatch(1);
+
+		// 트랜잭션 프록시가 아닌 원본 spy에 동작을 설정한다.
+		doAnswer(invocation -> {
+			invocation.callRealMethod();
+
+			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
+
+			paymentPaused.countDown();
+			awaitSalaryLatch(releasePayment);
+
+			return null;
+		}).when(controlTarget).bindForPayment(any());
+
+		doAnswer(invocation -> {
+			resolutionEntered.countDown();
+			return invocation.callRealMethod();
+		}).when(resolutionTarget).resolve(eq(ServiceCode.FARM), any());
+
+		String original = salaryAttemptBody(employer, firstWorker, "1");
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+
+		try {
+			Future<MvcResult> paymentTask = executor.submit(() -> mockMvc.perform(pay(original)).andReturn());
+
+			awaitSalaryLatch(paymentPaused);
+
+			Future<MvcResult> resolutionTask = executor.submit(
+				() -> mockMvc.perform(salaryResolution(original)).andReturn());
+
+			awaitSalaryLatch(resolutionEntered);
+
+			assertThatThrownBy(() -> resolutionTask.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(
+				TimeoutException.class);
+
+			releasePayment.countDown();
+
+			MvcResult paymentResult = paymentTask.get(20, TimeUnit.SECONDS);
+
+			MvcResult resolutionResult = resolutionTask.get(20, TimeUnit.SECONDS);
+
+			assertThat(paymentResult.getResponse().getStatus()).isEqualTo(200);
+			assertThat(resolutionResult.getResponse().getStatus()).isEqualTo(200);
+
+			String transactionRef = readString(paymentResult, "$.transactionRef");
+
+			assertThat(readString(resolutionResult, "$.status")).isEqualTo("PAID");
+
+			assertThat(readString(resolutionResult, "$.payment.transactionRef")).isEqualTo(transactionRef);
+
+			assertState(380_000L, 130_000L, 0L, 1L);
+
+			assertThat(salaryControls.findAll().getFirst().getAttemptNumber()).isEqualTo(1L);
+		} finally {
+			releasePayment.countDown();
+			executor.shutdownNow();
+			executor.awaitTermination(5, TimeUnit.SECONDS);
+		}
+	}
+
+	@Test
+	@DisplayName("정리가 먼저 제어 행을 잠그면 이전 지급은 기다린 뒤 차단된다")
+	void oldSalaryWaitsForResolutionAndIsBlocked() throws Exception {
+		SalaryPaymentControlService controlTarget = AopTestUtils.getUltimateTargetObject(salaryControlService);
+
+		SalaryPaymentResolutionService resolutionTarget = AopTestUtils.getUltimateTargetObject(salaryResolutions);
+
+		CountDownLatch resolutionPaused = new CountDownLatch(1);
+		CountDownLatch releaseResolution = new CountDownLatch(1);
+		CountDownLatch paymentEntered = new CountDownLatch(1);
+
+		doAnswer(invocation -> {
+			SalaryPaymentResolutionResponse response = (SalaryPaymentResolutionResponse)invocation.callRealMethod();
+
+			assertThat(response.status()).isEqualTo(SalaryPaymentResolutionResponse.Status.RETRY_ALLOWED);
+
+			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
+
+			resolutionPaused.countDown();
+			awaitSalaryLatch(releaseResolution);
+
+			return response;
+		}).when(resolutionTarget).resolve(eq(ServiceCode.FARM), any());
+
+		doAnswer(invocation -> {
+			paymentEntered.countDown();
+			return invocation.callRealMethod();
+		}).when(controlTarget).bindForPayment(any());
+
+		String original = salaryAttemptBody(employer, firstWorker, "1");
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+
+		try {
+			Future<MvcResult> resolutionTask = executor.submit(
+				() -> mockMvc.perform(salaryResolution(original)).andReturn());
+
+			awaitSalaryLatch(resolutionPaused);
+
+			Future<MvcResult> paymentTask = executor.submit(() -> mockMvc.perform(pay(original)).andReturn());
+
+			awaitSalaryLatch(paymentEntered);
+
+			assertThatThrownBy(() -> paymentTask.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+
+			releaseResolution.countDown();
+
+			MvcResult resolutionResult = resolutionTask.get(20, TimeUnit.SECONDS);
+
+			MvcResult paymentResult = paymentTask.get(20, TimeUnit.SECONDS);
+
+			assertThat(resolutionResult.getResponse().getStatus()).isEqualTo(200);
+			assertThat(readString(resolutionResult, "$.status")).isEqualTo("RETRY_ALLOWED");
+
+			assertThat(paymentResult.getResponse().getStatus()).isEqualTo(409);
+
+			assertState(500_000L, 10_000L, 0L, 0L);
+
+			assertThat(salaryControls.findAll().getFirst().getAttemptNumber()).isEqualTo(2L);
+		} finally {
+			releaseResolution.countDown();
+			executor.shutdownNow();
+			executor.awaitTermination(5, TimeUnit.SECONDS);
+		}
+	}
+
+	@Test
+	@DisplayName("보험 서버 토큰은 급여 지급 시도를 정리할 수 없다")
+	void insuranceCannotResolveSalary() throws Exception {
+		mockMvc.perform(post(URL + "/resolve").header("Authorization", "Bearer " + INSURANCE_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(salaryAttemptBody(employer, firstWorker, "1"))).andExpect(status().isForbidden());
+
+		assertThat(salaryControls.count()).isZero();
+		assertState(500_000L, 10_000L, 0L, 0L);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"0", "-1", "null", "1.0", "\"1\"", "9223372036854775808"})
+	@DisplayName("잘못된 시도 번호는 제어 행을 생성하기 전에 거절한다")
+	void rejectsInvalidSalaryAttempt(String attemptToken) throws Exception {
+		mockMvc.perform(salaryResolution(salaryAttemptBody(employer, firstWorker, attemptToken)))
+			.andExpect(status().isBadRequest());
+
+		assertThat(salaryControls.count()).isZero();
+		assertState(500_000L, 10_000L, 0L, 0L);
+	}
+
+	@Test
+	@DisplayName("XML 응답 요청은 시도 정리 전에 406으로 거절한다")
+	void rejectsXmlBeforeSalaryResolution() throws Exception {
+		mockMvc.perform(
+				salaryResolution(salaryAttemptBody(employer, firstWorker, "1")).accept(MediaType.APPLICATION_XML))
+			.andExpect(status().isNotAcceptable())
+			.andExpect(header().string("Cache-Control", "no-store"));
+
+		assertThat(salaryControls.count()).isZero();
+		assertState(500_000L, 10_000L, 0L, 0L);
+	}
+
+	private MockHttpServletRequestBuilder salaryResolution(String request) {
+		return post(URL + "/resolve")
+			.header("Authorization", "Bearer " + FARM_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON)
+			.accept(MediaType.APPLICATION_JSON)
+			.content(request);
+	}
+
+	private String salaryAttemptBody(
+		Party payer,
+		Party recipient,
+		String attemptToken
+	) {
+		return """
+			{
+			  "workAssignmentId": 789,
+			  "employerExternalMemberId": "%s",
+			  "workerExternalMemberId": "%s",
+			  "employerGrantRef": "%s",
+			  "workerGrantRef": "%s",
+			  "amount": 120000,
+			  "attemptNumber": %s
+			}
+			""".formatted(
+			payer.externalMemberId(),
+			recipient.externalMemberId(),
+			payer.paymentGrantRef(),
+			recipient.receiveGrantRef(),
+			attemptToken
+		);
+	}
+
+	private Party renewSalaryGrant(Party party, boolean paymentSide) {
+		ExternalMemberLink link =
+			links.findById(party.linkId()).orElseThrow();
+
+		BankCustomer customer =
+			customers.findById(link.getCustomerId()).orElseThrow();
+
+		BankAccount account =
+			accounts.findById(party.accountId()).orElseThrow();
+
+		AccountAccessGrant renewed = createGrant(
+			customer,
+			account,
+			link,
+			paymentSide ? Scope.SALARY_PAYMENT : Scope.SALARY_RECEIVE
+		);
+
+		return new Party(
+			party.externalMemberId(),
+			party.name(),
+			party.accountId(),
+			party.accountRef(),
+			party.linkId(),
+			paymentSide ? renewed.getId() : party.paymentGrantId(),
+			paymentSide ? renewed.getGrantRef() : party.paymentGrantRef(),
+			paymentSide ? party.receiveGrantId() : renewed.getId(),
+			paymentSide ? party.receiveGrantRef() : renewed.getGrantRef()
+		);
+	}
+
+	private static void awaitSalaryLatch(CountDownLatch latch)
+		throws InterruptedException {
+		if (!latch.await(10, TimeUnit.SECONDS)) {
+			throw new IllegalStateException("급여 지급 경합 제어 대기 실패");
+		}
 	}
 
 	private Party createParty(String loginId, String externalMemberId, String number, long initialBalance) {

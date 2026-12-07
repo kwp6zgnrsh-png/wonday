@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,16 +20,16 @@ class JobPostingOptionsSecurityDeclarationTest {
 		".requestMatchers(HttpMethod.GET, \"/api/job-postings\", \"/api/job-postings/*\").hasRole(\"WORKER\")";
 
 	private static String source() throws Exception {
-		return Files.readString(Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"), StandardCharsets.UTF_8);
+		return Files.readString(Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"), StandardCharsets.UTF_8)
+			.replaceAll("\\s*\\R\\s*", "");
 	}
 
 	@Test
-	@DisplayName("options 규칙은 GET·EMPLOYER 한 줄이며 공개 상세(/api/job-postings/*) WORKER 규칙보다 먼저 선언")
+	@DisplayName("options 규칙은 GET·EMPLOYER이며 공개 상세(/api/job-postings/*) WORKER 규칙보다 먼저 선언")
 	void optionsEmployerRuleComesBeforeWorkerDetailRule() throws Exception {
 		String source = source();
-		List<String> lines = source.lines().filter(line -> line.contains("/api/job-postings/options")).map(String::strip).toList();
-
-		assertThat(lines).containsExactly(OPTIONS_RULE);
+		assertThat(source).contains(OPTIONS_RULE);
+		assertThat(source.split(Pattern.quote("\"/api/job-postings/options\""), -1)).hasSize(2);
 		int options = source.indexOf(OPTIONS_RULE);
 		int workerDetail = source.indexOf(WORKER_LIST_DETAIL_RULE);
 		assertThat(options).isPositive();

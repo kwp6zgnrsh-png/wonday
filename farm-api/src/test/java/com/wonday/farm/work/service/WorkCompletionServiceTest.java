@@ -28,6 +28,7 @@ import com.wonday.farm.change.entity.WorkChange;
 import com.wonday.farm.change.repository.WorkChangeRepository;
 import com.wonday.farm.member.MemberRepository;
 import com.wonday.farm.member.MemberRole;
+import com.wonday.farm.salary.payment.service.SalaryPaymentCreationService;
 import com.wonday.farm.work.config.WorkCompletionConfig;
 import com.wonday.farm.work.dto.WorkCompletionResponse;
 import com.wonday.farm.work.entity.WorkAssignment;
@@ -47,6 +48,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
+
 // 근무 완료 서비스. Repository는 mock이고 Clock은 고정이다.
 // 호출 순서(확정 근무 행 잠금 → 변경 행 잠금)와 @Transactional 선언은 확인하지만, 실제 MySQL의 행 잠금 대기·경합·
 // 커밋/롤백, findOwnership의 JOIN 소유자 필터, V11 CHECK·FK 제약은 증명하지 않는다 (통합 검증 대상).
@@ -61,6 +64,8 @@ class WorkCompletionServiceTest {
 	private final MemberRepository members = mock(MemberRepository.class);
 	private final WorkAssignmentRepository assignments = mock(WorkAssignmentRepository.class);
 	private final WorkChangeRepository changes = mock(WorkChangeRepository.class);
+	private final SalaryPaymentCreationService salaryPayments = mock(SalaryPaymentCreationService.class);
+	private final EntityManager entityManager = mock(EntityManager.class);
 	private WorkAssignment stored;
 
 	@BeforeEach
@@ -73,11 +78,24 @@ class WorkCompletionServiceTest {
 	}
 
 	private WorkCompletionService at(Instant now) {
-		return new WorkCompletionService(members, assignments, changes, Clock.fixed(now, ZoneOffset.UTC));
+		return new WorkCompletionService(members, assignments, changes, Clock.fixed(now, ZoneOffset.UTC),
+			salaryPayments, entityManager);
 	}
 
 	private WorkCompletionService at(String now) {
 		return at(Instant.parse(now));
+	}
+
+	@Test
+	@DisplayName("근무 완료 요청을 반복해도 급여 생성은 최초 한 번만 호출한다")
+	void createsSalaryOnlyOnFirstCompletion() {
+		WorkCompletionService service = at(END);
+
+		WorkCompletionResponse first = service.complete(EMPLOYER_ID, ASSIGNMENT_ID);
+		WorkCompletionResponse second = service.complete(EMPLOYER_ID, ASSIGNMENT_ID);
+
+		assertThat(second).isEqualTo(first);
+		verify(salaryPayments).createForCompletedAssignment(ASSIGNMENT_ID);
 	}
 
 	@Nested
@@ -426,7 +444,8 @@ class WorkCompletionServiceTest {
 		@DisplayName("보험 변경 피드(스트림·버전) 의존성이 없다: 허용 의존성은 회원·근무·변경 저장소, Clock과 업무 알림 작성기")
 		void hasNoInsuranceFeedDependency() {
 			assertThat(Arrays.stream(WorkCompletionService.class.getDeclaredFields()).map(Field::getType).map(Class::getSimpleName))
-				.containsExactlyInAnyOrder("MemberRepository", "WorkAssignmentRepository", "WorkChangeRepository", "Clock", "NotificationWriter");
+				.containsExactlyInAnyOrder("MemberRepository", "WorkAssignmentRepository", "WorkChangeRepository", "Clock",
+					"NotificationWriter", "SalaryPaymentCreationService", "EntityManager");
 		}
 
 		@Test

@@ -68,6 +68,7 @@ class WorkCompletionHttpIntegrationTest extends FarmIntegrationTestSupport {
     @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
     @MockitoBean(name="workCompletionClock") Clock completionClock;
+    @MockitoBean(name="farmWonbankClock") Clock wonbankClock;
     @MockitoBean(name="insuranceChangeClock") Clock changeClock;
     // 정상 처리는 실제 구현이다. 롤백 테스트 한 건에서 실제 알림 저장 후 실패를 주입한다.
     @MockitoSpyBean NotificationWriter notifications;
@@ -90,6 +91,7 @@ class WorkCompletionHttpIntegrationTest extends FarmIntegrationTestSupport {
         end=date.atTime(17,0,0,123456000).atZone(ZoneId.of("Asia/Seoul")).toInstant();
         now.set(end.plusSeconds(3600));
         when(completionClock.instant()).thenAnswer(invocation->now.get());
+        when(wonbankClock.instant()).thenAnswer(invocation -> now.get());
         when(changeClock.instant()).thenAnswer(invocation->now.get());
         posting=insert("INSERT INTO job_posting (employer_id,title,description,crop_code,work_location,default_headcount,"
             + "default_daily_wage,time_zone,work_group_id,latitude,longitude) VALUES (?,'완료 통합 공고','완료와 상태 검증',"

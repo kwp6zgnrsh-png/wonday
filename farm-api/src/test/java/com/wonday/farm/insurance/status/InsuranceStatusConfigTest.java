@@ -85,7 +85,7 @@ class InsuranceStatusConfigTest {
 
 		String security = Files.readString(Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"), StandardCharsets.UTF_8)
 			.replace("\r\n", "\n");
-		assertThat(security).contains(".requestMatchers(HttpMethod.GET, \"/api/me/insurance-status\").hasRole(\"WORKER\")");
+		assertThat(security.replaceAll("\\s*\\R\\s*", "")).contains(".requestMatchers(HttpMethod.GET, \"/api/me/insurance-status\").hasRole(\"WORKER\")");
 		assertThat(security.split("/api/me/insurance-status", -1)).hasSize(2);
 	}
 }

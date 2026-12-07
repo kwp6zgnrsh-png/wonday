@@ -84,6 +84,9 @@ class SalaryPaymentProcessorTest {
 	private BankTransactionRepository transactions;
 
 	@Mock
+	private SalaryPaymentControlService controlService;
+
+	@Mock
 	private BankEntryRepository entries;
 
 	@Mock
@@ -400,7 +403,7 @@ class SalaryPaymentProcessorTest {
 
 	private SalaryPaymentProcessor processorWithClock(Clock clock) {
 		return new SalaryPaymentProcessor(customers, links, accounts, grants, transactions, entries, outboxService,
-			clock, "020");
+			clock, "020", controlService);
 	}
 
 	private static SalaryPaymentRequest request(long amount) {

@@ -110,8 +110,9 @@ class FavoriteApiTest{
  }
  // 소스 정적 확인이다. 실제 Security 필터·CSRF 체인을 실행하지 않는다.
  @Test void securitySourceDeclaresWorkerRoleForEachMethodAndDoesNotIgnoreCsrf()throws Exception{
-  var source=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"));
-  assertThat(source).contains("HttpMethod.GET, \"/api/me/favorites\", \"/api/me/favorites/*\").hasRole(\"WORKER\")")
+  String source=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"));
+  String declaration=source.replaceAll("\\s*\\R\\s*", "");
+  assertThat(declaration).contains("HttpMethod.GET, \"/api/me/favorites\", \"/api/me/favorites/*\").hasRole(\"WORKER\")")
    .contains("HttpMethod.PUT, \"/api/me/favorites/*\").hasRole(\"WORKER\")").contains("HttpMethod.DELETE, \"/api/me/favorites/*\").hasRole(\"WORKER\")");
   assertThat(source.lines().filter(l->l.contains("ignoringRequestMatchers"))).noneMatch(l->l.contains("favorites"));
  }

@@ -115,13 +115,15 @@ class SignupSalaryAccountHttpIntegrationTest extends FarmIntegrationTestSupport 
     }
 
     @ParameterizedTest @ValueSource(strings={"WORKER","EMPLOYER"})
-    void signupAccountIsEncryptedAtVersionZeroAndWorkerCanReadIt(String role)throws Exception {
+    void signupAccountIsEncryptedAtVersionZeroAndBothRolesCanReadIt(String role)throws Exception {
         var body=signupBody(role,"DOMESTIC",true);var r=signup(anonymous(),body);created(r);long id=number(r,"$.id");var row=accountRow(id);
         assertThat(decryptAccount((String)row.get("account_number_ciphertext"),id,"020")).isEqualTo(NUMBER);
         assertThat(row.get("account_holder_name")).isEqualTo("TEST HOLDER");assertThat(version(id)).isZero();redacted(r,body);
         var client=login((String)body.get("loginId"));
-        if(role.equals("WORKER")){var read=ok(client.get(ACCOUNT_PATH));value(read,"$.registered",true);value(read,"$.maskedAccountNumber","********0400");value(read,"$.version",0);value(ok(put(client,body(0))),"$.version",1);assertThat(accountRow(id).get("created_at")).isEqualTo(row.get("created_at"));}
-        else assertThat(client.get(ACCOUNT_PATH).statusCode()).isEqualTo(403);
+        HttpResponse<String> read=ok(client.get(ACCOUNT_PATH));
+        value(read,"$.registered",true);value(read,"$.maskedAccountNumber","********0400");value(read,"$.version",0);
+        value(ok(put(client,body(0))),"$.version",1);
+        assertThat(accountRow(id).get("created_at")).isEqualTo(row.get("created_at"));
     }
 
     @Test void optionalAccountAbsentAndSignupDoesNotAuthenticateSession()throws Exception {
@@ -218,9 +220,25 @@ class SignupSalaryAccountHttpIntegrationTest extends FarmIntegrationTestSupport 
         ok(put(client,body(1)));String mine=(String)accountRow(worker.getId()).get("account_number_ciphertext"),theirs=(String)accountRow(other.getId()).get("account_number_ciphertext");assertThat(mine).isNotEqualTo(theirs);assertThat(decryptAccount(theirs,other.getId(),"020")).isEqualTo(NUMBER);
     }
 
-    @Test void employerAndAnonymousCannotReadOrMutateWorkerAccount()throws Exception {
-        ok(put(me,body(0)));var before=snapshot();
-        for(var client:List.of(owner,anonymous())){int status=client==owner?403:401;assertThat(client.get(ACCOUNT_PATH).statusCode()).isEqualTo(status);assertThat(put(client,body(0)).statusCode()).isEqualTo(status);assertThat(remove(client,"version=0",true).statusCode()).isEqualTo(status);}
+    @Test void employerManagesOnlyOwnAccountAndAnonymousCannotAccessAccounts()throws Exception {
+        ok(put(me,body(0)));
+        Map<String,Object> workerAccount=accountRow(worker.getId());
+        long workerVersion=version(worker.getId());
+        // 다른 회원 ID를 넘겨도 고용주 본인의 계좌만 조회·변경한다.
+        value(ok(owner.get(ACCOUNT_PATH+"?memberId="+worker.getId())),"$.registered",false);
+        value(ok(put(owner,body(0))),"$.registered",true);
+        assertThat(accountRow(worker.getId())).isEqualTo(workerAccount);
+        assertThat(version(worker.getId())).isEqualTo(workerVersion);
+        assertThat(count("SELECT COUNT(*) FROM member_salary_account WHERE member_id=?",employer.getId())).isEqualTo(1);
+        removed(remove(owner,"version=1",true));
+        assertThat(accountRow(worker.getId())).isEqualTo(workerAccount);
+        assertThat(version(worker.getId())).isEqualTo(workerVersion);
+
+        List<Object> before=snapshot();
+        FarmAuthClient unauthenticated=anonymous();
+        assertThat(unauthenticated.get(ACCOUNT_PATH).statusCode()).isEqualTo(401);
+        assertThat(put(unauthenticated,body(0)).statusCode()).isEqualTo(401);
+        assertThat(remove(unauthenticated,"version=0",true).statusCode()).isEqualTo(401);
         assertThat(snapshot()).isEqualTo(before);
     }
 
@@ -228,8 +246,21 @@ class SignupSalaryAccountHttpIntegrationTest extends FarmIntegrationTestSupport 
         ok(put(me,body(0)));var before=snapshot();assertThat(me.put(ACCOUNT_PATH,"application/json",json(body(1)),null).statusCode()).isEqualTo(403);assertThat(remove(me,"version=1",false).statusCode()).isEqualTo(403);assertThat(snapshot()).isEqualTo(before);
     }
 
-    @Test void databaseRoleChangeInvalidatesAccountAccessFromOldSession()throws Exception {
-        ok(put(me,body(0)));jdbc.update("UPDATE member SET role='EMPLOYER' WHERE id=?",worker.getId());var before=snapshot();error(me.get(ACCOUNT_PATH),403,"WORKER_ROLE_REQUIRED");error(put(me,body(1)),403,"WORKER_ROLE_REQUIRED");error(remove(me,"version=1",true),403,"WORKER_ROLE_REQUIRED");assertThat(snapshot()).isEqualTo(before);
+    @Test void databaseRoleChangeAllowsEligibleRolesAndRejectsUnsupportedRole()throws Exception {
+        ok(put(me,body(0)));
+        jdbc.update("UPDATE member SET role='EMPLOYER' WHERE id=?",worker.getId());
+        value(ok(me.get(ACCOUNT_PATH)),"$.registered",true);
+        value(ok(put(me,body(1))),"$.version",2);
+        removed(remove(me,"version=2",true));
+        value(ok(put(me,body(3))),"$.version",4);
+
+        // 세션의 과거 WORKER 권한만으로 현재 DB의 부적격 역할을 우회할 수 없다.
+        jdbc.update("UPDATE member SET role='OTHER' WHERE id=?",worker.getId());
+        List<Object> before=snapshot();
+        error(me.get(ACCOUNT_PATH),403,"FARM_MEMBER_ROLE_REQUIRED");
+        error(put(me,body(4)),403,"FARM_MEMBER_ROLE_REQUIRED");
+        error(remove(me,"version=4",true),403,"FARM_MEMBER_ROLE_REQUIRED");
+        assertThat(snapshot()).isEqualTo(before);
     }
 
     @ParameterizedTest @ValueSource(strings={"missingVersion","negativeVersion","stringVersion","decimalVersion","bank","numericBank","number","maskedNumber","blankHolder"})

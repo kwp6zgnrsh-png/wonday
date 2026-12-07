@@ -1,15 +1,10 @@
 package com.wonday.farm.work.api;
 
-import static com.wonday.farm.insurance.testsupport.InsuranceFixtures.assignment;
-import static com.wonday.farm.insurance.testsupport.InsuranceFixtures.member;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static com.wonday.farm.insurance.testsupport.InsuranceFixtures.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.BDDMockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -20,15 +15,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import com.wonday.farm.auth.FarmPrincipal;
-import com.wonday.farm.change.repository.WorkChangeRepository;
-import com.wonday.farm.member.MemberRepository;
-import com.wonday.farm.member.MemberRole;
-import com.wonday.farm.work.dto.WorkCompletionResponse;
-import com.wonday.farm.work.exception.WorkCompletionErrorHandler;
-import com.wonday.farm.work.exception.WorkCompletionException;
-import com.wonday.farm.work.repository.WorkAssignmentRepository;
-import com.wonday.farm.work.service.WorkCompletionService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -54,6 +40,21 @@ import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.TransactionTimedOutException;
+
+import com.wonday.farm.auth.FarmPrincipal;
+import com.wonday.farm.change.repository.WorkChangeRepository;
+import com.wonday.farm.member.MemberRepository;
+import com.wonday.farm.member.MemberRole;
+import com.wonday.farm.salary.payment.service.SalaryPaymentCreationService;
+import com.wonday.farm.salary.payment.service.SalaryPaymentExecutionService;
+import com.wonday.farm.work.dto.WorkCompletionResponse;
+import com.wonday.farm.work.exception.WorkCompletionErrorHandler;
+import com.wonday.farm.work.exception.WorkCompletionException;
+import com.wonday.farm.work.repository.WorkAssignmentRepository;
+import com.wonday.farm.work.service.WorkCompletionService;
+import com.wonday.farm.work.service.WorkCompletionWithSalaryService;
+
+import jakarta.persistence.EntityManager;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -71,8 +72,13 @@ class WorkCompletionApiTest {
 	private MockMvc mvc = build(service);
 
 	private static MockMvc build(WorkCompletionService target) {
-		return MockMvcBuilders.standaloneSetup(new WorkCompletionApi(target)).setControllerAdvice(new WorkCompletionErrorHandler())
-			.setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
+		WorkCompletionWithSalaryService completion = new WorkCompletionWithSalaryService(target,
+			mock(SalaryPaymentExecutionService.class), false);
+
+		return MockMvcBuilders.standaloneSetup(new WorkCompletionApi(completion))
+			.setControllerAdvice(new WorkCompletionErrorHandler())
+			.setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+			.build();
 	}
 
 	@BeforeEach
@@ -80,7 +86,8 @@ class WorkCompletionApiTest {
 		FarmPrincipal principal = mock(FarmPrincipal.class);
 		given(principal.memberId()).willReturn(EMPLOYER_ID);
 		given(principal.role()).willReturn(MemberRole.EMPLOYER);
-		SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of()));
+		SecurityContextHolder.getContext()
+			.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of()));
 		given(service.complete(anyLong(), anyLong())).willReturn(
 			new WorkCompletionResponse(31L, OffsetDateTime.parse("2026-11-30T17:00:00.123456+09:00")));
 	}
@@ -112,8 +119,10 @@ class WorkCompletionApiTest {
 		@Test
 		@DisplayName("본문·쿼리로 다른 처리자·시각을 보내도 무시하고 세션 고용주 ID만 사용한다")
 		void ignoresClientSuppliedValues() throws Exception {
-			var response = perform(post(URL).param("employerId", "99").param("completedBy", "99")
-				.contentType(MediaType.APPLICATION_JSON).content("{\"completedBy\":99,\"completedAt\":\"2020-01-01T00:00Z\",\"employerId\":99}"));
+			var response = perform(post(URL).param("employerId", "99")
+				.param("completedBy", "99")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"completedBy\":99,\"completedAt\":\"2020-01-01T00:00Z\",\"employerId\":99}"));
 
 			assertThat(response.getStatus()).isEqualTo(200);
 			verify(service).complete(EMPLOYER_ID, 31L);
@@ -122,7 +131,8 @@ class WorkCompletionApiTest {
 		@Test
 		@DisplayName("마이크로초 0인 시각과 다른 offset도 서비스가 준 값 그대로 직렬화")
 		void serializesOffsetAsGiven() throws Exception {
-			given(service.complete(anyLong(), anyLong())).willReturn(new WorkCompletionResponse(31L, OffsetDateTime.parse("2026-11-30T17:00-05:00")));
+			given(service.complete(anyLong(), anyLong())).willReturn(
+				new WorkCompletionResponse(31L, OffsetDateTime.parse("2026-11-30T17:00-05:00")));
 
 			var body = parse(perform(post(URL)));
 
@@ -137,14 +147,20 @@ class WorkCompletionApiTest {
 			var changes = mock(WorkChangeRepository.class);
 			given(members.findById(EMPLOYER_ID)).willReturn(Optional.of(member(EMPLOYER_ID, MemberRole.EMPLOYER)));
 			given(assignments.findOwnership(31L)).willReturn(Optional.of(new WorkAssignmentRepository.Ownership() {
-				public long getWorkerId() { return 5L; }
-				public long getEmployerId() { return EMPLOYER_ID; }
+				public long getWorkerId() {
+					return 5L;
+				}
+
+				public long getEmployerId() {
+					return EMPLOYER_ID;
+				}
 			}));
 			var stored = assignment(31L);
 			given(assignments.findByIdForUpdate(31L)).willReturn(Optional.of(stored));
 			given(changes.findForUpdate(31L)).willReturn(Optional.empty());
 			mvc = build(new WorkCompletionService(members, assignments, changes,
-				Clock.fixed(Instant.parse("2026-11-30T09:00:00.5Z"), ZoneOffset.UTC)));
+				Clock.fixed(Instant.parse("2026-11-30T09:00:00.5Z"), ZoneOffset.UTC),
+				mock(SalaryPaymentCreationService.class), mock(EntityManager.class)));
 
 			var response = perform(post(URL));
 
@@ -184,12 +200,14 @@ class WorkCompletionApiTest {
 	@DisplayName("서비스 예외 → 오류 응답")
 	class Errors {
 		static Stream<Arguments> expected() {
-			return Stream.of(
-				Arguments.of(WorkCompletionException.invalidRequest(), 400, "INVALID_REQUEST"),
+			return Stream.of(Arguments.of(WorkCompletionException.invalidRequest(), 400, "INVALID_REQUEST"),
 				Arguments.of(WorkCompletionException.notFound(), 404, "WORK_ASSIGNMENT_NOT_FOUND"),
-				Arguments.of(new WorkCompletionException(HttpStatus.CONFLICT, "WORK_ALREADY_CANCELLED", "취소"), 409, "WORK_ALREADY_CANCELLED"),
-				Arguments.of(new WorkCompletionException(HttpStatus.CONFLICT, "WORK_ALREADY_EARLY_ENDED", "조기"), 409, "WORK_ALREADY_EARLY_ENDED"),
-				Arguments.of(new WorkCompletionException(HttpStatus.CONFLICT, "WORK_NOT_FINISHED", "종료 전"), 409, "WORK_NOT_FINISHED"),
+				Arguments.of(new WorkCompletionException(HttpStatus.CONFLICT, "WORK_ALREADY_CANCELLED", "취소"), 409,
+					"WORK_ALREADY_CANCELLED"),
+				Arguments.of(new WorkCompletionException(HttpStatus.CONFLICT, "WORK_ALREADY_EARLY_ENDED", "조기"), 409,
+					"WORK_ALREADY_EARLY_ENDED"),
+				Arguments.of(new WorkCompletionException(HttpStatus.CONFLICT, "WORK_NOT_FINISHED", "종료 전"), 409,
+					"WORK_NOT_FINISHED"),
 				Arguments.of(WorkCompletionException.unavailable(), 503, "SERVICE_UNAVAILABLE"),
 				Arguments.of(new AccessDeniedException(SECRET), 403, "EMPLOYER_ROLE_REQUIRED"),
 				Arguments.of(new DataAccessResourceFailureException(SECRET), 503, "SERVICE_UNAVAILABLE"),
@@ -199,7 +217,8 @@ class WorkCompletionApiTest {
 				Arguments.of(new TransactionTimedOutException(SECRET), 503, "SERVICE_UNAVAILABLE"),
 				Arguments.of(new DataIntegrityViolationException(SECRET), 500, "INTERNAL_SERVER_ERROR"),
 				Arguments.of(new IllegalStateException(SECRET), 500, "INTERNAL_SERVER_ERROR"),
-				Arguments.of(new RuntimeException(SECRET, new IllegalArgumentException(SECRET)), 500, "INTERNAL_SERVER_ERROR"));
+				Arguments.of(new RuntimeException(SECRET, new IllegalArgumentException(SECRET)), 500,
+					"INTERNAL_SERVER_ERROR"));
 		}
 
 		@ParameterizedTest(name = "{0} → {1} {2}")
@@ -212,7 +231,8 @@ class WorkCompletionApiTest {
 
 			assertError(response, status, code);
 			String text = response.getContentAsString(StandardCharsets.UTF_8);
-			assertThat(text).doesNotContain("jdbc", "s3cr3t", "example.com", "010-1234", "Exception", "completedBy", "trace");
+			assertThat(text).doesNotContain("jdbc", "s3cr3t", "example.com", "010-1234", "Exception", "completedBy",
+				"trace");
 		}
 
 		@Test

@@ -175,14 +175,112 @@ class AccountGrantVerificationIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("농업 토큰으로는 검증 API를 호출할 수 없다")
-	void rejectsFarmToken() throws Exception {
+	@DisplayName("농업 토큰도 검증 API에 접근하며 잘못된 본문은 400으로 거절한다")
+	void farmTokenReachesRequestValidation() throws Exception {
 		mvc.perform(post(API).header(HttpHeaders.AUTHORIZATION, "Bearer " + FARM_TOKEN)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{}"))
-			.andExpect(status().isForbidden())
-			.andExpect(jsonPath("$.code").value("SERVICE_ACCESS_DENIED"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
 			.andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Scope.class, names = {"SALARY_PAYMENT", "SALARY_RECEIVE"})
+	@DisplayName("농업 토큰은 같은 외부 회원 ID의 보험 연결과 구분해 급여 동의를 검증한다")
+	void verifiesFarmSalaryGrant(Scope scope) throws Exception {
+		ExternalMemberLink farmLink = saveFarmLink();
+		AccountAccessGrant farmGrant = saveFarmGrant(farmLink, scope);
+
+		MvcResult result = mvc.perform(post(API).header(HttpHeaders.AUTHORIZATION, "Bearer " + FARM_TOKEN)
+				.contentType(MediaType.APPLICATION_JSON)
+				.accept(MediaType.APPLICATION_JSON)
+				.content(body(MEMBER_ID, account.getAccountRef(), farmGrant.getGrantRef(), scope)))
+			.andExpect(status().isOk())
+			.andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+			.andExpect(jsonPath("$.linkId").value(farmLink.getId()))
+			.andExpect(jsonPath("$.externalMemberId").value(MEMBER_ID))
+			.andExpect(jsonPath("$.accountRef").value(account.getAccountRef()))
+			.andExpect(jsonPath("$.grantRef").value(farmGrant.getGrantRef()))
+			.andExpect(jsonPath("$.scope").value(scope.name()))
+			.andExpect(jsonPath("$.consentVersion").value("v1"))
+			.andReturn();
+
+		// 기존 보험 연결과 농업 연결은 서로 다른 행이다.
+		assertThat(farmLink.getId()).isNotEqualTo(link.getId());
+
+		String checkedAt = JsonPath.read(result.getResponse().getContentAsString(), "$.checkedAt");
+
+		assertThat(OffsetDateTime.parse(checkedAt).getOffset()).isEqualTo(ZoneOffset.ofHours(9));
+
+		assertThat(result.getRequest().getSession(false)).isNull();
+		assertThat(grants.count()).isEqualTo(1L);
+
+		assertThat(accounts.findById(account.getId()).orElseThrow().getBalance()).isZero();
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Scope.class, names = {"PREMIUM_PAYMENT", "PAYOUT_RECEIVE"})
+	@DisplayName("농업 토큰으로 보험 목적을 검증하면 400으로 거절한다")
+	void rejectsInsuranceScopeWithFarmToken(Scope scope) throws Exception {
+		AccountAccessGrant insuranceGrant = saveGrant(scope, null);
+
+		mvc.perform(post(API).header(HttpHeaders.AUTHORIZATION, "Bearer " + FARM_TOKEN)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body(MEMBER_ID, account.getAccountRef(), insuranceGrant.getGrantRef(), scope)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Scope.class, names = {"SALARY_PAYMENT", "SALARY_RECEIVE"})
+	@DisplayName("보험 토큰으로 급여 목적을 검증하면 400으로 거절한다")
+	void rejectsSalaryScopeWithInsuranceToken(Scope scope) throws Exception {
+		ExternalMemberLink farmLink = saveFarmLink();
+		AccountAccessGrant farmGrant = saveFarmGrant(farmLink, scope);
+
+		call(body(MEMBER_ID, account.getAccountRef(), farmGrant.getGrantRef(), scope)).andExpect(
+			status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+	}
+
+	@Test
+	@DisplayName("같은 고객과 회원 ID라도 농업 토큰으로 보험 동의를 사용할 수 없다")
+	void rejectsInsuranceGrantWithFarmToken() throws Exception {
+		saveFarmLink();
+
+		AccountAccessGrant insuranceGrant = saveGrant(Scope.PREMIUM_PAYMENT, null);
+
+		// 목적만 농업용으로 바꾸고 보험 동의 참조값을 보내도 거절해야 한다.
+		mvc.perform(post(API).header(HttpHeaders.AUTHORIZATION, "Bearer " + FARM_TOKEN)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body(MEMBER_ID, account.getAccountRef(), insuranceGrant.getGrantRef(), Scope.SALARY_PAYMENT)))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("ACCOUNT_GRANT_NOT_AUTHORIZED"));
+
+		assertThat(grants.count()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("같은 고객과 회원 ID라도 보험 토큰으로 농업 동의를 사용할 수 없다")
+	void rejectsFarmGrantWithInsuranceToken() throws Exception {
+		ExternalMemberLink farmLink = saveFarmLink();
+
+		AccountAccessGrant farmGrant = saveFarmGrant(farmLink, Scope.SALARY_RECEIVE);
+
+		expectNotAuthorized(body(MEMBER_ID, account.getAccountRef(), farmGrant.getGrantRef(), Scope.PAYOUT_RECEIVE));
+
+		assertThat(grants.count()).isEqualTo(1L);
+	}
+
+	private ExternalMemberLink saveFarmLink() {
+		return links.saveAndFlush(
+			new ExternalMemberLink(customer.getId(), ServiceCode.FARM, MEMBER_ID, nowUtc().minusDays(2)));
+	}
+
+	private AccountAccessGrant saveFarmGrant(ExternalMemberLink farmLink, Scope scope) {
+		return grants.saveAndFlush(
+			new AccountAccessGrant(farmLink.getId(), customer.getId(), ServiceCode.FARM, account.getId(), scope, "v1",
+				nowUtc().minusDays(1), null));
 	}
 
 	@Test
