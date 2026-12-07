@@ -7,4 +7,4 @@ export const claimStatus = (status: string) => Object.hasOwn(statuses, status) ?
 export const sourceLabel = (source: string) => source === "AUTO" ? "자동 접수" : source === "MANUAL" ? "수동 접수" : source;
 export const reasonLabel = (reason: string | null) => reason === null ? "미확보" : Object.hasOwn(reasons, reason) ? reasons[reason] : reason;
 export const groupLabel = (group: string | null) => group === null ? "미확보" : Object.hasOwn(groups, group) ? groups[group] : group;
-export const claimTime = (value: string | null) => value === null ? "미확보" : dateTime(value) + " (GMT+9)";
+export const claimTime = (value: string | null) => value === null ? "미확보" : dateTime(value);

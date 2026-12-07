@@ -18,7 +18,7 @@ export type PendingWeatherRetry = PendingWeatherCollection & { jobId: number };
 // 업무 날짜는 브라우저의 지역 설정과 무관하게 GMT+9로 판단한다.
 export const weatherToday = (now = new Date()) => new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 export const weatherMessages: Record<string, string> = {
-  INVALID_WEATHER_JOB_QUERY: "수집 상태·관측소·관측일·표시 개수를 확인해 주세요.", INVALID_WEATHER_DATE: "관측일은 GMT+9 기준 오늘 또는 과거 날짜로 선택해 주세요.",
+  INVALID_WEATHER_JOB_QUERY: "수집 상태·관측소·관측일·표시 개수를 확인해 주세요.", INVALID_WEATHER_DATE: "관측일은 오늘 또는 과거 날짜로 선택해 주세요.",
   INVALID_WEATHER_REQUEST_KEY: "재시도 요청 정보를 확인하지 못했어요.", UNSUPPORTED_WEATHER_STATION: "대상 관측소 코드를 확인해 주세요.",
   WEATHER_COLLECTION_JOB_NOT_FOUND: "수집 작업을 찾을 수 없어요.", WEATHER_COLLECTION_NOT_FOUND: "저장된 원본을 찾을 수 없어요.",
   WEATHER_COLLECTION_IN_PROGRESS: "아직 수집 중이에요. 작업 상태와 시도 이력을 새로 조회해 주세요.", WEATHER_COLLECTION_NOT_RETRYABLE: "현재 작업은 재시도할 수 없어요. 상태를 새로 조회해 주세요.",

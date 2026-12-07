@@ -57,6 +57,12 @@ export function caseFromServer(summary: ClaimSummary, detail?: ClaimDetail, hist
       distanceMeters: detail?.weatherStation?.distanceMeters ?? null,
       preparation: !work ? "CHECKING" : work.agreedLatitude === null ? "MISSING_COORDINATES" : !detail?.weatherStation ? "MISSING_WEATHER" : "CHECKING" } };
 }
+export async function loadClaimIds(ids:number[],beforeId:number|undefined,signal:AbortSignal):Promise<CursorPage<WorkspaceRow>> {
+  const ordered=[...ids].sort((a,b)=>b-a).filter(id=>beforeId===undefined||id<beforeId);
+  const picked=ordered.slice(0,20);
+  const items=await mapLimited(picked,async id=>({id,item:await readCase(id,signal)}));
+  return {items,hasMore:ordered.length>20,nextBeforeId:ordered.length>20?picked.at(-1)!:null};
+}
 export async function readCase(id: number, signal: AbortSignal) {
   const detail = await getAdminClaim(id, signal);
   try {

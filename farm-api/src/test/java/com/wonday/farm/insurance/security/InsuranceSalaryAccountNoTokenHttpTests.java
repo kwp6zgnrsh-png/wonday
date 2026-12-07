@@ -3,19 +3,16 @@ package com.wonday.farm.insurance.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.wonday.farm.member.MemberRole;
-import com.wonday.farm.testsupport.MySqlTestDatabase;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 // 농업 세션·CSRF가 필요한 기본 프로필과 내부 토큰 미설정 상태를 별도 실제 서버에서 확인한다.
 @Tag("integration")
 @ActiveProfiles("insurance-salary-security-test")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-	properties = "farm.insurance.service-token=")
-@Import(MySqlTestDatabase.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.test.context.TestPropertySource(properties = "farm.insurance.service-token=")
 class InsuranceSalaryAccountNoTokenHttpTests extends InsuranceSalaryAccountHttpSupport {
 
 	@Test

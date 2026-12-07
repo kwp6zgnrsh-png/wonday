@@ -47,7 +47,7 @@ class ManualWeatherBatchTests {
         when(clock.instant()).thenReturn(Instant.parse("2026-11-27T09:00:00Z"));
         jdbc.update("insert into member(login_id,password_hash,name,role,nationality_type) values ('batch-admin','unused','Admin','ADMIN','DOMESTIC') on duplicate key update id=id");
         admin=jdbc.queryForObject("select id from member where login_id='batch-admin'",Long.class);
-        when(provider.observations(anyString(),any())).thenReturn(new RdaWeatherClient.Batch(List.of("<source/>"),1));
+        when(provider.observations(anyString(),any())).thenAnswer(call->WeatherReuseAndRefreshTests.source(call.getArgument(0),call.getArgument(1),144));
     }
     @Test void durableRunHas46TargetsAndRepeatedStartsDoNotCollectAgain() {
         assertThat(batches.progress(admin,date).state()).isEqualTo("NOT_STARTED");
@@ -138,16 +138,16 @@ class ManualWeatherBatchTests {
         doReturn(new RdaWeatherClient.Batch(List.of("<morning/>"),morningCount)).when(provider).observations(anyString(),eq(today));
         batches.start(admin,today,false);worker.resume();
         batches.start(admin,today,false);worker.resume();
-        verify(provider,times(46)).observations(anyString(),any());
+        verify(provider,times(69)).observations(anyString(),any());
         when(clock.instant()).thenReturn(Instant.parse("2026-11-27T08:30:00Z"));
-        doReturn(new RdaWeatherClient.Batch(List.of("<afternoon/>"),2)).when(provider).observations(anyString(),eq(today));
+        doAnswer(call->WeatherReuseAndRefreshTests.source(call.getArgument(0),today,144)).when(provider).observations(anyString(),eq(today));
         new WeatherDailyScheduler(collection).collect();
-        assertThat(jdbc.queryForObject("select count(*) from weather_collection where observation_date=? and observation_count=2",Integer.class,today)).isEqualTo(23);
+        assertThat(jdbc.queryForObject("select count(*) from weather_collection where observation_date=? and observation_count=144",Integer.class,today)).isEqualTo(23);
         assertThat(batches.progress(admin,today).successRate()).isEqualTo(100);
         new WeatherDailyScheduler(collection).collect();batches.start(admin,today,false);worker.resume();
-        verify(provider,times(69)).observations(anyString(),any());
+        verify(provider,times(92)).observations(anyString(),any());
         verify(provider,times(23)).observations(anyString(),eq(today.minusDays(1)));
-        assertThat(jdbc.queryForObject("select count(*) from weather_collection_attempt",Integer.class)).isEqualTo(69);
+        assertThat(jdbc.queryForObject("select count(*) from weather_collection_attempt",Integer.class)).isEqualTo(92);
     }
     @Test void historicalShinbukFailuresDoNotAffectProgressOrLoseTheirKeysAndReferences() {
         long system=actor.memberId();

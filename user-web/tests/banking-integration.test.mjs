@@ -169,7 +169,7 @@ for (const language of ['English', '한국어']) {
       assert.equal(shadow.querySelector('.global-verification-loading'), null);
       await press(shadow.querySelector('.global-bottom-menu-invite'));
       await press(shadow.querySelector('.global-job-info-link'));
-      assert.match(shadow.querySelector('.won-job-example-note').textContent, language === 'English' ? /Sample listings/ : /예시 공고/);
+      assert.equal(shadow.querySelector('.won-job-example-note'), null);
       assert.match(shadow.querySelector('.won-job-listing').getAttribute('aria-label'), language === 'English' ? /Open platform/ : /플랫폼으로 이동/);
       await press(shadow.querySelector('.won-job-header button'));
       await press(shadow.querySelector('.global-menu-header button[aria-label="' + (language === 'English' ? 'Home' : '홈') + '"]'));

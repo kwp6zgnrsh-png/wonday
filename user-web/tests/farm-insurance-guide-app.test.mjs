@@ -32,7 +32,9 @@ const nav = text => press(byText(container, ".bottom-nav button", text));
 const insCalls = () => fx.calls.filter(c => c.url === INS_URL);
 const banner = () => $(".farm-application-complete");
 const receipt = () => $(".farm-application-receipt");
-const guideNotice = () => [...container.querySelectorAll("p.fine[role=status]")].map(p => p.textContent).join(" ");
+const guideNotice = () => [...container.querySelectorAll("p.fine[role=status]")]
+  .filter(p => !p.closest(".farm-application-complete"))
+  .map(p => p.textContent).join(" ");
 const order = () => fx.calls.map(c => c.method + " " + c.url);
 
 beforeEach(() => {
@@ -41,6 +43,10 @@ beforeEach(() => {
     .always("GET", LIST_URL(), () => json(200, page([posting(1)])))
     .always("GET", DETAIL_URL(1), () => json(200, detail(1)))
     .always("GET", CSRF_URL, () => json(200, CSRF))
+    .always("GET", "/api/farm/me/favorites/summary", () => json(200, { totalCount: 0 }))
+    .always("GET", "/api/farm/me/favorites/status?postingIds=1", () => json(200, {
+      items: [{ jobPostingId: 1, available: true, favorite: false, version: 0, favoritedAt: null, updatedAt: null }],
+    }))
     // 근로자 MY의 급여 계좌와 APP-04 조회를 모두 모의해 보험 안내 검사를 분리한다.
     .always("GET", "/api/farm/me/salary-account", () => json(200, { registered: false, bankCode: null, maskedAccountNumber: null, accountHolderName: null, version: 0 }))
     .always("GET", "/api/farm/me/applications/summary", () => json(200, { totalCount: 0 }))
@@ -123,12 +129,27 @@ describe("상태별 결과 (접수 성공 유지)", () => {
     assert.equal(guideNotice(), "");
   });
 
-  test("LINK_REQUIRED → 접수 결과 유지, 계정 연결 확인 문구, 광고 창 없음", async () => {
-    fx.on("POST", APPLY_URL(1), receiptFor(1)).on("GET", INS_URL, json(200, { status: "LINK_REQUIRED" }));
+  test("LINK_REQUIRED → 접수 결과 유지, 보험 배너 안에서 계정 연결 확인 안내, 닫은 뒤 재표시 없음", async () => {
+    const reply = deferred();
+    fx.on("POST", APPLY_URL(1), receiptFor(1)).on("GET", INS_URL, reply.promise);
     await openDetailAndSelect(); await submit();
+    const before = receipt().textContent;
+    assert.equal(banner(), null, "조회 대기 중 미연결·미가입으로 단정하지 않음");
+    reply.resolve(json(200, { status: "LINK_REQUIRED" })); await settle();
     assert.match(receipt().textContent, /지원 접수 완료/);
-    assert.match(guideNotice(), LINK_NOTICE);
+    assert.ok(banner(), "보험 계정이 연결되지 않은 사용자에게도 배너 제공");
+    assert.match(banner().querySelector('[role="status"]').textContent, LINK_NOTICE);
+    assert.ok(byText(banner(), "button", "WONDAY 보험 알아보기"));
+    assert.ok(byText(banner(), "button", "내 지원 내역 확인"));
+    assert.equal(receipt().textContent, before);
+    assert.equal(guideNotice(), "", "배너와 배경에 안내 문구를 중복 표시하지 않음");
+    assert.equal(postCalls(fx).length, 1);
+    await press($("[aria-label='지원 완료 창 닫기']"));
+    await settle(20);
     assert.equal(banner(), null);
+    assert.equal(guideNotice(), "");
+    assert.equal(receipt().textContent, before);
+    assert.equal(insCalls().length, 1);
   });
 
   for (const [label, reply] of [["503", json(503, { code: "INSURANCE_STATUS_UNAVAILABLE" })], ["통신 실패", new TypeError("Failed to fetch")]]) {

@@ -27,6 +27,7 @@ export function useFarmInsuranceGuide(memberId: number | null, contextKey: strin
     : visible?.status === "ERROR"
       ? "지원은 완료됐어요. 보험 가입 여부는 확인하지 못했어요. 보험 앱에서 확인해 주세요."
       : request?.owner === owner && !visible ? "지원은 완료됐어요. 보험 가입 상태를 확인하고 있어요." : "";
-  return { begin, dismiss, showGuide: visible?.status === "NOT_INSURED", notice,
+  // 계정 미연결은 미가입 확정과 다르지만 보험 앱에서 연결·가입을 확인할 안내가 필요하다.
+  return { begin, dismiss, showGuide: visible?.status === "NOT_INSURED" || visible?.status === "LINK_REQUIRED", notice,
     status: visible?.status ?? null };
 }

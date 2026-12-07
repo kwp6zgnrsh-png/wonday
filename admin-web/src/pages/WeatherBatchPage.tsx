@@ -1,3 +1,4 @@
+import {useDayCollection} from "../hooks/dayCollectionContext";
 import {useEffect,useRef,useState} from 'react';
 import Icon from '../components/Icon';
 import {Badge} from '../components/ui';
@@ -31,12 +32,17 @@ function Log({events,running,truncated,onSelect,name}:{events:WeatherEvent[];run
  <footer><span>{running?'수집 이력 자동 갱신 중':'서버에 저장된 이력입니다.'}</span><span>{events.length}개 기록{truncated?' · 최근 500회 시도만 표시':''}</span></footer></section>;
 }
 export default function WeatherBatchPage(props:Props){
- const [date,setDate]=useState(initialDate);
- return <WeatherRound key={date+':'+props.adminId} {...props} date={date} chooseDate={value=>{if(!validBatchDate(value)||value>weatherToday())return;const url=new URL(window.location.href);url.searchParams.set('weatherRunDate',value);for(const k of ['weatherDate','weatherStation','weatherState','weatherSearch'])url.searchParams.delete(k);window.history.replaceState(null,'',url);setDate(value);props.navigate('weather');}}/>;
+ const day=useDayCollection()?.value;
+ const [localDate,setLocalDate]=useState(initialDate);const date=day?.date??localDate;const setDate=day?.chooseDate??setLocalDate;
+ return <WeatherRound key={date+':'+props.adminId} {...props} date={date} chooseDate={value=>{if(day?.busy||!validBatchDate(value)||value>weatherToday())return;const url=new URL(window.location.href);url.searchParams.set('weatherRunDate',value);for(const k of ['weatherDate','weatherStation','weatherState','weatherSearch'])url.searchParams.delete(k);window.history.replaceState(null,'',url);setDate(value);props.navigate('weather');}}/>;
 }
 function WeatherRound({date,chooseDate,...props}:Props&{date:string;chooseDate:(date:string)=>void}){
  const [tab,setTab]=useState<Tab>('ALL'),[search,setSearch]=useState('');
- const batch=useWeatherBatch(date,props.adminId,props.onDenied),data=batch.data,running=data?.state==='RUNNING';
+ const context=useDayCollection();
+ const connect=context?.connect;useEffect(()=>connect?.(props.adminId,props.onDenied),[connect,props.adminId,props.onDenied]);
+ const shared=context?.value;
+ const localBatch=useWeatherBatch(date,props.adminId,props.onDenied,!!context);
+ const batch=shared?.weather??localBatch,data=batch.data,running=data?.state==='RUNNING';
  const history=useWeatherHistory(date,props.adminId,!!running||batch.posting,props.onDenied);
  const catalog=useAdminQuery(getWeatherStations,props.onDenied),stations=catalog.status==='ready'?catalog.data:[];
  const name=(code:string)=>stations.find(s=>s.stationCode===code)?.name??code;
@@ -48,11 +54,12 @@ function WeatherRound({date,chooseDate,...props}:Props&{date:string;chooseDate:(
  const refresh=()=>{batch.reload();history.reload();};
  const start=()=>{changeTab('LIVE');batch.start(data?.state==='COMPLETED_WITH_FAILURES');};
  return <div className="review-selection-workspace operations-workspace weather-evidence-workspace"><div className="review-selection-left"><section className="panel review-selection-summary preview-summary"><div><span className="management-total-icon"><Icon name="folder" size={22}/></span><h2>기상자료 수집</h2><span className="preview-asof">18:00 기준</span></div>
- <div className="preview-date-row"><label><span>수집 기준일</span><input aria-label="수집 기준일" type="date" value={date} max={weatherToday()} onChange={e=>chooseDate(e.target.value)}/></label></div><p className="preview-range">{before(date)} — {date}<br/>전날·당일 관측자료 · {data?.total??'—'}개 대상</p>
+ <div className="preview-date-row"><label><span>수집 기준일</span><input aria-label="수집 기준일" type="date" value={date} disabled={shared?.busy||batch.posting||!!running} max={weatherToday()} onChange={e=>chooseDate(e.target.value)}/></label></div><p className="preview-range">{before(date)} — {date}<br/>전날·당일 관측자료 · {data?.total??'—'}개 대상</p>
  <p className="operations-completion"><span>수집 완료율</span><strong>{data?data.successRate:'—'}<small>%</small></strong></p><div className="preview-progress" role="progressbar" aria-label="기상자료 수집 완료율" aria-valuemin={0} aria-valuemax={100} aria-valuenow={data?.successRate}><span style={{width:(data?.successRate??0)+'%'}}/></div><p className="preview-scope">{data?`${data.succeeded} / ${data.total}개 수집 완료`:'수집 상태 확인 중'}<span>{running?'수집 중 · 자동 갱신':data?.state==='SUCCEEDED'?'수집 완료':data?.state==='COMPLETED_WITH_FAILURES'?'일부 미완료':'수집 대기'}</span></p>
  <div className="preview-counts">{[['완료',data?.succeeded],['수집 중',data?.running],['대기',data?data.pending+data.waiting:undefined],['실패',data?.failed]].map(([title,value])=><div key={title}><span>{title}</span><b>{value??'—'}</b></div>)}</div>
- <button className="primary preview-collect" onClick={start} disabled={!data||batch.loading||batch.posting||!!batch.error||!!running||data.state==='SUCCEEDED'}><Icon name="cloud" size={18}/>{batch.posting?'수집 등록 중…':running?'기상자료 수집 중…':data?.state==='COMPLETED_WITH_FAILURES'?'실패한 자료 재수집':data?.state==='SUCCEEDED'?'기상자료 수집 완료':'기상자료 수집'}</button>
- {batch.error&&<p role="alert" className="weather-query-error">{batch.error} 기존 실행 결과는 새로고침해서 확인해 주세요.</p>}<p className="preview-footnote">수집 요청의 성공 비율입니다.<br/>관측값의 결측 여부는 별도로 확인합니다.</p><button className="text-button" onClick={refresh} disabled={batch.posting}>수집 상태 새로고침 <Icon name="refresh" size={14}/></button><button className="text-button" onClick={()=>props.navigate('stations')}>관측소 기준정보 보기 <Icon name="arrow" size={14}/></button>{props.selected!==null&&<button className="text-button" onClick={()=>props.navigate('weather')}>전체 수집 내역 보기 <Icon name="arrow" size={14}/></button>}
+ <button className="primary preview-collect" onClick={start} disabled={!data||batch.loading||batch.queued||batch.posting||!!batch.error||!!running}><Icon name="cloud" size={18}/>{batch.posting?'수집 등록 중…':running?'기상자료 수집 중…':data?.state==='COMPLETED_WITH_FAILURES'?'실패한 자료 재수집':data?.state==='SUCCEEDED'?'기상자료 다시 확인':'기상자료 수집'}</button>
+ <button className="preview-recollect-all" disabled={!data||batch.loading||batch.queued||batch.posting||!!batch.error||!!running} onClick={()=>{changeTab('LIVE');batch.start(false,true);}}><Icon name="refresh" size={17}/>전체 자료 다시 수집</button><p className="preview-recollect-scope">선택한 기준일의 전날·당일 자료를<br/>전체 관측소에서 다시 가져옵니다.</p>
+ {batch.error&&<p role="alert" className="weather-query-error">{batch.error} 기존 실행 결과는 새로고침해서 확인해 주세요.</p>}<p className="preview-footnote">{data?.targets.some(t=>t.sourceReused)&&<>기존 자료 {data.targets.filter(t=>t.sourceReused).length}개 재사용<br/></>}수집 요청의 성공 비율입니다.<br/>관측값의 결측 여부는 별도로 확인합니다.</p><button className="text-button" onClick={refresh} disabled={batch.posting}>수집 상태 새로고침 <Icon name="refresh" size={14}/></button><button className="text-button" onClick={()=>props.navigate('stations')}>관측소 기준정보 보기 <Icon name="arrow" size={14}/></button>{props.selected!==null&&<button className="text-button" onClick={()=>props.navigate('weather')}>전체 수집 내역 보기 <Icon name="arrow" size={14}/></button>}
  </section></div><div className="review-selection-right"><div className="customer-filters preview-batch-tabs" role="tablist" aria-label="수집 작업 보기">{(['ALL','SUCCEEDED','FAILED','LIVE'] as const).map(t=><button key={t} role="tab" id={'weather-tab-'+t} aria-controls="weather-batch-panel" aria-selected={tab===t} className={tab===t?'active':''} onClick={()=>changeTab(t)}>{titles[t]}{t!=='LIVE'&&<span>{t==='ALL'?data?.total??'—':t==='SUCCEEDED'?data?.succeeded??'—':data?.failed??'—'}</span>}</button>)}</div>
  {catalog.status==='error'&&<p role="alert">관측소 이름을 불러오지 못했어요. 코드를 표시합니다.</p>}
  {history.error&&<p role="alert" className="weather-query-error">수집 이력 조회 실패: {history.error} <button className="text-button" onClick={history.reload}>이력 다시 조회</button></p>}

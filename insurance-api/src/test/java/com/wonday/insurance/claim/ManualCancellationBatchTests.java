@@ -21,19 +21,20 @@ class ManualCancellationBatchTests {
     @Test void runsSelectedWorkDateAt18AndReportsPerEventOutcomes() {
         when(collection.collect()).thenReturn(new ManualWorkChangeCollection.Result(1,1,1,2,List.of(),List.of()));
         when(events.pendingIdsForDate(date,cutoff,0)).thenReturn(List.of(1L,2L));
-        when(intake.processForDate(1,date,cutoff)).thenReturn("RECEIVED");
-        when(intake.processForDate(2,date,cutoff)).thenReturn("NO_COVERED_CONTRACT");
+        when(intake.processForDateDetails(1,date,cutoff)).thenReturn(new ClaimIntakeService.Outcome("RECEIVED",List.of(71L,72L)));
+        when(intake.processForDateDetails(2,date,cutoff)).thenReturn(new ClaimIntakeService.Outcome("NO_COVERED_CONTRACT",List.of()));
         when(events.remainingForDate(date,cutoff)).thenReturn(new PlatformClaimEvents.Remaining(0,0,null));
         var result=service.run(7,date);
         assertThat(result.asOf().toString()).isEqualTo("2026-11-24T18:00+09:00");
         assertThat(result.outcomes()).containsEntry("RECEIVED",1).containsEntry("NO_COVERED_CONTRACT",1);
+        assertThat(result.newClaimIds()).containsExactly(71L,72L);
         assertThat(result.state()).isEqualTo("COMPLETED");verify(members).requireAdmin(7);
     }
     @Test void partialImportAndIntakeFailureAreNotReportedAsSuccess() {
         when(collection.collect()).thenReturn(new ManualWorkChangeCollection.Result(2,0,1,1,List.of(8L),List.of(new ManualWorkChangeCollection.Failure(9,"UPSTREAM"))));
         when(events.pendingIdsForDate(date,cutoff,0)).thenReturn(List.of(1L,2L));
-        when(intake.processForDate(1,date,cutoff)).thenThrow(new IllegalStateException("private detail"));
-        when(intake.processForDate(2,date,cutoff)).thenReturn("RECEIVED");
+        when(intake.processForDateDetails(1,date,cutoff)).thenThrow(new IllegalStateException("private detail"));
+        when(intake.processForDateDetails(2,date,cutoff)).thenReturn(new ClaimIntakeService.Outcome("RECEIVED",List.of(71L,72L)));
         when(events.remainingForDate(date,cutoff)).thenReturn(new PlatformClaimEvents.Remaining(1,1,LocalDateTime.ofInstant(clock.instant().plusSeconds(60),ZoneOffset.UTC)));
         var result=service.run(7,date);
         assertThat(result.state()).isEqualTo("PARTIAL");assertThat(result.failedEventIds()).containsExactly(1L);
