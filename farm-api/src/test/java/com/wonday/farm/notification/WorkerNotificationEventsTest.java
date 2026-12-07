@@ -53,6 +53,7 @@ import com.wonday.farm.job.testsupport.JobPostingFixtures;
 import com.wonday.farm.member.Member;
 import com.wonday.farm.member.MemberRepository;
 import com.wonday.farm.member.MemberRole;
+import com.wonday.farm.salary.payment.service.SalaryPaymentCreationService;
 import com.wonday.farm.notification.NotificationTestSupport.FakeJdbc;
 import com.wonday.farm.work.dto.TermsVersionRequest;
 import com.wonday.farm.work.entity.WorkAssignment;
@@ -396,9 +397,13 @@ class WorkerNotificationEventsTest {
 		@Test
 		@DisplayName("완료: completed(약정) 1회, 이미 완료된 재요청·종료 전 요청은 알림 없음")
 		void completion() {
-			var service = new WorkCompletionService(members, assignments, changes, Clock.fixed(Instant.parse("2026-11-30T09:15:30Z"), ZoneOffset.UTC));
+			WorkCompletionService service = new WorkCompletionService(members, assignments, changes,
+				Clock.fixed(Instant.parse("2026-11-30T09:15:30Z"), ZoneOffset.UTC),
+				mock(SalaryPaymentCreationService.class), mock(EntityManager.class));
 			service.setNotifications(writer);
-			var early = new WorkCompletionService(members, assignments, changes, Clock.fixed(Instant.parse("2026-11-30T07:00:00Z"), ZoneOffset.UTC));
+			WorkCompletionService early = new WorkCompletionService(members, assignments, changes,
+				Clock.fixed(Instant.parse("2026-11-30T07:00:00Z"), ZoneOffset.UTC),
+				mock(SalaryPaymentCreationService.class), mock(EntityManager.class));
 			early.setNotifications(writer);
 			assertThatThrownBy(() -> early.complete(EMPLOYER, ASSIGNMENT)).isNotNull();
 			verifyNoInteractions(writer);

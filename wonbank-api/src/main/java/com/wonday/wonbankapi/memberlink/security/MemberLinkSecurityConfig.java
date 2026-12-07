@@ -62,9 +62,14 @@ public class MemberLinkSecurityConfig {
 					"/api/internal/one-won-verifications/{verificationRef}/confirm")
 				.hasAuthority("MEMBER_LINK_SERVICE")
 
-				// 보험 서버의 계좌 동의 검증
+				// 농업·보험 서버는 자신의 서비스에 속한 계좌 동의만 검증한다.
 				.requestMatchers(HttpMethod.POST, "/api/internal/account-grants/verify")
-				.hasAuthority("INSURANCE_SERVICE")
+				.hasAnyAuthority("FARM_SERVICE", "INSURANCE_SERVICE")
+
+				.requestMatchers(HttpMethod.POST, "/api/internal/salary-payments",
+					"/api/internal/salary-payments/resolve")
+				.hasAuthority("FARM_SERVICE")
+
 				.anyRequest()
 				.denyAll())
 			.exceptionHandling(errors -> errors.authenticationEntryPoint(

@@ -16,6 +16,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.mockito.Mockito.never;
+
+import com.wonday.farm.banking.accountlink.repository.WonbankAccountLinkRepository;
+import com.wonday.farm.banking.accountlink.service.WonbankAccountLinkService;
+
+import jakarta.persistence.EntityManager;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -35,6 +41,7 @@ import com.wonday.farm.salary.exception.SalaryAccountException;
 import com.wonday.farm.salary.repository.MemberSalaryAccountRepository;
 import com.wonday.farm.salary.service.SalaryAccountService;
 import com.wonday.farm.salary.testsupport.SalaryAccountTestData;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -59,6 +66,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.TransactionTimedOutException;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
 import tools.jackson.databind.JsonNode;
 
 // standalone MockMvc: 실제 SalaryAccountApi + 실제 SalaryAccountErrorHandler + 기본 메시지 변환기·Bean Validation.
@@ -68,6 +76,7 @@ import tools.jackson.databind.JsonNode;
 class SalaryAccountApiTest {
 	private static final String URL = "/api/me/salary-account";
 	private static final long ID = 101L;
+	private final WonbankAccountLinkService registration = mock(WonbankAccountLinkService.class);
 
 	private final SalaryAccountService service = mock(SalaryAccountService.class);
 	private LocalValidatorFactoryBean validator;
@@ -79,8 +88,10 @@ class SalaryAccountApiTest {
 		validator.afterPropertiesSet();
 		mvc = build(service);
 		signIn(ID, MemberRole.WORKER);
-		given(service.findMine(anyLong())).willReturn(new SalaryAccountResponse(true, "020", "********0400", "TEST WORKER", 1));
-		given(service.replace(anyLong(), any())).willReturn(new SalaryAccountResponse(true, "020", "********0400", "TEST WORKER", 2));
+		given(service.findMine(anyLong())).willReturn(
+			new SalaryAccountResponse(true, "020", "********0400", "TEST WORKER", 1));
+		given(service.replace(anyLong(), any())).willReturn(
+			new SalaryAccountResponse(true, "020", "********0400", "TEST WORKER", 2));
 	}
 
 	@AfterEach
@@ -90,15 +101,19 @@ class SalaryAccountApiTest {
 	}
 
 	private MockMvc build(SalaryAccountService target) {
-		return MockMvcBuilders.standaloneSetup(new SalaryAccountApi(target)).setControllerAdvice(new SalaryAccountErrorHandler())
-			.setValidator(validator).setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
+		return MockMvcBuilders.standaloneSetup(new SalaryAccountApi(target, registration))
+			.setControllerAdvice(new SalaryAccountErrorHandler())
+			.setValidator(validator)
+			.setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+			.build();
 	}
 
 	private static void signIn(long id, MemberRole role) {
 		FarmPrincipal principal = mock(FarmPrincipal.class);
 		given(principal.memberId()).willReturn(id);
 		given(principal.role()).willReturn(role);
-		SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of()));
+		SecurityContextHolder.getContext()
+			.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of()));
 	}
 
 	private MockHttpServletResponse perform(RequestBuilder request) throws Exception {
@@ -126,6 +141,54 @@ class SalaryAccountApiTest {
 		assertNoSecrets(response);
 	}
 
+	@Test
+	@DisplayName("고용주 principal도 기존 급여 계좌 관리 API를 사용할 수 있다")
+	void allowsEmployerPrincipal() throws Exception {
+		signIn(ID, MemberRole.EMPLOYER);
+
+		assertThat(perform(get(URL)).getStatus()).isEqualTo(200);
+		assertThat(putJson(json(body(0))).getStatus()).isEqualTo(200);
+
+		assertThat(perform(delete(URL).param("version", "0")).getStatus()).isEqualTo(204);
+
+		verify(service).findMine(ID);
+		verify(service).replace(eq(ID), any());
+		verify(service).remove(ID, 0L);
+
+		verifyNoInteractions(registration);
+	}
+
+	@Test
+	@DisplayName("계좌와 동의 참조값을 함께 보내면 원뱅킹 연결 서비스를 호출한다")
+	void routesWonbankRegistration() throws Exception {
+		Map<String, Object> requestBody = body(0);
+
+		requestBody.put("accountRef", "11111111-1111-4111-8111-111111111111");
+		requestBody.put("grantRef", "22222222-2222-4222-8222-222222222222");
+
+		given(registration.register(eq(ID), any())).willReturn(
+			new SalaryAccountResponse(true, "020", "********0400", "TEST WORKER", 1L));
+
+		MockHttpServletResponse response = putJson(json(requestBody));
+
+		assertThat(response.getStatus()).isEqualTo(200);
+
+		verify(registration).register(eq(ID), any());
+		verify(service, never()).replace(anyLong(), any());
+	}
+
+	@Test
+	@DisplayName("원뱅킹 참조값을 하나만 보내면 어느 저장 서비스도 호출하지 않는다")
+	void rejectsIncompleteWonbankReferences() throws Exception {
+		Map<String, Object> requestBody = body(0);
+
+		requestBody.put("accountRef", "11111111-1111-4111-8111-111111111111");
+
+		assertError(putJson(json(requestBody)), 400, "INVALID_REQUEST");
+
+		verifyNoInteractions(service, registration);
+	}
+
 	@Nested
 	@DisplayName("정상 응답")
 	class Ok {
@@ -137,7 +200,8 @@ class SalaryAccountApiTest {
 			assertThat(response.getStatus()).isEqualTo(200);
 			assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
 			JsonNode node = parse(response);
-			assertThat(node.propertyNames()).containsExactlyInAnyOrder("registered", "bankCode", "maskedAccountNumber", "accountHolderName", "version");
+			assertThat(node.propertyNames()).containsExactlyInAnyOrder("registered", "bankCode", "maskedAccountNumber",
+				"accountHolderName", "version");
 			assertThat(node.get("registered").asBoolean()).isTrue();
 			assertThat(node.get("bankCode").asString()).isEqualTo("020");
 			assertThat(node.get("maskedAccountNumber").asString()).isEqualTo("********0400");
@@ -201,10 +265,16 @@ class SalaryAccountApiTest {
 			given(members.findById(ID)).willReturn(Optional.of(member));
 			given(members.findByIdForSalaryAccountUpdate(ID)).willReturn(Optional.of(member));
 			given(accounts.findById(ID)).willAnswer(invocation -> Optional.ofNullable(stored.get()));
-			given(accounts.saveAndFlush(any())).willAnswer(invocation -> { stored.set(invocation.getArgument(0)); return invocation.getArgument(0); });
-			org.mockito.BDDMockito.willAnswer(invocation -> { stored.set(null); return null; }).given(accounts).delete(any());
-			mvc = build(new SalaryAccountService(members, accounts, SalaryAccountTestData.crypto(), Clock.systemUTC()));
-
+			given(accounts.saveAndFlush(any())).willAnswer(invocation -> {
+				stored.set(invocation.getArgument(0));
+				return invocation.getArgument(0);
+			});
+			org.mockito.BDDMockito.willAnswer(invocation -> {
+				stored.set(null);
+				return null;
+			}).given(accounts).delete(any());
+			mvc = build(new SalaryAccountService(members, accounts, SalaryAccountTestData.crypto(), Clock.systemUTC(),
+				mock(WonbankAccountLinkRepository.class), mock(EntityManager.class)));
 			assertThat(parse(perform(get(URL))).get("registered").asBoolean()).isFalse();
 			MockHttpServletResponse saved = putJson(json(body(0)));
 			assertThat(saved.getStatus()).isEqualTo(200);
@@ -233,22 +303,16 @@ class SalaryAccountApiTest {
 		}
 
 		static Stream<Arguments> invalidBodies() {
-			return Stream.of(
-				Arguments.of("은행 숫자", "bankCode", 20),
+			return Stream.of(Arguments.of("은행 숫자", "bankCode", 20),
 				Arguments.of("번호 숫자", "accountNumber", 100200300400L),
 				Arguments.of("예금주 boolean", "accountHolderName", true),
 				Arguments.of("번호 배열", "accountNumber", List.of("1002")),
-				Arguments.of("은행 객체", "bankCode", Map.of("v", "020")),
-				Arguments.of("은행 null", "bankCode", null),
-				Arguments.of("번호 빈 값", "accountNumber", ""),
-				Arguments.of("예금주 공백", "accountHolderName", "   "),
-				Arguments.of("은행 4자", "bankCode", "0200"),
-				Arguments.of("번호 101자", "accountNumber", "1".repeat(101)),
+				Arguments.of("은행 객체", "bankCode", Map.of("v", "020")), Arguments.of("은행 null", "bankCode", null),
+				Arguments.of("번호 빈 값", "accountNumber", ""), Arguments.of("예금주 공백", "accountHolderName", "   "),
+				Arguments.of("은행 4자", "bankCode", "0200"), Arguments.of("번호 101자", "accountNumber", "1".repeat(101)),
 				Arguments.of("예금주 101자", "accountHolderName", "가".repeat(101)),
-				Arguments.of("version 음수", "version", -1),
-				Arguments.of("version 소수", "version", 1.5),
-				Arguments.of("version 숫자 문자열", "version", "1"),
-				Arguments.of("version boolean", "version", true),
+				Arguments.of("version 음수", "version", -1), Arguments.of("version 소수", "version", 1.5),
+				Arguments.of("version 숫자 문자열", "version", "1"), Arguments.of("version boolean", "version", true),
 				Arguments.of("version null", "version", null),
 				Arguments.of("version 범위 초과", "version", new java.math.BigInteger("9223372036854775808")));
 		}
@@ -277,13 +341,18 @@ class SalaryAccountApiTest {
 		@Test
 		@DisplayName("PUT version 1.0·지수 표기는 정수 JSON이 아니므로 400")
 		void versionNotInteger() throws Exception {
-			assertError(putJson("{\"bankCode\":\"020\",\"accountNumber\":\"1\",\"accountHolderName\":\"A\",\"version\":1.0}"), 400, "INVALID_REQUEST");
-			assertError(putJson("{\"bankCode\":\"020\",\"accountNumber\":\"1\",\"accountHolderName\":\"A\",\"version\":1e0}"), 400, "INVALID_REQUEST");
+			assertError(
+				putJson("{\"bankCode\":\"020\",\"accountNumber\":\"1\",\"accountHolderName\":\"A\",\"version\":1.0}"),
+				400, "INVALID_REQUEST");
+			assertError(
+				putJson("{\"bankCode\":\"020\",\"accountNumber\":\"1\",\"accountHolderName\":\"A\",\"version\":1e0}"),
+				400, "INVALID_REQUEST");
 			verifyNoInteractions(service);
 		}
 
 		@ParameterizedTest(name = "version=[{0}]")
-		@ValueSource(strings = {"", "-1", "1.0", "1e2", "abc", "+1", " 1", "1 ", "0x1", "１", "99999999999999999999", "9223372036854775808"})
+		@ValueSource(strings = {"", "-1", "1.0", "1e2", "abc", "+1", " 1", "1 ", "0x1", "１", "99999999999999999999",
+			"9223372036854775808"})
 		@DisplayName("DELETE version 형식 오류·범위 초과는 400")
 		void deleteInvalid(String version) throws Exception {
 			assertError(perform(delete(URL).param("version", version)), 400, "INVALID_REQUEST");
@@ -304,29 +373,35 @@ class SalaryAccountApiTest {
 	@DisplayName("403·409·503·500·415")
 	class Errors {
 		@Test
-		@DisplayName("principal 없음·고용주·회원 ID 0: 세 메서드 모두 403 WORKER_ROLE_REQUIRED, 서비스 미호출")
+		@DisplayName("principal 없음과 회원 ID 0은 계좌 서비스 호출 전에 거절한다")
 		void forbiddenPrincipal() throws Exception {
-			for (Runnable login : new Runnable[] {SecurityContextHolder::clearContext, () -> signIn(ID, MemberRole.EMPLOYER), () -> signIn(0, MemberRole.WORKER)}) {
+			for (Runnable login : new Runnable[] {SecurityContextHolder::clearContext,
+				() -> signIn(0, MemberRole.WORKER)}) {
 				login.run();
-				assertError(perform(get(URL)), 403, "WORKER_ROLE_REQUIRED");
-				assertError(putJson(json(body(0))), 403, "WORKER_ROLE_REQUIRED");
-				assertError(perform(delete(URL).param("version", "0")), 403, "WORKER_ROLE_REQUIRED");
+
+				assertError(perform(get(URL)), 403, "FARM_MEMBER_ROLE_REQUIRED");
+
+				assertError(putJson(json(body(0))), 403, "FARM_MEMBER_ROLE_REQUIRED");
+
+				assertError(perform(delete(URL).param("version", "0")), 403, "FARM_MEMBER_ROLE_REQUIRED");
 			}
-			verifyNoInteractions(service);
+
+			verifyNoInteractions(service, registration);
 		}
 
 		@Test
-		@DisplayName("DELETE는 권한을 먼저 본다: 고용주의 잘못된 version도 403")
+		@DisplayName("DELETE는 유효하지 않은 principal을 version 검사보다 먼저 거절한다")
 		void deleteForbiddenBeforeVersion() throws Exception {
-			signIn(ID, MemberRole.EMPLOYER);
-			assertError(perform(delete(URL).param("version", "abc")), 403, "WORKER_ROLE_REQUIRED");
+			signIn(0, MemberRole.WORKER);
+
+			assertError(perform(delete(URL).param("version", "abc")), 403, "FARM_MEMBER_ROLE_REQUIRED");
 		}
 
 		@Test
 		@DisplayName("서비스의 403(DB 역할 변경)·409(PUT·DELETE)를 그대로 변환")
 		void serviceErrors() throws Exception {
 			willThrow(SalaryAccountException.forbidden()).given(service).findMine(anyLong());
-			assertError(perform(get(URL)), 403, "WORKER_ROLE_REQUIRED");
+			assertError(perform(get(URL)), 403, "FARM_MEMBER_ROLE_REQUIRED");
 			willThrow(SalaryAccountException.conflict()).given(service).replace(anyLong(), any());
 			assertError(putJson(json(body(0))), 409, "SALARY_ACCOUNT_VERSION_CONFLICT");
 			willThrow(SalaryAccountException.conflict()).given(service).remove(anyLong(), eq(1L));
@@ -334,8 +409,7 @@ class SalaryAccountApiTest {
 		}
 
 		static Stream<Arguments> unavailable() {
-			return Stream.of(
-				Arguments.of(new SalaryAccountCryptoUnavailableException()),
+			return Stream.of(Arguments.of(new SalaryAccountCryptoUnavailableException()),
 				Arguments.of(SalaryAccountException.unavailable()),
 				Arguments.of(new DataAccessResourceFailureException("Communications link failure jdbc 100200300400")),
 				Arguments.of(new QueryTimeoutException("select account_number_ciphertext from member_salary_account")),
@@ -357,8 +431,7 @@ class SalaryAccountApiTest {
 		}
 
 		static Stream<Arguments> unexpected() {
-			return Stream.of(
-				Arguments.of(new BadSqlGrammarException("select", "select * from member_salary_account",
+			return Stream.of(Arguments.of(new BadSqlGrammarException("select", "select * from member_salary_account",
 					new java.sql.SQLException("SQL syntax 100200300400"))),
 				Arguments.of(new IllegalStateException("v1:abc 100200300400")),
 				Arguments.of(new ArithmeticException("long overflow")));

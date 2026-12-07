@@ -21,13 +21,16 @@ import com.wonday.wonbankapi.salary.dto.SalaryPaymentResponse;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 
+/* kwp6zgnrsh */
 @Service
 @RequiredArgsConstructor
 public class SalaryPaymentService {
 
 	public static final String OPERATION = "SALARY_PAYMENT";
 
-	private static final String FINGERPRINT_VERSION = "wonbank:idempotency:salary-payment:v1";
+	private static final String FINGERPRINT_VERSION = "wonbank:idempotency:salary-payment:v2";
+
+	private static final String LEGACY_FINGERPRINT_VERSION = "wonbank:idempotency:salary-payment:v1";
 
 	private final IdempotencyService idempotencyService;
 	private final SalaryPaymentProcessor processor;
@@ -43,7 +46,7 @@ public class SalaryPaymentService {
 		String fingerprint = calculateFingerprint(request);
 
 		return idempotencyService.execute(ClientService.FARM, OPERATION, request.businessReference(), fingerprint,
-			requestId -> {
+			(storedFingerprint, storedPayload) -> matchesLegacyFingerprint(request, storedFingerprint), requestId -> {
 				SalaryPaymentResponse response = processor.process(serviceCode, request);
 
 				String payload = objectMapper.writeValueAsString(response);
@@ -53,9 +56,34 @@ public class SalaryPaymentService {
 	}
 
 	private String calculateFingerprint(SalaryPaymentRequest request) {
+		MessageDigest digest = createRequestDigest(request, FINGERPRINT_VERSION);
+
+		updateField(digest, Long.toString(request.attemptNumber()));
+		updateField(digest, Long.toString(request.amount()));
+		updateField(digest, "KRW");
+
+		return HexFormat.of().formatHex(digest.digest());
+	}
+
+	private boolean matchesLegacyFingerprint(SalaryPaymentRequest request, String storedFingerprint) {
+		if (request.attemptNumber() != 1L) {
+			return false;
+		}
+
+		MessageDigest digest = createRequestDigest(request, LEGACY_FINGERPRINT_VERSION);
+
+		updateField(digest, Long.toString(request.amount()));
+		updateField(digest, "KRW");
+
+		String legacyFingerprint = HexFormat.of().formatHex(digest.digest());
+
+		return legacyFingerprint.equals(storedFingerprint);
+	}
+
+	private MessageDigest createRequestDigest(SalaryPaymentRequest request, String version) {
 		MessageDigest digest = sha256();
 
-		updateField(digest, FINGERPRINT_VERSION);
+		updateField(digest, version);
 		updateField(digest, ClientService.FARM.name());
 		updateField(digest, OPERATION);
 		updateField(digest, request.businessReference());
@@ -63,10 +91,8 @@ public class SalaryPaymentService {
 		updateField(digest, request.workerExternalMemberId());
 		updateField(digest, request.employerGrantRef());
 		updateField(digest, request.workerGrantRef());
-		updateField(digest, Long.toString(request.amount()));
-		updateField(digest, "KRW");
 
-		return HexFormat.of().formatHex(digest.digest());
+		return digest;
 	}
 
 	private void updateField(MessageDigest digest, String value) {

@@ -120,7 +120,7 @@ class SalaryAccountRequestJsonTest {
 	@Test
 	@DisplayName("요청·응답 toString은 번호·예금주를 가린다. 미등록 응답 JSON은 null 필드와 version을 명시한다")
 	void redactionAndResponseShape() {
-		assertThat(new SalaryAccountRequest("020", "100200300400", "TEST WORKER", 3L).toString()).isEqualTo("SalaryAccountRequest[redacted]");
+		assertThat(new SalaryAccountRequest("020", "100200300400", "TEST WORKER", 3L).toString()).isEqualTo("SalaryAccountRequest[REDACTED]");
 		var registered = new SalaryAccountResponse(true, "020", "********0400", "TEST WORKER", 1L);
 		assertThat(registered.toString()).isEqualTo("SalaryAccountResponse[redacted]");
 

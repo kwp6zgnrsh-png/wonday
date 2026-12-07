@@ -46,8 +46,9 @@ class PostingApplicantGroupApiTest{
   assertThat(Arrays.stream(PostingApplicantGroupApi.class.getDeclaredMethods()).flatMap(m->Arrays.stream(m.getAnnotations())).map(a->a.annotationType().getSimpleName()).filter(n->n.endsWith("Mapping"))).containsExactly("GetMapping");}
  // 소스 정적 확인이다.
  @Test void securitySourceRequiresEmployerBeforeTheFallbackAndReturnsJson403()throws Exception{
-  var s=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"));String rule="HttpMethod.GET, \"/api/job-postings/*/applicant-groups\").hasRole(\"EMPLOYER\")";
-  assertThat(s).contains(rule).contains("getServletPath().matches(\"/api/job-postings/[^/]+/applicant-groups\")");assertThat(s.indexOf(rule)).isLessThan(s.indexOf("anyRequest().denyAll()"));
+  String s=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"));
+  String declaration=s.replaceAll("\\s*\\R\\s*", "");String rule="HttpMethod.GET, \"/api/job-postings/*/applicant-groups\").hasRole(\"EMPLOYER\")";
+  assertThat(declaration).contains(rule).contains("getServletPath().matches(\"/api/job-postings/[^/]+/applicant-groups\")");assertThat(declaration.indexOf(rule)).isLessThan(declaration.indexOf("anyRequest().denyAll()"));
   assertThat(s.lines().filter(l->l.contains("ignoringRequestMatchers"))).noneMatch(l->l.contains("applicant-groups"));
  }
 }

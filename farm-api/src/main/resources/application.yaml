@@ -37,3 +37,22 @@ farm:
     hmac-key: ${FARM_IDENTITY_HMAC_KEY:}
   salary-account:
     encryption-key: ${FARM_SALARY_ACCOUNT_ENCRYPTION_KEY:}
+  wonbank:
+    enabled: ${FARM_WONBANK_ENABLED:false}
+    base-url: ${WONBANK_API_BASE_URL:http://127.0.0.1:8082}
+    service-token: ${WONBANK_FARM_SERVICE_TOKEN:}
+    request-hmac-key: ${FARM_WONBANK_REQUEST_HMAC_KEY:}
+    connect-timeout: 3s
+    response-timeout: 5s
+    callback-token: ${WONBANK_OUTBOX_FARM_CALLBACK_TOKEN:}
+    callback:
+      processing-enabled: ${FARM_WONBANK_CALLBACK_PROCESSING_ENABLED:false}
+      batch-size: ${FARM_WONBANK_CALLBACK_BATCH_SIZE:20}
+      initial-delay-ms: ${FARM_WONBANK_CALLBACK_INITIAL_DELAY_MS:10000}
+      fixed-delay-ms: ${FARM_WONBANK_CALLBACK_FIXED_DELAY_MS:5000}
+    salary-payment:
+      background-enabled: ${FARM_WONBANK_SALARY_PAYMENT_BACKGROUND_ENABLED:false}
+      batch-size: ${FARM_WONBANK_SALARY_PAYMENT_BATCH_SIZE:20}
+      fixed-delay-ms: ${FARM_WONBANK_SALARY_PAYMENT_FIXED_DELAY_MS:10000}
+      retry-seconds: ${FARM_WONBANK_SALARY_PAYMENT_RETRY_SECONDS:30}
+      lease-seconds: ${FARM_WONBANK_SALARY_PAYMENT_LEASE_SECONDS:60}

@@ -262,7 +262,7 @@ class EmployerNotificationEventsTest {
 		}
 
 		@Test
-		@DisplayName("V1~V23이 중복·누락 없이 하나씩 존재")
+		@DisplayName("V1~V28이 중복·누락 없이 하나씩 존재")
 		void contiguous() throws Exception {
 			var versions = new ArrayList<Integer>();
 			try (var files = Files.list(dir())) {
@@ -273,7 +273,7 @@ class EmployerNotificationEventsTest {
 				});
 			}
 			versions.sort(null);
-			assertThat(versions).containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 23).boxed().toList());
+			assertThat(versions).containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 28).boxed().toList());
 		}
 
 		@Test
