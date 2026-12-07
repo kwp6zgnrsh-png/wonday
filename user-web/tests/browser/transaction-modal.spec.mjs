@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
-async function history(page){await page.goto('/tests/browser/banking-harness.html');await page.locator('.login-link').click();await page.locator('.bank-balance-history').click();await expect(page.locator('.transaction-history')).toBeVisible();}
+import { mockBankingBackend, loginToBanking } from './banking-api-fixture.mjs';
+test.beforeEach(async ({page}) => { await mockBankingBackend(page); });
+async function history(page){await page.goto('/tests/browser/banking-harness.html');await loginToBanking(page);await page.locator('.bank-balance-history').click();await expect(page.locator('.transaction-history')).toBeVisible();}
 test('filters and search contain keyboard focus and restore their opener',async({page})=>{
  await history(page);const trigger=page.locator('.transaction-toolbar>button').last();await trigger.click();
  const sheet=page.getByRole('dialog',{name:'조회조건 선택'});const close=sheet.getByRole('button',{name:'닫기',exact:true});await expect(close).toBeFocused();

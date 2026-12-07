@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { mockBankingBackend, loginToBanking } from './banking-api-fixture.mjs';
 
 test.beforeEach(async ({ page }) => {
+  await mockBankingBackend(page);
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
 });
@@ -38,7 +40,7 @@ for (const width of [360, 390]) {
 
 test('잔액의 한글·숫자 서체와 간격 및 메뉴 헤더 정렬을 유지한다', async ({ page }) => {
   await page.goto('/tests/browser/banking-harness.html');
-  await page.getByRole('button', { name: '자동 로그인', exact: true }).click();
+  await loginToBanking(page);
   const balance = page.locator('.bank-balance-history strong');
   await expect(balance).toBeVisible();
   await page.evaluate(() => document.fonts.load('700 22px "Pretendard Variable"', '4,350 원'));
@@ -59,7 +61,7 @@ test('겨울 홈은 잘라낸 배경과 기존 눈 애니메이션을 사용한�
   await page.goto('/tests/browser/banking-harness.html?global');
   await page.getByRole('button', { name: '확인', exact: true }).click();
   await page.getByRole('button', { name: '안녕하세요 한국어', exact: true }).click();
-  await page.getByRole('button', { name: '자동 로그인 ›', exact: true }).click();
+  await loginToBanking(page);
   const scene = page.locator('.global-original-characters img');
   await expect(scene).toHaveAttribute('src', /^data:image\/webp;base64,/);
   await scene.evaluate(image => image.decode());
@@ -74,12 +76,12 @@ test.describe('실제 앱 선택 화면에서 국내 뱅킹 복귀', () => {
     for (const input of ['touch', 'keyboard']) {
       test(`${width}px에서 ${input}으로 앱 선택 화면에 복귀한다`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
-        await page.route('**/api/**', route => new URL(route.request().url()).pathname.startsWith('/api/') ? route.fulfill({ status: 401, json: {} }) : route.continue());
+        await page.route('**/api/**', route => new URL(route.request().url()).pathname.startsWith('/api/wonbank/') ? route.fallback() : new URL(route.request().url()).pathname.startsWith('/api/') ? route.fulfill({ status: 401, json: {} }) : route.continue());
         await page.route('https://api.open-meteo.com/**', route => route.abort());
         await page.goto('/');
         await expect(page.locator('.studio-side')).toBeHidden();
         await page.locator('.home-apps button').filter({ hasText: '우리WON뱅킹' }).click();
-        await page.getByRole('button', { name: '자동 로그인', exact: true }).click();
+        await loginToBanking(page);
         await page.getByRole('button', { name: '전체메뉴', exact: true }).click();
         const exit = page.getByRole('button', { name: '앱 선택 화면으로 돌아가기', exact: true });
         await expect(exit).toBeVisible();

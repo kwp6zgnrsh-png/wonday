@@ -7,6 +7,7 @@ import { ME_URL } from "./farm-job-support.mjs";
 import { installApplyTimers } from "./farm-apply-support.mjs";
 import { CSRF_URL, SALARY_URL, none, putOk, registered, salaryCalls, writes } from "./farm-salary-support.mjs";
 import { MINE_URL, mineBody, mineCalls } from "./farm-employer-support.mjs";
+import { BANK_CUSTOMER, BANK_ACCOUNT } from "./banking-api-support.mjs";
 
 installDom();
 const React = await import("react");
@@ -35,12 +36,13 @@ const openFarm = () => press(byText(container, ".studio-links button", agriworkN
 const card = () => $(".farm-salary-section");
 const gets = () => salaryCalls(fx).filter(c => c.init.method === "GET").length;
 async function requestSalaryAccountFromBanking() {
+  fx.always("GET", "/api/wonbank/auth/me", () => json(200, BANK_CUSTOMER));
+  fx.always("GET", "/api/wonbank/accounts", () => json(200, [BANK_ACCOUNT]));
   await press(byText(container, ".studio-links button", "우리WON뱅킹"));
   assert.equal($("iframe"), null, "뱅킹은 iframe 없이 직접 렌더링");
   const shadow = $(".won-banking-screen").shadowRoot;
   assert.ok(shadow);
-  await press(byText(shadow, ".login-link", "자동 로그인"));
-  await act(async () => { clock.fire(2400); }); await settle();
+  assert.ok(shadow.querySelector(".won-reference-home"), "원뱅킹 서버 세션으로 홈을 복원");
   await press(byText(shadow, ".bank-group-carousel button", "꿀머니"));
   await press(shadow.querySelector('[aria-label="우리은행 급여 계좌 등록하기"]'));
 }

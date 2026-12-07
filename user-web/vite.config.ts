@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 // 농업 서버를 18081로 실행한다면 FARM_API_TARGET 환경변수로 지정한다.
 const farmApiTarget = process.env.FARM_API_TARGET || "http://127.0.0.1:8081"
 const insuranceApiTarget = process.env.INSURANCE_API_TARGET || "http://127.0.0.1:8080"
+const wonbankApiTarget = process.env.WONBANK_API_TARGET || "http://127.0.0.1:8082"
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -14,6 +15,10 @@ export default defineConfig({
     // Shared drives may not emit file change events reliably.
     watch: { usePolling: true, interval: 500 },
     proxy: {
+      '/api/wonbank/': {
+        target: wonbankApiTarget,
+        rewrite: path => path.replace(/^\/api\/wonbank(?=\/)/, '/api'),
+      },
       '/api/insurance/member/': { target: insuranceApiTarget, rewrite: path => path.replace('/api/insurance/member/', '/api/member/') },
       '/api/farm/': {
         target: farmApiTarget,

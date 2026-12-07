@@ -14,3 +14,51 @@
 .transaction-history .transaction-list .transaction-empty{display:flex;align-items:center;justify-content:center;min-height:58px;margin:18px 0 0;padding:16px;border-radius:12px;background:#f7f8f9;text-align:center;color:#858b92;font-size:15px;line-height:1.6}
 
 .transaction-example{font-size:12px;font-weight:500;color:#7b858e;letter-spacing:0}
+
+/* WON 이체결과 화면을 참고한 금액 중심 상세. 계좌 상품명과 서버가 제공하는 거래 정보만 표시한다. */
+.transaction-history.is-transfer-detail { background: #fff; }
+.transaction-history.is-transfer-detail > header { border-bottom: 1px solid #f2f4f7; }
+.transaction-history.is-transfer-detail > main { display: flex; flex-direction: column; padding: 0; }
+.transaction-history .transfer-detail-receipt { padding: 0 24px; border-radius: 0; text-align: left; }
+.transfer-detail-summary { display: flex; flex-direction: column; align-items: center; padding: 34px 0 29px; }
+.transfer-detail-mark { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 22px; background: #eaf5ff; color: #1689ed; margin-bottom: 16px; }
+.transfer-detail-mark svg { width: 31px; height: 31px; }
+.transfer-detail-summary.is-outgoing .transfer-detail-mark { background: #eef2f8; color: #53677e; }
+.transfer-detail-summary.is-outgoing .transfer-detail-mark svg { transform: rotate(180deg); }
+.transfer-detail-direction { color: #2781ce; background: #edf6ff; border-radius: 20px; padding: 4px 11px; font-size: 11px; font-weight: 650; }
+.transfer-detail-summary.is-outgoing .transfer-detail-direction { color: #607183; background: #f0f3f7; }
+.transaction-history .transfer-detail-summary h2 { margin: 14px 0 8px; font-size: 20px; font-weight: 650; color: #303b48; line-height: 1.5; overflow-wrap: anywhere; text-align: center; }
+.transaction-history .transfer-detail-summary > strong { color: #1386ec; font-size: clamp(27px, 8cqw, 36px); font-weight: 750; letter-spacing: -1.3px; line-height: 1.4; overflow-wrap: anywhere; text-align: center; font-variant-numeric: tabular-nums; }
+.transaction-history .transfer-detail-summary.is-outgoing > strong { color: #273545; }
+.transaction-history .transfer-detail-summary > p { margin: 8px 0 0; font-size: 12px; color: #7c8998; }
+.transfer-detail-account { display: flex; align-items: center; gap: 11px; background: #f6f8fb; border: 1px solid #edf1f5; border-radius: 18px; padding: 17px 15px; }
+.transfer-detail-account > span { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 50%; background: #e3f3ff; flex-shrink: 0; }
+.transfer-detail-account img { width: 30px; height: 30px; }
+.transfer-detail-account > div { min-width: 0; display: grid; gap: 5px; }
+.transfer-detail-account small { color: #7b8795; font-size: 11px; }
+.transfer-detail-account b { font-size: 14px; color: #334354; font-weight: 650; overflow-wrap: anywhere; }
+.transaction-history .transfer-detail-receipt .transfer-detail-facts { border: 0; padding: 19px 0 4px; margin: 0; }
+.transaction-history .transfer-detail-facts > div { gap: 18px; padding: 13px 0; font-size: 13px; border-bottom: 1px solid #f0f3f7; align-items: baseline; }
+.transaction-history .transfer-detail-facts > div:last-child { border-bottom: 0; }
+.transaction-history .transfer-detail-facts dt { color: #7c8998; }
+.transaction-history .transfer-detail-facts dd { color: #384555; font-weight: 500; overflow-wrap: anywhere; }
+.transaction-history .transfer-detail-footer { margin-top: auto; padding: 22px 24px 25px; background: #fff; flex-shrink: 0; }
+.transaction-history .transfer-detail-footer .salary-history-confirm { margin: 0; padding: 17px 12px; border-radius: 17px; font-size: 15px; font-weight: 650; background: #2588ee; }
+.transaction-history .transfer-detail-footer .salary-history-confirm:hover { background: #1378dd; }
+@container banking (height < 700px) {
+  .transfer-detail-summary { padding-top: 22px; padding-bottom: 22px; }
+  .transfer-detail-mark { width: 48px; height: 48px; margin-bottom: 12px; border-radius: 18px; }
+  .transaction-history .transfer-detail-facts > div { padding: 11px 0; }
+}
+
+.transaction-account-management { width: calc(100% - 40px); max-width: 390px; max-height: 90%; overflow: auto; padding: 23px 20px; border-radius: 22px; background: #fff; box-shadow: 0 14px 50px #12304f25; }
+.transaction-account-management-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.transaction-account-management-heading h2 { margin: 0; font-size: 20px; }
+.transaction-account-management-heading button { font-size: 26px; padding: 0 3px; }
+.bank-service-notice:has(.bank-live-accounts) { max-height: 85%; overflow: auto; }
+.transaction-history .transaction-overlay .transaction-account-management { width: 100%; max-width: none; margin: 0; border-radius: 22px 22px 0 0; }
+.transaction-account-management .transaction-account-management-heading h2 { margin: 0; white-space: nowrap; }
+.transaction-account-management .transaction-account-management-heading button { width: 34px; height: 34px; flex: 0 0 34px; padding: 0; margin: 0; border-radius: 50%; color: #4f6a83; background: #f0f5fa; font-size: 24px; }
+.transaction-account-management .bank-live-accounts { max-height: min(60cqh, 420px); }
+.transaction-account-management .bank-live-accounts > button { width: 100%; margin: 0; padding: 13px; color: #334b63; background: #fff; border: 1px solid #dce3eb; }
+.transaction-account-management .bank-live-accounts > button[aria-pressed=true] { color: #1766ad; background: #edf6ff; border-color: #2188f5; }

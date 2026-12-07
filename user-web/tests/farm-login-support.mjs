@@ -37,6 +37,9 @@ export function installFetch() {
   const queue = [];
   const unexpected = [];
   const fallback = new Map();
+  // App 공통 은행 알림이 세션을 확인한다. 농업 테스트의 기본 은행 상태는 비로그인이다.
+  // 호출은 calls에 기록하며, 은행 테스트가 등록한 처리기는 이 기본값을 덮어쓴다.
+  fallback.set("GET /api/wonbank/auth/me", () => json(401, {}));
   const fetch = (input, init = {}) => {
     const url = String(input);
     const method = init.method ?? "GET";

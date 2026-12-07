@@ -67,17 +67,17 @@ const pointPartners = {
   ],
 };
 const notices = {
-  "전환 안내": "보유 포인트가 0인 시연 화면이에요. 금액 입력을 체험할 수 있어요.",
+  "전환 안내": "포인트 조회·전환 기능은 아직 연결되지 않았어요.",
   "ATM 출금 안내": "시연 화면의 ATM 출금 절차를 확인할 수 있어요.",
-  "출금하기": "출금 가능한 꿀머니가 0꿀이에요. 체험 화면에서는 실제 출금이 진행되지 않아요.",
-  "선물하기": "선물 가능한 꿀머니가 0꿀이에요. 체험 화면에서는 실제 선물이 전송되지 않아요.",
+  "출금하기": "꿀머니 조회·출금 기능은 아직 연결되지 않았어요.",
+  "선물하기": "꿀머니 조회·선물 기능은 아직 연결되지 않았어요.",
   "자유적금 보유": "시연 상태에서는 자유적금 가입이 필요해요. 실제 가입은 진행되지 않아요.",
   "내 계좌 입금": "보유한 꿀머니를 계좌에 입금하는 메뉴예요. 체험 화면에서는 입금이 진행되지 않아요.",
   "꿀머니 적립/사용안내": "꿀머니는 우리금융그룹에서 제공하는 통합 포인트예요. 이용 조건은 해당 서비스에서 확인할 수 있어요.",
   "내 보험 연결하기": "보험 연결 화면을 소개하는 체험이에요. 개인 보험 정보는 연결되지 않아요.",
   "내 보험 진단하기": "보험 진단 메뉴를 둘러보는 체험이에요. 실제 진단 결과는 제공되지 않아요.",
   "이용내역": "시연 계좌의 카드 이용 내역이 없어요.",
-  "즉시결제": "시연 결제 가능 금액은 0원이에요.",
+  "즉시결제": "결제 가능 금액 조회 기능은 아직 연결되지 않았어요.",
   "단기카드대출": "화면에 표시된 한도와 이자율은 시연 값이에요.",
   "장기카드대출": "화면에 표시된 한도와 이자율은 시연 값이에요.",
   "유니버설뱅킹 해지": "가입과 해지는 실제 우리WON뱅킹 앱에서 관리할 수 있어요.",
@@ -256,7 +256,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
         h("main", { className: "honey-amount-main" }, [
           h("span", { className: "honey-amount-coin", "aria-hidden": true }, "P"),
           h("p", { className: "honey-amount-partner" }, amountPartner.name),
-          h("p", { className: "honey-amount-available" }, ["전환 가능 ", h("strong", {}, outgoing ? "0꿀" : "0P")]),
+          h("p", { className: "honey-amount-available" }, ["전환 가능 ", h("strong", {}, "미연동")]),
           h("input", {
             type: "text", inputMode: "none", autoComplete: "off", "aria-label": "전환 금액", placeholder: "금액 입력",
             value: pointAmount ? Number(pointAmount).toLocaleString("ko-KR") : "",
@@ -362,7 +362,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
 
     function atmUsage() {
       return h("main", { className: "honey-scroll honey-usage-content" }, [
-        usageBalance([["내 꿀머니", "0꿀"], ["오늘 출금 가능 꿀머니", "0꿀"]]),
+        usageBalance([["내 꿀머니", "미연동"], ["오늘 출금 가능 꿀머니", "미연동"]]),
         h("section", { className: "honey-atm-guide" }, [
           h("h2", {}, "우리은행 ATM 이용 방법"),
           h("ol", {}, [
@@ -387,7 +387,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
 
     function giftUsage() {
       return h("main", { className: "honey-scroll honey-usage-content" }, [
-        usageBalance([["내 꿀머니", "0꿀"], ["선물할 수 있는 꿀머니", "0꿀"]]),
+        usageBalance([["내 꿀머니", "미연동"], ["선물할 수 있는 꿀머니", "미연동"]]),
         h("section", { className: "honey-gift-guide" }, [
           h("span", { "aria-hidden": true }, "🎁"),
           h("h2", {}, "꿀머니를 선물해 보세요"),
@@ -472,7 +472,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
         h("section", { className: "honey-card-overview" }, [
           h("div", { className: "honey-card-payment" }, [
             h("p", {}, "12월 1일 결제예상금액"),
-            h("strong", {}, "0원"),
+            h("strong", {}, "미연동"),
             h("div", { className: "honey-bee honey-card-bee", "aria-hidden": true }, [
               h("span", { className: "honey-bee-wing" }),
               h("span", { className: "honey-bee-body" }),
@@ -488,8 +488,8 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
             h("h2", {}, action("이번 달 카드 혜택", "", [customer, h("span", { "aria-hidden": true }, " ›")])),
             h("p", {}, "이번달 우리카드에서 이만~큼 혜택받고 있어요!"),
             h("ul", { className: "honey-card-benefit-list" }, [
-              h("li", {}, [h("span", { "aria-hidden": true }, "₩"), "금액할인", h("strong", {}, "0원")]),
-              h("li", {}, [h("span", { className: "honey-card-benefit-points", "aria-hidden": true }, "P"), "꿀머니", h("strong", {}, "0꿀")]),
+              h("li", {}, [h("span", { "aria-hidden": true }, "₩"), "금액할인", h("strong", {}, "미연동")]),
+              h("li", {}, [h("span", { className: "honey-card-benefit-points", "aria-hidden": true }, "P"), "꿀머니", h("strong", {}, "미연동")]),
               h("li", {}, [h("span", { className: "honey-card-benefit-miles", "aria-hidden": true }, "✈"), "마일리지", action("마일리지 확인하기", "", "마일리지 확인하기")]),
             ]),
           ]),
@@ -662,7 +662,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
             h("img", { className: "honey-mascot", src: new URL("./honey-mascot.png", import.meta.url).href, alt: "", "aria-hidden": true }),
             h("div", {}, [
               h("p", {}, [name ? name + "님의" : "고객님의", h("br", {}), "꿀단지는 달콤해지는 중"]),
-              h("strong", {}, "0꿀"),
+              h("strong", {}, "미연동"),
             ]),
           ]),
           h("div", { className: "honey-quick" }, [

@@ -14,7 +14,7 @@ export function installUnavailableBankingActions(root:HTMLElement) {
    if(button.matches('.honey-tabs button'))return ['꿀 Pick','보험'].includes(button.textContent?.trim()||'')
    return button.matches('.honey-attention,.honey-tip,.honey-group-offer-tabs button,.honey-campaign-controls button,[aria-label="WONDAY 보험 가입하기"],[aria-label="우리은행 급여 계좌 등록하기"],.honey-wonday-payment button,[data-banking-available]')
   }
-  return button.matches('.bank-menu-honey-link,[data-banking-available]')||['우리WON데이보험','이체내역조회','꿀머니'].some(label=>button.textContent?.replace(/\s/g,'').includes(label))
+  return button.matches('.bank-menu-honey-link,.bank-all-accounts,.bank-account-copy,.bank-scene-controls button:first-child,.bank-account-top>button,[data-banking-available]')||['우리WON데이보험','이체내역조회','꿀머니','입출금/예금/적금','즉시/예약이체','알림','전체계좌조회'].some(label=>button.textContent?.replace(/\s/g,'').includes(label))
  }
  const refresh=()=>{
   root.querySelectorAll(selectors+',.bank-menu-section button,.bank-menu-recent>div>button:first-child').forEach(button=>{

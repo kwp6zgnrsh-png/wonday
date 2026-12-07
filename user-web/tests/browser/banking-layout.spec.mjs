@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { mockBankingBackend } from './banking-api-fixture.mjs';
 
 test.beforeEach(async ({ page }) => {
+  await mockBankingBackend(page);
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
 });
@@ -32,37 +34,26 @@ for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }
   });
 }
 
-async function openPin(page) {
-  await page.goto('/tests/browser/banking-harness.html');
+test('활성 가입 화면만 목록에 표시하고 보류한 PIN의 hash 진입을 차단한다', async ({ page }) => {
+  await page.goto('/tests/browser/banking-harness.html#pin');
+  await expect(page.locator('.welcome-content')).toBeVisible();
+  await expect(page.locator('.pin-page')).toHaveCount(0);
   await page.getByRole('button', { name: '화면 목록', exact: true }).click();
-  await page.locator('.screen-menu button').nth(11).click();
-  await expect(page.locator('.pin-page')).toBeVisible();
-}
-
-test('PIN 내부에서 숫자·Backspace·Enter가 동작한다', async ({ page }) => {
-  await openPin(page);
-  await page.locator('.keypad button').first().focus();
-  await page.keyboard.type('123456');
-  await expect(page.locator('.pin-dots')).toHaveAttribute('aria-label', '6자리 입력됨');
-  await page.keyboard.press('Backspace');
-  await expect(page.locator('.pin-dots')).toHaveAttribute('aria-label', '5자리 입력됨');
-  await page.keyboard.type('6');
-  await expect(page.locator('.pin-dots')).toHaveAttribute('aria-label', '6자리 입력됨');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.pin-dots')).toHaveAttribute('aria-label', '0자리 입력됨');
-  await expect(page.locator('.pin-page')).toContainText('한 번 더 입력해 주세요');
-  await page.keyboard.type('123456');
-  await expect(page.locator('.pin-dots')).toHaveAttribute('aria-label', '6자리 입력됨');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.pattern-page')).toBeVisible();
+  await expect(page.locator('.screen-menu button')).toHaveCount(7);
+  await expect(page.locator('.screen-menu')).not.toContainText('계좌인증');
+  await expect(page.locator('.screen-menu')).not.toContainText('고객정보 등록');
+  await page.locator('.screen-menu button').nth(5).click();
+  await expect(page.locator('.bank-signup-form')).toBeVisible();
+  await expect(page.getByRole('button', { name: '회원가입 완료', exact: true })).toBeDisabled();
 });
 
-test('PIN 화면에서도 키보드로 앱 선택 화면에 복귀할 수 있다', async ({ page }) => {
-  await openPin(page);
-  await expect(page.locator('.won-app-picker')).toHaveCount(0);
+test('로그인 정보 화면에서도 키보드로 앱 선택 화면에 복귀할 수 있다', async ({ page }) => {
+  await page.goto('/tests/browser/banking-harness.html');
+  await page.getByRole('button', { name: '화면 목록', exact: true }).click();
+  await page.locator('.screen-menu button').nth(5).click();
+  await expect(page.locator('.bank-signup-form')).toBeVisible();
   const exit = page.getByRole('button', { name: '앱 선택 화면으로 돌아가기', exact: true });
-  await exit.focus();
-  await page.keyboard.press('Enter');
+  await exit.focus(); await page.keyboard.press('Enter');
   await expect(page.getByRole('status')).toHaveText('앱 선택 화면이 열렸어요');
 });
 
@@ -77,7 +68,7 @@ for(const mode of [''])test('앱선택 버튼 제거 '+(mode||'banking'),async({
 for (const width of [390, 800]) {
   test(`글로벌 권한 안내에서 실제 앱 선택 화면으로 복귀한다 (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.route('**/api/**', route => new URL(route.request().url()).pathname.startsWith('/api/') ? route.fulfill({ status: 401, json: {} }) : route.continue());
+    await page.route('**/api/**', route => new URL(route.request().url()).pathname.startsWith('/api/wonbank/') ? route.fallback() : new URL(route.request().url()).pathname.startsWith('/api/') ? route.fulfill({ status: 401, json: {} }) : route.continue());
     await page.route('https://api.open-meteo.com/**', route => route.abort());
     await page.goto('/');
     await expect(page.locator('.studio-side')).toBeHidden();
