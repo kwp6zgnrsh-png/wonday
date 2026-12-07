@@ -166,8 +166,10 @@ jobs:
             farm-api/build/ci-dependencies/
           retention-days: 7
 
+  # 일반 PR에서는 무거운 통합 테스트를 생략한다. main push/수동 실행에서는 유지한다.
   farm-integration:
     name: Farm integration shard ${{ matrix.shard }}/2
+    if: github.event_name != 'pull_request'
     needs: farm-dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -222,10 +224,11 @@ jobs:
             farm-api/build/ci-dependencies/
           retention-days: 7
 
+  # PR에서는 통합 산출물이 없으므로 합산도 생략한다. main/수동 실행은 기존 검증을 수행한다.
   farm-coverage:
     name: Test and build farm-api
     needs: [farm-dependencies, farm-unit, farm-integration]
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

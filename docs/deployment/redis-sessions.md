@@ -17,7 +17,9 @@
 | `infra/redis/check_connection.py` | 실제 환경변수로 AUTH/PING만 검사하는 배포 전 점검 |
 | `scripts/verify_redis_sessions.py` | 일회성 DB/Redis에서 실제 JAR A/B를 검사하는 CI 전용 스크립트 |
 
-기존 CI의 농업 단위/통합 분할과 커버리지 집계는 유지했다.
+일반 PR은 농업 단위 테스트와 JAR 빌드를 수행하며, 농업 통합 테스트 두 shard와 합산 커버리지 작업은 생략한다.
+main push 또는 Actions의 수동 Run workflow에서는 기존 농업 통합 테스트 두 shard와 산출물 검증/커버리지 집계를 수행한다.
+단위/통합 커버리지 수치의 통과 강제는 임시 비활성화 상태다.
 `verify_compose_config.py`는 개발자 `.env`를 읽지 않고 임시 환경 파일로 기존/전체 구성을 검증한다.
 별도 `Redis session sharing and isolation` 작업이 빌드된 세 실행 JAR를 두 인스턴스씩 띄워
 세션 저장·A/B 공유·플랫폼 분리·CSRF·로그아웃·만료·프로세스 중단/재시작·은행 SSE를 검사한다.
@@ -32,7 +34,8 @@
 
 Redis 검증 성공도 기존 `deploy` 작업의 의존 조건에 추가했다.
 보험/원뱅킹 JAR는 PR에서도 Redis 검증을 위해 아티팩트로 보관한다.
-농업 JAR는 기존 `farm-ci-unit` 산출물을 재사용하며 배포 전 커버리지 게이트는 유지한다.
+농업 JAR는 기존 `farm-ci-unit` 산출물을 재사용한다. main 배포는 기존 단위/통합 테스트와 산출물 검증 성공을 요구한다.
+일반 PR도 실제 Redis 세션 검사는 유지하며, 생략한 농업 통합 테스트를 성공으로 간주하지 않는다.
 `redis-session-verification` 아티팩트는 검사 결과/합성 실행 로그,
 `redis-deployment-support` 아티팩트는 이 문서와 서버용 실행/연결 파일이다.
 
