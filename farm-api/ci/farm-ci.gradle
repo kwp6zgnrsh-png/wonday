@@ -1,4 +1,5 @@
 // CI 전용 작업. 로컬 test/fullTest와 known-defect 제외 정책은 변경하지 않는다.
+import java.nio.file.Files
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.gradle.api.tasks.JavaExec
@@ -7,9 +8,23 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.testing.jacoco.tasks.JacocoReport
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 
+
+// Maven 429 재시도 전용 진입점: 의존성만 해석하며 테스트·컴파일·DB를 시작하지 않는다.
+tasks.register('ciResolveDependencies') {
+    group = 'build setup'
+    description = 'Warms all resolvable dependency configurations (including JaCoCo) without executing tests.'
+    doLast {
+        configurations.findAll { it.canBeResolved }.sort { it.name }.each { configuration ->
+            logger.lifecycle('Preparing dependency configuration: {}', configuration.name)
+            configuration.resolve()
+        }
+    }
+}
+
 sourceSets {
     ciSupport {
         java.srcDirs = ['ci/java']
+        resources.srcDirs = ['ci/resources']
         compileClasspath = sourceSets.test.runtimeClasspath
         runtimeClasspath = output + compileClasspath
     }
@@ -57,12 +72,30 @@ def makePlan = tasks.register('ciTestPartition') {
             assigned[name] = index + 1
             totals[index] += (weights[name] ?: 1.0) as double
         }
-        def expectedOwners = new JsonSlurper().parse(inventoryFile.get().asFile)
+        def discovered = new JsonSlurper().parse(inventoryFile.get().asFile)
+        if (discovered.schema != 2) throw new GradleException('Unsupported discovery inventory')
+        def expectedOwners = discovered.owners
         if (!assigned.keySet().containsAll(expectedOwners)) throw new GradleException('Discovered tests outside partition')
         def classes = paths.sort().collectEntries { path -> [(path): assigned[owner(path)]] }
         def output = planFile.get().asFile
         output.parentFile.mkdirs()
-        output.text = JsonOutput.prettyPrint(JsonOutput.toJson([schema: 1, shards: 2, classes: classes, owners: assigned, integrationOwners: expectedOwners, estimatedWeights: totals])) + '\n'
+        output.text = JsonOutput.prettyPrint(JsonOutput.toJson([schema: 2, shards: 2, classes: classes, owners: assigned, integrationOwners: expectedOwners, discovery: discovered.nodes, estimatedWeights: totals])) + '\n'
+    }
+}
+
+// 개별 테스트/동적 호출 완료 증빙은 CI Test JVM의 SPI 리스너가 작성한다.
+def attachExecutionAudit = { Test target, groupProvider ->
+    target.dependsOn tasks.named('ciSupportClasses')
+    target.classpath += sourceSets.ciSupport.output
+    target.maxParallelForks = 1
+    target.forkEvery = 0
+    target.outputs.file(groupProvider.map { layout.buildDirectory.file('ci-execution/' + it + '.json').get().asFile })
+    target.doFirst {
+        def group = groupProvider.get()
+        def output = layout.buildDirectory.file('ci-execution/' + group + '.json').get().asFile
+        Files.deleteIfExists(output.toPath())
+        target.systemProperty 'farm.ci.audit.path', output.absolutePath
+        target.systemProperty 'farm.ci.audit.group', group
     }
 }
 
@@ -73,6 +106,7 @@ tasks.register('ciUnitTest', Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
     useJUnitPlatform { excludeTags 'integration', 'known-defect' }
+    attachExecutionAudit(delegate, providers.provider { 'unit' })
 }
 
 tasks.register('ciIntegrationTest', Test) {
@@ -85,6 +119,7 @@ tasks.register('ciIntegrationTest', Test) {
     maxParallelForks = 1
     systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
     useJUnitPlatform { includeTags 'integration'; excludeTags 'known-defect' }
+    attachExecutionAudit(delegate, providers.gradleProperty('farmCiShard').map { 'integration-' + it })
     doFirst {
         def shard = providers.gradleProperty('farmCiShard').orNull
         if (!(shard in ['1', '2'])) throw new GradleException('Specify -PfarmCiShard=1 or 2')

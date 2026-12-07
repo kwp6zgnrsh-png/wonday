@@ -81,9 +81,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # farm-api: 단위 1개 + 통합 2개 러너, 집계 성공 뒤에만 배포한다.
-  farm-unit:
-    name: Farm unit tests and executable JAR
+  # 차가운 캐시에서도 farm 러너들이 동시에 Maven을 호출하지 않도록 먼저 준비한다.
+  farm-dependencies:
+    name: Prepare farm dependency cache
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -96,15 +96,54 @@ jobs:
           java-version: '21'
           cache: gradle
           cache-dependency-path: |
-            farm-api/*.gradle
-            farm-api/ci/*.gradle
+            farm-api/*.gradle*
+            farm-api/gradle.properties
+            farm-api/gradle/*.toml
             farm-api/gradle/wrapper/gradle-wrapper.properties
+            farm-api/ci/*.gradle
+            farm-api/ci/dependency-cache.version
+      - name: Prepare dependencies with bounded HTTP 429 backoff (no tests)
+        working-directory: farm-api
+        run: python3 ci/prepare_dependencies.py
+      - name: Preserve dependency preparation diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: farm-dependency-diagnostics
+          path: farm-api/build/ci-dependencies/
+          retention-days: 7
+
+  # farm-api: 단위 1개 + 통합 2개 러너, 집계 성공 뒤에만 배포한다.
+  farm-unit:
+    name: Farm unit tests and executable JAR
+    needs: farm-dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            farm-api/*.gradle*
+            farm-api/gradle.properties
+            farm-api/gradle/*.toml
+            farm-api/gradle/wrapper/gradle-wrapper.properties
+            farm-api/ci/*.gradle
+            farm-api/ci/dependency-cache.version
       - name: Verify CI artifact audit safeguards
         working-directory: farm-api
-        run: python3 -m unittest discover -s ci -p test_farm_ci.py
+        run: python3 -m unittest discover -s ci -p 'test_*.py'
+      - name: Ensure dependencies are ready before offline execution
+        working-directory: farm-api
+        run: python3 ci/prepare_dependencies.py
       - name: Unit tests and bootJar (one execution)
         working-directory: farm-api
-        run: ./gradlew --no-daemon ciUnitTest bootJar
+        run: ./gradlew --offline --no-daemon ciUnitTest bootJar
       - name: Package unit execution, canonical classes and JAR
         working-directory: farm-api
         run: python3 ci/farm_ci.py bundle unit
@@ -123,10 +162,13 @@ jobs:
             farm-api/build/reports/tests/ciUnitTest/
             farm-api/build/test-results/ciUnitTest/
             farm-api/build/ci/partition.json
+            farm-api/build/ci-execution/
+            farm-api/build/ci-dependencies/
           retention-days: 7
 
   farm-integration:
     name: Farm integration shard ${{ matrix.shard }}/2
+    needs: farm-dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -146,12 +188,18 @@ jobs:
           java-version: '21'
           cache: gradle
           cache-dependency-path: |
-            farm-api/*.gradle
-            farm-api/ci/*.gradle
+            farm-api/*.gradle*
+            farm-api/gradle.properties
+            farm-api/gradle/*.toml
             farm-api/gradle/wrapper/gradle-wrapper.properties
+            farm-api/ci/*.gradle
+            farm-api/ci/dependency-cache.version
+      - name: Ensure dependencies are ready before offline execution
+        working-directory: farm-api
+        run: python3 ci/prepare_dependencies.py
       - name: Run one serial integration partition
         working-directory: farm-api
-        run: ./gradlew --no-daemon ciIntegrationTest -PfarmCiShard=${{ matrix.shard }}
+        run: ./gradlew --offline --no-daemon ciIntegrationTest -PfarmCiShard=${{ matrix.shard }}
       - name: Package integration execution and inventory
         working-directory: farm-api
         run: python3 ci/farm_ci.py bundle integration-${{ matrix.shard }}
@@ -170,20 +218,24 @@ jobs:
             farm-api/build/reports/tests/ciIntegrationTest/
             farm-api/build/test-results/ciIntegrationTest/
             farm-api/build/ci/partition.json
+            farm-api/build/ci-execution/
+            farm-api/build/ci-dependencies/
           retention-days: 7
 
   farm-coverage:
     name: Test and build farm-api
-    needs: [farm-unit, farm-integration]
+    needs: [farm-dependencies, farm-unit, farm-integration]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Require every farm test job to succeed
         env:
+          DEPENDENCIES_RESULT: ${{ needs.farm-dependencies.result }}
           UNIT_RESULT: ${{ needs.farm-unit.result }}
           INTEGRATION_RESULT: ${{ needs.farm-integration.result }}
         run: |
+          test "$DEPENDENCIES_RESULT" = success
           test "$UNIT_RESULT" = success
           test "$INTEGRATION_RESULT" = success
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -195,9 +247,12 @@ jobs:
           java-version: '21'
           cache: gradle
           cache-dependency-path: |
-            farm-api/*.gradle
-            farm-api/ci/*.gradle
+            farm-api/*.gradle*
+            farm-api/gradle.properties
+            farm-api/gradle/*.toml
             farm-api/gradle/wrapper/gradle-wrapper.properties
+            farm-api/ci/*.gradle
+            farm-api/ci/dependency-cache.version
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: farm-ci-unit
@@ -210,9 +265,12 @@ jobs:
         with:
           name: farm-ci-integration-2
           path: farm-api/build/ci-input/integration-2
+      - name: Ensure dependencies are ready before offline execution
+        working-directory: farm-api
+        run: python3 ci/prepare_dependencies.py
       - name: Audit partitions and aggregate coverage without rerunning tests
         working-directory: farm-api
-        run: ./gradlew --no-daemon ciCoverage
+        run: ./gradlew --offline --no-daemon ciCoverage
       - name: Preserve coverage and partition audit
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -223,6 +281,7 @@ jobs:
             farm-api/build/reports/jacoco/ciIntegration/
             farm-api/build/reports/jacoco/ciMerged/
             farm-api/build/ci-input/AUDIT.json
+            farm-api/build/ci-dependencies/
           retention-days: 7
       # 실패/취소/누락이면 이 단계와 deploy 모두 실행하지 않는다.
       - name: Stage verified farm release

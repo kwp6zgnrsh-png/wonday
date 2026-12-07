@@ -1,6 +1,6 @@
 # farm-api CI 분리
 
-상태: 2026-12-07 로컬 분할 검증 및 actionlint 검사 통과. 실제 GitHub 병렬 실행은 미확인. 원래 작업 폴더 C:\Users\HCB\Desktop\wonday, 브랜치 codex/farm-integration-isolation.
+상태: 2026-12-07 리뷰 P2 두 건·Maven 429 보완의 로컬 컴파일·대역·선별·전체 분할 실행과 JaCoCo 게이트 검증이 완료됐다. 실제 HTTP 429와 GitHub 캐시 전달·병렬 실행·배포는 미확인이다. actionlint에는 기존 HEAD에도 있는 SC2054 경고 1건이 남아 있다. 원래 작업 폴더 C:\Users\HCB\Desktop\wonday, 브랜치 codex/farm-integration-isolation.
 
 ## 작업 구성
 
@@ -35,3 +35,28 @@ MySQL service나 개발 DB 접속 변수를 farm 작업에 주입하지 않는�
 기존 test/fullTest/integrationTest/knownDefectTest는 유지한다. CI 전용 작업과 분리되어 있으며 로컬 기본 test에 통합 실행을 덧붙이지 않는다. CI 집계에는 Python 3 표준 라이브러리가 필요하고 ciVerifyInputs는 기본 python3를 사용한다. Windows에서는 -PfarmCiPython=python 또는 Python 실행 파일의 절대 경로를 지정할 수 있다. 입력 감사 테스트 10건은 Python에서 실행하며 Java 커버리지 건수에는 합산하지 않는다. 검증 결과와 한계는 [최종 검증 요약](../docs/verification/2026-12-07-farm-integration-release/README.md)을 참고한다.
 
 로컬에서 감사 10건·단위 4,264건·통합 309+398=707건과 ciCoverage가 통과했다. LINE 95.79%/81.05%/96.55%는 이전 clean fullTest와 동일하다. 실제 CI 병렬 시간은 미확인이고 묶음 시간 불균형이 관찰됐다. 로컬 기본 test는 단위 실행, fullTest는 단위·통합·보고서·게이트를 포함한다.
+
+
+## 2026-12-07 Maven 429 재발 보완 — 실행 검증 대기
+
+기존 테스트·집계 앞에 farm-dependencies를 두어 같은 캐시 키로 의존성을 먼저 준비한다. setup-java 고정 버전의 의존성 캐시/Wrapper 캐시를 재사용하고, Gradle 설정·버전 카탈로그·캐시 형식 표식을 캐시 입력에 포함한다. 각 작업에서도 캐시 누락을 보완한 뒤 실제 단위/통합/JaCoCo 명령은 --offline으로 한 번만 실행한다. 캐시는 편의 기능이며 미스·보관 제한·권한 등으로 항상 제공된다고 가정하지 않는다.
+
+prepare_dependencies.py는 고정된 ciResolveDependencies만 호출한다. 이 태스크는 해석 가능한 의존성 구성(JaCoCo 포함)을 준비하며 테스트·컴파일·inventory 실행·DB에 의존하지 않는다. HTTP 429가 확인된 실패에만 총 3회(최초+재시도 2회), 60초/120초+각 0~15초 지연을 적용한다. 일반 실패·중단은 재시도하지 않는다. 최대 시도 뒤에도 실패하면 비정상 종료를 전파하며 상위 결과 검사가 릴리스/배포를 차단한다. attempts.json은 build/ci-dependencies/에 진단용으로 남긴다.
+
+기존 산출물 감사 10건에 재시도 정책 대역 테스트 10건을 추가했다. 이번 수정에서는 어느 테스트도 실행하지 않았으며 Gradle/의존성 다운로드/DB도 실행하지 않았다. 워크플로 정적 검사는 별도로 기록한다. 실제 캐시 전달·오프라인 의존성 완전성·원격 main 통합 후 전체 결과는 재검증이 필요하다. [재검증 프롬프트](MAVEN_429_RECHECK_PROMPT.md)를 참고한다. 기존 수치와 최종 요약은 이 보완 이전 기준선으로 유지하며 새 성공 결과로 덮어쓰지 않는다.
+
+
+## PR 리뷰 P2 두 건 보완 — 실행 재검증 대기
+
+발견 목록은 클래스 이름만 보관하던 schema 1에서 정적 테스트/템플릿의 JUnit unique ID를 보관하는 schema 2로 변경했다. ciUnitTest/ciIntegrationTest에만 SPI 실행 리스너를 연결해 초기 ID·동적 등록 ID·각 노드의 시작/성공 완료·계획 완료를 기록한다. 별도 JVM에서 사전 발견한 ID와 실제 실행 ID를 대조하고, 실제 호출의 클래스/표시 이름(또는 legacy 이름) 다중집합을 XML과 비교한다. 같은 표시 이름의 매개변수 호출도 개수를 유지한다. caseCount를 누락 XML에 맞춰 다시 계산해도 통과하지 않는다.
+
+정적/동적 ID 누락·템플릿/호출 미완료·중단·skip·리스너 증빙 부재·호출 0건을 거절한다. 과거 schema 1 번들은 재사용할 수 없으며 세 묶음을 새 코드로 다시 생성해야 한다. 감사 회귀는 기존 10건에 10건을 더해 20건이다. Maven 재시도 정책 대역 10건과 구분한다.
+
+운영/격리 로그의 Duplicate entry 마스킹을 DOTALL로 변경해 중복 값에 LF/CRLF/CR/Unicode 줄 구분자가 들어가도 마지막 for key 경계까지 가린다. 동일 로그 이벤트에 중복 예외가 반복되면 중간 예외 문맥도 보수적으로 가려질 수 있으며, SQL 코드와 마지막 제약 이름을 남긴다. 가입/계좌 통합 클래스에는 실제 MySQL 로그인 ID UNIQUE 충돌에서 콘솔과 임시 FileAppender 출력 모두를 확인하는 입력 5개를 추가했다. 임시 파일은 테스트 폴더에만 쓰고 appender를 finally에서 해제한다. 가입 입력 정책은 변경하지 않았다.
+
+이번에는 테스트·Gradle·DB를 실행하지 않았다. 기존 성공 수치는 보완 이전 기록이다. [리뷰·429 통합 재검증 프롬프트](PR_REVIEW_RECHECK_PROMPT.md)를 사용해 새 SPI 연결과 XML 이름 매핑·개별 ID 대조·두 출력 경로를 실행 검증해야 한다.
+
+
+## 리뷰 P2 두 건·Maven 429 보완 재검증 완료
+
+위의 대기 기록은 수정 당시 상태다. 이후 컴파일, Python 20+10건, 가입·계좌 선별 70건, 단위 4,268건·통합 309+412=721건 및 LINE 게이트가 통과했다. LINE 단위 95.81%, 통합 81.18%, 합산 96.57%다. 실제 HTTP 429·GitHub 실행은 미확인이고 동적 호출 증빙의 일관된 위조는 감사의 한계다. [최신 검증 요약](../docs/verification/2026-12-07-farm-integration-release/P2_MAVEN_RECHECK.md)을 참고한다.

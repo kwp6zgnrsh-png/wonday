@@ -313,6 +313,46 @@ class SignupSalaryAccountHttpIntegrationTest extends FarmIntegrationTestSupport 
         assertThat(output.getAll().substring(logStart)).contains("[redacted]","uq_member_identity_hmac").doesNotContain(hmac,normalized,(String)body.get("identityNumber"),duplicateLogin,(String)body.get("loginId"));
     }
 
+    @ParameterizedTest(name="multiline login masking [{index}]")
+    @ValueSource(strings={"\n","\r\n","\r","\u2028","\u2029"})
+    void realMultilineLoginUniqueConflictMasksConsoleAndFile(String separator,
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory, CapturedOutput output)throws Exception {
+        String front="mask-front-"+UUID.randomUUID().toString().substring(0,12);
+        String back="mask-back-"+UUID.randomUUID().toString().substring(0,12);
+        String login=front+separator+back;
+        String encoded=passwords.encode(PASSWORD);
+        members.saveAndFlush(new Member(login,encoded,"SYNTHETIC MULTILINE",MemberRole.WORKER));
+        var before=snapshot();
+        int start=output.getAll().length();
+        var context=(ch.qos.logback.classic.LoggerContext)org.slf4j.LoggerFactory.getILoggerFactory();
+        var root=context.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        var encoder=new ch.qos.logback.classic.encoder.PatternLayoutEncoder();
+        encoder.setContext(context);
+        encoder.setCharset(StandardCharsets.UTF_8);
+        encoder.setPattern(environment.getRequiredProperty("logging.pattern.file"));
+        encoder.start();
+        var sink=new ch.qos.logback.core.FileAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        var file=directory.resolve("synthetic-login-unique.log");
+        sink.setContext(context);sink.setName("test-only-multiline-login");sink.setFile(file.toString());
+        sink.setAppend(false);sink.setEncoder(encoder);sink.start();root.addAppender(sink);
+        try {
+            assertThat(sink.isStarted()).isTrue();
+            // 사전 조회를 우회해 실제 MySQL UNIQUE 예외가 Hibernate 로그까지 도달하게 한다.
+            assertThatThrownBy(()->new TransactionTemplate(transactionManager).executeWithoutResult(status->{
+                members.saveAndFlush(new Member(login,encoded,"SYNTHETIC CONFLICT",MemberRole.WORKER));
+            })).isInstanceOf(DataIntegrityViolationException.class);
+            assertThat(snapshot()).isEqualTo(before);
+        } finally {
+            root.detachAppender(sink);sink.stop();encoder.stop();
+        }
+        String console=output.getAll().substring(start);
+        String written=java.nio.file.Files.readString(file,StandardCharsets.UTF_8);
+        for(String emitted:List.of(console,written)) {
+            assertThat(emitted).contains("1062","23000","uq_member_login","[redacted]")
+                .doesNotContain(login,front,back);
+        }
+    }
+
     private Member account(MemberRole role){return members.saveAndFlush(new Member("account-it-"+UUID.randomUUID(),passwords.encode(PASSWORD),"TEST MEMBER","01012345678",role));}
     private FarmAuthClient anonymous(){var c=new FarmAuthClient(port);clients.add(c);return c;}
     private FarmAuthClient login(Member member)throws Exception{return login(member.getLoginId());}
