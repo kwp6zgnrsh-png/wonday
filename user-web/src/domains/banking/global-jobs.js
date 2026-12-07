@@ -177,7 +177,6 @@ function createGlobalJobsScreen(element, useState) {
               ),
             ], name);
           })),
-          h("p", { className: "won-job-example-note" }, korean ? "예시 공고입니다. 상세 링크가 없으면 해당 플랫폼 또는 도농 홈으로 이동합니다." : "Sample listings. Without a listing link, open the platform or Agriwork home."),
           h("div", { className: "won-job-results", "aria-live": "polite" }, listings.length ? listings.map(job => {
             const provider = providers.find(item => item.id === job.source);
             const internalFarm = job.source === "agriwork" && !job.url;
