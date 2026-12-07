@@ -8,16 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import com.wonday.insurance.support.IntegrationTestSupport;
 import tools.jackson.databind.ObjectMapper;
-@SpringBootTest
-@AutoConfigureMockMvc
-class MemberConsentDraftIntegrationTests {
+class MemberConsentDraftIntegrationTests extends IntegrationTestSupport {
  @Autowired MockMvc mvc; @Autowired ObjectMapper json; @Autowired JdbcTemplate jdbc;
  @Test void incompleteOrUnsupportedDraftRejectsSignupBeforeCreatingMember() throws Exception {
   String login="draft-"+UUID.randomUUID();

@@ -17,20 +17,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 
 import com.wonday.insurance.member.NationalityType;
 import com.wonday.insurance.platform.FarmPlatformClient.VerifiedWorker;
 import com.wonday.insurance.platform.WorkerIdentity;
+import com.wonday.insurance.support.IntegrationTestSupport;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "insurance.farm.consent-version=farm-platform-v1",
-	"spring.rabbitmq.password=unused-test-password"})
 @DisplayName("계약 가입과 보험료 청구 생성 원자성 MySQL 통합 테스트")
-class ContractPremiumBillingIntegrationTest {
+class ContractPremiumBillingIntegrationTest extends IntegrationTestSupport {
 
 	private static final String TERMS = """
 		{

@@ -15,10 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,12 +27,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.assessment.enabled=false", "insurance.farm.polling.enabled=false",
-	"spring.rabbitmq.password=unused-test-password"})
-@Import(WeatherAssessmentRecoveryIntegrationTest.TestConfig.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("기상 계산 작업 종료와 결과 반영 경합 통합 테스트")
-class WeatherAssessmentCancellationConcurrencyTest {
+class WeatherAssessmentCancellationConcurrencyTest extends AssessmentIntegrationTestSupport {
 
 	private static final String REASON = "DB 장애 확인 후 종료";
 

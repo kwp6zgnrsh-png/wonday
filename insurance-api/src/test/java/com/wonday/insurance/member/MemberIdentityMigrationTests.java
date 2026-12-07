@@ -5,22 +5,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.wonday.insurance.member.migration.V8__encrypt_legacy_member_identity;
 import com.wonday.insurance.member.migration.IdentityMigrationConfiguration;
+import com.wonday.insurance.support.TestDatabase;
 import com.zaxxer.hikari.HikariDataSource;
 import java.sql.SQLException;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
-@SpringBootTest
+@Tag("integration")
 class MemberIdentityMigrationTests {
 
-	@Autowired DataSource dataSource;
-	@Autowired IdentityCipher cipher;
+	// Spring 컨텍스트 없이 공유 테스트 MySQL 서버에 직접 접속한다. 각 테스트는 임시 스키마를 만들고 지운다.
+	private final DataSource dataSource = TestDatabase.serverDataSource();
+	// src/test/resources/application.properties 의 테스트 전용 공개 키와 같다.
+	private final IdentityCipher cipher = new IdentityCipher("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=");
 
 	@Test
 	void flywayKeepsLegacyIdentityUnchangedAndStartupRequiresManualMigration() throws Exception {

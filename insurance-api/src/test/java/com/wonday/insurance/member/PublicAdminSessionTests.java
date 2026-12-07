@@ -14,22 +14,16 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.wonday.insurance.claim.AdminPublicIntegrationTestSupport;
 import org.springframework.web.server.ResponseStatusException;
 
-@SpringBootTest(properties = {
-	"spring.datasource.url=jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_test_pub_admin_${random.uuid}?createDatabaseIfNotExist=true",
-	"insurance.admin-public.enabled=true", "insurance.admin-demo.enabled=false"})
-@AutoConfigureMockMvc
-class PublicAdminSessionTests {
+class PublicAdminSessionTests extends AdminPublicIntegrationTestSupport {
 
 	static final String PATH = "/api/auth/admin-demo-session";
 	@Autowired MockMvc mvc;
@@ -39,10 +33,9 @@ class PublicAdminSessionTests {
 	@Autowired MemberAccessService access;
 	@Autowired JdbcTemplate jdbc;
 	@Autowired PasswordEncoder encoder;
-	@MockitoSpyBean PublicAdminProperties mode;
 
 	@BeforeEach void prepare() {
-		assertThat(jdbc.queryForObject("select database()", String.class)).matches("insurance_test_pub_admin_[0-9a-fA-F-]{36}");
+		assertThat(jdbc.queryForObject("select database()", String.class)).startsWith("insurance_test_");
 		members.findByLoginId(PublicAdminAccountService.LOGIN_ID).ifPresent(members::delete);
 	}
 

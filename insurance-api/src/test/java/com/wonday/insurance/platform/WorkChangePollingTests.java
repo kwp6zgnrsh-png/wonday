@@ -22,16 +22,15 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.beans.BeanUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
+import com.wonday.insurance.support.IntegrationTestSupport;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest
-class WorkChangePollingTests {
+class WorkChangePollingTests extends IntegrationTestSupport {
 
 	@Autowired WorkChangePollingService polling;
 	@MockitoSpyBean PlatformLinkRepository links;

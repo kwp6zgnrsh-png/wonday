@@ -7,14 +7,13 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.jayway.jsonpath.JsonPath;
+import com.wonday.insurance.claim.AdminPublicIntegrationTestSupport;
 import java.sql.Statement;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -23,10 +22,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties="insurance.admin-public.enabled=true")
-@AutoConfigureMockMvc
 @Transactional
-class AdminActivityTests {
+class AdminActivityTests extends AdminPublicIntegrationTestSupport {
     static final String PATH="/api/admin/activity-logs";
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;

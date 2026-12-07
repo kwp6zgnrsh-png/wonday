@@ -1,2 +1,4 @@
 org.springframework.test.context.ContextCustomizerFactory=\
 com.wonday.insurance.support.TestMySqlContextCustomizerFactory
+org.springframework.test.context.TestExecutionListener=\
+com.wonday.insurance.support.DatabaseResetTestExecutionListener

@@ -7,14 +7,11 @@ import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import com.wonday.insurance.support.IntegrationTestSupport;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-class ApiErrorTimeTests {
+class ApiErrorTimeTests extends IntegrationTestSupport {
 	@Autowired MockMvc mvc;
 	@Test void frameworkJsonErrorKeepsItsStatusAndUsesTheSameGmt9Timestamp() throws Exception {
 		mvc.perform(get("/error").with(request -> { request.setDispatcherType(DispatcherType.ERROR); return request; }).accept(MediaType.APPLICATION_JSON)

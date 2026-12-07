@@ -13,6 +13,7 @@ import java.util.UUID;
 import javax.sql.DataSource;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +23,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import com.zaxxer.hikari.HikariDataSource;
 
 /* kwp6zgnrsh */
+@Tag("integration")
 @SpringBootTest(properties = {
 	"spring.datasource.url=" + "jdbc:mysql://127.0.0.1:1/" + "insurance_test_probe_${random.uuid}"
 		+ "?createDatabaseIfNotExist=true", "spring.datasource.username=must-not-be-used",

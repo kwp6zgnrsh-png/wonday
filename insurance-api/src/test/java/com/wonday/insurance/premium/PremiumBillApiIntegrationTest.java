@@ -20,8 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -29,14 +27,12 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.wonday.insurance.support.IntegrationTestSupport;
 import tools.jackson.databind.ObjectMapper;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
-@AutoConfigureMockMvc
 @DisplayName("보험료 청구 생성·조회 API MySQL 통합 테스트")
-class PremiumBillApiIntegrationTest {
+class PremiumBillApiIntegrationTest extends IntegrationTestSupport {
 
 	private static final String API = "/api/contracts/{contractId}/premium-bills";
 

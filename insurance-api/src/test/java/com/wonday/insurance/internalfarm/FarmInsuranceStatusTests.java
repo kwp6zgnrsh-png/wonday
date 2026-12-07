@@ -6,9 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.wonday.insurance.platform.FarmPlatformClient;
 import jakarta.persistence.EntityManager;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -22,22 +20,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import com.wonday.insurance.platform.FarmIntegrationTestSupport;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest(properties = {
-	"insurance.internal.farm-service-token=status-test-token",
-	"insurance.farm.service-token=opposite-direction-token"
-})
-@AutoConfigureMockMvc
 @Transactional
-class FarmInsuranceStatusTests {
+class FarmInsuranceStatusTests extends FarmIntegrationTestSupport {
 
 	private static final String BASE = "/api/internal/farm/workers/";
 	private static final Instant INSTANT = Instant.parse("2026-11-30T09:00:00.123456789Z");
@@ -45,8 +36,6 @@ class FarmInsuranceStatusTests {
 	@Autowired MockMvc mvc;
 	@Autowired EntityManager entities;
 	@Autowired JdbcTemplate jdbc;
-	@MockitoBean Clock clock;
-	@MockitoBean FarmPlatformClient farm;
 	private long versionId;
 
 	@BeforeEach

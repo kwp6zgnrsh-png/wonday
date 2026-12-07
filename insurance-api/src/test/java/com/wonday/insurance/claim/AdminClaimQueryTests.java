@@ -16,15 +16,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.wonday.insurance.banking.WonbankCommunicationException;
-import com.wonday.insurance.banking.WonbankHttpClient;
 import com.wonday.insurance.banking.WonbankHttpResponse;
 import com.wonday.insurance.payout.InsurancePayoutExecutionResult;
 import com.wonday.insurance.payout.InsurancePayoutExecutionService;
+import com.wonday.insurance.support.WonbankMockIntegrationTestSupport;
 
 import tools.jackson.databind.JsonNode;
 
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -37,21 +36,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-@SpringBootTest(properties = {"insurance.farm.base-url=http://127.0.0.1:1", "insurance.farm.polling.enabled=false"})
-@AutoConfigureMockMvc
-class AdminClaimQueryTests {
+class AdminClaimQueryTests extends WonbankMockIntegrationTestSupport {
 	private static final String ROOT = "/api/admin/claims", PASSWORD = "test-password";
 	private static final Instant NOW = Instant.parse("2026-11-28T03:00:00.123456Z");
 	@Autowired
@@ -66,8 +60,6 @@ class AdminClaimQueryTests {
 	ObjectMapper json;
 	@Autowired
 	IdentityCipher cipher;
-	@MockitoBean
-	Clock clock;
 	private Account admin, one, two;
 	private long versionId;
 	private int sequence;
@@ -80,8 +72,6 @@ class AdminClaimQueryTests {
 
 	private static final String PAYOUT_INSURER = "33333333-3333-4333-8333-333333333333";
 
-	@MockitoBean
-	private WonbankHttpClient wonbankHttp;
 
 	@Autowired
 	private InsurancePayoutExecutionService payoutExecutions;
@@ -1130,9 +1120,9 @@ class AdminClaimQueryTests {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body)).andExpect(status().isConflict());
 
-		verify(wonbankHttp).post(eq(PAYOUT_PATH), anyString());
+		verify(http).post(eq(PAYOUT_PATH), anyString());
 
-		verify(wonbankHttp, never()).get(anyString());
+		verify(http, never()).get(anyString());
 	}
 
 	@Test
@@ -1146,10 +1136,10 @@ class AdminClaimQueryTests {
 
 		connectPayoutAccount(one.id());
 
-		when(wonbankHttp.post(eq(PAYOUT_PATH), anyString())).thenThrow(
+		when(http.post(eq(PAYOUT_PATH), anyString())).thenThrow(
 			new WonbankCommunicationException(WonbankCommunicationException.Reason.TIMEOUT));
 
-		when(wonbankHttp.get(anyString())).thenReturn(new WonbankHttpResponse(404, """
+		when(http.get(anyString())).thenReturn(new WonbankHttpResponse(404, """
 			{"code":"TRANSACTION_NOT_FOUND"}
 			"""));
 
@@ -1196,7 +1186,7 @@ class AdminClaimQueryTests {
 		assertThat(after.get("status")).isEqualTo("PAID");
 		assertThat(after.get("transaction_ref")).isEqualTo(transactionRef);
 
-		verify(wonbankHttp, times(2)).post(eq(PAYOUT_PATH), anyString());
+		verify(http, times(2)).post(eq(PAYOUT_PATH), anyString());
 	}
 
 	private Account account(String name, boolean admin) throws Exception {
@@ -1258,7 +1248,7 @@ class AdminClaimQueryTests {
 			where claim_case_id = ?
 			""", Long.class, fixture.id())).isZero();
 
-		verifyNoInteractions(wonbankHttp);
+		verifyNoInteractions(http);
 	}
 
 	@ParameterizedTest
@@ -1284,7 +1274,7 @@ class AdminClaimQueryTests {
 				.andExpect(jsonPath("$.externalMemberId").doesNotExist());
 		}
 
-		verifyNoInteractions(wonbankHttp);
+		verifyNoInteractions(http);
 	}
 
 	@Test
@@ -1313,7 +1303,7 @@ class AdminClaimQueryTests {
 
 		assertThat(json.readTree(otherMemberResponse)).isEqualTo(json.readTree(missingResponse));
 
-		verifyNoInteractions(wonbankHttp);
+		verifyNoInteractions(http);
 	}
 
 	@Test
@@ -1327,7 +1317,7 @@ class AdminClaimQueryTests {
 			.andExpect(header().string("Cache-Control", "no-store"))
 			.andExpect(jsonPath("$.code").value("PAYOUT_NOT_FOUND"));
 
-		verifyNoInteractions(wonbankHttp);
+		verifyNoInteractions(http);
 	}
 
 	@Test
@@ -1341,7 +1331,7 @@ class AdminClaimQueryTests {
 				get(ROOT + "/" + fixture.id() + "/payout").session(one.session()).accept(MediaType.APPLICATION_JSON))
 			.andExpect(status().isForbidden());
 
-		verifyNoInteractions(wonbankHttp);
+		verifyNoInteractions(http);
 	}
 
 	@Test
@@ -1355,7 +1345,7 @@ class AdminClaimQueryTests {
 			mvc.perform(get(path).accept(MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
 		}
 
-		verifyNoInteractions(wonbankHttp);
+		verifyNoInteractions(http);
 	}
 
 	@Test
@@ -1411,7 +1401,7 @@ class AdminClaimQueryTests {
 			where claim_case_id = ?
 			""", Long.class, fixture.id())).isEqualTo(historyBefore);
 
-		verifyNoInteractions(wonbankHttp);
+		verifyNoInteractions(http);
 	}
 
 	@ParameterizedTest
@@ -1424,7 +1414,7 @@ class AdminClaimQueryTests {
 			.andExpect(header().string("Cache-Control", "no-store"))
 			.andExpect(jsonPath("$.code").value("INVALID_CLAIM_ID"));
 
-		verifyNoInteractions(wonbankHttp);
+		verifyNoInteractions(http);
 	}
 
 	private long insert(String sql, Object... values) {
@@ -1512,7 +1502,7 @@ class AdminClaimQueryTests {
 			response.put("completedAt", NOW.atOffset(ZoneOffset.ofHours(9)).toString());
 
 			return new WonbankHttpResponse(200, json.writeValueAsString(response));
-		}).when(wonbankHttp).post(eq(PAYOUT_PATH), anyString());
+		}).when(http).post(eq(PAYOUT_PATH), anyString());
 	}
 
 	private long createPayoutForQuery(Fixture fixture, String payoutStatus) throws Exception {

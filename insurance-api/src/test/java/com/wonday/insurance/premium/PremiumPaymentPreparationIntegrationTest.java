@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -23,28 +22,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.test.annotation.DirtiesContext;
 
 import com.wonday.insurance.banklink.WonbankAccountLinkException;
 import com.wonday.insurance.premium.PremiumPaymentPlan.Execute;
 import com.wonday.insurance.premium.PremiumPaymentPlan.Waiting;
+import com.wonday.insurance.support.IntegrationTestSupport;
+import com.wonday.insurance.support.TestClocks;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "insurance.premium.payment-lease-seconds=60",
-	"spring.rabbitmq.password=unused-test-password"})
-@Import(PremiumPaymentPreparationIntegrationTest.FixedClockConfiguration.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("보험료 수납 준비 MySQL 통합 테스트")
-class PremiumPaymentPreparationIntegrationTest {
+class PremiumPaymentPreparationIntegrationTest extends IntegrationTestSupport {
 
 	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 1, 0);
 
@@ -87,6 +77,7 @@ class PremiumPaymentPreparationIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
+		TestClocks.fix(clock, NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
 		String suffix = UUID.randomUUID().toString();
 
 		memberId = insert("""
@@ -455,16 +446,5 @@ class PremiumPaymentPreparationIntegrationTest {
 		}, holder);
 
 		return Objects.requireNonNull(holder.getKey()).longValue();
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class FixedClockConfiguration {
-
-		@Bean
-		@Primary
-		Clock premiumPreparationClock() {
-			return Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
-		}
 	}
 }

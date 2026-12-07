@@ -22,21 +22,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = "insurance.farm.salary-account-query-enabled=true")
-@AutoConfigureMockMvc
-class SalaryAccountApiTests {
+class SalaryAccountApiTests extends FarmIntegrationTestSupport {
 
 	private static final String PATH = "/api/platform/salary-account";
 	private static final LocalDateTime CONSENTED_AT = LocalDateTime.of(2026, 11, 20, 0, 0);
@@ -45,7 +40,6 @@ class SalaryAccountApiTests {
 	@Autowired PlatformTransactionManager transactions;
 	@Autowired PlatformLinkRepository links;
 	@Autowired FarmPlatformProperties properties;
-	@MockitoBean FarmSalaryAccountClient farm;
 
 	@BeforeEach
 	void prepare() {
@@ -55,7 +49,7 @@ class SalaryAccountApiTests {
 			entities.createQuery("delete from Member").executeUpdate();
 			return null;
 		});
-		when(farm.find(anyLong())).thenAnswer(invocation -> {
+		when(salary.find(anyLong())).thenAnswer(invocation -> {
 			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
 			return new SalaryAccountStatus(true, "020");
 		});
@@ -68,7 +62,7 @@ class SalaryAccountApiTests {
 		Account other = account();
 		link(own, 123);
 		link(other, 456);
-		when(farm.find(123)).thenAnswer(invocation -> {
+		when(salary.find(123)).thenAnswer(invocation -> {
 			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
 			return new SalaryAccountStatus(true, bankCode);
 		});
@@ -77,8 +71,8 @@ class SalaryAccountApiTests {
 			.andExpect(jsonPath("$.registered").value(true)).andExpect(jsonPath("$.bankCode").value(bankCode))
 			.andExpect(jsonPath("$.workerId").doesNotExist()).andExpect(jsonPath("$.accountNumber").doesNotExist())
 			.andExpect(jsonPath("$.accountHolderName").doesNotExist()).andExpect(jsonPath("$.eligible").doesNotExist());
-		verify(farm).find(123);
-		verify(farm, never()).find(456);
+		verify(salary).find(123);
+		verify(salary, never()).find(456);
 		assertThat(tx(() -> links.count())).isEqualTo(2);
 	}
 
@@ -86,7 +80,7 @@ class SalaryAccountApiTests {
 	void missingSalaryAccountReturnsASuccessfulUnregisteredState() throws Exception {
 		Account account = account();
 		link(account, 123);
-		when(farm.find(123)).thenReturn(new SalaryAccountStatus(false, null));
+		when(salary.find(123)).thenReturn(new SalaryAccountStatus(false, null));
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isOk())
 			.andExpect(jsonPath("$.registered").value(false)).andExpect(jsonPath("$.bankCode").isEmpty());
 	}
@@ -96,7 +90,7 @@ class SalaryAccountApiTests {
 		Account account = account();
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("PLATFORM_LINK_REQUIRED"));
-		verifyNoInteractions(farm);
+		verifyNoInteractions(salary);
 	}
 
 	@Test
@@ -106,7 +100,7 @@ class SalaryAccountApiTests {
 		tx(() -> { links.findById(id).orElseThrow().revoke(CONSENTED_AT.plusDays(1)); return null; });
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("PLATFORM_LINK_REQUIRED"));
-		verifyNoInteractions(farm);
+		verifyNoInteractions(salary);
 	}
 
 	@Test
@@ -120,7 +114,7 @@ class SalaryAccountApiTests {
 		});
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("PLATFORM_LINK_REQUIRED"));
-		verifyNoInteractions(farm);
+		verifyNoInteractions(salary);
 	}
 
 	@Test
@@ -129,7 +123,7 @@ class SalaryAccountApiTests {
 		tx(() -> { links.saveAndFlush(new PlatformLink(account.id(), 123, "", CONSENTED_AT)); return null; });
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("PLATFORM_LINK_REQUIRED"));
-		verifyNoInteractions(farm);
+		verifyNoInteractions(salary);
 	}
 
 	@Test
@@ -138,7 +132,7 @@ class SalaryAccountApiTests {
 		Account admin = account(MemberRole.ADMIN, NationalityType.DOMESTIC);
 		link(admin, 123);
 		mvc.perform(get(PATH).session(admin.session())).andExpect(status().isForbidden());
-		verifyNoInteractions(farm);
+		verifyNoInteractions(salary);
 	}
 
 	@Test
@@ -149,14 +143,14 @@ class SalaryAccountApiTests {
 			.setParameter("id", account.id()).executeUpdate(); return null; });
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("WORKER_ACCOUNT_REQUIRED"));
-		verifyNoInteractions(farm);
+		verifyNoInteractions(salary);
 	}
 
 	@Test
 	void revocationDuringTheRemoteCallSuppressesTheResult() throws Exception {
 		Account account = account();
 		long id = link(account, 123);
-		when(farm.find(123)).thenAnswer(invocation -> {
+		when(salary.find(123)).thenAnswer(invocation -> {
 			tx(() -> { links.findById(id).orElseThrow().revoke(CONSENTED_AT.plusDays(1)); return null; });
 			return new SalaryAccountStatus(true, "020");
 		});
@@ -169,7 +163,7 @@ class SalaryAccountApiTests {
 	void replacementDuringTheRemoteCallRequiresRetryingWithTheNewLink() throws Exception {
 		Account account = account();
 		long id = link(account, 123);
-		when(farm.find(123)).thenAnswer(invocation -> {
+		when(salary.find(123)).thenAnswer(invocation -> {
 			tx(() -> {
 				links.findById(id).orElseThrow().revoke(CONSENTED_AT.plusDays(1));
 				links.flush();
@@ -178,20 +172,20 @@ class SalaryAccountApiTests {
 			});
 			return new SalaryAccountStatus(true, "020");
 		});
-		when(farm.find(456)).thenReturn(new SalaryAccountStatus(true, "004"));
+		when(salary.find(456)).thenReturn(new SalaryAccountStatus(true, "004"));
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("PLATFORM_LINK_CHANGED"));
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isOk())
 			.andExpect(jsonPath("$.bankCode").value("004"));
-		verify(farm).find(123);
-		verify(farm).find(456);
+		verify(salary).find(123);
+		verify(salary).find(456);
 	}
 
 	@Test
 	void consentVersionChangesDuringTheQueryAreDetected() throws Exception {
 		Account account = account();
 		long id = link(account, 123);
-		when(farm.find(123)).thenAnswer(invocation -> {
+		when(salary.find(123)).thenAnswer(invocation -> {
 			tx(() -> { entities.createNativeQuery("update platform_link set consent_version = 'farm-platform-v2' where id = :id")
 				.setParameter("id", id).executeUpdate(); return null; });
 			return new SalaryAccountStatus(true, "020");
@@ -204,7 +198,7 @@ class SalaryAccountApiTests {
 	void roleChangesDuringTheRemoteCallAreAlsoDetected() throws Exception {
 		Account account = account();
 		link(account, 123);
-		when(farm.find(123)).thenAnswer(invocation -> {
+		when(salary.find(123)).thenAnswer(invocation -> {
 			tx(() -> { entities.createNativeQuery("update member set role = 'ADMIN' where id = :id")
 				.setParameter("id", account.id()).executeUpdate(); return null; });
 			return new SalaryAccountStatus(true, "020");
@@ -217,7 +211,7 @@ class SalaryAccountApiTests {
 	void unavailableQueryCanBeRetriedWithoutSavingAnUnregisteredState() throws Exception {
 		Account account = account();
 		link(account, 123);
-		when(farm.find(123)).thenThrow(new PlatformVerificationException(HttpStatus.SERVICE_UNAVAILABLE,
+		when(salary.find(123)).thenThrow(new PlatformVerificationException(HttpStatus.SERVICE_UNAVAILABLE,
 			"FARM_SERVICE_UNAVAILABLE", "Query unavailable")).thenReturn(new SalaryAccountStatus(true, "020"));
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().isServiceUnavailable())
 			.andExpect(jsonPath("$.code").value("FARM_SERVICE_UNAVAILABLE"))
@@ -235,7 +229,7 @@ class SalaryAccountApiTests {
 		Account account = account();
 		link(account, 123);
 		String code = switch (status) { case 404 -> "WORKER_NOT_FOUND"; case 502 -> "INVALID_PLATFORM_RESPONSE"; default -> "SALARY_ACCOUNT_QUERY_NOT_READY"; };
-		when(farm.find(123)).thenThrow(new PlatformVerificationException(HttpStatus.valueOf(status), code, "Query failed"));
+		when(salary.find(123)).thenThrow(new PlatformVerificationException(HttpStatus.valueOf(status), code, "Query failed"));
 		mvc.perform(get(PATH).session(account.session())).andExpect(status().is(status))
 			.andExpect(jsonPath("$.code").value(code)).andExpect(jsonPath("$.registered").doesNotExist());
 	}

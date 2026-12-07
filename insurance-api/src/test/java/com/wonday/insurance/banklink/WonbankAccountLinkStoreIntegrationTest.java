@@ -25,7 +25,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -42,16 +41,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.wonday.insurance.banklink.WonbankAccountLink.Purpose;
 import com.wonday.insurance.banking.WonbankMemberLinkResponse;
 import com.wonday.insurance.member.MemberAccessService;
+import com.wonday.insurance.support.IntegrationTestSupport;
 
 import jakarta.persistence.EntityManager;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
 @Import(WonbankAccountLinkStoreIntegrationTest.FailureConfiguration.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("보험 계좌 설정 저장 MySQL 롤백·동시성 통합 테스트")
-class WonbankAccountLinkStoreIntegrationTest {
+class WonbankAccountLinkStoreIntegrationTest extends IntegrationTestSupport {
 
 	private static final String CUSTOMER_REF = "11111111-1111-4111-8111-111111111111";
 

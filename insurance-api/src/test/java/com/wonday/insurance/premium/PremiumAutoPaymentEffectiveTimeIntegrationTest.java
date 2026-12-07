@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -19,28 +18,18 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.wonday.insurance.premium.PremiumPaymentPlan.Execute;
+import com.wonday.insurance.support.IntegrationTestSupport;
+import com.wonday.insurance.support.TestClocks;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "insurance.premium.auto-payment-enabled=false",
-	"insurance.premium.confirmation-enabled=false", "insurance.premium.payment-lease-seconds=60",
-	"spring.rabbitmq.password=unused-test-password"})
-@Import(PremiumAutoPaymentEffectiveTimeIntegrationTest.FixedClockConfiguration.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Transactional
 @DisplayName("보험료 자동출금 적용 시작 시각 MySQL 통합 테스트")
-class PremiumAutoPaymentEffectiveTimeIntegrationTest {
+class PremiumAutoPaymentEffectiveTimeIntegrationTest extends IntegrationTestSupport {
 
 	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 1, 0);
 
@@ -62,6 +51,7 @@ class PremiumAutoPaymentEffectiveTimeIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
+		TestClocks.fix(clock, NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
 		String suffix = UUID.randomUUID().toString();
 		LocalDateTime accepted = NOW.minusDays(1);
 
@@ -401,16 +391,5 @@ class PremiumAutoPaymentEffectiveTimeIntegrationTest {
 		}, holder);
 
 		return Objects.requireNonNull(holder.getKey()).longValue();
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class FixedClockConfiguration {
-
-		@Bean
-		@Primary
-		Clock premiumEffectiveTimeClock() {
-			return Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
-		}
 	}
 }

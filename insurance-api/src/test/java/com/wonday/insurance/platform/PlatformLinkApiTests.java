@@ -16,7 +16,6 @@ import com.wonday.insurance.member.IdentityType;
 import com.wonday.insurance.member.NationalityType;
 import com.wonday.insurance.platform.FarmPlatformClient.VerifiedWorker;
 import jakarta.persistence.EntityManager;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,23 +29,17 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = {"insurance.farm.worker-verification-v2-enabled=true", "insurance.farm.salary-account-query-enabled=true"})
-@AutoConfigureMockMvc
-class PlatformLinkApiTests {
+class PlatformLinkApiTests extends FarmIntegrationTestSupport {
 
 	private static final String ROOT = "/api/platform/link";
 	private static final String VERSION = "farm-platform-v1";
@@ -59,10 +52,6 @@ class PlatformLinkApiTests {
 	@Autowired PlatformAccountService accounts;
 	@Autowired JdbcTemplate jdbc;
 	@Autowired IdentityCipher cipher;
-	@MockitoBean FarmPlatformClient farm;
-	@MockitoBean FarmSalaryAccountClient salary;
-	@MockitoBean Clock clock;
-	@MockitoSpyBean FarmPlatformProperties farmProperties;
 
 	@BeforeEach
 	void prepare() {

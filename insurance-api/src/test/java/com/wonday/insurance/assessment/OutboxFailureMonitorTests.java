@@ -11,20 +11,17 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import com.wonday.insurance.support.IntegrationTestSupport;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest(properties={"insurance.assessment.enabled=false","insurance.farm.polling.enabled=false"})
-@AutoConfigureMockMvc
 @Transactional
-class OutboxFailureMonitorTests {
+class OutboxFailureMonitorTests extends IntegrationTestSupport {
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
     @Autowired MockMvc mvc;

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.net.http.HttpClient;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.aop.support.AopUtils;
@@ -19,6 +20,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 /* kwp6zgnrsh */
+@Tag("integration")
 @SpringBootTest(properties = {"insurance.wonbank.enabled=true", "insurance.wonbank.base-url=http://127.0.0.1:18084",
 	"insurance.wonbank.service-token=insurance-test-token", "insurance.assessment.enabled=false",
 	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})

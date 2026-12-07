@@ -311,7 +311,8 @@ class WonbankHttpClientTest {
 
 			URI rawBaseUrl = URI.create("http://127.0.0.1:" + rawServer.getLocalPort());
 
-			WonbankHttpClient shortTimeoutClient = client(rawBaseUrl, true, Duration.ofSeconds(2));
+			// 멈춘 본문을 기다리는 시간이 곧 테스트 시간이므로 짧게 둔다. 로컬 소켓 응답에는 충분하다.
+			WonbankHttpClient shortTimeoutClient = client(rawBaseUrl, true, Duration.ofMillis(500));
 
 			assertThatThrownBy(() -> shortTimeoutClient.get("/api/internal/stalled")).isInstanceOfSatisfying(
 				WonbankCommunicationException.class,

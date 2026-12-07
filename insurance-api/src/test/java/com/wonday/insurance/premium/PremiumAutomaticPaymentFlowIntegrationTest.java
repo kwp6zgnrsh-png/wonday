@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -26,32 +25,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.wonday.insurance.banking.WonbankCommunicationException;
-import com.wonday.insurance.banking.WonbankHttpClient;
 import com.wonday.insurance.banking.WonbankHttpResponse;
+import com.wonday.insurance.support.TestClocks;
+import com.wonday.insurance.support.WonbankEnabledIntegrationTestSupport;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=true", "insurance.wonbank.base-url=http://127.0.0.1:18084",
-	"insurance.wonbank.service-token=automatic-payment-test-token", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "insurance.premium.auto-payment-enabled=false",
-	"insurance.premium.confirmation-enabled=false", "insurance.premium.payment-lease-seconds=60",
-	"insurance.premium.confirmation-retry-seconds=30", "insurance.premium.start-retry-seconds=300",
-	"spring.rabbitmq.password=unused-test-password"})
-@Import(PremiumAutomaticPaymentFlowIntegrationTest.FixedClockConfiguration.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("보험료 자동출금 전체 흐름 MySQL 통합 테스트")
-class PremiumAutomaticPaymentFlowIntegrationTest {
+class PremiumAutomaticPaymentFlowIntegrationTest extends WonbankEnabledIntegrationTestSupport {
 
 	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 1, 0);
 
@@ -77,9 +62,6 @@ class PremiumAutomaticPaymentFlowIntegrationTest {
 
 	private static final String RESOLUTION_PATH = "/api/internal/premium-payments/resolve";
 
-	@MockitoBean
-	private WonbankHttpClient http;
-
 	private long memberId;
 	private long productId;
 	private long versionId;
@@ -90,6 +72,7 @@ class PremiumAutomaticPaymentFlowIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
+		TestClocks.fix(clock, NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
 		String suffix = UUID.randomUUID().toString();
 		LocalDateTime accepted = NOW.minusDays(1);
 
@@ -550,16 +533,5 @@ class PremiumAutomaticPaymentFlowIntegrationTest {
 		}, holder);
 
 		return Objects.requireNonNull(holder.getKey()).longValue();
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class FixedClockConfiguration {
-
-		@Bean
-		@Primary
-		Clock premiumAutomaticFlowClock() {
-			return Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
-		}
 	}
 }

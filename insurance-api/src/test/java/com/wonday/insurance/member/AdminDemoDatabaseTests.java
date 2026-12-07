@@ -11,25 +11,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
+import com.wonday.insurance.support.IntegrationTestSupport;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = {
-	"insurance.admin-demo.enabled=true",
-	"insurance.admin-demo.allowed-origins=http://localhost:5174",
-	// 환경변수의 개발 DB URL보다 우선해 매번 새 테스트 스키마를 강제한다.
-	"spring.datasource.url=jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_test_admin_demo_${random.uuid}?createDatabaseIfNotExist=true"})
-@AutoConfigureMockMvc
-class AdminDemoDatabaseTests {
+@SpringBootTest(properties = {"insurance.admin-demo.enabled=true", "insurance.admin-demo.allowed-origins=http://localhost:5174"})
+class AdminDemoDatabaseTests extends IntegrationTestSupport {
 	@Autowired AdminDemoAccountService service;
 	@Autowired MemberRepository members;
 	@Autowired JdbcTemplate jdbc;
 	@Autowired MockMvc mvc;
 	@Autowired MemberService registration;
 	@BeforeEach void clearReservedAccount() {
-		assertThat(jdbc.queryForObject("select database()", String.class)).matches("insurance_test_admin_demo_[0-9a-fA-F-]{36}");
+		assertThat(jdbc.queryForObject("select database()", String.class)).startsWith("insurance_test_");
 		members.findByLoginId(AdminDemoAccountService.LOGIN_ID).ifPresent(members::delete);
 	}
 	@Test void repeatedPreparationKeepsOneAdminWithDisabledPasswordLogin() {

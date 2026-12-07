@@ -31,28 +31,22 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
-import com.wonday.insurance.banking.WonbankHttpClient;
 
 import tools.jackson.databind.JsonNode;
+import com.wonday.insurance.support.WonbankMockIntegrationTestSupport;
 import tools.jackson.databind.ObjectMapper;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
-@AutoConfigureMockMvc
 @DisplayName("보험료 자동 납부 설정 API MySQL 통합 테스트")
-class PremiumAutoPaymentApiIntegrationTest {
+class PremiumAutoPaymentApiIntegrationTest extends WonbankMockIntegrationTestSupport {
 
 	private static final String API = "/api/contracts/{contractId}/auto-payment";
 
@@ -96,8 +90,6 @@ class PremiumAutoPaymentApiIntegrationTest {
 	@Autowired
 	private Clock clock;
 
-	@MockitoBean
-	private WonbankHttpClient http;
 
 	private long memberId;
 	private long contractId;

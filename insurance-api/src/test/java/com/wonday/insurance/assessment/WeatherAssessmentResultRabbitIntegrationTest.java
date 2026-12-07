@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -45,6 +46,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /* kwp6zgnrsh */
+@Tag("integration")
 @Testcontainers
 @Execution(ExecutionMode.SAME_THREAD)
 @DisplayName("기상 계산 결과 RabbitMQ 수신 통합 테스트")
@@ -55,7 +57,7 @@ class WeatherAssessmentResultRabbitIntegrationTest {
 	// 테스트 클래스 전체에서 컨테이너 하나를 사용한다.
 	// 비밀번호는 매 실행 시 생성하며 로컬 env를 읽지 않는다.
 	@Container
-	private static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:4.3.0-management").withAdminUser(
+	private static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:4.3.0").withAdminUser(
 		"assessment-test").withAdminPassword(UUID.randomUUID().toString()).withStartupTimeout(Duration.ofSeconds(90));
 
 	private CachingConnectionFactory connectionFactory;

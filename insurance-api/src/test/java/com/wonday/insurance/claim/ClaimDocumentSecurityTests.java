@@ -14,23 +14,18 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.mock.web.*;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
-@SpringBootTest(properties={"insurance.farm.polling.enabled=false","insurance.admin-public.enabled=true"})
-@AutoConfigureMockMvc
-class ClaimDocumentSecurityTests {
+class ClaimDocumentSecurityTests extends AdminPublicIntegrationTestSupport {
  static final String PASSWORD="test-password";
  static final Instant NOW=Instant.parse("2026-11-28T03:00:00Z");
  @Autowired MockMvc mvc; @Autowired JdbcTemplate jdbc; @Autowired ObjectMapper json;
- @MockitoSpyBean ClaimRepository claims; @Autowired ClaimHistoryRepository history;
+ @Autowired ClaimHistoryRepository history;
  Account one,two,admin; long versionId; int sequence=9000;
  @BeforeEach void prepare() throws Exception {
   one=account("owner",false);two=account("other",false);admin=account("reviewer",true);sequence=Math.toIntExact(one.id()*100+9000);

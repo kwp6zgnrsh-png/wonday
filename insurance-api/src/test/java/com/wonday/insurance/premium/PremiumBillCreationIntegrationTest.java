@@ -23,16 +23,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import com.wonday.insurance.support.IntegrationTestSupport;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
 @DisplayName("보험료 12회 청구 생성 MySQL 통합 테스트")
-class PremiumBillCreationIntegrationTest {
+class PremiumBillCreationIntegrationTest extends IntegrationTestSupport {
 
 	private static final String TERMS = """
 		{

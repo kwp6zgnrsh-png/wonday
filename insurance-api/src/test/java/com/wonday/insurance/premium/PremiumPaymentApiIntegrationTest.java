@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -31,40 +30,26 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.wonday.insurance.banking.WonbankCommunicationException;
-import com.wonday.insurance.banking.WonbankHttpClient;
 import com.wonday.insurance.banking.WonbankHttpResponse;
+import com.wonday.insurance.support.TestClocks;
+import com.wonday.insurance.support.WonbankEnabledIntegrationTestSupport;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=true", "insurance.wonbank.base-url=http://127.0.0.1:18084",
-	"insurance.wonbank.service-token=premium-api-test-token", "insurance.premium.payment-lease-seconds=60",
-	"insurance.premium.confirmation-retry-seconds=30", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
-@AutoConfigureMockMvc
-@Import(PremiumPaymentApiIntegrationTest.FixedClockConfiguration.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("보험료 직접 납부 API MySQL 통합 테스트")
-class PremiumPaymentApiIntegrationTest {
+class PremiumPaymentApiIntegrationTest extends WonbankEnabledIntegrationTestSupport {
 
 	private static final String API = "/api/contracts/{contractId}/premium-payments/{installmentNumber}";
 
@@ -113,9 +98,6 @@ class PremiumPaymentApiIntegrationTest {
 	@Autowired
 	private PremiumBillCreationService creation;
 
-	@MockitoBean
-	private WonbankHttpClient http;
-
 	private long memberId;
 	private long contractId;
 	private String transactionRef;
@@ -127,6 +109,7 @@ class PremiumPaymentApiIntegrationTest {
 	// UNIQUE 제약과 충돌하지 않도록 테스트마다 합성 거래 ID를 생성한다.
 	@BeforeEach
 	void setUp() throws Exception {
+		TestClocks.fix(clock, NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
 		String suffix = UUID.randomUUID().toString();
 
 		// UNIQUE 制約と衝突しないテストごとの合成取引ID。
@@ -555,16 +538,5 @@ class PremiumPaymentApiIntegrationTest {
 		}, holder);
 
 		return Objects.requireNonNull(holder.getKey()).longValue();
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class FixedClockConfiguration {
-
-		@Bean
-		@Primary
-		Clock premiumPaymentApiClock() {
-			return Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
-		}
 	}
 }

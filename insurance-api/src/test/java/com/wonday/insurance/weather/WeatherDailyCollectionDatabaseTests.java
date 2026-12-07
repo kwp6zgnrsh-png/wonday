@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,10 +20,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+@Tag("integration")
 @SpringBootTest(properties = {
 	"insurance.weather.service-key=test-only", "insurance.weather.schedule.enabled=true",
-	"insurance.weather.schedule.resume-delay-ms=3600000", "insurance.claim-intake.enabled=true", "insurance.claim-intake.delay-ms=100",
-	"spring.datasource.url=jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_test_wdaily_${random.uuid}?createDatabaseIfNotExist=true"})
+	"insurance.weather.schedule.resume-delay-ms=3600000", "insurance.claim-intake.enabled=true", "insurance.claim-intake.delay-ms=100"})
 class WeatherDailyCollectionDatabaseTests {
 	@Autowired WeatherDailyCollection runner;
 	@Autowired WeatherBatchAccountService actor;
@@ -40,7 +41,7 @@ class WeatherDailyCollectionDatabaseTests {
 	@MockitoBean Clock clock;
 	final LocalDate day=LocalDate.of(2026,11,27);
 	@BeforeEach void prepare() {
-		assertThat(jdbc.queryForObject("select database()",String.class)).startsWith("insurance_test_wdaily_");
+		assertThat(jdbc.queryForObject("select database()",String.class)).startsWith("insurance_test_");
 		jdbc.update("delete from weather_daily_request");
 		attempts.deleteAllInBatch(); jobs.deleteAllInBatch(); originals.deleteAllInBatch();
 		jdbc.update("delete from member where login_id='__weather_collection_batch__'");

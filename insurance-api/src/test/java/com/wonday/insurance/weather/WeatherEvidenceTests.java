@@ -14,26 +14,18 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.http.MediaType;
 
-@SpringBootTest(properties={"insurance.weather.service-key=test-only","insurance.weather.manual.delay-ms=3600000",
-    "spring.datasource.url=jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_test_evidence_${random.uuid}?createDatabaseIfNotExist=true"})
-@AutoConfigureMockMvc
-class WeatherEvidenceTests {
+class WeatherEvidenceTests extends WeatherIntegrationTestSupport {
     @Autowired WeatherEvidenceService evidence;
     @Autowired ManualWeatherBatchService batches;
     @Autowired ManualWeatherBatchWorker worker;
     @Autowired WeatherCollectionService collection;
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
-    @MockitoBean RdaWeatherClient provider;
-    @MockitoBean Clock clock;
     final LocalDate date=LocalDate.of(2026,11,27);
     long admin;
     @BeforeEach void setup(){

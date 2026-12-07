@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Objects;
@@ -17,25 +16,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.test.annotation.DirtiesContext;
+import com.wonday.insurance.support.IntegrationTestSupport;
+import com.wonday.insurance.support.TestClocks;
 import org.springframework.transaction.annotation.Transactional;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "insurance.premium.auto-payment-enabled=false",
-	"insurance.premium.confirmation-enabled=false", "spring.rabbitmq.password=unused-test-password"})
-@Import(PremiumPaymentCandidateReaderIntegrationTest.FixedClockConfiguration.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Transactional
 @DisplayName("보험료 처리 후보 조회 MySQL 통합 테스트")
-class PremiumPaymentCandidateReaderIntegrationTest {
+class PremiumPaymentCandidateReaderIntegrationTest extends IntegrationTestSupport {
 
 	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 1, 0);
 
@@ -49,6 +39,7 @@ class PremiumPaymentCandidateReaderIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
+		TestClocks.fix(clock, NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
 		String suffix = UUID.randomUUID().toString();
 
 		long productId = insert("""
@@ -346,17 +337,6 @@ class PremiumPaymentCandidateReaderIntegrationTest {
 
 		PremiumPaymentCandidate candidate() {
 			return new PremiumPaymentCandidate(memberId, contractId, 1);
-		}
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class FixedClockConfiguration {
-
-		@Bean
-		@Primary
-		Clock premiumCandidateReaderClock() {
-			return Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
 		}
 	}
 }

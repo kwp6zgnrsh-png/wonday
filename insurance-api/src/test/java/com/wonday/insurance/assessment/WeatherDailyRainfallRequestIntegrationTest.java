@@ -6,7 +6,6 @@ import static org.mockito.Mockito.*;
 import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
@@ -18,36 +17,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.insurance.assessment.WeatherAssessmentRequestService.Creation;
-import com.wonday.insurance.member.MemberAccessService;
-import com.wonday.insurance.weather.RdaDailyRainfallClient;
-import com.wonday.insurance.weather.WeatherDailyRainfallCollector;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.assessment.enabled=false", "insurance.farm.polling.enabled=false",
-	"spring.rabbitmq.password=unused-test-password"})
-@Import(WeatherDailyRainfallRequestIntegrationTest.TestConfig.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("공식 일강수량과 계산 요청 연결 MySQL 통합 테스트")
-class WeatherDailyRainfallRequestIntegrationTest {
+class WeatherDailyRainfallRequestIntegrationTest extends AssessmentIntegrationTestSupport {
 
 	private static final String STATION_CODE = "486803A001";
 
@@ -64,9 +50,6 @@ class WeatherDailyRainfallRequestIntegrationTest {
 
 	@Autowired
 	private PlatformTransactionManager transactionManager;
-
-	@MockitoBean
-	private RdaDailyRainfallClient client;
 
 	private long adminId;
 	private long claimId;
@@ -485,25 +468,5 @@ class WeatherDailyRainfallRequestIntegrationTest {
 		}, holder);
 
 		return Objects.requireNonNull(holder.getKey()).longValue();
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class TestConfig {
-
-		@Bean
-		WeatherAssessmentRequestService rainfallTestRequests(MemberAccessService members,
-			WeatherAssessmentClaimReader claimReader, WeatherAssessmentRequestFactory requestFactory,
-			WeatherAssessmentJobRepository jobs, WeatherAssessmentOutboxRepository events, WeatherAssessmentJson json,
-			Clock clock) {
-			return new WeatherAssessmentRequestService(members, claimReader, requestFactory, jobs, events, json, clock,
-				"FrozenECOD_training_frozen_v1");
-		}
-
-		@Bean
-		WeatherAssessmentRequestFacade rainfallTestFacade(WeatherAssessmentPreparationService preparation,
-			WeatherDailyRainfallCollector collector, WeatherAssessmentRequestService requests) {
-			return new WeatherAssessmentRequestFacade(preparation, collector, requests);
-		}
 	}
 }

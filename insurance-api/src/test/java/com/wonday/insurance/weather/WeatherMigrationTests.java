@@ -2,19 +2,20 @@ package com.wonday.insurance.weather;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.wonday.insurance.member.migration.V8__encrypt_legacy_member_identity;
+import com.wonday.insurance.support.TestDatabase;
 import com.zaxxer.hikari.HikariDataSource;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
-@SpringBootTest
+@Tag("integration")
 class WeatherMigrationTests {
-	@Autowired DataSource dataSource;
+	// Spring 컨텍스트 없이 공유 테스트 MySQL 서버에 직접 접속한다. 각 테스트는 임시 스키마를 만들고 지운다.
+	private final DataSource dataSource = TestDatabase.serverDataSource();
 	@Test void upgradePreservesExistingStationCoordinatesAndDoesNotEnableThemByGuessing() throws Exception {
 		String schema="insurance_weather_migration_"+UUID.randomUUID().toString().replace("-","");
 		HikariDataSource source=dataSource.unwrap(HikariDataSource.class);

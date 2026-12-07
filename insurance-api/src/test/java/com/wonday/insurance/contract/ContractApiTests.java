@@ -10,17 +10,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.jayway.jsonpath.JsonPath;
-import com.wonday.insurance.platform.FarmPlatformClient;
+import com.wonday.insurance.platform.FarmIntegrationTestSupport;
 import com.wonday.insurance.platform.FarmPlatformClient.VerifiedWorker;
 import com.wonday.insurance.platform.PlatformVerificationException;
 import com.wonday.insurance.member.IdentityCipher;
 import com.wonday.insurance.member.IdentityType;
 import com.wonday.insurance.member.NationalityType;
-import com.wonday.insurance.platform.FarmPlatformProperties;
 
 import jakarta.persistence.EntityManager;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -33,17 +31,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -51,10 +41,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest(properties = "insurance.farm.worker-verification-v2-enabled=true")
-@AutoConfigureMockMvc
-@Import(ContractApiTests.FixedClock.class)
-class ContractApiTests {
+class ContractApiTests extends FarmIntegrationTestSupport {
 
 	@Autowired
 	MockMvc mvc;
@@ -65,15 +52,9 @@ class ContractApiTests {
 	@Autowired
 	ObjectMapper json;
 	@Autowired
-	Clock clock;
-	@Autowired
 	ContractService contracts;
 	@Autowired
 	IdentityCipher identityCipher;
-	@MockitoSpyBean
-	FarmPlatformProperties farmProperties;
-	@MockitoBean
-	FarmPlatformClient farm;
 	private long versionId;
 
 	@BeforeEach
@@ -918,14 +899,5 @@ class ContractApiTests {
 	}
 
 	private record Account(long id, MockHttpSession session) {
-	}
-
-	@TestConfiguration
-	static class FixedClock {
-		@Bean
-		@Primary
-		Clock enrollmentClock() {
-			return mock(Clock.class);
-		}
 	}
 }

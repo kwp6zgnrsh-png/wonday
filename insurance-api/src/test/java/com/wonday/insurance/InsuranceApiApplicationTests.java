@@ -1,10 +1,9 @@
 package com.wonday.insurance;
 
+import com.wonday.insurance.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class InsuranceApiApplicationTests {
+class InsuranceApiApplicationTests extends IntegrationTestSupport {
 
 	@Test
 	void contextLoads() {

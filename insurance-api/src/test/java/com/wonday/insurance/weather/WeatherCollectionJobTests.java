@@ -11,12 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -25,13 +21,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -39,9 +31,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-class WeatherCollectionJobTests {
+class WeatherCollectionJobTests extends WeatherIntegrationTestSupport {
 	private static final String ROOT="/api/admin/weather/collection-jobs", COLLECT="/api/admin/weather/collections", CODE="477802A001";
 	private static final LocalDate DATE=LocalDate.of(2026,11,25);
 	private static final Instant NOW=Instant.parse("2026-11-27T09:00:00.123456789Z");
@@ -51,12 +41,9 @@ class WeatherCollectionJobTests {
 	@Autowired PlatformTransactionManager transactions;
 	@Autowired WeatherCollectionJobRepository jobs;
 	@Autowired WeatherCollectionAttemptRepository attempts;
-	@MockitoSpyBean WeatherCollectionRepository originals;
 	@Autowired WeatherCollectionService collecting;
 	@Autowired WeatherCollectionJobWriter writer;
 	@Autowired ObjectMapper json;
-	@MockitoBean RdaWeatherClient provider;
-	@MockitoBean Clock clock;
 	private final AtomicReference<Instant> time=new AtomicReference<>();
 
 	@BeforeEach void prepare() {

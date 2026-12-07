@@ -3,7 +3,6 @@ package com.wonday.insurance.banklink;
 import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
 
 import com.wonday.insurance.banking.WonbankCommunicationException;
-import com.wonday.insurance.banking.WonbankHttpClient;
 import com.wonday.insurance.banking.WonbankHttpResponse;
 
 import static org.assertj.core.api.Assertions.*;
@@ -26,9 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -38,7 +35,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Isolation;
@@ -52,20 +48,17 @@ import com.wonday.insurance.banking.WonbankMemberLinkResponse;
 import com.wonday.insurance.member.IdentityCipher;
 import com.wonday.insurance.member.IdentityType;
 import com.wonday.insurance.member.MemberAccessService;
+import com.wonday.insurance.support.WonbankEnabledIntegrationTestSupport;
 
 import jakarta.persistence.EntityManager;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=true", "insurance.wonbank.base-url=http://127.0.0.1:18084",
-	"insurance.wonbank.service-token=insurance-test-token", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
-@AutoConfigureMockMvc
 @Import(WonbankMemberLinkRecoveryTest.TestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("원뱅킹 회원 연결 저장 실패 및 재시도 복구 통합 테스트")
-class WonbankMemberLinkRecoveryTest {
+class WonbankMemberLinkRecoveryTest extends WonbankEnabledIntegrationTestSupport {
 
 	private static final String API = "/api/banking/member-link";
 	private static final String REMOTE_API = "/api/internal/member-links";
@@ -89,8 +82,6 @@ class WonbankMemberLinkRecoveryTest {
 	@Autowired
 	private FailOnceStore failureStore;
 
-	@MockitoBean
-	private WonbankHttpClient http;
 
 	private final AtomicInteger remoteCalls = new AtomicInteger();
 	private final AtomicInteger remoteCreations = new AtomicInteger();
