@@ -1,0 +1,9 @@
+# Full local infrastructure; compose.yaml remains usable with legacy .env files.
+services:
+  redis:
+    extends:
+      file: compose.redis.yaml
+      service: redis
+
+volumes:
+  redis-data:

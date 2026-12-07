@@ -2,6 +2,7 @@ server:
   port: 8080
   servlet:
     session:
+      timeout: ${SESSION_TIMEOUT:30m}
       cookie:
         name: INSURANCESESSION
         http-only: true
@@ -92,6 +93,18 @@ insurance:
     batch-size: 20
 
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: 2s
+      timeout: 2s
+  session:
+    data:
+      redis:
+        namespace: wonday:session:insurance
+        repository-type: default
   config:
     import:
       - "optional:file:../.env[.properties]"
