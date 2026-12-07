@@ -3,8 +3,7 @@ import { entries, currentBalance } from './transferLedger'
 import { useEffect, useState } from 'react'
 import TransactionFilters from './TransactionFilters'
 import { initialConditions, conditionDates } from './transactionConditions'
-import wooriSymbol from '../../../src/shared/assets/woori-financial-symbol.ico'
-import './TransferHistory.css'
+import wooriSymbol from '../../shared/assets/woori-financial-symbol.ico'
 
 
 export default function TransferHistory({english=false,onClose}:{english?:boolean;onClose:()=>void}) {

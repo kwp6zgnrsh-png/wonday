@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {after,test} from 'node:test';
 import {installDom,viteServer} from './farm-login-support.mjs';
 installDom();const vite=await viteServer();after(()=>vite.close());
-const {installUnavailableBankingActions}=await vite.ssrLoadModule('/vendor/won-banking-web/src/unavailableBankingActions.ts');
+const {installUnavailableBankingActions}=await vite.ssrLoadModule('/src/domains/banking/unavailableBankingActions.ts');
 test('active honey entry points never show unfinished tooltip and clear stale flags',()=>{
  const root=document.createElement('div');document.body.append(root);
  root.innerHTML='<div class="bank-group-carousel"><button data-banking-unavailable aria-disabled="true" title="준비 중인 기능입니다">꿀머니</button><button>증권</button></div><div class="bank-menu-featured"><button class="bank-menu-honey-link" data-banking-unavailable>꿀머니 혜택</button></div>';
