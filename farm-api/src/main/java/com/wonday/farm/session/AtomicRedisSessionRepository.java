@@ -47,7 +47,7 @@ public final class AtomicRedisSessionRepository implements SessionRepository<Ato
             else redis.call('HSET', KEYS[2], ARGV[i + 1], ARGV[i + 2]) end
         end
         if ARGV[2] == '-1' then redis.call('PERSIST', KEYS[2])
-        else redis.call('PEXPIREAT', KEYS[2], ARGV[2]) end
+        elseif ARGV[2] ~= '-2' then redis.call('PEXPIREAT', KEYS[2], ARGV[2]) end
         return 1
         """);
 
@@ -106,14 +106,18 @@ public final class AtomicRedisSessionRepository implements SessionRepository<Ato
     @Override
     public void save(RedisSession session) {
         Map<String, Object> delta = new HashMap<>(session.delta);
+        // Response commit and filter completion may save the same SSE session twice.
+        // Validate an unchanged session, but preserve its existing data and TTL.
+        boolean unchanged = !session.isNew && delta.isEmpty();
         if (session.isNew) {
             delta.put(CREATION, session.getCreationTime().toEpochMilli());
             delta.put(INTERVAL, (int) session.getMaxInactiveInterval().getSeconds());
             session.getAttributeNames().forEach(name -> delta.put(ATTRIBUTE + name, session.getAttribute(name)));
         }
-        delta.put(ACCESSED, session.getLastAccessedTime().toEpochMilli());
-        long expires = session.getMaxInactiveInterval().isNegative() ? -1
-            : session.getLastAccessedTime().plus(session.getMaxInactiveInterval()).toEpochMilli();
+        if (!unchanged) delta.put(ACCESSED, session.getLastAccessedTime().toEpochMilli());
+        // -2 preserves TTL, including an externally shortened expiry or ID-only rotation.
+        long expires = unchanged ? -2 : (session.getMaxInactiveInterval().isNegative() ? -1
+            : session.getLastAccessedTime().plus(session.getMaxInactiveInterval()).toEpochMilli());
         List<byte[]> arguments = new ArrayList<>();
         arguments.add(bytes(key(session.originalId)));
         arguments.add(bytes(key(session.getId())));
@@ -184,7 +188,10 @@ public final class AtomicRedisSessionRepository implements SessionRepository<Ato
         }
         @Override public void removeAttribute(String name) { setAttribute(name, null); }
         @Override public Instant getCreationTime() { return this.cached.getCreationTime(); }
-        @Override public void setLastAccessedTime(Instant value) { this.cached.setLastAccessedTime(value); }
+        @Override public void setLastAccessedTime(Instant value) {
+            this.cached.setLastAccessedTime(value);
+            this.delta.put(ACCESSED, value.toEpochMilli());
+        }
         @Override public Instant getLastAccessedTime() { return this.cached.getLastAccessedTime(); }
         @Override public void setMaxInactiveInterval(Duration value) {
             this.cached.setMaxInactiveInterval(value);

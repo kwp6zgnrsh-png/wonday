@@ -8,6 +8,7 @@ import argparse
 import base64
 import hashlib
 import http.cookiejar
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,20 @@ SERVICES = ('insurance', 'farm', 'wonbank')
 COOKIES = {'insurance': 'INSURANCESESSION', 'farm': 'FARMSESSION', 'wonbank': 'WONBANKSESSION'}
 NAMESPACES = {service: 'wonday:session:' + service for service in SERVICES}
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def drain_sse(response, ended, errors, max_duration=8):
+    """Only the reader owns and closes the response; only remote EOF counts as closure."""
+    deadline = time.monotonic() + max_duration
+    try:
+        while time.monotonic() < deadline:
+            if not response.readline():
+                ended.set()
+                return
+    except (OSError, HTTPException) as error:
+        errors.append(type(error).__name__)
+    finally:
+        response.close()
 
 
 class Client:
@@ -376,23 +391,26 @@ class Verification:
             self.check('wonbank', 'SSE ready before ' + mode, ready)
             ended = threading.Event()
 
-            def drain():
-                try:
-                    while response.readline(): pass
-                    ended.set()
-                except OSError:
-                    pass
-
-            reader = threading.Thread(target=drain, daemon=True)
+            errors = []
+            reader = threading.Thread(target=drain_sse, args=(response, ended, errors), daemon=True)
             reader.start()
-            if mode == 'peer logout':
-                code, _ = client.request(b, '/api/auth/logout', 'POST', headers=client.csrf(b))
-                self.check('wonbank', 'peer SSE logout accepted', code == 204)
-            else:
-                self.redis('EXPIRE', self.key('wonbank', cookie), 1)
-            closed = ended.wait(6)
-            response.close()
-            reader.join(timeout=1)
+            try:
+                if mode == 'peer logout':
+                    code, _ = client.request(b, '/api/auth/logout', 'POST', headers=client.csrf(b))
+                    self.check('wonbank', 'peer SSE logout accepted', code == 204)
+                else:
+                    key = self.key('wonbank', cookie)
+                    self.redis('EXPIRE', key, 1)
+                    deadline = time.monotonic() + 3
+                    while self.redis('EXISTS', key) and time.monotonic() < deadline:
+                        time.sleep(.02)
+                    self.check('wonbank', 'SSE session key actually expires in Redis', self.redis('EXISTS', key) == 0)
+                closed = ended.wait(6)
+            finally:
+                # Never close a response concurrently with HTTPResponse.readline().
+                reader.join(timeout=3)
+                if errors:
+                    self.result.setdefault('sse_reader_errors', []).append({'mode': mode, 'types': errors})
             self.check('wonbank', 'SSE closes after ' + mode, closed)
             self.check('wonbank', 'SSE cleanup does not restore authentication after ' + mode, client.request(b, '/api/auth/me')[0] == 401)
 

@@ -4,6 +4,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.session.web.http.CookieHttpSessionIdResolver;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Tag;
@@ -156,6 +163,36 @@ class AtomicRedisSessionRepositoryIntegrationTest {
             assertThat((String) p.b.findById(session.getId()).getAttribute("identity")).isEqualTo("worker");
             p.b.save(inFlight);
             assertThat(p.strings.hasKey(p.prefix + oldId)).isFalse();
+        });
+    }
+
+    @Test
+    void filterCompletionAfterSseReadyMustNotResetShortenedRedisExpiry() {
+        repositories(p -> {
+            var session = p.a.createSession();
+            session.setAttribute("identity", "worker");
+            p.a.save(session);
+            String key = p.prefix + session.getId();
+            var filter = new SessionRepositoryFilter<>(p.a);
+            var serializer = new DefaultCookieSerializer();
+            serializer.setUseBase64Encoding(false);
+            var resolver = new CookieHttpSessionIdResolver();
+            resolver.setCookieSerializer(serializer);
+            filter.setHttpSessionIdResolver(resolver);
+            var request = new MockHttpServletRequest("GET", "/api/notifications/stream");
+            request.setCookies(new Cookie("SESSION", session.getId()));
+            try {
+                filter.doFilter(request, new MockHttpServletResponse(), (incoming, outgoing) -> {
+                    assertThat(((HttpServletRequest) incoming).getSession(false)).isNotNull();
+                    outgoing.flushBuffer(); // The SSE ready flush saves the current session.
+                    p.strings.expire(key, Duration.ofMillis(200));
+                    // The filter's finally block must leave this short expiry unchanged.
+                });
+            }
+            catch (Exception error) { throw new AssertionError(error); }
+            assertThat(p.strings.getExpire(key, TimeUnit.MILLISECONDS)).isLessThanOrEqualTo(200L);
+            await().atMost(Duration.ofSeconds(3)).until(() -> !p.strings.hasKey(key));
+            assertThat(p.b.findById(session.getId())).isNull();
         });
     }
 
