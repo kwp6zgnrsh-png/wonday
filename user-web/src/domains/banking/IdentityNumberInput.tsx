@@ -10,14 +10,9 @@ export default function IdentityNumberInput({ value, onValueChange }: {
 }) {
   const input = useRef<HTMLInputElement>(null);
   const latest = useRef({ value, onValueChange });
-  const caret = useRef<number | null>(null);
   const fallbackEdit = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     latest.current = { value, onValueChange };
-    if (caret.current !== null && input.current) {
-      input.current.setSelectionRange(caret.current, caret.current);
-      caret.current = null;
-    }
   });
   useEffect(() => {
     const element = input.current!;
@@ -34,11 +29,11 @@ export default function IdentityNumberInput({ value, onValueChange }: {
       const inserted = digits.slice(0, Math.max(0, 13 - (current.value.length - (end - start))));
       const next = current.value.slice(0, start) + inserted + current.value.slice(end);
       if (next === current.value) return;
-      caret.current = displayPosition(start + inserted.length);
+      const nextCaret = displayPosition(start + inserted.length);
       latest.current = { ...current, value: next };
       // beforeinput을 취소했으므로 DOM 값과 커서를 함께 반영한 뒤 React 상태와 맞춘다.
       element.value = formatIdentityNumber(next);
-      element.setSelectionRange(caret.current, caret.current);
+      element.setSelectionRange(nextCaret, nextCaret);
       current.onValueChange(next);
     }
     const beforeInput = (event: InputEvent) => {
