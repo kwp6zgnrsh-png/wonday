@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.sun.net.httpserver.HttpExchange;
@@ -267,9 +268,10 @@ class WonbankHttpClientTest {
 	}
 
 	@ParameterizedTest
+	@NullSource
 	@ValueSource(strings = {"http://example.com/api/internal/test", "//example.com/api/internal/test", "/api/auth/me",
 		"/api/internal/../test", "/api/internal/test?token=value", "/api/internal/test#fragment",
-		"/api/internal/%2e%2e/test"})
+		"/api/internal/%2e%2e/test", "http://["})
 	@DisplayName("외부 주소나 허용되지 않은 내부 경로는 요청 전에 거절한다")
 	void rejectsUnsupportedPaths(String path) {
 		assertThatThrownBy(() -> client(true, Duration.ofSeconds(3)).get(path)).isInstanceOf(
@@ -300,6 +302,7 @@ class WonbankHttpClientTest {
 	}
 
 	@ParameterizedTest
+	@NullSource
 	@ValueSource(strings = {"", " ", "request key", "요청키", "request\nkey", "request\r\nkey"})
 	@DisplayName("잘못된 멱등성 키는 HTTP 요청 전에 거절한다")
 	void rejectsInvalidIdempotencyKey(String requestKey) {
@@ -314,6 +317,21 @@ class WonbankHttpClientTest {
 			() -> client(true, Duration.ofSeconds(3)).post("/api/internal/test", "{}", requestKey)).isInstanceOf(
 			IllegalArgumentException.class);
 
+		assertThat(calls.get()).isZero();
+	}
+
+	@Test
+	@DisplayName("JSON 본문이 없는 POST는 키 유무와 관계없이 전송 전에 거절한다")
+	void rejectsMissingPostBody() {
+		AtomicInteger calls = new AtomicInteger();
+		server.createContext("/api/internal/test", exchange -> {
+			calls.incrementAndGet();
+			respond(exchange, 200, "{}");
+		});
+		WonbankHttpClient client = client(true, Duration.ofSeconds(3));
+		assertThatThrownBy(() -> client.post("/api/internal/test", null)).isInstanceOf(NullPointerException.class);
+		assertThatThrownBy(() -> client.post("/api/internal/test", null, "test-key"))
+			.isInstanceOf(NullPointerException.class);
 		assertThat(calls.get()).isZero();
 	}
 
