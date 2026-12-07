@@ -17,9 +17,7 @@ import com.wonday.farm.banking.memberlink.dto.WonbankMemberLinkResponse;
 import com.wonday.farm.banking.memberlink.entity.WonbankMemberLink;
 import com.wonday.farm.banking.memberlink.repository.WonbankMemberLinkRepository;
 import com.wonday.farm.banking.onewon.dto.OneWonCurrentVerificationResponse;
-import com.wonday.farm.banking.onewon.entity.WonbankOneWonVerification;
-import com.wonday.farm.banking.onewon.entity.WonbankOneWonVerification.Status;
-import com.wonday.farm.banking.onewon.repository.WonbankOneWonVerificationRepository;
+import com.wonday.farm.banking.onewon.service.WonbankOneWonRecoveryService;
 
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
@@ -29,36 +27,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class WonbankConnectionQueryService {
 
-	private final WonbankOneWonVerificationRepository verifications;
+	private final WonbankCurrentVerificationReader currentReader;
+	private final WonbankOneWonRecoveryService recoveries;
 	private final WonbankMemberLinkRepository memberLinks;
 	private final EntityManager entityManager;
 
-	@Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+	@Transactional(propagation = Propagation.NEVER)
 	public OneWonCurrentVerificationResponse findCurrentVerification(long memberId) {
-		requireMember(memberId);
-
-		Optional<WonbankOneWonVerification> found = verifications.findByMemberIdAndStatusIn(memberId,
-			List.of(Status.STARTING, Status.PENDING));
-
-		if (found.isEmpty()) {
-			return OneWonCurrentVerificationResponse.none();
-		}
-
-		WonbankOneWonVerification verification = found.orElseThrow();
-
-		entityManager.refresh(verification);
-
-		// 조회 도중 다른 트랜잭션이 인증을 완료했을 수 있다.
-		if (verification.getStatus() != Status.STARTING && verification.getStatus() != Status.PENDING) {
-
-			return OneWonCurrentVerificationResponse.none();
-		}
-
-		LocalDateTime expiresAt = verification.getExpiresAt();
-
-		return new OneWonCurrentVerificationResponse(true, verification.getRequestRef(), verification.getStatus(),
-			verification.getVerificationRef(), korea(verification.getCreatedAt()),
-			expiresAt == null ? null : korea(expiresAt));
+		recoveries.recoverExpired(memberId);
+		return currentReader.findCurrentVerification(memberId);
 	}
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)

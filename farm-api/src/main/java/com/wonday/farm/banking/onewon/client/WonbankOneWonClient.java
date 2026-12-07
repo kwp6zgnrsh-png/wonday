@@ -3,6 +3,7 @@ package com.wonday.farm.banking.onewon.client;
 import java.time.DateTimeException;
 import java.time.OffsetDateTime;
 import java.util.Objects;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
@@ -13,6 +14,7 @@ import com.wonday.farm.banking.client.WonbankHttpClient;
 import com.wonday.farm.banking.client.WonbankHttpResponse;
 import com.wonday.farm.banking.exception.WonbankCommunicationException;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonConfirmRequest;
+import com.wonday.farm.banking.onewon.dto.WonbankOneWonRecoveryResponse;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonConfirmResponse;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonStartRequest;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonStartResponse;
@@ -94,6 +96,30 @@ public class WonbankOneWonClient {
 		}
 
 		return result;
+	}
+
+	@Transactional(propagation = Propagation.NEVER)
+	public WonbankOneWonRecoveryResponse recover(String verificationRef, long memberId) {
+		if (memberId <= 0) throw new IllegalArgumentException("회원 ID가 필요합니다.");
+		String reference = canonicalUuid(verificationRef);
+		WonbankHttpResponse response = http.post(PATH + "/" + reference + "/resolve",
+			encode(Map.of("externalMemberId", Long.toString(memberId))), "one-won-resolve:" + reference);
+		if (response.statusCode() != 200) throw rejected(response);
+		JsonNode body = readObject(response.body());
+		try {
+			String returnedRef = canonicalUuid(requiredText(body, "verificationRef"));
+			if (!reference.equals(returnedRef)) throw invalidResponse();
+			JsonNode child = body.get("confirmation");
+			if (child == null) throw invalidResponse();
+			WonbankOneWonConfirmResponse confirmation = child.isNull() ? null : new WonbankOneWonConfirmResponse(
+				requiredText(child, "verificationRef"), requiredText(child, "status"), positiveLong(child, "linkId"),
+				requiredText(child, "accountRef"), OffsetDateTime.parse(requiredText(child, "verifiedAt")));
+			return new WonbankOneWonRecoveryResponse(returnedRef,
+				WonbankOneWonRecoveryResponse.Status.valueOf(requiredText(body, "status")),
+				OffsetDateTime.parse(requiredText(body, "expiresAt")), confirmation);
+		} catch (DateTimeException | IllegalArgumentException exception) {
+			throw invalidResponse();
+		}
 	}
 
 	private String encode(Object request) {

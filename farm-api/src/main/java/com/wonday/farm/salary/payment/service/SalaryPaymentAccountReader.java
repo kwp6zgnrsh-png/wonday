@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -46,6 +47,24 @@ public class SalaryPaymentAccountReader {
 
 	@Transactional(propagation = Propagation.MANDATORY)
 	public SalaryPaymentAccounts read(long employerId, long workerId) {
+		return readCurrent(employerId, workerId);
+	}
+
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Optional<SalaryPaymentAccounts> findAvailable(long employerId, long workerId) {
+		try {
+			return Optional.of(readCurrent(employerId, workerId));
+		} catch (SalaryPaymentException exception) {
+			if (exception.getReason() == Reason.ACCOUNT_NOT_AVAILABLE
+				|| exception.getReason() == Reason.MEMBER_NOT_ELIGIBLE) {
+				// 예상 가능한 미설정 상태는 트랜잭션 경계를 넘는 예외로 전달하지 않는다.
+				return Optional.empty();
+			}
+			throw exception;
+		}
+	}
+
+	private SalaryPaymentAccounts readCurrent(long employerId, long workerId) {
 		if (employerId <= 0 || workerId <= 0 || employerId == workerId) {
 			throw new SalaryPaymentException(Reason.MEMBER_NOT_ELIGIBLE);
 		}

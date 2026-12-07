@@ -19,6 +19,7 @@ import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.wonday.farm.banking.callback.dto.WonbankTransactionSucceededEvent;
 import com.wonday.farm.banking.callback.serialization.WonbankCallbackJson;
@@ -33,6 +34,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -55,6 +59,7 @@ import com.wonday.farm.banking.salary.exception.WonbankSalaryPaymentException.Re
 import org.mockito.ArgumentCaptor;
 import com.wonday.farm.salary.payment.dto.SalaryPaymentResponse;
 import com.wonday.farm.salary.payment.service.SalaryPaymentExecutionService.Outcome;
+import com.wonday.farm.salary.service.SalaryAccountService;
 import com.wonday.farm.testsupport.MySqlTestDatabase;
 import com.wonday.farm.work.dto.WorkCompletionResponse;
 import com.wonday.farm.work.service.WorkCompletionWithSalaryService;
@@ -106,6 +111,9 @@ class SalaryPaymentFlowIntegrationTest {
 
 	@Autowired
 	private SalaryPaymentPreparationService preparations;
+
+	@Autowired
+	private SalaryAccountService salaryAccounts;
 
 	@Autowired
 	private WonbankCallbackReceiveService callbackReceiver;
@@ -447,11 +455,11 @@ class SalaryPaymentFlowIntegrationTest {
 		assertThat(completedAt()).isEqualTo(NOW_UTC);
 
 		ArgumentCaptor<WonbankSalaryPaymentRequest> requests = ArgumentCaptor.forClass(WonbankSalaryPaymentRequest.class);
-		verify(bank, times(3)).pay(requests.capture(), eq(EMPLOYER_ACCOUNT), eq(WORKER_ACCOUNT));
+		verify(bank, times(2)).pay(requests.capture(), eq(EMPLOYER_ACCOUNT), eq(WORKER_ACCOUNT));
 		assertThat(requests.getAllValues()).extracting(WonbankSalaryPaymentRequest::attemptNumber)
-			.containsExactly(1L, 1L, 2L);
+			.containsExactly(1L, 2L);
 		assertThat(requests.getAllValues()).extracting(WonbankSalaryPaymentRequest::employerGrantRef)
-			.containsExactly(EMPLOYER_GRANT, EMPLOYER_GRANT, REPLACEMENT_GRANT);
+			.containsExactly(EMPLOYER_GRANT, REPLACEMENT_GRANT);
 		verify(bank).resolve(requests.getAllValues().get(0), EMPLOYER_ACCOUNT, WORKER_ACCOUNT);
 	}
 
@@ -471,12 +479,12 @@ class SalaryPaymentFlowIntegrationTest {
 			String.class, assignmentId)).isEqualTo(TRANSACTION_REF);
 		assertThat(jdbc.queryForObject("select payment_attempt_number from salary_payment where work_assignment_id = ?",
 			Long.class, assignmentId)).isEqualTo(1L);
-		verify(bank, times(2)).pay(argThat(request -> request.attemptNumber() == 1L),
+		verify(bank, times(1)).pay(argThat(request -> request.attemptNumber() == 1L),
 			eq(EMPLOYER_ACCOUNT), eq(WORKER_ACCOUNT));
 	}
 
 	@Test
-	@DisplayName("정리 응답이 끊긴 뒤 계좌 설정을 해제해도 이전 시도 차단 응답으로 정리 결과를 회수한다")
+	@DisplayName("정리 응답이 끊긴 뒤 계좌 설정을 해제해도 재출금 없이 정리 결과를 회수한다")
 	void recoversLostResolutionWithoutCurrentAccountSetting() {
 		startRejectedPaymentAndReplaceGrant();
 		when(bank.resolve(any(), anyString(), anyString()))
@@ -500,7 +508,7 @@ class SalaryPaymentFlowIntegrationTest {
 
 		// 새 동의가 준비되지 않은 상태에서는 추가 지급 요청을 보내지 않는다.
 		assertThat(executions.execute(assignmentId)).isEqualTo(Outcome.SKIPPED);
-		verify(bank, times(3)).pay(any(), anyString(), anyString());
+		verify(bank, times(1)).pay(any(), anyString(), anyString());
 		assertThat(paymentStatus()).isEqualTo("READY");
 	}
 
@@ -525,6 +533,108 @@ class SalaryPaymentFlowIntegrationTest {
 		assertThat(executions.execute(assignmentId)).isEqualTo(Outcome.RETRY_READY);
 		assertRetryReady();
 		verify(bank, times(2)).resolve(any(), eq(EMPLOYER_ACCOUNT), eq(WORKER_ACCOUNT));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"EMPLOYER, UNLINK", "WORKER, UNLINK", "EMPLOYER, EXPIRE", "WORKER, EXPIRE"})
+	@DisplayName("최초 요청 유실 후 출금·수령 계좌를 해제하거나 만료시키면 유효한 옛 은행 동의로 재전송하지 않는다")
+	void doesNotResendAfterLocalAccountBecomesUnavailable(String side, String change) {
+		doThrow(new WonbankCommunicationException(WonbankCommunicationException.Reason.TIMEOUT))
+			.when(bank).pay(any(), anyString(), anyString());
+		completions.complete(employerId, assignmentId);
+		assertOriginalAttemptPreserved("WONBANK_TIMEOUT");
+
+		currentTime.set(NOW.plusSeconds(1));
+		long memberId = side.equals("EMPLOYER") ? employerId : workerId;
+		makeAccountUnavailable(memberId, change);
+
+		// 원뱅킹의 옛 동의는 여전히 유효해서 재전송하면 성공하도록 둔다.
+		AtomicInteger newTransfers = new AtomicInteger();
+		doAnswer(invocation -> {
+			newTransfers.incrementAndGet();
+			return success();
+		}).when(bank).pay(any(), anyString(), anyString());
+		when(bank.find(anyLong(), anyLong(), anyString(), anyString())).thenReturn(Optional.empty());
+		when(bank.resolve(any(), anyString(), anyString())).thenReturn(retryAllowed());
+		currentTime.set(NOW.plusSeconds(31));
+
+		assertThat(executions.execute(assignmentId)).isEqualTo(Outcome.RETRY_READY);
+		assertRetryReady();
+		assertThat(newTransfers.get()).isZero();
+		verify(bank, times(1)).pay(any(), anyString(), anyString());
+		verify(bank).resolve(argThat(request -> request.attemptNumber() == 1L
+			&& EMPLOYER_GRANT.equals(request.employerGrantRef())
+			&& WORKER_GRANT.equals(request.workerGrantRef())), eq(EMPLOYER_ACCOUNT), eq(WORKER_ACCOUNT));
+
+		// 다음 시도도 계좌가 준비될 때까지 기다리고, 선점 없이 정상 재예약한다.
+		assertThat(executions.execute(assignmentId)).isEqualTo(Outcome.SKIPPED);
+		assertDeferredWithoutLease("READY", "SALARY_ACCOUNT_NOT_AVAILABLE", NOW_UTC.plusSeconds(61));
+		assertThat(newTransfers.get()).isZero();
+		assertThat(paymentCount()).isEqualTo(1L);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"EMPLOYER", "WORKER"})
+	@DisplayName("계좌 해제 후에도 이미 성공한 거래는 조회로 반영하고 출금이나 시도 정리를 하지 않는다")
+	void recoversCommittedPaymentAfterAccountUnlink(String side) {
+		doThrow(new WonbankCommunicationException(WonbankCommunicationException.Reason.TIMEOUT))
+			.when(bank).pay(any(), anyString(), anyString());
+		completions.complete(employerId, assignmentId);
+		currentTime.set(NOW.plusSeconds(1));
+		salaryAccounts.remove(side.equals("EMPLOYER") ? employerId : workerId, 0L);
+		when(bank.find(anyLong(), anyLong(), anyString(), anyString())).thenReturn(Optional.of(success()));
+		currentTime.set(NOW.plusSeconds(31));
+
+		assertThat(executions.execute(assignmentId)).isEqualTo(Outcome.COMPLETED);
+		assertThat(paymentStatus()).isEqualTo("PAID");
+		assertThat(paymentCount()).isEqualTo(1L);
+		verify(bank, times(1)).pay(any(), anyString(), anyString());
+		verify(bank, never()).resolve(any(), anyString(), anyString());
+	}
+
+	@ParameterizedTest
+	@CsvSource({"EMPLOYER, UNLINK", "WORKER, UNLINK", "EMPLOYER, EXPIRE", "WORKER, EXPIRE"})
+	@DisplayName("지급이 403으로 거절되고 현재 계좌도 없으면 실제 리더를 거쳐 정리 실패를 정상 재예약한다")
+	void recordsRetryAfterRejectionWithNoAvailableAccount(String side, String change) {
+		workCompletions.complete(employerId, assignmentId);
+		doAnswer(invocation -> {
+			// 사전 확인 이후 은행 거절 응답이 돌아오기 전에 계좌가 해제·만료된 상황이다.
+			makeAccountUnavailable(side.equals("EMPLOYER") ? employerId : workerId, change);
+			throw new WonbankSalaryPaymentException(Reason.NOT_AUTHORIZED);
+		}).when(bank).pay(any(), anyString(), anyString());
+		when(bank.resolve(any(), anyString(), anyString())).thenThrow(
+			new WonbankCommunicationException(WonbankCommunicationException.Reason.TIMEOUT));
+
+		// UnexpectedRollbackException 없이 결과 저장 트랜잭션까지 도달해야 한다.
+		assertThat(executions.execute(assignmentId)).isEqualTo(Outcome.CONFIRMING);
+		assertOriginalAttemptPreserved("WONBANK_RESOLUTION_TIMEOUT");
+		assertDeferredWithoutLease("CONFIRMING", "WONBANK_RESOLUTION_TIMEOUT", NOW_UTC.plusSeconds(30));
+		verify(bank).resolve(any(), eq(EMPLOYER_ACCOUNT), eq(WORKER_ACCOUNT));
+	}
+
+	private void makeAccountUnavailable(long memberId, String change) {
+		if (change.equals("UNLINK")) {
+			salaryAccounts.remove(memberId, 0L);
+		} else {
+			int updated = jdbc.update("""
+				update wonbank_account_link set expires_at = ?, version = version + 1
+				where member_id = ?
+				""", LocalDateTime.ofInstant(currentTime.get(), ZoneOffset.UTC), memberId);
+			assertThat(updated).isEqualTo(1);
+		}
+	}
+
+	private void assertDeferredWithoutLease(String status, String error, LocalDateTime next) {
+		jdbc.query("select * from salary_payment where work_assignment_id = ?", result -> {
+			assertThat(result.next()).isTrue();
+			assertThat(result.getString("status")).isEqualTo(status);
+			assertThat(result.getString("last_error_code")).isEqualTo(error);
+			assertThat(result.getObject("next_attempt_at", LocalDateTime.class)).isEqualTo(next);
+			assertThat(result.getString("lease_token")).isNull();
+			assertThat(result.getObject("lease_until")).isNull();
+			assertThat(result.getString("transaction_ref")).isNull();
+			return null;
+		}, assignmentId);
 	}
 
 	private void startRejectedPaymentAndReplaceGrant() {

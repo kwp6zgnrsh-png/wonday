@@ -48,11 +48,14 @@ class WonbankOneWonStartServiceTest {
 	@Mock
 	private WonbankOneWonClient client;
 
+	@Mock
+	private WonbankOneWonRecoveryService recoveries;
+
 	private WonbankOneWonStartService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new WonbankOneWonStartService(store, client);
+		service = new WonbankOneWonStartService(store, client, recoveries);
 	}
 
 	@Test

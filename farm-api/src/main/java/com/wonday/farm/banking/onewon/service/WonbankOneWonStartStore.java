@@ -22,6 +22,7 @@ import com.wonday.farm.banking.onewon.crypto.WonbankOneWonRequestCrypto;
 import com.wonday.farm.banking.onewon.crypto.WonbankOneWonRequestFingerprint;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonStartRequest;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonStartResponse;
+import com.wonday.farm.banking.onewon.dto.WonbankOneWonRecoveryResponse;
 import com.wonday.farm.banking.onewon.entity.WonbankOneWonVerification;
 import com.wonday.farm.banking.onewon.entity.WonbankOneWonVerification.Status;
 import com.wonday.farm.banking.onewon.repository.WonbankOneWonVerificationRepository;
@@ -114,6 +115,42 @@ class WonbankOneWonStartStore {
 
 		verification.recordStartRejected(nowUtc());
 		verifications.flush();
+	}
+
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+	public Optional<RecoveryTarget> expiredPending(long memberId) {
+		lockMember(memberId);
+		Optional<WonbankOneWonVerification> found = verifications.findByMemberIdAndStatusIn(memberId, List.of(Status.PENDING));
+		if (found.isEmpty()) return Optional.empty();
+		WonbankOneWonVerification verification = found.orElseThrow();
+		entityManager.refresh(verification, LockModeType.PESSIMISTIC_WRITE);
+		if (verification.getStatus() != Status.PENDING || verification.getExpiresAt() == null
+			|| nowUtc().isBefore(verification.getExpiresAt())) return Optional.empty();
+		return Optional.of(new RecoveryTarget(verification.getRequestRef(),
+			Objects.requireNonNull(verification.getVerificationRef()), verification.getExpiresAt()));
+	}
+
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+	public void recordRecoveredTerminal(long memberId, RecoveryTarget target, WonbankOneWonRecoveryResponse response) {
+		WonbankOneWonVerification verification = lockVerification(memberId, target.requestRef());
+		if (!Objects.equals(verification.getVerificationRef(), response.verificationRef())
+			|| !Objects.equals(verification.getExpiresAt(), response.expiresAt().withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime())) {
+			throw new IllegalArgumentException("기존 인증과 복구 결과가 다릅니다.");
+		}
+		if (verification.getStatus() != Status.PENDING) return;
+		switch (response.status()) {
+			case EXPIRED -> verification.recordExpired(nowUtc());
+			case LOCKED -> verification.recordLocked(nowUtc());
+			case CANCELLED -> verification.recordCancelled(nowUtc());
+			default -> throw new IllegalArgumentException("확정된 종료 상태만 반영할 수 있습니다.");
+		}
+		verifications.flush();
+	}
+
+	/* kwp6zgnrsh */
+	record RecoveryTarget(String requestRef, String verificationRef, LocalDateTime expiresAt) {
+		@Override
+		public String toString() { return "OneWonRecoveryTarget[REDACTED]"; }
 	}
 
 	private Plan restore(WonbankOneWonVerification verification, String bankCode, String accountNumber) {

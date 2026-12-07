@@ -15,6 +15,7 @@ import com.wonday.farm.banking.salary.dto.WonbankSalaryPaymentResult;
 import com.wonday.farm.banking.salary.exception.WonbankSalaryPaymentException;
 import com.wonday.farm.banking.salary.exception.WonbankSalaryPaymentException.Reason;
 import com.wonday.farm.salary.payment.exception.SalaryPaymentException;
+import com.wonday.farm.salary.payment.service.SalaryPaymentPreparationService.CurrentAccounts;
 
 /* kwp6zgnrsh */
 @Service
@@ -59,18 +60,47 @@ public class SalaryPaymentExecutionService {
 		}
 
 		SalaryPaymentPreparation preparation = prepared.orElseThrow();
-		WonbankSalaryPaymentResult result;
 
+		if (preparation.recovery()) {
+			Optional<WonbankSalaryPaymentResult> existing;
+			try {
+				existing = bank.find(preparation.request().workAssignmentId(), preparation.request().amount(),
+					preparation.employerAccountRef(), preparation.workerAccountRef());
+			} catch (WonbankCommunicationException exception) {
+				return defer(preparation, "WONBANK_" + exception.getReason().name());
+			} catch (WonbankSalaryPaymentException exception) {
+				return handleRejection(preparation, exception);
+			}
+
+			// 계좌가 해제됐어도 이미 완료된 지급 결과는 먼저 회수한다.
+			if (existing.isPresent()) {
+				return complete(preparation, existing.orElseThrow());
+			}
+		}
+
+		// 최초 요청과 재전송 모두 현재 계좌·동의를 확인한 뒤에만 출금을 요청한다.
+		CurrentAccounts current = preparations.checkCurrentAccounts(preparation);
+		if (current == CurrentAccounts.STALE) {
+			return Outcome.STALE;
+		}
+		if (current != CurrentAccounts.UNCHANGED) {
+			return resolveAttempt(preparation);
+		}
+
+		WonbankSalaryPaymentResult result;
 		try {
-			result = requestOrRecover(preparation);
+			result = bank.pay(preparation.request(), preparation.employerAccountRef(), preparation.workerAccountRef());
 		} catch (WonbankCommunicationException exception) {
 			return defer(preparation, "WONBANK_" + exception.getReason().name());
 		} catch (WonbankSalaryPaymentException exception) {
 			return handleRejection(preparation, exception);
 		}
 
-		boolean accepted = results.complete(preparation, result);
+		return complete(preparation, result);
+	}
 
+	private Outcome complete(SalaryPaymentPreparation preparation, WonbankSalaryPaymentResult result) {
+		boolean accepted = results.complete(preparation, result);
 		return accepted ? Outcome.COMPLETED : Outcome.STALE;
 	}
 
@@ -85,8 +115,14 @@ public class SalaryPaymentExecutionService {
 
 		boolean mayReplace = reason == Reason.NOT_AUTHORIZED || reason == Reason.CONFLICT;
 
-		if (mayReplace && preparations.hasReplacement(preparation)) {
-			return resolveAttempt(preparation);
+		if (mayReplace) {
+			CurrentAccounts current = preparations.checkCurrentAccounts(preparation);
+			if (current == CurrentAccounts.STALE) {
+				return Outcome.STALE;
+			}
+			if (current != CurrentAccounts.UNCHANGED) {
+				return resolveAttempt(preparation);
+			}
 		}
 
 		return defer(preparation, "WONBANK_SALARY_" + reason.name());
@@ -114,19 +150,6 @@ public class SalaryPaymentExecutionService {
 		boolean accepted = results.allowNextAttempt(preparation, resolution);
 
 		return accepted ? Outcome.RETRY_READY : Outcome.STALE;
-	}
-
-	private WonbankSalaryPaymentResult requestOrRecover(SalaryPaymentPreparation preparation) {
-		if (preparation.recovery()) {
-			Optional<WonbankSalaryPaymentResult> existing = bank.find(preparation.request().workAssignmentId(),
-				preparation.request().amount(), preparation.employerAccountRef(), preparation.workerAccountRef());
-
-			if (existing.isPresent()) {
-				return existing.orElseThrow();
-			}
-		}
-
-		return bank.pay(preparation.request(), preparation.employerAccountRef(), preparation.workerAccountRef());
 	}
 
 	private Outcome defer(SalaryPaymentPreparation preparation, String errorCode) {

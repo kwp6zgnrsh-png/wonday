@@ -59,7 +59,8 @@ public class MemberLinkSecurityConfig {
 				// 두 서버의 회원 연결·계좌 확인·1원 인증
 				.requestMatchers(HttpMethod.POST, "/api/internal/member-links", "/api/internal/account-verifications",
 					"/api/internal/one-won-verifications",
-					"/api/internal/one-won-verifications/{verificationRef}/confirm")
+					"/api/internal/one-won-verifications/{verificationRef}/confirm",
+					"/api/internal/one-won-verifications/{verificationRef}/resolve")
 				.hasAuthority("MEMBER_LINK_SERVICE")
 
 				// 농업·보험 서버는 자신의 서비스에 속한 계좌 동의만 검증한다.

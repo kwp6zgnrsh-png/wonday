@@ -3,6 +3,8 @@ package com.wonday.farm.banking.onewon.service;
 import java.util.Objects;
 
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +22,14 @@ public class WonbankOneWonStartService {
 
 	private final WonbankOneWonStartStore store;
 	private final WonbankOneWonClient client;
+	private final WonbankOneWonRecoveryService recoveries;
 
 	@Transactional(propagation = Propagation.NEVER)
 	public WonbankOneWonStartResponse start(long memberId, String requestRef, String bankCode, String accountNumber) {
+		if (recoveries.recoverExpired(memberId)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+				"이전 인증의 성공 결과를 복구했습니다. 현재 회원 연결 상태를 확인해 주세요.");
+		}
 		Plan plan = store.prepare(memberId, requestRef, bankCode, accountNumber);
 
 		if (plan.cachedResponse() != null) {

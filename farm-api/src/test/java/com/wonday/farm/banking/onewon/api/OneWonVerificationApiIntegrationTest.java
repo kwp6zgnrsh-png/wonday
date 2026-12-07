@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.time.OffsetDateTime;
+import java.time.Clock;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +20,7 @@ import com.wonday.farm.banking.accountlink.entity.WonbankAccountLink.Purpose;
 import com.wonday.farm.banking.accountlink.repository.WonbankAccountLinkRepository;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -39,12 +42,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import static org.assertj.core.api.Assertions.*;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import com.wonday.farm.banking.accountlink.entity.WonbankAccountLink;
-import com.wonday.farm.banking.accountlink.repository.WonbankAccountLinkRepository;
 import com.wonday.farm.banking.memberlink.entity.WonbankMemberLink;
 import com.wonday.farm.banking.memberlink.repository.WonbankMemberLinkRepository;
 import com.wonday.farm.banking.onewon.entity.WonbankOneWonVerification;
@@ -120,6 +120,14 @@ class OneWonVerificationApiIntegrationTest {
 
 	@MockitoBean
 	private WonbankOneWonConfirmService confirmations;
+
+	@MockitoBean(name = "farmWonbankClock")
+	private Clock clock;
+
+	@BeforeEach
+	void fixedVerificationClock() {
+		when(clock.instant()).thenReturn(QUERY_NOW.toInstant(ZoneOffset.UTC));
+	}
 
 	private final List<Long> createdMemberIds = new ArrayList<>();
 

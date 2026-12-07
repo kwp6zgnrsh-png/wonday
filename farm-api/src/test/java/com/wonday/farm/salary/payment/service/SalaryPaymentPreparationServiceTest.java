@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.wonday.farm.salary.payment.entity.SalaryPayment;
+import com.wonday.farm.salary.payment.service.SalaryPaymentPreparationService.CurrentAccounts;
 import com.wonday.farm.banking.salary.dto.WonbankSalaryPaymentRequest;
 import com.wonday.farm.salary.payment.entity.SalaryPayment.Status;
 import com.wonday.farm.salary.payment.exception.SalaryPaymentException;
@@ -244,7 +245,7 @@ class SalaryPaymentPreparationServiceTest {
 	void unchangedAccountIsNotReplacement() {
 		SalaryPaymentPreparation preparation = replacementPreparation();
 
-		assertThat(service.hasReplacement(preparation)).isFalse();
+		assertThat(service.checkCurrentAccounts(preparation)).isEqualTo(CurrentAccounts.UNCHANGED);
 		verify(payments, never()).flush();
 	}
 
@@ -254,13 +255,13 @@ class SalaryPaymentPreparationServiceTest {
 	void detectsChangedAccountOrGrant(String changed) {
 		SalaryPaymentPreparation preparation = replacementPreparation();
 		String replacement = "66666666-6666-4666-8666-666666666666";
-		when(accounts.read(EMPLOYER_ID, WORKER_ID)).thenReturn(new SalaryPaymentAccounts(
+		when(accounts.findAvailable(EMPLOYER_ID, WORKER_ID)).thenReturn(Optional.of(new SalaryPaymentAccounts(
 			changed.equals("EMPLOYER_ACCOUNT") ? replacement : EMPLOYER_ACCOUNT,
 			changed.equals("WORKER_ACCOUNT") ? replacement : WORKER_ACCOUNT,
 			changed.equals("EMPLOYER_GRANT") ? replacement : EMPLOYER_GRANT,
-			changed.equals("WORKER_GRANT") ? replacement : WORKER_GRANT));
+			changed.equals("WORKER_GRANT") ? replacement : WORKER_GRANT)));
 
-		assertThat(service.hasReplacement(preparation)).isTrue();
+		assertThat(service.checkCurrentAccounts(preparation)).isEqualTo(CurrentAccounts.CHANGED);
 		assertThat(stored.getEmployerAccountRef()).isEqualTo(EMPLOYER_ACCOUNT);
 		assertThat(stored.getWorkerAccountRef()).isEqualTo(WORKER_ACCOUNT);
 		assertThat(stored.getEmployerGrantRef()).isEqualTo(EMPLOYER_GRANT);
@@ -270,12 +271,12 @@ class SalaryPaymentPreparationServiceTest {
 	}
 
 	@Test
-	@DisplayName("사용 가능한 현재 계좌가 없으면 교체 대상으로 보지 않는다")
+	@DisplayName("사용 가능한 현재 계좌가 없으면 재전송할 수 없는 상태로 구분한다")
 	void unavailableAccountIsNotReplacement() {
 		SalaryPaymentPreparation preparation = replacementPreparation();
-		when(accounts.read(EMPLOYER_ID, WORKER_ID)).thenThrow(new SalaryPaymentException(Reason.ACCOUNT_NOT_AVAILABLE));
+		when(accounts.findAvailable(EMPLOYER_ID, WORKER_ID)).thenReturn(Optional.empty());
 
-		assertThat(service.hasReplacement(preparation)).isFalse();
+		assertThat(service.checkCurrentAccounts(preparation)).isEqualTo(CurrentAccounts.UNAVAILABLE);
 		assertThat(stored.getEmployerGrantRef()).isEqualTo(EMPLOYER_GRANT);
 	}
 
@@ -283,13 +284,13 @@ class SalaryPaymentPreparationServiceTest {
 	@DisplayName("계좌 잠금 대기 중 선점이 만료되면 동의 변경을 반영하지 않는다")
 	void rechecksLeaseAfterAccountRead() {
 		SalaryPaymentPreparation preparation = replacementPreparation();
-		when(accounts.read(EMPLOYER_ID, WORKER_ID)).thenAnswer(invocation -> {
+		when(accounts.findAvailable(EMPLOYER_ID, WORKER_ID)).thenAnswer(invocation -> {
 			currentTime.set(NOW.plusSeconds(60));
-			return new SalaryPaymentAccounts(EMPLOYER_ACCOUNT, WORKER_ACCOUNT,
-				"66666666-6666-4666-8666-666666666666", WORKER_GRANT);
+			return Optional.of(new SalaryPaymentAccounts(EMPLOYER_ACCOUNT, WORKER_ACCOUNT,
+				"66666666-6666-4666-8666-666666666666", WORKER_GRANT));
 		});
 
-		assertThat(service.hasReplacement(preparation)).isFalse();
+		assertThat(service.checkCurrentAccounts(preparation)).isEqualTo(CurrentAccounts.STALE);
 	}
 
 	@Test
@@ -298,7 +299,7 @@ class SalaryPaymentPreparationServiceTest {
 		SalaryPaymentPreparation preparation = replacementPreparation();
 		ReflectionTestUtils.setField(stored, "leaseToken", "77777777-7777-4777-8777-777777777777");
 
-		assertThat(service.hasReplacement(preparation)).isFalse();
+		assertThat(service.checkCurrentAccounts(preparation)).isEqualTo(CurrentAccounts.STALE);
 		verifyNoInteractions(accounts);
 	}
 
@@ -316,6 +317,8 @@ class SalaryPaymentPreparationServiceTest {
 	private SalaryPaymentPreparation replacementPreparation() {
 		seedConfirming(NOW_UTC.plusSeconds(60));
 		when(payments.findByIdForUpdate(PAYMENT_ID)).thenReturn(Optional.of(stored));
+		when(accounts.findAvailable(EMPLOYER_ID, WORKER_ID)).thenReturn(Optional.of(
+			new SalaryPaymentAccounts(EMPLOYER_ACCOUNT, WORKER_ACCOUNT, EMPLOYER_GRANT, WORKER_GRANT)));
 		return new SalaryPaymentPreparation(PAYMENT_ID, 1L, OLD_TOKEN, true, EMPLOYER_ACCOUNT, WORKER_ACCOUNT,
 			new WonbankSalaryPaymentRequest(ASSIGNMENT_ID, "10", "5", EMPLOYER_GRANT, WORKER_GRANT, AMOUNT, 1L));
 	}

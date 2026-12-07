@@ -49,7 +49,7 @@ public class SalaryPaymentPreparationService {
 	}
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
-	public boolean hasReplacement(SalaryPaymentPreparation preparation) {
+	public CurrentAccounts checkCurrentAccounts(SalaryPaymentPreparation preparation) {
 		Objects.requireNonNull(preparation, "지급 준비 정보가 필요합니다.");
 
 		WonbankSalaryPaymentRequest request = Objects.requireNonNull(preparation.request());
@@ -57,14 +57,14 @@ public class SalaryPaymentPreparationService {
 		Optional<SalaryPayment> found = payments.findByIdForUpdate(preparation.paymentId());
 
 		if (found.isEmpty()) {
-			return false;
+			return CurrentAccounts.STALE;
 		}
 
 		SalaryPayment payment = found.orElseThrow();
 		entityManager.refresh(payment);
 
 		if (!payment.ownsLease(preparation.paymentAttemptNumber(), preparation.leaseToken(), nowUtc())) {
-			return false;
+			return CurrentAccounts.STALE;
 		}
 
 		if (request.attemptNumber() != preparation.paymentAttemptNumber()
@@ -78,23 +78,24 @@ public class SalaryPaymentPreparationService {
 			throw new IllegalStateException("기존 지급 요청과 준비 정보가 다릅니다.");
 		}
 
-		SalaryPaymentAccounts selected;
-
-		try {
-			selected = accounts.read(payment.getEmployerId(), payment.getWorkerId());
-		} catch (SalaryPaymentException exception) {
-			// 사용 가능한 새 계좌·동의가 아직 준비되지 않았다.
-			return false;
-		}
+		Optional<SalaryPaymentAccounts> available = accounts.findAvailable(payment.getEmployerId(), payment.getWorkerId());
 
 		// 계좌 잠금을 기다리는 동안 선점이 만료됐는지도 확인한다.
 		if (!payment.ownsLease(preparation.paymentAttemptNumber(), preparation.leaseToken(), nowUtc())) {
-			return false;
+			return CurrentAccounts.STALE;
 		}
 
-		return !Objects.equals(selected.employerAccountRef(), payment.getEmployerAccountRef()) || !Objects.equals(
-			selected.workerAccountRef(), payment.getWorkerAccountRef()) || !Objects.equals(selected.employerGrantRef(),
-			payment.getEmployerGrantRef()) || !Objects.equals(selected.workerGrantRef(), payment.getWorkerGrantRef());
+		if (available.isEmpty()) {
+			return CurrentAccounts.UNAVAILABLE;
+		}
+
+		SalaryPaymentAccounts selected = available.orElseThrow();
+		boolean changed = !Objects.equals(selected.employerAccountRef(), payment.getEmployerAccountRef())
+			|| !Objects.equals(selected.workerAccountRef(), payment.getWorkerAccountRef())
+			|| !Objects.equals(selected.employerGrantRef(), payment.getEmployerGrantRef())
+			|| !Objects.equals(selected.workerGrantRef(), payment.getWorkerGrantRef());
+
+		return changed ? CurrentAccounts.CHANGED : CurrentAccounts.UNCHANGED;
 	}
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
@@ -139,6 +140,10 @@ public class SalaryPaymentPreparationService {
 		return Optional.of(
 			new SalaryPaymentPreparation(payment.getId(), payment.getPaymentAttemptNumber(), payment.getLeaseToken(),
 				recovery, payment.getEmployerAccountRef(), payment.getWorkerAccountRef(), request));
+	}
+
+	public enum CurrentAccounts {
+		UNCHANGED, CHANGED, UNAVAILABLE, STALE
 	}
 
 	private LocalDateTime nowUtc() {

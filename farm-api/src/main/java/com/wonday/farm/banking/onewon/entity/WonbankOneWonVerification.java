@@ -247,6 +247,10 @@ public class WonbankOneWonVerification {
 		touch(now);
 	}
 
+	public void recordCancelled(LocalDateTime nowUtc) {
+		recordPendingTerminal(Status.REJECTED, nowUtc);
+	}
+
 	private void recordPendingTerminal(Status target, LocalDateTime nowUtc) {
 		LocalDateTime now = normalizeTime(nowUtc);
 

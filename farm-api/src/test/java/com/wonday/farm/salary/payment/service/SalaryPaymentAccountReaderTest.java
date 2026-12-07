@@ -274,6 +274,40 @@ class SalaryPaymentAccountReaderTest {
 		verifyNoInteractions(accountLinks);
 	}
 
+	@Test
+	@DisplayName("복구용 조회는 유효한 현재 계좌와 동의를 반환한다")
+	void findsAvailableAccounts() {
+		assertThat(reader.findAvailable(EMPLOYER_ID, WORKER_ID)).contains(
+			new SalaryPaymentAccounts(EMPLOYER_ACCOUNT, WORKER_ACCOUNT, EMPLOYER_GRANT, WORKER_GRANT));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"UNLINK", "EXPIRE", "MISSING_LINK", "MISSING_ACCOUNT", "WRONG_ROLE"})
+	@DisplayName("복구용 조회의 계좌 해제·만료·미설정·회원 부적격은 예외 대신 빈 결과로 반환한다")
+	void returnsEmptyWhenAccountsAreUnavailable(String unavailable) {
+		switch (unavailable) {
+			case "UNLINK" -> workerAccount.unlink(NOW_UTC);
+			case "EXPIRE" -> ReflectionTestUtils.setField(workerAccount, "expiresAt", NOW_UTC);
+			case "MISSING_LINK" -> when(memberLinks.findLockedByMemberId(WORKER_ID)).thenReturn(Optional.empty());
+			case "MISSING_ACCOUNT" -> when(accountLinks.findLockedByMemberIdAndPurpose(WORKER_ID,
+				Purpose.SALARY_RECEIVE)).thenReturn(Optional.empty());
+			case "WRONG_ROLE" -> ReflectionTestUtils.setField(worker, "role", "EMPLOYER");
+			default -> throw new IllegalArgumentException("알 수 없는 테스트 조건");
+		}
+
+		assertThat(reader.findAvailable(EMPLOYER_ID, WORKER_ID)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("복구용 조회의 DB 잠금 오류는 계좌 미설정으로 숨기지 않고 전달한다")
+	void propagatesDatabaseFailureFromAvailableLookup() {
+		org.springframework.dao.CannotAcquireLockException failure =
+			new org.springframework.dao.CannotAcquireLockException("테스트 잠금 오류");
+		when(members.findByIdForSalaryAccountUpdate(WORKER_ID)).thenThrow(failure);
+
+		assertThatThrownBy(() -> reader.findAvailable(EMPLOYER_ID, WORKER_ID)).isSameAs(failure);
+	}
+
 	private void configure(long employerId, long workerId) {
 		employer = member(employerId, MemberRole.EMPLOYER);
 		worker = member(workerId, MemberRole.WORKER);

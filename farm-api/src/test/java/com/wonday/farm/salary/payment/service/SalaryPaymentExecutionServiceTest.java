@@ -24,6 +24,7 @@ import com.wonday.farm.banking.salary.exception.WonbankSalaryPaymentException;
 import com.wonday.farm.banking.salary.exception.WonbankSalaryPaymentException.Reason;
 import com.wonday.farm.salary.payment.exception.SalaryPaymentException;
 import com.wonday.farm.salary.payment.service.SalaryPaymentExecutionService.Outcome;
+import com.wonday.farm.salary.payment.service.SalaryPaymentPreparationService.CurrentAccounts;
 
 /* kwp6zgnrsh */
 @DisplayName("급여 지급 실행 서비스 단위 테스트")
@@ -62,6 +63,7 @@ class SalaryPaymentExecutionServiceTest {
 			AMOUNT, "KRW", OffsetDateTime.parse("2026-12-07T12:00:00+09:00"));
 
 		prepare(false);
+		when(preparations.checkCurrentAccounts(any())).thenReturn(CurrentAccounts.UNCHANGED);
 
 		when(results.complete(any(), any())).thenReturn(true);
 
@@ -107,12 +109,13 @@ class SalaryPaymentExecutionServiceTest {
 		assertThat(service.execute(ASSIGNMENT_ID)).isEqualTo(Outcome.COMPLETED);
 
 		verify(results).complete(preparation, success);
+		verify(preparations, never()).checkCurrentAccounts(any());
 
 		verify(bank, never()).pay(any(), anyString(), anyString());
 	}
 
 	@Test
-	@DisplayName("복구 조회가 미발견이면 최초 저장한 요청을 그대로 재전송한다")
+	@DisplayName("복구 조회가 미발견이고 현재 계좌가 같으면 최초 요청을 재전송한다")
 	void resendsOriginalRequestAfterNotFound() {
 		prepare(true);
 
@@ -122,9 +125,10 @@ class SalaryPaymentExecutionServiceTest {
 
 		assertThat(service.execute(ASSIGNMENT_ID)).isEqualTo(Outcome.COMPLETED);
 
-		InOrder order = inOrder(bank, results);
+		InOrder order = inOrder(bank, preparations, results);
 
 		order.verify(bank).find(ASSIGNMENT_ID, AMOUNT, EMPLOYER_ACCOUNT, WORKER_ACCOUNT);
+		order.verify(preparations).checkCurrentAccounts(preparation);
 
 		order.verify(bank).pay(preparation.request(), EMPLOYER_ACCOUNT, WORKER_ACCOUNT);
 
@@ -258,7 +262,8 @@ class SalaryPaymentExecutionServiceTest {
 	@DisplayName("새 동의가 있으면 거절된 이전 시도를 정리한 뒤 다음 시도를 허용한다")
 	void resolvesRejectedAttemptWithReplacement(Reason reason) {
 		rejectPayment(reason);
-		when(preparations.hasReplacement(preparation)).thenReturn(true);
+		when(preparations.checkCurrentAccounts(preparation))
+			.thenReturn(CurrentAccounts.UNCHANGED, CurrentAccounts.CHANGED);
 		WonbankSalaryPaymentResolution resolution = retryAllowedResolution();
 		when(bank.resolve(preparation.request(), EMPLOYER_ACCOUNT, WORKER_ACCOUNT)).thenReturn(resolution);
 		when(results.allowNextAttempt(preparation, resolution)).thenReturn(true);
@@ -267,7 +272,7 @@ class SalaryPaymentExecutionServiceTest {
 
 		InOrder order = inOrder(preparations, bank, results);
 		order.verify(bank).pay(preparation.request(), EMPLOYER_ACCOUNT, WORKER_ACCOUNT);
-		order.verify(preparations).hasReplacement(preparation);
+		order.verify(preparations).checkCurrentAccounts(preparation);
 		order.verify(bank).resolve(preparation.request(), EMPLOYER_ACCOUNT, WORKER_ACCOUNT);
 		order.verify(results).allowNextAttempt(preparation, resolution);
 		verify(results, never()).complete(any(), any());
@@ -278,7 +283,8 @@ class SalaryPaymentExecutionServiceTest {
 	@DisplayName("정리 결과가 지급 완료이면 기존 결과만 저장하고 다음 시도를 만들지 않는다")
 	void savesPaidResolution() {
 		rejectPayment(Reason.NOT_AUTHORIZED);
-		when(preparations.hasReplacement(preparation)).thenReturn(true);
+		when(preparations.checkCurrentAccounts(preparation))
+			.thenReturn(CurrentAccounts.UNCHANGED, CurrentAccounts.CHANGED);
 		when(bank.resolve(preparation.request(), EMPLOYER_ACCOUNT, WORKER_ACCOUNT)).thenReturn(
 			new WonbankSalaryPaymentResolution(ASSIGNMENT_ID, 1L,
 				WonbankSalaryPaymentResolution.Status.PAID, null, success));
@@ -299,7 +305,7 @@ class SalaryPaymentExecutionServiceTest {
 		when(results.allowNextAttempt(preparation, resolution)).thenReturn(true);
 
 		assertThat(service.execute(ASSIGNMENT_ID)).isEqualTo(Outcome.RETRY_READY);
-		verify(preparations, never()).hasReplacement(any());
+		verify(preparations, times(1)).checkCurrentAccounts(preparation);
 		verify(results).allowNextAttempt(preparation, resolution);
 	}
 
@@ -339,6 +345,39 @@ class SalaryPaymentExecutionServiceTest {
 
 		assertThat(service.execute(ASSIGNMENT_ID)).isEqualTo(Outcome.STALE);
 		verify(results, never()).defer(any(), anyString(), anyLong());
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = CurrentAccounts.class, names = {"CHANGED", "UNAVAILABLE"})
+	@DisplayName("거래 미발견 후 계좌가 해제·변경됐으면 지급 POST 없이 이전 시도부터 정리한다")
+	void resolvesBeforeResendingChangedOrUnavailableAccount(CurrentAccounts current) {
+		prepare(true);
+		when(bank.find(ASSIGNMENT_ID, AMOUNT, EMPLOYER_ACCOUNT, WORKER_ACCOUNT)).thenReturn(Optional.empty());
+		when(preparations.checkCurrentAccounts(preparation)).thenReturn(current);
+		WonbankSalaryPaymentResolution resolution = retryAllowedResolution();
+		when(bank.resolve(preparation.request(), EMPLOYER_ACCOUNT, WORKER_ACCOUNT)).thenReturn(resolution);
+		when(results.allowNextAttempt(preparation, resolution)).thenReturn(true);
+
+		assertThat(service.execute(ASSIGNMENT_ID)).isEqualTo(Outcome.RETRY_READY);
+		InOrder order = inOrder(bank, preparations, results);
+		order.verify(bank).find(ASSIGNMENT_ID, AMOUNT, EMPLOYER_ACCOUNT, WORKER_ACCOUNT);
+		order.verify(preparations).checkCurrentAccounts(preparation);
+		order.verify(bank).resolve(preparation.request(), EMPLOYER_ACCOUNT, WORKER_ACCOUNT);
+		order.verify(results).allowNextAttempt(preparation, resolution);
+		verify(bank, never()).pay(any(), anyString(), anyString());
+	}
+
+	@Test
+	@DisplayName("재전송 전 선점이 만료됐으면 지급과 정리를 모두 건너뛴다")
+	void skipsResendFromStaleLease() {
+		prepare(true);
+		when(bank.find(ASSIGNMENT_ID, AMOUNT, EMPLOYER_ACCOUNT, WORKER_ACCOUNT)).thenReturn(Optional.empty());
+		when(preparations.checkCurrentAccounts(preparation)).thenReturn(CurrentAccounts.STALE);
+
+		assertThat(service.execute(ASSIGNMENT_ID)).isEqualTo(Outcome.STALE);
+		verify(bank, never()).pay(any(), anyString(), anyString());
+		verify(bank, never()).resolve(any(), anyString(), anyString());
+		verifyNoInteractions(results);
 	}
 
 	private void rejectPayment(Reason reason) {

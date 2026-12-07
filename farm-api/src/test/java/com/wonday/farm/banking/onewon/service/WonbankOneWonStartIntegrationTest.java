@@ -20,6 +20,8 @@ import java.util.UUID;
 import java.sql.SQLException;
 
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonConfirmResponse;
+import com.wonday.farm.banking.onewon.dto.WonbankOneWonRecoveryResponse;
+import com.wonday.farm.banking.service.WonbankConnectionQueryService;
 import com.wonday.farm.banking.onewon.exception.WonbankOneWonException;
 
 import org.junit.jupiter.api.AfterEach;
@@ -85,6 +87,9 @@ class WonbankOneWonStartIntegrationTest {
 
 	@Autowired
 	private WonbankOneWonConfirmStore confirmationStore;
+
+	@Autowired
+	private WonbankConnectionQueryService queries;
 
 	@MockitoBean
 	private WonbankOneWonClient client;
@@ -440,6 +445,103 @@ class WonbankOneWonStartIntegrationTest {
 		store.recordStarted(memberId, plan.requestRef(), response);
 
 		assertThat(verification(memberId, requestRef)).isEqualTo(before);
+	}
+
+	@Test
+	@DisplayName("인증 확인 없이 만료 시각이 되면 원뱅킹에서 종료를 확인하고 새 요청을 시작한다")
+	void startsAgainAfterExpiryWithoutConfirming() {
+		long memberId = createMember(MemberRole.WORKER);
+		String oldRequest = UUID.randomUUID().toString();
+		WonbankOneWonStartResponse original = response();
+		WonbankOneWonStartResponse next = new WonbankOneWonStartResponse(UUID.randomUUID().toString(), "PENDING",
+			NOW.plusMinutes(10).atOffset(ZoneOffset.UTC), NOW.plusMinutes(20).atOffset(ZoneOffset.UTC));
+		when(client.start(any(), anyString())).thenReturn(original, next);
+		start(memberId, oldRequest);
+		when(clock.instant()).thenReturn(NOW.plusMinutes(10).toInstant(ZoneOffset.UTC));
+		when(client.recover(original.verificationRef(), memberId)).thenReturn(new WonbankOneWonRecoveryResponse(
+			original.verificationRef(), WonbankOneWonRecoveryResponse.Status.EXPIRED, original.expiresAt(), null));
+
+		String newRequest = UUID.randomUUID().toString();
+		assertSameStartResult(start(memberId, newRequest), next);
+		assertThat(verification(memberId, oldRequest).get("status")).isEqualTo("EXPIRED");
+		assertThat(verification(memberId, newRequest).get("status")).isEqualTo("PENDING");
+		assertThat(queries.findCurrentVerification(memberId).requestRef()).isEqualTo(newRequest);
+		verify(client, never()).confirm(anyString(), any(), anyString());
+		verify(client, times(2)).start(any(), anyString());
+	}
+
+	@Test
+	@DisplayName("만료 직전에는 새 인증을 막고 만료 시각부터 현재 조회와 DB의 진행 상태를 함께 정리한다")
+	void currentQueryReconcilesExpiryAtBoundary() {
+		long memberId = createMember(MemberRole.EMPLOYER);
+		String request = UUID.randomUUID().toString();
+		WonbankOneWonStartResponse original = response();
+		when(client.start(any(), anyString())).thenReturn(original);
+		start(memberId, request);
+		when(clock.instant()).thenReturn(NOW.plusMinutes(10).minusNanos(1000).toInstant(ZoneOffset.UTC));
+		assertThat(queries.findCurrentVerification(memberId).exists()).isTrue();
+		assertThatThrownBy(() -> start(memberId, UUID.randomUUID().toString()))
+			.isInstanceOf(ResponseStatusException.class);
+		verify(client, never()).recover(anyString(), anyLong());
+
+		when(clock.instant()).thenReturn(NOW.plusMinutes(10).toInstant(ZoneOffset.UTC));
+		when(client.recover(original.verificationRef(), memberId)).thenReturn(new WonbankOneWonRecoveryResponse(
+			original.verificationRef(), WonbankOneWonRecoveryResponse.Status.EXPIRED, original.expiresAt(), null));
+		assertThat(queries.findCurrentVerification(memberId).exists()).isFalse();
+		assertThat(verification(memberId, request).get("status")).isEqualTo("EXPIRED");
+		assertThatThrownBy(() -> start(memberId, request)).isInstanceOf(ResponseStatusException.class);
+		verify(client, times(1)).start(any(), anyString());
+	}
+
+	@org.junit.jupiter.params.ParameterizedTest
+	@org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+	@DisplayName("은행 인증 성공 응답만 유실됐다면 만료 후 조회·재시작에서 성공과 회원 연결을 복구한다")
+	void recoversLostConfirmationBeforeExpiring(boolean throughStart) {
+		long memberId = createMember(MemberRole.WORKER);
+		String request = UUID.randomUUID().toString();
+		WonbankOneWonStartResponse original = response();
+		when(client.start(any(), anyString())).thenReturn(original);
+		start(memberId, request);
+		when(client.confirm(anyString(), any(), anyString())).thenThrow(
+			new WonbankCommunicationException(WonbankCommunicationException.Reason.TIMEOUT));
+		assertThatThrownBy(() -> confirmations.confirm(memberId, request, UUID.randomUUID().toString(), "123456"))
+			.isInstanceOf(WonbankCommunicationException.class);
+		when(clock.instant()).thenReturn(NOW.plusMinutes(10).toInstant(ZoneOffset.UTC));
+		WonbankOneWonConfirmResponse confirmation = new WonbankOneWonConfirmResponse(original.verificationRef(),
+			"VERIFIED", 700L, "11111111-1111-4111-8111-111111111111", NOW.plusMinutes(1).atOffset(ZoneOffset.UTC));
+		when(client.recover(original.verificationRef(), memberId)).thenReturn(new WonbankOneWonRecoveryResponse(
+			original.verificationRef(), WonbankOneWonRecoveryResponse.Status.VERIFIED, original.expiresAt(), confirmation));
+
+		if (throughStart) {
+			assertThatThrownBy(() -> start(memberId, UUID.randomUUID().toString()))
+				.isInstanceOfSatisfying(ResponseStatusException.class, error -> assertThat(error.getStatusCode().value()).isEqualTo(409));
+		} else {
+			assertThat(queries.findCurrentVerification(memberId).exists()).isFalse();
+		}
+		assertThat(verification(memberId, request).get("status")).isEqualTo("VERIFIED");
+		assertThat(queries.findMemberLink(memberId).linked()).isTrue();
+		assertThat(queries.findMemberLink(memberId).linkId()).isEqualTo(700L);
+		Map<String, Object> saved = verification(memberId, request);
+		assertThat(queries.findCurrentVerification(memberId).exists()).isFalse();
+		assertThat(verification(memberId, request)).isEqualTo(saved);
+		verify(client, times(1)).start(any(), anyString());
+	}
+
+	@Test
+	@DisplayName("복구 응답이 불명확하면 임의로 만료시키거나 새 1원을 입금하지 않는다")
+	void preservesExpiredPendingWhenRecoveryFails() {
+		long memberId = createMember(MemberRole.WORKER);
+		String request = UUID.randomUUID().toString();
+		when(client.start(any(), anyString())).thenReturn(response());
+		start(memberId, request);
+		Map<String, Object> before = verification(memberId, request);
+		when(clock.instant()).thenReturn(NOW.plusMinutes(10).toInstant(ZoneOffset.UTC));
+		when(client.recover(anyString(), eq(memberId))).thenThrow(
+			new WonbankCommunicationException(WonbankCommunicationException.Reason.TIMEOUT));
+		assertThatThrownBy(() -> start(memberId, UUID.randomUUID().toString())).isInstanceOf(WonbankCommunicationException.class);
+		assertThatThrownBy(() -> queries.findCurrentVerification(memberId)).isInstanceOf(WonbankCommunicationException.class);
+		assertThat(verification(memberId, request)).isEqualTo(before);
+		verify(client, times(1)).start(any(), anyString());
 	}
 
 	private WonbankOneWonStartResponse start(long memberId, String requestRef) {

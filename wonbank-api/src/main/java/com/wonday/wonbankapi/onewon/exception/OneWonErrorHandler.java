@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.wonbankapi.onewon.api.OneWonVerificationApi;
+import com.wonday.wonbankapi.onewon.api.OneWonRecoveryApi;
 
-@RestControllerAdvice(assignableTypes = OneWonVerificationApi.class)
+@RestControllerAdvice(assignableTypes = {OneWonVerificationApi.class, OneWonRecoveryApi.class})
 public class OneWonErrorHandler {
 
 	@ExceptionHandler(ResponseStatusException.class)

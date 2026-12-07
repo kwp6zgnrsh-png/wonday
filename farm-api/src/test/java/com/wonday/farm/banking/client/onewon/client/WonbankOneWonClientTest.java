@@ -25,6 +25,7 @@ import com.wonday.farm.banking.onewon.dto.WonbankOneWonConfirmRequest;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonConfirmResponse;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonStartRequest;
 import com.wonday.farm.banking.onewon.dto.WonbankOneWonStartResponse;
+import com.wonday.farm.banking.onewon.dto.WonbankOneWonRecoveryResponse;
 import com.wonday.farm.banking.onewon.exception.WonbankOneWonException;
 import com.wonday.farm.banking.onewon.exception.WonbankOneWonException.Reason;
 import com.wonday.farm.member.identity.NationalityType;
@@ -232,6 +233,41 @@ class WonbankOneWonClientTest {
 
 	private WonbankOneWonConfirmRequest confirmRequest() {
 		return new WonbankOneWonConfirmRequest("42", "001234");
+	}
+
+	@Test
+	@DisplayName("인증 복구는 회원 ID만 전송하고 기존 성공 결과를 검증한다")
+	void recoversConfirmationWithoutSendingCode() {
+		stubResponse(200, recoveryPayload("VERIFIED", CONFIRM_SUCCESS));
+		WonbankOneWonRecoveryResponse result = client.recover(VERIFICATION, 42L);
+		assertThat(result.status()).isEqualTo(WonbankOneWonRecoveryResponse.Status.VERIFIED);
+		assertThat(result.confirmation().accountRef()).isEqualTo(ACCOUNT);
+		ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+		verify(http).post(eq(PATH + "/" + VERIFICATION + "/resolve"), body.capture(), anyString());
+		assertThat(objectMapper.readTree(body.getValue()).propertyNames()).containsExactly("externalMemberId");
+		assertThat(objectMapper.readTree(body.getValue()).get("externalMemberId").asString()).isEqualTo("42");
+	}
+
+	@ParameterizedTest
+	@MethodSource("invalidRecoveryPayloads")
+	@DisplayName("인증 복구의 잘못된 참조값·상태·성공 결과·만료 시각은 반영하지 않는다")
+	void rejectsInvalidRecoveryPayloads(String payload) {
+		stubResponse(200, payload);
+		assertThatThrownBy(() -> client.recover(VERIFICATION, 42L)).isInstanceOf(WonbankCommunicationException.class);
+	}
+
+	static Stream<String> invalidRecoveryPayloads() {
+		String valid = recoveryPayload("VERIFIED", CONFIRM_SUCCESS);
+		return Stream.of("{}", valid + "{}", valid.replace(VERIFICATION, OTHER_VERIFICATION),
+			recoveryPayload("VERIFIED", "null"), recoveryPayload("EXPIRED", CONFIRM_SUCCESS),
+			recoveryPayload("UNKNOWN", "null"), valid.replace("2026-12-07T12:10:00+09:00", "2026-12-07T12:00:00+09:00"),
+			valid.replace("\"linkId\": 7", "\"linkId\": 7.5"), valid.replace("\"linkId\": 7", "\"linkId\": 7, \"linkId\": 7"));
+	}
+
+	private static String recoveryPayload(String status, String confirmation) {
+		return """
+			{"verificationRef":"%s","status":"%s","expiresAt":"2026-12-07T12:10:00+09:00","confirmation":%s}
+			""".formatted(VERIFICATION, status, confirmation);
 	}
 
 	private void stubResponse(int status, String body) {
