@@ -45,6 +45,30 @@ Redis 검증 성공도 기존 `deploy` 작업의 의존 조건에 추가했다.
 Redis 설치/환경 파일/기존 도우미의 사전점검은 서버 담당자가 아래 내용으로 반영해야 한다.
 Redis는 API를 배포할 때마다 삭제하거나 재생성하지 않는다.
 
+## HTTPS 프록시와 세션 쿠키
+
+세 API는 `server.forward-headers-strategy: native`로 Nginx가 전달한 원래 요청의 HTTPS 여부를 인식한다.
+Spring Session은 이 요청 정보로 `Secure` 속성을 결정하므로 HTTPS에서는 Secure 쿠키를 발급하고,
+프록시 없는 로컬 HTTP 로그인도 유지한다. 별도 CookieSerializer나 Redis 저장 형식 변경은 없다.
+
+서버 담당자는 HTTPS를 종료하는 Nginx의 각 API 프록시 location에서 아래 헤더가
+클라이언트 입력을 그대로 전달하지 않고 Nginx가 확인한 값으로 덮어써지는지 확인한다.
+
+```nginx
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+이 설정은 Nginx가 직접 HTTPS를 종료하는 현재 구조 기준이다. API 포트는 프록시에서만 접근하도록 유지한다.
+Tomcat의 기본 내부 프록시 신뢰 범위를 사용하며, 모든 발신자를 신뢰하도록 넓히지 않는다.
+기존 서버 환경에서 `SERVER_FORWARD_HEADERS_STRATEGY` 또는
+`SERVER_SERVLET_SESSION_COOKIE_SECURE=false`를 별도로 지정했다면 코드 기본값을 덮어쓰므로 점검한다.
+HTTPS 전용 배포에서는 `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`로 명시할 수도 있다.
+서버 Nginx/환경 파일은 저장소 밖이므로 이 문서 변경만으로 실제 반영됐다고 간주하지 않는다.
+
+배포 후 각 서비스의 `/auth/csrf` 응답에서 `Set-Cookie`의 `Secure`, `HttpOnly`, `SameSite=Lax`를 확인한다.
+로그인 시 세션 ID 회전, 로그인 유지, 로그아웃 후 이전 쿠키의 401도 확인한다.
+확인 도구는 쿠키/CSRF 실제 값을 출력하거나 저장하지 않는다.
+
 ## 저장 경쟁과 로컬 실행 호환성
 
 세 API의 `AtomicRedisSessionRepository`는 Spring Session의 해시 형식·직렬화·서비스 namespace를 유지한다.

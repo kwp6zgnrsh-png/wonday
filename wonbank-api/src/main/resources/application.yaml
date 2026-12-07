@@ -31,6 +31,8 @@ spring:
     locations: classpath:db/migration
 
 server:
+  # Nginx의 HTTPS 전달 정보를 반영해 세션 쿠키의 Secure 속성을 결정한다.
+  forward-headers-strategy: native
   port: ${WONBANK_API_PORT:8082}
   servlet:
     session:
