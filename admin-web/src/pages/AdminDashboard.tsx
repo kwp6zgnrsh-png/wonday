@@ -80,7 +80,7 @@ function DashboardReady({ data, days, onDays, refresh, onDenied, onNavigate, adm
       <div className="occurrence-chart" aria-label="일자별 보상 접수 건수">{data.dailyClaims.map(row => <div className="occurrence-column" key={row.date}>
         <div className="occurrence-track"><div className={`occurrence-bar ${row.count > 0 && row.count === max ? "peak" : ""}`} style={{ height: `${row.count / max * 100}%` }} title={`${row.date} · ${row.count}건`}>{row.count > 0 && <span>{row.count}</span>}</div></div><small>{row.date.slice(5).replace("-", ".")}</small>
       </div>)}</div>
-      <details className="live-period-table"><summary>일자별 건수 표로 보기</summary><p>{data.fromDate} ~ {data.toDate} · GMT+9 접수일 기준</p><div className="table-scroll"><table><thead><tr><th scope="col">접수일 (GMT+9)</th><th scope="col">접수 건수</th></tr></thead><tbody>{data.dailyClaims.map(row => <tr key={row.date}><td>{row.date}</td><td>{row.count}건</td></tr>)}</tbody></table></div></details>
+      <details className="live-period-table"><summary>일자별 건수 표로 보기</summary><p>{data.fromDate} ~ {data.toDate} · 접수일 기준</p><div className="table-scroll"><table><thead><tr><th scope="col">접수일</th><th scope="col">접수 건수</th></tr></thead><tbody>{data.dailyClaims.map(row => <tr key={row.date}><td>{row.date}</td><td>{row.count}건</td></tr>)}</tbody></table></div></details>
     </section>
     <DashboardWeatherCard adminId={adminId} onDenied={onDenied} onOpenJobs={() => onNavigate("weather")}/>
   </>;
