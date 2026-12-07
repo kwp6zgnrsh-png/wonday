@@ -2200,6 +2200,10 @@ html { scrollbar-gutter: stable; }
 .insurance-my-action-card .primary { width: 100%; text-align: center; }
 .insurance .insurance-settings .primary { background: var(--brand); color: #fff; text-align: center; justify-content: center; }
 .insurance .insurance-settings .primary span { color: inherit; }
+.studio.insurance .phone button:is(.primary, .secondary) {
+  justify-content: center;
+  text-align: center;
+}
 .insurance-my-platform-details > summary { cursor: pointer; list-style: none; }
 .insurance-my-platform-details > summary::-webkit-details-marker { display: none; }
 .insurance-my-platform-details > summary:focus-visible { outline: 2px solid #0067aa; outline-offset: 3px; }
