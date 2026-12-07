@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -15,25 +14,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.PlatformTransactionManager;
+import com.wonday.insurance.support.IntegrationTestSupport;
+import com.wonday.insurance.support.TestClocks;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "insurance.premium.start-retry-seconds=300",
-	"spring.rabbitmq.password=unused-test-password"})
-@Import(PremiumPaymentStartRetryStoreIntegrationTest.FixedClockConfiguration.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("보험료 신규 출금 재시도 예약 저장 MySQL 통합 테스트")
-class PremiumPaymentStartRetryStoreIntegrationTest {
+class PremiumPaymentStartRetryStoreIntegrationTest extends IntegrationTestSupport {
 
 	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 1, 0);
 
@@ -54,6 +44,7 @@ class PremiumPaymentStartRetryStoreIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
+		TestClocks.fix(clock, NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
 		String suffix = UUID.randomUUID().toString();
 		LocalDateTime accepted = NOW.minusDays(1);
 
@@ -345,16 +336,5 @@ class PremiumPaymentStartRetryStoreIntegrationTest {
 		}, holder);
 
 		return Objects.requireNonNull(holder.getKey()).longValue();
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class FixedClockConfiguration {
-
-		@Bean
-		@Primary
-		Clock premiumStartRetryClock() {
-			return Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
-		}
 	}
 }

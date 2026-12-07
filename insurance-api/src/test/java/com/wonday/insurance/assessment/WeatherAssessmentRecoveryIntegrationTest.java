@@ -8,7 +8,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import java.time.Clock;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,36 +17,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.wonday.insurance.assessment.WeatherAssessmentRecoveryFixtures.Fixture;
 import com.wonday.insurance.assessment.WeatherAssessmentRequestService.Creation;
 import com.wonday.insurance.assessment.WeatherAssessmentResultProcessor.ProcessingOutcome;
-import com.wonday.insurance.member.MemberAccessService;
 
-import jakarta.persistence.EntityManager;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.assessment.enabled=false", "insurance.farm.polling.enabled=false",
-	"spring.rabbitmq.password=unused-test-password"})
-@AutoConfigureMockMvc
-@Import(WeatherAssessmentRecoveryIntegrationTest.TestConfig.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("기상 계산 작업 관리자 종료 및 재계산 복구 통합 테스트")
-class WeatherAssessmentRecoveryIntegrationTest {
+class WeatherAssessmentRecoveryIntegrationTest extends AssessmentIntegrationTestSupport {
 
 	private static final String MODEL_VERSION = "FrozenECOD_training_frozen_v1";
 
@@ -416,35 +402,5 @@ class WeatherAssessmentRecoveryIntegrationTest {
 		String payload = json.encode(body);
 
 		return new ReceivedWeatherAssessmentResult(result, body, payload, json.fingerprint(payload));
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class TestConfig {
-
-		@Bean
-		WeatherAssessmentRequestService recoveryTestRequests(MemberAccessService members,
-			WeatherAssessmentClaimReader claimReader, WeatherAssessmentRequestFactory requestFactory,
-			WeatherAssessmentJobRepository jobs, WeatherAssessmentOutboxRepository events, WeatherAssessmentJson json,
-			Clock clock) {
-			return new WeatherAssessmentRequestService(members, claimReader, requestFactory, jobs, events, json, clock,
-				MODEL_VERSION);
-		}
-
-		@Bean
-		WeatherAssessmentResultProcessor recoveryTestProcessor(WeatherAssessmentJobRepository jobs,
-			WeatherRiskAssessmentRepository assessments, WeatherAssessmentClaimReader claimReader,
-			WeatherAssessmentResultValidator validator, WeatherAssessmentJson json, ObjectMapper objectMapper,
-			EntityManager entityManager, Clock clock) {
-			return new WeatherAssessmentResultProcessor(jobs, assessments, claimReader, validator, json, objectMapper,
-				entityManager, clock);
-		}
-
-		@Bean
-		WeatherAssessmentAdminApi recoveryTestApi(WeatherAssessmentCancellationService cancellations) {
-			// 이번 테스트에서 호출하지 않는 생성·조회 경로만 mock 처리한다.
-			return new WeatherAssessmentAdminApi(mock(WeatherAssessmentRequestFacade.class),
-				mock(WeatherAssessmentJobQueryService.class), cancellations);
-		}
 	}
 }

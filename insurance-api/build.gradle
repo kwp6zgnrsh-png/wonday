@@ -45,10 +45,45 @@ dependencies {
     testImplementation 'org.testcontainers:testcontainers-mysql'
 }
 
-tasks.named('test') {
-    useJUnitPlatform()
+// 테스트 JVM 수. 기본은 CPU 절반(최대 3). 각 JVM은 자기 MySQL 컨테이너를 쓰므로 메모리가 부족하면 -PtestForks=1 로 줄인다.
+def testForks = providers.gradleProperty('testForks')
+    .map { it as int }
+    .getOrElse(Math.min(3, Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))))
+
+tasks.withType(Test).configureEach {
     // 별도 프로세스 명령의 기본 미리보기·오류 출력도 실제 실행으로 검증한다. 비밀 설정은 포함하지 않는다.
     systemProperty 'identityMigrationClasspath', sourceSets.main.runtimeClasspath.asPath
+    // 테스트 MySQL 데이터를 메모리(tmpfs)에 둔다. Docker 환경에서 문제가 있으면 -PmysqlTmpfs=false 로 끈다.
+    systemProperty 'insurance.test.mysql.tmpfs', providers.gradleProperty('mysqlTmpfs').getOrElse('true')
+    maxParallelForks = testForks
+}
+
+// 전체 테스트(단위 + 통합). CI가 실행하는 기본 작업이다.
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// Docker·MySQL 없이 도는 빠른 테스트만 실행한다. 개발 중 반복 확인용.
+tasks.register('unitTest', Test) {
+    description = 'Runs tests that need neither Docker nor a Spring/MySQL integration context.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        excludeTags 'integration'
+    }
+}
+
+// @Tag("integration") 테스트(Spring 컨텍스트 + Testcontainers)만 실행한다.
+tasks.register('integrationTest', Test) {
+    description = 'Runs Spring context and Testcontainers integration tests only.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    shouldRunAfter tasks.named('unitTest')
+    useJUnitPlatform {
+        includeTags 'integration'
+    }
 }
 
 // 농업 서버와 같은 실행 계약: 기본은 미리보기, 명시적으로 선택한 내국인 ID만 이관한다.

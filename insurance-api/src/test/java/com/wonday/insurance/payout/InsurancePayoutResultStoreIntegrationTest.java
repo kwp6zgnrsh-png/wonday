@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -16,22 +15,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.wonday.insurance.banking.WonbankClaimPayoutResolutionResponse;
 import com.wonday.insurance.banking.WonbankClaimPayoutResponse;
 import com.wonday.insurance.payout.InsurancePayoutPlan.Execute;
+import com.wonday.insurance.support.IntegrationTestSupport;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("보험금 지급 결과 저장 MySQL 통합 테스트")
-class InsurancePayoutResultStoreIntegrationTest {
+class InsurancePayoutResultStoreIntegrationTest extends IntegrationTestSupport {
 
 	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 3, 0);
 
@@ -52,8 +46,6 @@ class InsurancePayoutResultStoreIntegrationTest {
 	@Autowired
 	private InsurancePayoutCandidateReader candidates;
 
-	@MockitoBean
-	private Clock clock;
 
 	private long memberId;
 	private long claimId;

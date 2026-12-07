@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -25,26 +24,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import tools.jackson.databind.ObjectMapper;
+import com.wonday.insurance.support.IntegrationTestSupport;
 import tools.jackson.databind.node.ObjectNode;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=false",
-	"insurance.wonbank.callback-token=wonbank-callback-integration-test-token",
-	"insurance.payout.recovery-enabled=false", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
-@AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("원뱅킹 콜백 수신 API MySQL 통합 테스트")
-class WonbankCallbackIntegrationTest {
+class WonbankCallbackIntegrationTest extends IntegrationTestSupport {
 
 	private static final String PATH = "/api/internal/wonbank/transaction-events";
 
@@ -70,8 +60,6 @@ class WonbankCallbackIntegrationTest {
 	@Autowired
 	private WonbankCallbackInboxProcessor processor;
 
-	@MockitoBean
-	private Clock clock;
 
 	private String eventRef;
 	private String transactionRef;

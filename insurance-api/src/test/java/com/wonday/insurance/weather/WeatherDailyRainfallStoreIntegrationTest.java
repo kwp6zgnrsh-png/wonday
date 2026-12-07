@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -37,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 /* kwp6zgnrsh */
+@Tag("integration")
 @DataJpaTest(properties = {"insurance.assessment.enabled=false", "spring.jpa.hibernate.ddl-auto=validate"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({WeatherDailyRainfallStore.class, WeatherDailyRainfallStoreIntegrationTest.TestConfig.class})

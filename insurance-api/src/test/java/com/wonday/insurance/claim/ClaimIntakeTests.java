@@ -23,6 +23,7 @@ import java.util.function.Supplier;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -58,6 +59,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+@Tag("integration")
 @SpringBootTest(properties = {"insurance.claim-intake.enabled=true", "insurance.claim-intake.delay-ms=3600000",
 	"insurance.farm.service-token=test-service-token"})
 @AutoConfigureMockMvc

@@ -16,20 +16,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.http.MediaType;
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.insurance.member.WeatherBatchAccountService;
 
-@SpringBootTest(properties={"insurance.weather.service-key=test-only", "insurance.weather.manual.delay-ms=3600000",
-    "spring.datasource.url=jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_test_mweather_${random.uuid}?createDatabaseIfNotExist=true"})
-@AutoConfigureMockMvc
-class ManualWeatherBatchTests {
+class ManualWeatherBatchTests extends WeatherIntegrationTestSupport {
     @Autowired ManualWeatherBatchService batches;
     @Autowired ManualWeatherBatchWorker worker;
     @Autowired WeatherDailyCollection collection;
@@ -37,8 +31,6 @@ class ManualWeatherBatchTests {
     @Autowired WeatherBatchAccountService actor;
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
-    @MockitoBean RdaWeatherClient provider;
-    @MockitoBean Clock clock;
     final LocalDate date=LocalDate.of(2026,11,25);
     long admin;
     @BeforeEach void prepare() {

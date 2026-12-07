@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import java.sql.SQLException;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -26,22 +25,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = "insurance.farm.salary-account-query-enabled=true")
-@AutoConfigureMockMvc
-class SalaryRewardApiTests {
+class SalaryRewardApiTests extends FarmIntegrationTestSupport {
 
 	private static final String ROOT = "/api/rewards/salary-account";
 	private static final Instant NOW = Instant.parse("2026-11-26T12:00:00.123456789Z");
@@ -51,8 +45,6 @@ class SalaryRewardApiTests {
 	@Autowired PlatformTransactionManager transactions;
 	@Autowired PlatformLinkRepository links;
 	@Autowired JdbcTemplate jdbc;
-	@MockitoBean FarmSalaryAccountClient farm;
-	@MockitoBean Clock clock;
 
 	@BeforeEach
 	void prepare() {
@@ -63,7 +55,7 @@ class SalaryRewardApiTests {
 			return null;
 		});
 		when(clock.instant()).thenReturn(NOW);
-		when(farm.find(anyLong())).thenAnswer(invocation -> {
+		when(salary.find(anyLong())).thenAnswer(invocation -> {
 			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
 			return new SalaryAccountStatus(true, "020");
 		});
@@ -74,7 +66,7 @@ class SalaryRewardApiTests {
 	void persistsTheDecisionEvidenceAndRuleVersion(boolean registered, String bank, String result, String reason) throws Exception {
 		Account own = account();
 		link(own, 123);
-		when(farm.find(123)).thenReturn(new SalaryAccountStatus(registered, bank));
+		when(salary.find(123)).thenReturn(new SalaryAccountStatus(registered, bank));
 		String response = mvc.perform(check(own, key())).andExpect(status().isOk())
 			.andExpect(header().string("Cache-Control", "no-store"))
 			.andExpect(jsonPath("$.result").value(result)).andExpect(jsonPath("$.reasonCode").value(reason))
@@ -99,10 +91,10 @@ class SalaryRewardApiTests {
 		Account own = account(); link(own, 123);
 		String key = key();
 		String first = mvc.perform(check(own, key)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-		when(farm.find(123)).thenReturn(new SalaryAccountStatus(true, "004"));
+		when(salary.find(123)).thenReturn(new SalaryAccountStatus(true, "004"));
 		mvc.perform(check(own, key.toUpperCase(Locale.ROOT))).andExpect(status().isOk())
 			.andExpect(jsonPath("$.id").value(number(first, "$.id"))).andExpect(jsonPath("$.result").value("ELIGIBLE"));
-		verify(farm).find(123);
+		verify(salary).find(123);
 		mvc.perform(check(own, key())).andExpect(status().isOk()).andExpect(jsonPath("$.result").value("INELIGIBLE"));
 		assertThat(count()).isEqualTo(2);
 		mvc.perform(get(ROOT + "/latest").session(own.session())).andExpect(status().isOk())
@@ -113,7 +105,7 @@ class SalaryRewardApiTests {
 	void failureHistoryIsPreservedAndRetryUsesANewKey() throws Exception {
 		Account own = account(); link(own, 123);
 		String failedKey = key();
-		when(farm.find(123)).thenThrow(new PlatformVerificationException(HttpStatus.SERVICE_UNAVAILABLE,
+		when(salary.find(123)).thenThrow(new PlatformVerificationException(HttpStatus.SERVICE_UNAVAILABLE,
 			"FARM_SERVICE_UNAVAILABLE", "upstream-private-message")).thenReturn(new SalaryAccountStatus(true, "020"));
 		String first = mvc.perform(check(own, failedKey)).andExpect(status().isOk())
 			.andExpect(jsonPath("$.result").value("UNAVAILABLE")).andExpect(jsonPath("$.registered").isEmpty())
@@ -121,7 +113,7 @@ class SalaryRewardApiTests {
 			.andReturn().getResponse().getContentAsString();
 		assertThat(first).doesNotContain("upstream-private-message");
 		mvc.perform(check(own, failedKey)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(number(first, "$.id")));
-		verify(farm).find(123);
+		verify(salary).find(123);
 		mvc.perform(check(own, key())).andExpect(status().isOk()).andExpect(jsonPath("$.result").value("ELIGIBLE"));
 		assertThat(count()).isEqualTo(2);
 		assertThat(jdbc.queryForObject("select result from salary_reward_check where id = ?", String.class, number(first, "$.id")))
@@ -133,7 +125,7 @@ class SalaryRewardApiTests {
 	void expectedProviderErrorsAreRecordedAsUnavailable(String error) throws Exception {
 		Account own = account(); link(own, 123);
 		HttpStatus status = switch (error) { case "WORKER_NOT_FOUND" -> HttpStatus.NOT_FOUND; case "INVALID_PLATFORM_RESPONSE" -> HttpStatus.BAD_GATEWAY; default -> HttpStatus.SERVICE_UNAVAILABLE; };
-		when(farm.find(123)).thenThrow(new PlatformVerificationException(status, error, "private-message"));
+		when(salary.find(123)).thenThrow(new PlatformVerificationException(status, error, "private-message"));
 		mvc.perform(check(own, key())).andExpect(status().isOk()).andExpect(jsonPath("$.result").value("UNAVAILABLE"))
 			.andExpect(jsonPath("$.sourceErrorCode").value(error)).andExpect(jsonPath("$.registered").isEmpty());
 	}
@@ -142,7 +134,7 @@ class SalaryRewardApiTests {
 	void latestUnavailableDoesNotFallBackToAnOlderEligibleResult() throws Exception {
 		Account own = account(); link(own, 123);
 		mvc.perform(check(own, key())).andExpect(status().isOk());
-		when(farm.find(123)).thenThrow(new PlatformVerificationException(HttpStatus.SERVICE_UNAVAILABLE,
+		when(salary.find(123)).thenThrow(new PlatformVerificationException(HttpStatus.SERVICE_UNAVAILABLE,
 			"FARM_SERVICE_UNAVAILABLE", "Unavailable"));
 		mvc.perform(check(own, key())).andExpect(status().isOk());
 		mvc.perform(get(ROOT + "/latest").session(own.session())).andExpect(status().isOk())
@@ -163,10 +155,10 @@ class SalaryRewardApiTests {
 		mvc.perform(get(ROOT + "/checks").session(own.session()).param("limit", "2").param("beforeId", String.valueOf(before)))
 			.andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.hasMore").value(false));
 		tx(() -> { links.findById(linkId).orElseThrow().revoke(CONSENTED.plusDays(1)); return null; });
-		clearInvocations(farm);
+		clearInvocations(salary);
 		mvc.perform(get(ROOT + "/latest").session(own.session())).andExpect(status().isOk());
 		mvc.perform(get(ROOT + "/checks").session(own.session())).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(3));
-		verifyNoInteractions(farm);
+		verifyNoInteractions(salary);
 	}
 
 	@Test
@@ -186,13 +178,13 @@ class SalaryRewardApiTests {
 		long id = link(own, 123);
 		tx(() -> { links.findById(id).orElseThrow().revoke(CONSENTED.plusDays(1)); return null; });
 		mvc.perform(check(own, key())).andExpect(status().isConflict());
-		assertThat(count()).isZero(); verifyNoInteractions(farm);
+		assertThat(count()).isZero(); verifyNoInteractions(salary);
 	}
 
 	@Test
 	void revocationDuringAProviderFailureIsNotRecordedAsAnAuthorizedCheck() throws Exception {
 		Account own = account(); long id = link(own, 123);
-		when(farm.find(123)).thenAnswer(invocation -> {
+		when(salary.find(123)).thenAnswer(invocation -> {
 			tx(() -> { links.findById(id).orElseThrow().revoke(CONSENTED.plusDays(1)); return null; });
 			throw new PlatformVerificationException(HttpStatus.SERVICE_UNAVAILABLE, "FARM_SERVICE_UNAVAILABLE", "Unavailable");
 		});
@@ -236,7 +228,7 @@ class SalaryRewardApiTests {
 		mvc.perform(post(ROOT + "/checks").session(own.session()).with(csrf())).andExpect(status().isBadRequest());
 		mvc.perform(get(ROOT + "/checks").session(own.session()).param("limit", "101")).andExpect(status().isBadRequest());
 		mvc.perform(get(ROOT + "/checks").session(own.session()).param("beforeId", "0")).andExpect(status().isBadRequest());
-		assertThat(count()).isZero(); verifyNoInteractions(farm);
+		assertThat(count()).isZero(); verifyNoInteractions(salary);
 	}
 
 	@Test
@@ -248,7 +240,7 @@ class SalaryRewardApiTests {
 		mvc.perform(post(ROOT + "/checks").session(own.session()).header("Idempotency-Key", key())).andExpect(status().isForbidden());
 		tx(() -> { entities.createNativeQuery("update member set role = 'ADMIN' where id = :id").setParameter("id", own.id()).executeUpdate(); return null; });
 		mvc.perform(check(own, key())).andExpect(status().isForbidden());
-		assertThat(count()).isZero(); verifyNoInteractions(farm);
+		assertThat(count()).isZero(); verifyNoInteractions(salary);
 	}
 
 	@Test
@@ -260,7 +252,7 @@ class SalaryRewardApiTests {
 		String token = JsonPath.read(csrfJson, "$.token");
 		CountDownLatch entered = new CountDownLatch(2);
 		CountDownLatch release = new CountDownLatch(1);
-		when(farm.find(123)).thenAnswer(invocation -> {
+		when(salary.find(123)).thenAnswer(invocation -> {
 			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
 			entered.countDown();
 			assertThat(release.await(15, TimeUnit.SECONDS)).isTrue();
@@ -279,7 +271,7 @@ class SalaryRewardApiTests {
 			assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
 			release.countDown();
 			assertThat(one.get(20, TimeUnit.SECONDS)).isEqualTo(two.get(20, TimeUnit.SECONDS));
-			assertThat(count()).isEqualTo(1); verify(farm, times(2)).find(123);
+			assertThat(count()).isEqualTo(1); verify(salary, times(2)).find(123);
 		} finally {
 			release.countDown(); pool.shutdownNow(); assertThat(pool.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
 		}
@@ -290,10 +282,10 @@ class SalaryRewardApiTests {
 		Account own = account(); link(own, 123);
 		String requestKey = key();
 		// 오류 주입: 실제 클라이언트 검증을 우회한 잘못된 내부 데이터도 DB가 차단해야 한다.
-		when(farm.find(123)).thenReturn(new SalaryAccountStatus(true, "ABC"));
+		when(salary.find(123)).thenReturn(new SalaryAccountStatus(true, "ABC"));
 		assertThatThrownBy(() -> mvc.perform(check(own, requestKey))).hasRootCauseInstanceOf(SQLException.class);
 		assertThat(count()).isZero();
-		when(farm.find(123)).thenReturn(new SalaryAccountStatus(true, "020"));
+		when(salary.find(123)).thenReturn(new SalaryAccountStatus(true, "020"));
 		mvc.perform(check(own, requestKey)).andExpect(status().isOk()).andExpect(jsonPath("$.result").value("ELIGIBLE"));
 		assertThat(count()).isEqualTo(1);
 	}

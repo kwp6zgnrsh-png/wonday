@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -20,22 +19,16 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-class WeatherApiTests {
+class WeatherApiTests extends WeatherIntegrationTestSupport {
 	private static final String ROOT="/api/admin/weather/collections", CODE="477802A001";
 	private static final LocalDate DATE=LocalDate.of(2026,11,25);
 	@Autowired MockMvc mvc;
@@ -45,12 +38,8 @@ class WeatherApiTests {
 	@Autowired WeatherCollectionRepository collections;
 	@Autowired WeatherCollectionAttemptRepository attempts;
 	@Autowired WeatherCollectionJobRepository jobs;
-	@MockitoSpyBean WeatherStationRepository stations;
 	@Autowired WeatherStationService stationService;
 	@Autowired WeatherCollectionService collecting;
-	@Autowired GyeonggiStations scope;
-	@MockitoBean RdaWeatherClient provider;
-	@MockitoBean Clock clock;
 	@BeforeEach void prepare() {
 		tx(() -> { attempts.deleteAllInBatch(); jobs.deleteAllInBatch(); collections.deleteAllInBatch(); stations.deleteAllInBatch(); entities.createQuery("delete from Member").executeUpdate(); return null; });
 		when(clock.instant()).thenReturn(Instant.parse("2026-11-27T09:00:00.123456789Z"));

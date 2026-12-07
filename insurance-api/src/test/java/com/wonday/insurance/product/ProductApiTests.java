@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.persistence.EntityManager;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -20,23 +19,15 @@ import java.util.TimeZone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
+import com.wonday.insurance.support.IntegrationTestSupport;
 import org.springframework.web.server.ResponseStatusException;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(ProductApiTests.FixedTime.class)
 @Transactional
-class ProductApiTests {
+class ProductApiTests extends IntegrationTestSupport {
 
 	private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 24, 0, 0);
 
@@ -45,9 +36,6 @@ class ProductApiTests {
 
 	@Autowired
 	private EntityManager entities;
-
-	@Autowired
-	private Clock clock;
 
 	@Autowired
 	private ProductEnrollmentCatalog enrollment;
@@ -308,15 +296,5 @@ class ProductApiTests {
 	private void flush() {
 		entities.flush();
 		entities.clear();
-	}
-
-	@TestConfiguration
-	static class FixedTime {
-
-		@Bean
-		@Primary
-		Clock fixedProductClock() {
-			return mock(Clock.class);
-		}
 	}
 }

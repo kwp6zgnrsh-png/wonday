@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -28,36 +27,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.wonday.insurance.assessment.WeatherAssessmentResult.ResultStatus;
-import com.wonday.insurance.member.MemberAccessService;
 
-import jakarta.persistence.EntityManager;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.assessment.enabled=false", "insurance.farm.polling.enabled=false",
-	"spring.rabbitmq.password=unused-test-password"})
-@AutoConfigureMockMvc
-@Import(AssessmentApprovalIntegrationTest.TestConfig.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("재계산 중 이전 평가 승인 차단 통합 테스트")
-class AssessmentApprovalIntegrationTest {
+class AssessmentApprovalIntegrationTest extends AssessmentIntegrationTestSupport {
 
 	private static final String MODEL_VERSION = "FrozenECOD_training_frozen_v1";
 
@@ -565,28 +551,5 @@ class AssessmentApprovalIntegrationTest {
 		}, holder);
 
 		return Objects.requireNonNull(holder.getKey()).longValue();
-	}
-
-	/* kwp6zgnrsh */
-	@TestConfiguration(proxyBeanMethods = false)
-	static class TestConfig {
-
-		@Bean
-		WeatherAssessmentRequestService approvalTestRequests(MemberAccessService members,
-			WeatherAssessmentClaimReader claimReader, WeatherAssessmentRequestFactory requestFactory,
-			WeatherAssessmentJobRepository jobs, WeatherAssessmentOutboxRepository events, WeatherAssessmentJson json,
-			Clock clock) {
-			return new WeatherAssessmentRequestService(members, claimReader, requestFactory, jobs, events, json, clock,
-				MODEL_VERSION);
-		}
-
-		@Bean
-		WeatherAssessmentResultProcessor approvalTestProcessor(WeatherAssessmentJobRepository jobs,
-			WeatherRiskAssessmentRepository assessments, WeatherAssessmentClaimReader claimReader,
-			WeatherAssessmentResultValidator validator, WeatherAssessmentJson json, ObjectMapper objectMapper,
-			EntityManager entityManager, Clock clock) {
-			return new WeatherAssessmentResultProcessor(jobs, assessments, claimReader, validator, json, objectMapper,
-				entityManager, clock);
-		}
 	}
 }

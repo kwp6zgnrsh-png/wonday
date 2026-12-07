@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.wonday.insurance.member.WeatherBatchAccountService;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -19,19 +18,12 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = {"insurance.weather.service-key=test-only",
-	"spring.datasource.url=jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_test_shinbuk_${random.uuid}?createDatabaseIfNotExist=true"})
-@AutoConfigureMockMvc
-class ExcludedWeatherStationDatabaseTests {
+class ExcludedWeatherStationDatabaseTests extends WeatherIntegrationTestSupport {
 	static final String CODE="487915A001", JOBS="/api/admin/weather/collection-jobs", SOURCES="/api/admin/weather/collections";
 	static final LocalDate DAY=LocalDate.of(2026,11,27);
 	@Autowired JdbcTemplate jdbc;
@@ -41,12 +33,9 @@ class ExcludedWeatherStationDatabaseTests {
 	@Autowired WeatherCollectionService collecting;
 	@Autowired WeatherCollectionJobWriter writer;
 	@Autowired WeatherBatchAccountService actor;
-	@MockitoSpyBean GyeonggiStations scope;
-	@MockitoBean RdaWeatherClient provider;
-	@MockitoBean Clock clock;
 
 	@BeforeEach void prepare() {
-		assertThat(jdbc.queryForObject("select database()",String.class)).startsWith("insurance_test_shinbuk_");
+		assertThat(jdbc.queryForObject("select database()",String.class)).startsWith("insurance_test_");
 		jdbc.update("delete from weather_daily_request"); jdbc.update("delete from weather_collection_attempt");
 		jdbc.update("delete from weather_collection_job"); jdbc.update("delete from weather_collection");
 		when(clock.instant()).thenReturn(Instant.parse("2026-11-27T08:30:00Z"));

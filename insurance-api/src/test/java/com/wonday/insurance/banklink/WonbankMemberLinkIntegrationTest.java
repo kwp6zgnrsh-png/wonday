@@ -3,7 +3,6 @@ package com.wonday.insurance.banklink;
 import static com.wonday.insurance.support.InsuranceAuthClient.jsonCredentials;
 
 import com.wonday.insurance.banking.WonbankCommunicationException;
-import com.wonday.insurance.banking.WonbankHttpClient;
 import com.wonday.insurance.banking.WonbankHttpResponse;
 
 import static org.assertj.core.api.Assertions.*;
@@ -31,14 +30,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -46,18 +41,14 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import com.wonday.insurance.banking.WonbankCommunicationException.Reason;
 import com.wonday.insurance.member.IdentityCipher;
 import com.wonday.insurance.member.IdentityType;
+import com.wonday.insurance.support.WonbankEnabledIntegrationTestSupport;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /* kwp6zgnrsh */
-@SpringBootTest(properties = {"insurance.wonbank.enabled=true", "insurance.wonbank.base-url=http://127.0.0.1:18084",
-	"insurance.wonbank.service-token=insurance-test-token", "insurance.assessment.enabled=false",
-	"insurance.farm.polling.enabled=false", "spring.rabbitmq.password=unused-test-password"})
-@AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("보험 회원 원뱅킹 연결 API MySQL 통합 테스트")
-class WonbankMemberLinkIntegrationTest {
+class WonbankMemberLinkIntegrationTest extends WonbankEnabledIntegrationTestSupport {
 
 	private static final String API = "/api/banking/member-link";
 	private static final String REMOTE_API = "/api/internal/member-links";
@@ -81,8 +72,6 @@ class WonbankMemberLinkIntegrationTest {
 	@Autowired
 	private IdentityCipher identityCipher;
 
-	@MockitoBean
-	private WonbankHttpClient http;
 
 	private long memberId;
 	private long otherMemberId;

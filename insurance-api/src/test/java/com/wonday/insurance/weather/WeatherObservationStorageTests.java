@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,8 +35,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.util.AopTestUtils;
 import tools.jackson.databind.ObjectMapper;
 
+@Tag("integration")
 @SpringBootTest(properties = {
-	"spring.datasource.url=jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/insurance_test_wobs_${random.uuid}?createDatabaseIfNotExist=true",
 	"insurance.weather.normalization.enabled=true", "insurance.weather.normalization.delay-ms=3600000",
 	"insurance.claim-intake.enabled=true", "insurance.claim-intake.delay-ms=100"})
 @AutoConfigureMockMvc
@@ -72,7 +73,7 @@ class WeatherObservationStorageTests {
 	}
 
 	@BeforeEach void prepare() {
-		assertThat(jdbc.queryForObject("select database()",String.class)).startsWith("insurance_test_wobs_");
+		assertThat(jdbc.queryForObject("select database()",String.class)).startsWith("insurance_test_");
 		jdbc.update("delete from weather_normalization_retry");
 		jdbc.update("delete from weather_collection_normalization");jdbc.update("delete from weather_observation");
 		jdbc.update("delete from weather_collection_attempt");jdbc.update("delete from weather_collection_job");originals.deleteAllInBatch();

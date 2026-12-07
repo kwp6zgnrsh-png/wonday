@@ -10,12 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@SpringBootTest(properties={"insurance.weather.service-key=test-only","insurance.weather.manual.delay-ms=3600000","insurance.weather.normalization.enabled=false"})
-class WeatherReuseAndRefreshTests {
+class WeatherReuseAndRefreshTests extends WeatherIntegrationTestSupport {
  @Autowired ManualWeatherBatchService batches;
  @Autowired ManualWeatherBatchWorker worker;
  @Autowired WeatherDailyCollection scheduled;
@@ -23,8 +20,6 @@ class WeatherReuseAndRefreshTests {
  @Autowired WeatherEvidenceService evidence;
  @Autowired WeatherObservationNormalizer normalizer;
  @Autowired JdbcTemplate jdbc;
- @MockitoBean RdaWeatherClient provider;
- @MockitoBean Clock clock;
  final LocalDate date=LocalDate.of(2025,7,5);
  final String code="477802A001";
  long admin;

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import com.wonday.insurance.member.IdentityCipher;
 import com.wonday.insurance.member.IdentityType;
+import com.wonday.insurance.support.TestDatabase;
 import com.wonday.migration.insurance.identity.IdentityMigrationMember;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManager;
@@ -20,24 +21,24 @@ import java.util.UUID;
 import java.util.concurrent.*;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.AdditionalAnswers;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
 
-@SpringBootTest
+@Tag("integration")
 class MemberIdentityMigrationServiceTests {
 	private static final String NUMBER="0000000000000", PUBLIC_TEST_KEY="AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
-	@Autowired DataSource dataSource;
-	@Autowired IdentityCipher cipher;
+	// Spring 컨텍스트 없이 공유 테스트 MySQL 서버에 직접 접속한다. 각 테스트는 임시 스키마를 만들고 지운다.
+	private final DataSource dataSource = TestDatabase.serverDataSource();
+	private final IdentityCipher cipher = new IdentityCipher(PUBLIC_TEST_KEY);
 	@TempDir Path processDirectory;
 
 	@Test void previewDoesNotWriteAndApplyPreservesOtherDataAndIsIdempotent() throws Exception {
