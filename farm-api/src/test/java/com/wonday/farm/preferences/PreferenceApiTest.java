@@ -83,8 +83,9 @@ class PreferenceApiTest{
  }
  // 소스 정적 확인이다.
  @Test void securitySourceLimitsBothMethodsToWorkersAndKeepsCsrf()throws Exception{
-  var s=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"));
-  for(String m:List.of("GET","PUT"))assertThat(s).contains("HttpMethod."+m+", \"/api/me/job-preferences\").hasRole(\"WORKER\")");
+  String s=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/wonday/farm/auth/SecurityConfig.java"));
+  String declaration=s.replaceAll("\\s*\\R\\s*", "");
+  for(String m:List.of("GET","PUT"))assertThat(declaration).contains("HttpMethod."+m+", \"/api/me/job-preferences\").hasRole(\"WORKER\")");
   assertThat(s.lines().filter(l->l.contains("ignoringRequestMatchers"))).noneMatch(l->l.contains("job-preferences"));
  }
 }

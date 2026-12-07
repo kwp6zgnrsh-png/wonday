@@ -116,6 +116,20 @@ openssl rand -base64 32
 UUID 형식이 아닌 값을 설정하면 기동이 실패한다. 지정한 출금 계좌가 없거나 사용 불가하거나
 잔액이 부족한 경우에도 인증 입금 요청은 `503`으로 거부한다.
 
+### 1원 인증 만료·성공 결과 복구
+
+서버 전용 토큰으로 `POST /api/internal/one-won-verifications/{verificationRef}/resolve`를 호출한다. JSON 본문은 다음과 같다.
+
+```json
+{"externalMemberId": "42"}
+```
+
+호출 서비스와 외부 회원이 일치하는 인증만 처리한다. 고객 → 인증 순서로 잠그고 현재 상태를 다시 읽는다. `PENDING`이 만료 시각에 도달했다면 `EXPIRED`를 커밋하고, 이미 `VERIFIED`라면 저장된 성공 결과를 반환한다. 인증번호 확인·입금·실패 횟수 증가는 수행하지 않는다.
+
+200 응답은 `verificationRef`, `status`, `expiresAt`, `confirmation`을 포함하며 `Cache-Control: no-store`를 적용한다. `confirmation`은 성공 시 기존 확인 응답(`verificationRef`, `status`, `linkId`, `accountRef`, `verifiedAt`)이고 나머지 상태에서는 null이다. 기존 성공의 회원 연결이 철회·변경됐다면 복구를 거절한다. 반복 호출로 추가 입금이나 회원 연결을 생성하지 않는다.
+
+농업은 이 결과를 반영한 뒤 새 인증을 시작한다. 통신이 불명확한 경우 기존 인증을 임의 종료하지 않고 같은 대상의 복구를 재시도한다. 이 API를 먼저 배포한 뒤 농업의 만료 복구 변경을 적용한다. 추가 환경변수·마이그레이션은 없다.
+
 ### 보험사 공용 계좌
 
 보험료 수납과 보험금 지급에는 같은 보험사 소유 `INSURER_OPERATING` 계좌를 사용한다.

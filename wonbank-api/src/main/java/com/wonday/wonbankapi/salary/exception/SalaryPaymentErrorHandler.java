@@ -11,12 +11,18 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.wonbankapi.account.exception.AccountBalanceException;
 import com.wonday.wonbankapi.salary.api.SalaryPaymentApi;
+import com.wonday.wonbankapi.salary.api.SalaryPaymentResolutionApi;
 
-@RestControllerAdvice(assignableTypes = SalaryPaymentApi.class)
+@RestControllerAdvice(assignableTypes = {SalaryPaymentApi.class, SalaryPaymentResolutionApi.class})
 public class SalaryPaymentErrorHandler {
 
 	@ExceptionHandler(ResponseStatusException.class)
 	public ResponseEntity<ApiError> expected(ResponseStatusException exception) {
+		if (exception instanceof SalaryPaymentAttemptBlockedException) {
+			return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(new ApiError("SALARY_PAYMENT_ATTEMPT_BLOCKED", "이미 차단된 급여 지급 시도입니다."));
+		}
+
 		String code = switch (exception.getStatusCode().value()) {
 			case 400 -> "INVALID_REQUEST";
 			case 401 -> "INVALID_SERVICE_TOKEN";

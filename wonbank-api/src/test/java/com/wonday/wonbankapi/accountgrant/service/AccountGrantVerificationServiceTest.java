@@ -105,8 +105,7 @@ class AccountGrantVerificationServiceTest {
 		ReflectionTestUtils.setField(grant, "scope", scope);
 		givenAllResources();
 
-		AccountGrantVerificationResponse response = service.verify(request(scope));
-
+		AccountGrantVerificationResponse response = service.verify(ServiceCode.INSURANCE, request(scope));
 		assertThat(response.linkId()).isEqualTo(LINK_ID);
 		assertThat(response.externalMemberId()).isEqualTo(MEMBER_ID);
 		assertThat(response.customerRef()).isEqualTo(customer.getCustomerRef());
@@ -131,7 +130,8 @@ class AccountGrantVerificationServiceTest {
 		ReflectionTestUtils.setField(grant, "expiresAt", expiresAtUtc);
 		givenAllResources();
 
-		AccountGrantVerificationResponse response = service.verify(request(Scope.PREMIUM_PAYMENT));
+		AccountGrantVerificationResponse response = service.verify(ServiceCode.INSURANCE,
+			request(Scope.PREMIUM_PAYMENT));
 
 		assertThat(response.expiresAt()).isEqualTo(
 			expiresAtUtc.atOffset(ZoneOffset.UTC).withOffsetSameInstant(ZoneOffset.ofHours(9)));
@@ -142,7 +142,7 @@ class AccountGrantVerificationServiceTest {
 	void refreshesResourcesInLockOrder() {
 		givenAllResources();
 
-		service.verify(request(Scope.PREMIUM_PAYMENT));
+		service.verify(ServiceCode.INSURANCE, request(Scope.PREMIUM_PAYMENT));
 
 		InOrder order = inOrder(customers, links, accounts, grants, entityManager);
 
@@ -264,6 +264,63 @@ class AccountGrantVerificationServiceTest {
 		verifyNoInteractions(customers, links, accounts, grants, entityManager);
 	}
 
+	@ParameterizedTest
+	@EnumSource(value = Scope.class, names = {"SALARY_PAYMENT", "SALARY_RECEIVE"})
+	@DisplayName("농업 서버는 농업 연결에 속한 급여 출금·수령 동의를 검증한다")
+	void verifiesFarmGrant(Scope scope) {
+		ReflectionTestUtils.setField(link, "serviceCode", ServiceCode.FARM);
+		ReflectionTestUtils.setField(grant, "serviceCode", ServiceCode.FARM);
+		ReflectionTestUtils.setField(grant, "scope", scope);
+
+		VerificationTarget target = mock(VerificationTarget.class);
+
+		when(target.getCustomerId()).thenReturn(CUSTOMER_ID);
+		when(target.getId()).thenReturn(LINK_ID);
+
+		when(
+			links.findTargetByServiceCodeAndExternalMemberIdAndRevokedAtIsNull(ServiceCode.FARM, MEMBER_ID)).thenReturn(
+			Optional.of(target));
+
+		when(customers.findForAccountGrantById(CUSTOMER_ID)).thenReturn(Optional.of(customer));
+
+		when(links.findForGrantByIdAndCustomerId(LINK_ID, CUSTOMER_ID)).thenReturn(Optional.of(link));
+
+		when(accounts.findForGrantByAccountRefAndCustomerId(ACCOUNT_REF, CUSTOMER_ID)).thenReturn(Optional.of(account));
+
+		when(grants.findForVerificationByGrantRefAndCustomerId(GRANT_REF, CUSTOMER_ID)).thenReturn(Optional.of(grant));
+
+		AccountGrantVerificationResponse response = service.verify(ServiceCode.FARM, request(scope));
+
+		assertThat(response.linkId()).isEqualTo(LINK_ID);
+		assertThat(response.externalMemberId()).isEqualTo(MEMBER_ID);
+		assertThat(response.accountRef()).isEqualTo(ACCOUNT_REF);
+		assertThat(response.grantRef()).isEqualTo(GRANT_REF);
+		assertThat(response.scope()).isEqualTo(scope);
+
+		verify(links, never()).findTargetByServiceCodeAndExternalMemberIdAndRevokedAtIsNull(ServiceCode.INSURANCE,
+			MEMBER_ID);
+
+		verify(grants, never()).save(any(AccountAccessGrant.class));
+		verify(grants, never()).saveAndFlush(any(AccountAccessGrant.class));
+	}
+
+	@ParameterizedTest
+	@MethodSource("crossServiceScopes")
+	@DisplayName("호출 서버에 허용되지 않은 동의 목적은 DB 조회 전에 거절한다")
+	void rejectsCrossServiceScope(ServiceCode serviceCode, Scope scope) {
+		assertThatThrownBy(() -> service.verify(serviceCode, request(scope))).isInstanceOfSatisfying(
+			ResponseStatusException.class, exception -> assertThat(exception.getStatusCode().value()).isEqualTo(400));
+
+		verifyNoInteractions(customers, links, accounts, grants, entityManager);
+	}
+
+	static Stream<Arguments> crossServiceScopes() {
+		return Stream.of(Arguments.of(ServiceCode.FARM, Scope.PREMIUM_PAYMENT),
+			Arguments.of(ServiceCode.FARM, Scope.PAYOUT_RECEIVE),
+			Arguments.of(ServiceCode.INSURANCE, Scope.SALARY_PAYMENT),
+			Arguments.of(ServiceCode.INSURANCE, Scope.SALARY_RECEIVE));
+	}
+
 	private AccountGrantVerificationRequest request(Scope scope) {
 		return new AccountGrantVerificationRequest(MEMBER_ID, ACCOUNT_REF, GRANT_REF, scope);
 	}
@@ -298,7 +355,8 @@ class AccountGrantVerificationServiceTest {
 	}
 
 	private void assertStatus(AccountGrantVerificationRequest request, int expectedStatus) {
-		assertThatThrownBy(() -> service.verify(request)).isInstanceOfSatisfying(ResponseStatusException.class,
+		assertThatThrownBy(() -> service.verify(ServiceCode.INSURANCE, request)).isInstanceOfSatisfying(
+			ResponseStatusException.class,
 			exception -> assertThat(exception.getStatusCode().value()).isEqualTo(expectedStatus));
 	}
 }

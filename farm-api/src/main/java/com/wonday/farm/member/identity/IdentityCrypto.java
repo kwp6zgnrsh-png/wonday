@@ -85,8 +85,18 @@ public class IdentityCrypto {
 		}
 	}
 
-	// 명시적 이관의 무결성 확인용이다. 사용자 응답으로 복호화 번호를 반환하지 않는다.
-	public String decryptForMigration(long memberId, IdentityType type, String encoded) {
+	// 기존 이관 호출부와의 호환성을 유지한다.
+	public String decryptForMigration(
+		long memberId,
+		IdentityType type,
+		String encoded
+	) {
+		return decrypt(memberId, type, encoded);
+	}
+
+	// 저장된 식별번호를 서버 내부의 본인확인·이관에 사용한다.
+	// 복호화 번호를 사용자 응답이나 로그에 포함하지 않는다.
+	public String decrypt(long memberId, IdentityType type, String encoded) {
 		requireConfigured();
 		if (memberId <= 0 || type == null || encoded == null || !encoded.startsWith("v1:") || encoded.length() > 256) {
 			throw new IdentityCryptoUnavailableException();

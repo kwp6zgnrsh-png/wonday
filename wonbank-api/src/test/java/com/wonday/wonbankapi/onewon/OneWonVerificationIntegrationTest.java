@@ -56,6 +56,8 @@ import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink;
 import com.wonday.wonbankapi.memberlink.entity.ExternalMemberLink.ServiceCode;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.onewon.dto.OneWonConfirmResponse;
+import com.wonday.wonbankapi.onewon.service.OneWonRecoveryService;
+import com.wonday.wonbankapi.onewon.service.OneWonConfirmProcessor;
 import com.wonday.wonbankapi.onewon.dto.OneWonStartResponse;
 import com.wonday.wonbankapi.onewon.entity.OneWonVerification;
 import com.wonday.wonbankapi.onewon.entity.OneWonVerification.Status;
@@ -151,7 +153,7 @@ class OneWonVerificationIntegrationTest {
 	@Autowired
 	private PasswordEncoder encoder;
 
-	@Autowired
+	@MockitoSpyBean
 	private Clock clock;
 
 	@MockitoSpyBean
@@ -168,6 +170,12 @@ class OneWonVerificationIntegrationTest {
 
 	@MockitoSpyBean
 	private ObjectMapper objectMapper;
+
+	@MockitoSpyBean
+	private OneWonRecoveryService recoveryService;
+
+	@MockitoSpyBean
+	private OneWonConfirmProcessor confirmProcessor;
 
 	private BankCustomer customer;
 	private BankAccount source;
@@ -653,6 +661,110 @@ class OneWonVerificationIntegrationTest {
 		assertThat(verification(reference).getStatus()).isEqualTo(Status.VERIFIED);
 
 		assertOneWonTransactionAndEntries();
+	}
+
+	@Test
+	@DisplayName("복구 API는 만료 시각에 확인 없이 인증을 종료하고 실패 횟수·잔액·원장을 변경하지 않는다")
+	void resolvesExpiredPendingVerification() throws Exception {
+		String reference = startReference();
+		OneWonVerification before = verification(reference);
+		doReturn(before.getExpiresAt().toInstant(ZoneOffset.UTC)).when(clock).instant();
+		mvc.perform(post(API + "/{verificationRef}/resolve", reference)
+			.header("Authorization", "Bearer " + FARM_TOKEN).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"externalMemberId\":\"42\"}"))
+			.andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+			.andExpect(jsonPath("$.status").value("EXPIRED"))
+			.andExpect(jsonPath("$.confirmation").isEmpty());
+		assertThat(verification(reference).getStatus()).isEqualTo(Status.EXPIRED);
+		assertThat(verification(reference).getFailedAttempts()).isZero();
+		assertThat(balance(source)).isEqualTo(99L);
+		assertThat(balance(destination)).isEqualTo(1L);
+		assertOneWonTransactionAndEntries();
+		confirm(FARM_TOKEN, reference, "late-confirm", "42", CODE).andExpect(status().isGone());
+	}
+
+	@Test
+	@DisplayName("복구 API는 만료 시각 이후에도 기존 성공 결과를 코드 없이 반환하고 중복 입금하지 않는다")
+	void recoversConfirmedResultAfterExpiry() throws Exception {
+		String reference = startReference();
+		confirm(FARM_TOKEN, reference, "confirm-before-response-loss", "42", CODE).andExpect(status().isOk());
+		OneWonVerification completed = verification(reference);
+		doReturn(completed.getExpiresAt().plusSeconds(1).toInstant(ZoneOffset.UTC)).when(clock).instant();
+		for (int index = 0; index < 2; index++) {
+			mvc.perform(post(API + "/{verificationRef}/resolve", reference)
+				.header("Authorization", "Bearer " + FARM_TOKEN).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"externalMemberId\":\"42\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("VERIFIED"))
+				.andExpect(jsonPath("$.confirmation.linkId").value(completed.getLinkId()))
+				.andExpect(jsonPath("$.confirmation.accountRef").value(destination.getAccountRef()));
+		}
+		assertThat(verification(reference).getVersion()).isEqualTo(completed.getVersion());
+		assertThat(verification(reference).getFailedAttempts()).isZero();
+		assertThat(links.count()).isEqualTo(1L);
+		assertOneWonTransactionAndEntries();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"OTHER_SERVICE", "OTHER_MEMBER", "NO_TOKEN"})
+	@DisplayName("다른 서비스·회원과 비인증 호출자는 인증 복구 결과를 조회하거나 변경할 수 없다")
+	void isolatesRecoveryCaller(String caller) throws Exception {
+		String reference = startReference();
+		String token = caller.equals("OTHER_SERVICE") ? INSURANCE_TOKEN : FARM_TOKEN;
+		MockHttpServletRequestBuilder request = post(API + "/{verificationRef}/resolve", reference)
+			.contentType(MediaType.APPLICATION_JSON).content(caller.equals("OTHER_MEMBER")
+				? "{\"externalMemberId\":\"43\"}" : "{\"externalMemberId\":\"42\"}");
+		if (!caller.equals("NO_TOKEN")) request.header("Authorization", "Bearer " + token);
+		mvc.perform(request).andExpect(status().is(caller.equals("NO_TOKEN") ? 401 : 404));
+		assertThat(verification(reference).getStatus()).isEqualTo(Status.PENDING);
+		assertThat(verification(reference).getFailedAttempts()).isZero();
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	@DisplayName("인증 확인과 만료 정리가 경합하면 먼저 잠근 트랜잭션의 최종 상태를 따른다")
+	void serializesConfirmationAndExpiryRecovery(boolean confirmationFirst) throws Exception {
+		String reference = startReference();
+		java.time.Instant expires = verification(reference).getExpiresAt().toInstant(ZoneOffset.UTC);
+		CountDownLatch firstLocked = new CountDownLatch(1);
+		CountDownLatch release = new CountDownLatch(1);
+		org.mockito.stubbing.Answer<Object> pauseBeforeCommit = invocation -> {
+			Object response = invocation.callRealMethod();
+			firstLocked.countDown();
+			if (!release.await(15, TimeUnit.SECONDS)) throw new IllegalStateException("테스트 잠금 해제 시간 초과");
+			return response;
+		};
+		if (confirmationFirst) {
+			OneWonConfirmProcessor target = AopTestUtils.getUltimateTargetObject(confirmProcessor);
+			doAnswer(pauseBeforeCommit).when(target).confirm(any(), eq(reference), eq("42"), anyLong(), anyLong(), anyString());
+		} else {
+			doReturn(expires).when(clock).instant();
+			OneWonRecoveryService target = AopTestUtils.getUltimateTargetObject(recoveryService);
+			doAnswer(pauseBeforeCommit).when(target).recover(ServiceCode.FARM, reference, "42");
+		}
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Callable<MvcResult> resolve = () -> mvc.perform(post(API + "/{verificationRef}/resolve", reference)
+				.header("Authorization", "Bearer " + FARM_TOKEN).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"externalMemberId\":\"42\"}")).andReturn();
+			Callable<MvcResult> confirm = () -> confirm(FARM_TOKEN, reference, "confirmation-racing-expiry", "42", CODE).andReturn();
+			Future<MvcResult> first = executor.submit(confirmationFirst ? confirm : resolve);
+			assertThat(firstLocked.await(10, TimeUnit.SECONDS)).isTrue();
+			doReturn(expires).when(clock).instant();
+			Future<MvcResult> second = executor.submit(confirmationFirst ? resolve : confirm);
+			assertThatThrownBy(() -> second.get(200, TimeUnit.MILLISECONDS))
+				.isInstanceOf(java.util.concurrent.TimeoutException.class);
+			release.countDown();
+			assertThat(first.get(15, TimeUnit.SECONDS).getResponse().getStatus()).isEqualTo(200);
+			MvcResult secondResponse = second.get(15, TimeUnit.SECONDS);
+			assertThat(secondResponse.getResponse().getStatus()).isEqualTo(confirmationFirst ? 200 : 410);
+			assertThat(verification(reference).getStatus()).isEqualTo(confirmationFirst ? Status.VERIFIED : Status.EXPIRED);
+			assertThat(verification(reference).getFailedAttempts()).isZero();
+			assertThat(links.count()).isEqualTo(confirmationFirst ? 1L : 0L);
+			assertOneWonTransactionAndEntries();
+		} finally {
+			release.countDown();
+			executor.shutdownNow();
+		}
 	}
 
 	private ResultActions start(String key) throws Exception {

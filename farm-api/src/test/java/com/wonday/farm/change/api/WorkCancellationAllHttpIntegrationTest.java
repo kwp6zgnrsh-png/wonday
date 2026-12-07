@@ -65,6 +65,7 @@ class WorkCancellationAllHttpIntegrationTest extends FarmIntegrationTestSupport 
     @Autowired JdbcTemplate jdbc;
     @MockitoBean(name="insuranceChangeClock") Clock changeClock;
     @MockitoBean(name="workCompletionClock") Clock completionClock;
+    @MockitoBean(name="farmWonbankClock") Clock wonbankClock;
     // 정상 호출은 실제 저장소다. 롤백 시나리오만 늦은 저장 오류를 주입한다.
     @MockitoSpyBean WorkChangeVersionRepository versions;
     @MockitoSpyBean WorkCancellationReceiptRepository receipts;
@@ -84,6 +85,7 @@ class WorkCancellationAllHttpIntegrationTest extends FarmIntegrationTestSupport 
         start=date.atTime(8,0).atZone(ZoneId.of("Asia/Seoul")).toInstant();
         now.set(start.minusSeconds(3600));when(changeClock.instant()).thenAnswer(invocation -> now.get());
         when(completionClock.instant()).thenAnswer(invocation -> now.get());
+        when(wonbankClock.instant()).thenAnswer(invocation -> now.get());
         posting=insert("INSERT INTO job_posting (employer_id,title,description,crop_code,work_location,default_headcount,"
             + "default_daily_wage,time_zone,work_group_id,latitude,longitude) VALUES (?,'취소 통합 공고','변경 피드 검증',"
             + "'TEST-CROP','경기도 이천시 가상 작업지',10,120000,'Asia/Seoul','OPEN_FIELD_HARVEST',37.123456,127.123456)",employer.getId());

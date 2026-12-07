@@ -54,11 +54,12 @@ public class SalaryPaymentProcessor {
 	private final Clock clock;
 	private final String bankCode;
 	private final TransactionOutboxService outboxService;
+	private final SalaryPaymentControlService controlService;
 
 	public SalaryPaymentProcessor(BankCustomerRepository customers, ExternalMemberLinkRepository links,
 		BankAccountRepository accounts, AccountAccessGrantRepository grants, BankTransactionRepository transactions,
 		BankEntryRepository entries, TransactionOutboxService outboxService, Clock clock,
-		@Value("${wonbank.account.bank-code}") String bankCode) {
+		@Value("${wonbank.account.bank-code}") String bankCode, SalaryPaymentControlService controlService) {
 		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
 			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
 		}
@@ -72,6 +73,7 @@ public class SalaryPaymentProcessor {
 		this.outboxService = outboxService;
 		this.clock = clock;
 		this.bankCode = bankCode;
+		this.controlService = controlService;
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
@@ -81,6 +83,9 @@ public class SalaryPaymentProcessor {
 		}
 
 		Objects.requireNonNull(request, "급여 지급 요청이 필요합니다.");
+
+		// 지급과 이전 시도 정리 API가 같은 제어 행을 먼저 잠근다.
+		controlService.bindForPayment(request);
 
 		VerificationTarget employerTarget = findMemberTarget(request.employerExternalMemberId());
 

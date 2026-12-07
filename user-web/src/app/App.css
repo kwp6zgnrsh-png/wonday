@@ -1395,7 +1395,8 @@ dd {
 .enrollment-auto button { padding: 8px 10px; border: 1px solid #c9dfef; border-radius: 8px; background: #e8f3fb; color: #0067aa; font-size: 12px; }
 .enrollment-progress.compact ol {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
 }
 .enrollment-progress.compact li {
@@ -2199,6 +2200,12 @@ html { scrollbar-gutter: stable; }
 .insurance-my-action-card .primary { width: 100%; text-align: center; }
 .insurance .insurance-settings .primary { background: var(--brand); color: #fff; text-align: center; justify-content: center; }
 .insurance .insurance-settings .primary span { color: inherit; }
+.insurance-server-login :is(.primary, .text-button),
+.insurance-server-signup .insurance-signup-actions > .primary,
+.studio.insurance .phone button:is(.primary, .secondary) {
+  justify-content: center;
+  text-align: center;
+}
 .insurance-my-platform-details > summary { cursor: pointer; list-style: none; }
 .insurance-my-platform-details > summary::-webkit-details-marker { display: none; }
 .insurance-my-platform-details > summary:focus-visible { outline: 2px solid #0067aa; outline-offset: 3px; }

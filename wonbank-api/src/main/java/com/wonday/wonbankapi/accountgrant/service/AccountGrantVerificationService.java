@@ -51,14 +51,20 @@ public class AccountGrantVerificationService {
 	private final Clock clock;
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public AccountGrantVerificationResponse verify(AccountGrantVerificationRequest request) {
-		validateRequest(request);
+	public AccountGrantVerificationResponse verify(ServiceCode serviceCode, AccountGrantVerificationRequest request) {
+		if (serviceCode != ServiceCode.FARM && serviceCode != ServiceCode.INSURANCE) {
 
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "허용되지 않은 호출 서비스입니다.");
+		}
+
+		validateRequest(serviceCode, request);
+
+		// 아래 기존 코드는 유지
 		String accountRef = UUID.fromString(request.accountRef()).toString();
 		String grantRef = UUID.fromString(request.grantRef()).toString();
 
-		VerificationTarget target = links.findTargetByServiceCodeAndExternalMemberIdAndRevokedAtIsNull(
-			ServiceCode.INSURANCE, request.externalMemberId()).orElseThrow(this::notAuthorized);
+		VerificationTarget target = links.findTargetByServiceCodeAndExternalMemberIdAndRevokedAtIsNull(serviceCode,
+			request.externalMemberId()).orElseThrow(this::notAuthorized);
 
 		// 기존 동의 생성·철회와 동일하게 고객부터 잠근다.
 		BankCustomer customer = customers.findForAccountGrantById(target.getCustomerId())
@@ -76,8 +82,9 @@ public class AccountGrantVerificationService {
 
 		entityManager.refresh(link, LockModeType.PESSIMISTIC_WRITE);
 
-		if (!link.isActive() || link.getServiceCode() != ServiceCode.INSURANCE || !link.getExternalMemberId()
+		if (!link.isActive() || link.getServiceCode() != serviceCode || !link.getExternalMemberId()
 			.equals(request.externalMemberId())) {
+
 			throw notAuthorized();
 		}
 
@@ -100,12 +107,12 @@ public class AccountGrantVerificationService {
 			.truncatedTo(ChronoUnit.MICROS);
 
 		if (!grant.getCustomerId().equals(customer.getId()) || !grant.getLinkId().equals(link.getId())
-			|| !grant.getAccountId().equals(account.getId()) || grant.getServiceCode() != ServiceCode.INSURANCE
+			|| !grant.getAccountId().equals(account.getId()) || grant.getServiceCode() != serviceCode
 			|| grant.getScope() != request.scope() || !CONSENT_VERSION.equals(grant.getConsentVersion())
 			|| !grant.isUsableAt(checkedAtUtc)) {
+
 			throw notAuthorized();
 		}
-
 		OffsetDateTime expiresAt = grant.getExpiresAt() == null ? null : toKoreaTime(grant.getExpiresAt());
 
 		return new AccountGrantVerificationResponse(link.getId(), link.getExternalMemberId(), customer.getCustomerRef(),
@@ -113,8 +120,18 @@ public class AccountGrantVerificationService {
 			toKoreaTime(checkedAtUtc));
 	}
 
-	private void validateRequest(AccountGrantVerificationRequest request) {
-		if (request == null || (request.scope() != Scope.PREMIUM_PAYMENT && request.scope() != Scope.PAYOUT_RECEIVE)) {
+	private void validateRequest(ServiceCode serviceCode, AccountGrantVerificationRequest request) {
+		if (request == null) {
+			throw invalidRequest();
+		}
+
+		boolean allowedScope = switch (serviceCode) {
+			case FARM -> request.scope() == Scope.SALARY_PAYMENT || request.scope() == Scope.SALARY_RECEIVE;
+
+			case INSURANCE -> request.scope() == Scope.PREMIUM_PAYMENT || request.scope() == Scope.PAYOUT_RECEIVE;
+		};
+
+		if (!allowedScope) {
 			throw invalidRequest();
 		}
 
@@ -122,6 +139,7 @@ public class AccountGrantVerificationService {
 			long memberId = Long.parseLong(request.externalMemberId());
 
 			if (memberId <= 0 || !Long.toString(memberId).equals(request.externalMemberId())) {
+
 				throw invalidRequest();
 			}
 

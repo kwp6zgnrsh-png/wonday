@@ -12,15 +12,21 @@ public class SalaryAccountException extends RuntimeException {
 		this.code = code;
 	}
 
-	public HttpStatus status() { return status; }
-	public String code() { return code; }
+	public HttpStatus status() {
+		return status;
+	}
+
+	public String code() {
+		return code;
+	}
 
 	public static SalaryAccountException invalid() {
 		return new SalaryAccountException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "급여 계좌 입력값과 버전을 확인해 주세요.");
 	}
 
 	public static SalaryAccountException forbidden() {
-		return new SalaryAccountException(HttpStatus.FORBIDDEN, "WORKER_ROLE_REQUIRED", "근로자 본인만 급여 계좌를 관리할 수 있습니다.");
+		return new SalaryAccountException(HttpStatus.FORBIDDEN, "FARM_MEMBER_ROLE_REQUIRED",
+			"고용주와 근로자 본인만 급여 계좌를 관리할 수 있습니다.");
 	}
 
 	public static SalaryAccountException conflict() {

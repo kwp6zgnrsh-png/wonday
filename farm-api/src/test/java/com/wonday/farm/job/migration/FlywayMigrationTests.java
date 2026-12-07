@@ -17,7 +17,7 @@ import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V23을 적용해 결과를 확인한다.
+// 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V28을 적용해 결과를 확인한다.
 @Tag("integration")
 @org.junit.jupiter.api.parallel.ResourceLock("farm-integration-mysql")
 @org.junit.jupiter.api.parallel.Execution(org.junit.jupiter.api.parallel.ExecutionMode.SAME_THREAD)
@@ -26,13 +26,13 @@ class FlywayMigrationTests {
 	void dropOwnedSchemas() throws SQLException { MySqlTestDatabase.dropCreatedSchemas(); }
 
 	@Test
-	void emptyDatabaseAppliesV1ThroughV23() throws Exception {
+	void emptyDatabaseAppliesV1ThroughV28() throws Exception {
 		String schema = newSchema("mig_empty");
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(23);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23");
+		assertThat(result.migrationsExecuted).isEqualTo(28);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
 			assertColumn(connection, schema, "job_posting", "time_zone", "varchar(64)", "YES", null);
 			assertColumn(connection, schema, "work_schedule", "terms_version", "int", "NO", "1");
@@ -68,7 +68,7 @@ class FlywayMigrationTests {
 	}
 
 	@Test
-	void existingV3DataIsPreservedAndUpgradedThroughV23() throws Exception {
+	void existingV3DataIsPreservedAndUpgradedThroughV28() throws Exception {
 		String schema = newSchema("mig_upgrade");
 		assertThat(flyway(schema, "3").migrate().success).isTrue();
 		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3");
@@ -90,8 +90,8 @@ class FlywayMigrationTests {
 		MigrateResult result = flyway(schema, null).migrate();
 
 		assertThat(result.success).isTrue();
-		assertThat(result.migrationsExecuted).isEqualTo(20);
-		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23");
+		assertThat(result.migrationsExecuted).isEqualTo(25);
+		assertThat(appliedVersions(schema)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28");
 		try (Connection connection = MySqlTestDatabase.rootConnection(schema); Statement sql = connection.createStatement()) {
 			assertIdentityColumns(connection, schema);
             assertColumn(connection, schema, "job_posting", "province_code", "varchar(2)", "YES", null);
@@ -207,16 +207,16 @@ class FlywayMigrationTests {
     }
 
     @Test
-    void existingV19DatabaseAppliesV20ThenV21ThenV22ThenV23() throws Exception {
+    void existingV19DatabaseUpgradesThroughV28() throws Exception {
         String schema = newSchema("mig_v19_resume");
         assertThat(flyway(schema, "19").migrate().success).isTrue();
         assertThat(appliedVersions(schema)).containsExactlyElementsOf(
             java.util.stream.IntStream.rangeClosed(1, 19).mapToObj(Integer::toString).toList());
         MigrateResult result = flyway(schema, null).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(4);
+        assertThat(result.migrationsExecuted).isEqualTo(9);
         assertThat(appliedVersions(schema)).containsExactlyElementsOf(
-            java.util.stream.IntStream.rangeClosed(1, 23).mapToObj(Integer::toString).toList());
+            java.util.stream.IntStream.rangeClosed(1, 28).mapToObj(Integer::toString).toList());
         try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
             assertEmptyFavorites(connection);
             assertEmptyResume(connection, schema);
@@ -226,14 +226,14 @@ class FlywayMigrationTests {
     }
 
     @Test
-    void existingV21DatabaseAppliesPreferencesAndNotifications() throws Exception {
+    void existingV21DatabaseUpgradesThroughV28() throws Exception {
         String schema = newSchema("mig_v21_preferences");
         assertThat(flyway(schema, "21").migrate().success).isTrue();
         MigrateResult result = flyway(schema, null).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(2);
+        assertThat(result.migrationsExecuted).isEqualTo(7);
         assertThat(appliedVersions(schema)).containsExactlyElementsOf(
-            java.util.stream.IntStream.rangeClosed(1, 23).mapToObj(Integer::toString).toList());
+            java.util.stream.IntStream.rangeClosed(1, 28).mapToObj(Integer::toString).toList());
         try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
             assertEmptyResume(connection, schema);
             assertEmptyPreferences(connection, schema);
@@ -255,16 +255,16 @@ class FlywayMigrationTests {
     }
 
     @Test
-    void existingV22DatabaseAppliesOnlyNotificationsMigration() throws Exception {
+    void existingV22DatabaseUpgradesThroughV28() throws Exception {
         String schema = newSchema("mig_v22_notifications");
         assertThat(flyway(schema, "22").migrate().success).isTrue();
         assertThat(appliedVersions(schema)).containsExactlyElementsOf(
             java.util.stream.IntStream.rangeClosed(1, 22).mapToObj(Integer::toString).toList());
         MigrateResult result = flyway(schema, null).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(1);
+        assertThat(result.migrationsExecuted).isEqualTo(6);
         assertThat(appliedVersions(schema)).containsExactlyElementsOf(
-            java.util.stream.IntStream.rangeClosed(1, 23).mapToObj(Integer::toString).toList());
+            java.util.stream.IntStream.rangeClosed(1, 28).mapToObj(Integer::toString).toList());
         try (Connection connection = MySqlTestDatabase.rootConnection(schema)) {
             assertEmptyPreferences(connection, schema);
             assertEmptyNotifications(connection, schema);

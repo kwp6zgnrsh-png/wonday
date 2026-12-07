@@ -5,7 +5,7 @@ installDom();
 const React=await import('react');
 const {createRoot}=await import('react-dom/client');
 const vite=await viteServer();after(()=>vite.close());
-const {default:History}=await vite.ssrLoadModule('/vendor/won-banking-web/src/TransferHistory.tsx');
+const {default:History}=await vite.ssrLoadModule('/src/domains/banking/TransferHistory.tsx');
 test('transaction balances, totals, detail and withdrawal filter work',async()=>{
  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
  const press=async(el)=>React.act(async()=>{click(el);await flush();});
@@ -44,7 +44,7 @@ test('transaction balances, totals, detail and withdrawal filter work',async()=>
 });
 
 test('ledger balances agree with current summary and remain tied to transaction ids',async()=>{
- const {entries,currentBalance}=await vite.ssrLoadModule('/vendor/won-banking-web/src/transferLedger.ts');
+ const {entries,currentBalance}=await vite.ssrLoadModule('/src/domains/banking/transferLedger.ts');
  assert.equal(currentBalance,351899);assert.equal(entries[0].balance,currentBalance);
  assert.deepEqual([...entries].reverse().map(e=>e.balance),[121899,231899,351899]);
  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
