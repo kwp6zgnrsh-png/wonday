@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { installDom, flush, click, viteServer } from './farm-login-support.mjs';
+import { installDom, flush, click, setInput, viteServer } from './farm-login-support.mjs';
+
+import { installBankingFetch, BANK_CUSTOMER, BANK_ACCOUNT, BANK_CREDENTIALS } from './banking-api-support.mjs';
 
 installDom();
 window.matchMedia ??= () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
@@ -11,6 +13,7 @@ after(() => vite.close());
 const { default: BankingScreen } = await vite.ssrLoadModule('/src/domains/banking/BankingScreen.tsx');
 
 test('banking mounts directly, preserves honey actions, and can reopen in global mode', async () => {
+  const bank = installBankingFetch();
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
@@ -74,6 +77,7 @@ test('banking mounts directly, preserves honey actions, and can reopen in global
     await React.act(async () => { click(pay); await flush(); });
     assert.equal(paid, 1);
     assert.equal(window.location.href, originalUrl);
+    bank.setMember(null);
     await React.act(async () => { root.render(React.createElement(BankingScreen, { global: true, initialHoney: false })); await flush(10); });
     assert.ok(shadow.querySelector('.global-registration'));
     assert.equal(shadow.querySelector('.honey-screen'), null);
@@ -87,18 +91,16 @@ test('banking mounts directly, preserves honey actions, and can reopen in global
   }
 });
 
-test('automatic login shows WON splash then opens banking home', async () => {
+test('server session opens the banking home with backend data', async () => {
+  installBankingFetch();
   const originalObserver=globalThis.IntersectionObserver;
   globalThis.IntersectionObserver=class { observe(){} disconnect(){} };
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
   try {
     await React.act(async()=>{root.render(React.createElement(BankingScreen,{global:false,initialHoney:false}));await flush(10);});
     const shadow=host.firstElementChild.shadowRoot;
-    await React.act(async()=>{click(shadow.querySelector('.welcome-content .login-link'));await flush();});
-    const splash=shadow.querySelector('.won-login-splash');
-    assert.ok(splash);assert.ok(splash.querySelector('.won-splash-dot'));assert.ok(splash.querySelector('.won-splash-track'));
+    assert.equal(shadow.querySelector('.bank-balance-history strong').textContent, BANK_ACCOUNT.balance.toLocaleString() + ' 원');
     assert.equal(shadow.querySelector('.global-face-scan'),null);
-    await React.act(async()=>{await new Promise(resolve=>setTimeout(resolve,2500));await flush();});
     assert.equal(shadow.querySelector('.won-login-splash'),null);
     assert.ok(shadow.querySelector('.won-reference-home'));
     assert.equal(shadow.querySelectorAll('.bank-recommend-icon img').length,6);
@@ -118,6 +120,7 @@ test('automatic login shows WON splash then opens banking home', async () => {
 
 for (const language of ['English', '한국어']) {
   test(`global registration keeps SMS verification and loading separate in ${language}`, async () => {
+    const bank = installBankingFetch({ authenticated: false });
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
@@ -157,6 +160,7 @@ for (const language of ['English', '한국어']) {
       input.value = '000000';
       await press(verify);
       assert.equal(shadow.querySelector('.global-verification-loading'), null);
+      bank.setMember(BANK_CUSTOMER);
       input.value = '123456';
       await press(verify);
       assert.ok(shadow.querySelector('.global-verification-loading .won-splash-symbol'));
@@ -183,7 +187,8 @@ for (const language of ['English', '한국어']) {
   });
 }
 
-test('global automatic login uses the WON splash and reveals the home after completion', async () => {
+test('global ID login opens the home and preserves regional job filters', async () => {
+  installBankingFetch({ authenticated: false });
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
@@ -198,10 +203,20 @@ test('global automatic login uses the WON splash and reveals the home after comp
     await press(shadow.querySelector('.global-footer .global-primary'));
     await press([...shadow.querySelectorAll('.global-languages button')].find(button => button.textContent.endsWith('English')));
     await press(shadow.querySelector('.global-login button'));
-    assert.ok(shadow.querySelector('.won-login-splash'));
-    assert.equal(shadow.querySelector('.global-registration').style.display, 'none');
+    await press(shadow.querySelector('.bank-login-other'));
+    await press([...shadow.querySelectorAll('.bank-login-method')].at(-1));
+    await React.act(async () => {
+      setInput(shadow.querySelector('[name=loginId]'), BANK_CREDENTIALS.loginId);
+      setInput(shadow.querySelector('[name=password]'), BANK_CREDENTIALS.password);
+      await flush();
+    });
+    await React.act(async () => {
+      shadow.querySelector('.bank-login-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+      await flush(15);
+    });
+    assert.ok(shadow.querySelector('.global-home'));
+    assert.equal(shadow.querySelector('.global-registration'), null);
     assert.equal(shadow.querySelector('.global-face-scan'), null);
-    await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 2500)); await flush(10); });
     assert.equal(shadow.querySelector('.won-login-splash'), null);
     assert.ok(shadow.querySelector('.global-home'));
     assert.equal(shadow.querySelector('.global-home').style.display, '');

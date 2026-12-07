@@ -13,6 +13,7 @@ import { InsuranceLogin, InsuranceSignup, InsuranceAuthMessage } from "../domain
 import IphoneDock from "./components/IphoneDock";
 import IphoneHomeWidgets from "./components/IphoneHomeWidgets";
 import WooriBankingApp from "../domains/banking/WooriBankingApp";
+import BankTransactionNotification from "../domains/banking/BankTransactionNotification";
 import wonBankingIcon from "../domains/banking/assets/won-banking-icon.png";
 import wonGlobalIcon from "../domains/banking/assets/won-global-icon.png";
 import FarmEmployerPostingDetail, { FarmEmployerQueryNotice } from "../domains/farm/components/FarmEmployerPostingDetail";
@@ -989,6 +990,7 @@ function App() {
         </div>
       </aside>
       <main className={"phone " + (app === "home" ? "launcher" : app === "banking" || app === "global" ? "won-phone" : isEnrolling ? "enrolling" : "") + (largeText ? app === "insurance" ? " insurance-large-text" : app === "farm" ? " farm-large-text" : "" : "")}>
+        <BankTransactionNotification />
         <div className="status-bar" role="group" aria-label="기기 상태 미리보기">
           <b className="status-time">9:41</b>
           <span className="island" aria-hidden="true" />

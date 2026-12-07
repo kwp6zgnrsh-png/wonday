@@ -1,0 +1,36 @@
+/* 문자와 입출금 배너에 같은 유리 재질을 사용한다. Shadow DOM에도 이 파일을 주입한다. */
+.bank-signup-sms-notification,
+.phone > .bank-transaction-notification {
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .57);
+  border-radius: 28px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .43), rgba(255, 255, 255, .09) 48%, rgba(220, 233, 239, .19)),
+    rgba(218, 228, 232, .38);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    0 10px 28px rgba(24, 43, 57, .15),
+    0 2px 5px rgba(24, 43, 57, .05),
+    inset 0 2px 2px rgba(255, 255, 255, .78),
+    inset 1px 0 1px rgba(255, 255, 255, .48),
+    inset 0 -1px 2px rgba(78, 104, 116, .18);
+}
+.bank-signup-sms-notification::before,
+.phone > .bank-transaction-notification::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-top-color: rgba(255, 255, 255, .66);
+  border-bottom-color: rgba(255, 255, 255, .35);
+  background: linear-gradient(110deg, rgba(255, 255, 255, .16), transparent 35%, transparent 70%, rgba(255, 255, 255, .12));
+  pointer-events: none;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bank-signup-sms-notification,
+  .phone > .bank-transaction-notification { background: rgba(235, 241, 244, .95); }
+}

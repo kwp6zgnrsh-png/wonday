@@ -1,0 +1,20 @@
+.phone > .bank-transaction-notification {
+  position: absolute; z-index: 10000; top: 45px; left: 9px; right: 9px;
+  display: flex; align-items: center; gap: 10px; padding: 13px 12px;
+  color: #171b24;
+  pointer-events: none; font-family: inherit;
+  animation: bank-transaction-arrive .4s cubic-bezier(.2, .8, .2, 1) both;
+}
+.bank-transaction-notification > img { width: 43px; height: 43px; flex: 0 0 43px; border-radius: 12px; object-fit: cover; }
+.bank-transaction-notification .bank-transaction-notification-copy { min-width: 0; flex: 1; }
+.bank-transaction-notification .bank-transaction-notification-heading { display: flex; align-items: baseline; gap: 6px; }
+.bank-transaction-notification .bank-transaction-notification-heading strong { font-size: 13px; font-weight: 700; letter-spacing: -.5px; }
+.bank-transaction-notification .bank-transaction-notification-heading > span { margin-left: auto; white-space: nowrap; font-size: 11px; color: #73767d; }
+.phone > .bank-transaction-notification p { margin: 2px 0 0; color: #252932; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.bank-transaction-notification p.bank-transaction-notification-meta { font-size: 11px; color: #555c66; }
+.phone > .bank-transaction-notification.is-leaving { animation: bank-transaction-leave .35s ease-in both; }
+@keyframes bank-transaction-arrive { from { opacity: 0; transform: translateY(calc(-100% - 20px)); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bank-transaction-leave { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(calc(-100% - 20px)); } }
+@media (prefers-reduced-motion: reduce) {
+  .phone > .bank-transaction-notification, .phone > .bank-transaction-notification.is-leaving { animation: none; }
+}

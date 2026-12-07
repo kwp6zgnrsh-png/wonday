@@ -1,0 +1,83 @@
+import { test, expect } from '@playwright/test';
+import { mockBankingBackend } from './banking-api-fixture.mjs';
+import { BANK_ACCOUNT, BANK_CUSTOMER } from '../banking-api-support.mjs';
+const opened = { accountRef: BANK_ACCOUNT.accountRef, bankCode: '020', accountNumber: '1002-111-123456', accountType: 'CUSTOMER', currency: 'KRW', balance: 0, status: 'ACTIVE' };
+const next = page => page.locator('.bank-opening-footer button').click();
+async function setup(page, failed = false) {
+  await mockBankingBackend(page, { session: 'authenticated' });
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await page.route('https://fonts.gstatic.com/**', route => route.abort());
+  const writes = []; let accounts = [];
+  await page.route('**/api/wonbank/accounts', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(accounts) });
+    writes.push(route.request().postData());
+    expect(route.request().headers()['x-csrf-token']).toBe('browser-csrf-test');
+    if (!failed) accounts = [{ ...BANK_ACCOUNT, balance: 0 }];
+    await route.fulfill({ status: failed ? 503 : 201, contentType: 'application/json', body: JSON.stringify(failed ? {} : opened) });
+  });
+  await page.goto('/tests/browser/banking-harness.html');
+  await expect(page.locator('.bank-account-empty')).toBeVisible();
+  await expect(page.locator('.bank-balance-card')).toHaveCount(0);
+  await expect(page.locator('.bank-scene-controls')).toHaveCount(0);
+  await expect(page.locator('.bank-account-empty .bank-open-account')).toBeInViewport();
+  await page.screenshot({ path: `/tmp/wonday-bank-empty-home-${page.viewportSize().width}.png` });
+  await page.locator('.bank-open-account').click();
+  return writes;
+}
+async function toReview(page, width) {
+  await expect(page.getByRole('heading', { name: '일상의 금융을 하나의 통장으로', exact: true })).toBeVisible();
+  await page.screenshot({ path: `/tmp/wonday-account-opening-product-${width}.png` });
+  await next(page);
+  await expect(page.locator('.bank-opening-footer button')).toBeDisabled();
+  await page.getByRole('button', { name: '예금거래 기본사항 동의 자세히 보기', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.bank-opening-footer button')).toBeDisabled();
+  await page.getByRole('button', { name: '필수 항목 전체 동의' }).click();
+  await next(page);
+  await page.getByLabel('통신사', { exact: true }).selectOption('SKT');
+  await expect(page.getByLabel('휴대폰 번호', { exact: true })).toHaveValue('010-1234-5678');
+  await next(page);
+  await expect(page.locator('.bank-signup-message-code')).toBeVisible();
+  const code = await page.locator('.bank-signup-message-code').textContent();
+  await page.getByLabel('인증번호', { exact: true }).fill(code); await next(page);
+  await page.getByLabel('주소', { exact: true }).fill('서울시 개설 확인 주소');
+  await page.getByLabel('직업', { exact: true }).selectOption('농업 종사자');
+  await page.getByLabel('거래목적', { exact: true }).selectOption('급여 수령');
+  await next(page);
+  await expect(page.locator('.bank-identity-preview')).toBeVisible();
+  expect((await page.locator('.bank-opening-content').textContent()).replace(BANK_CUSTOMER.name, '')).not.toMatch(/테스트|예시|체험|가상|견본/);
+  await page.screenshot({ path: `/tmp/wonday-account-opening-identity-${width}.png` });
+  await page.getByLabel('위 정보를 확인했어요').check(); await next(page);
+  await expect(page.getByText('입력한 계좌 비밀번호는 별도로 저장하지 않으며, 다음 단계로 이동하면 삭제됩니다.', { exact: true })).toHaveCount(0);
+  await page.getByLabel('계좌 비밀번호', { exact: true }).fill('1234');
+  await page.getByLabel('계좌 비밀번호 확인', { exact: true }).fill('1235');
+  await expect(page.locator('.bank-opening-footer button')).toBeDisabled();
+  await page.getByLabel('계좌 비밀번호 확인', { exact: true }).fill('1234'); await next(page);
+  await expect(page.getByRole('heading', { name: '개설 내용을 확인해 주세요', exact: true })).toBeVisible();
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  await page.screenshot({ path: `/tmp/wonday-account-opening-review-${width}.png` });
+}
+for (const width of [320, 390]) test(`계좌 개설 전체 화면과 실제 API 반영 (${width}px)`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  const writes = await setup(page);
+  await toReview(page, width);
+  expect(writes).toEqual([]); await next(page);
+  await expect(page.getByRole('heading', { name: '통장 개설이 완료되었어요', exact: true })).toBeVisible();
+  await expect(page.locator('.bank-opening-result')).toContainText(opened.accountNumber);
+  expect(writes).toEqual([null]);
+  await page.screenshot({ path: `/tmp/wonday-account-opening-complete-${width}.png` });
+  const bounds = await page.locator('.bank-account-opening').boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+  await next(page);
+  await expect(page.locator('.bank-balance-history strong')).toHaveText('0 원');
+});
+test('개설 응답 불명은 추가 POST 없이 계좌 목록 확인으로 이동한다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const writes = await setup(page, true); await toReview(page, 390); await next(page);
+  await expect(page.getByText('개설 결과를 확인하지 못했어요. 추가 요청 전에 계좌 목록을 확인해 주세요.')).toBeVisible();
+  expect(writes).toEqual([null]);
+  await page.getByRole('button', { name: '계좌 목록 확인하기', exact: true }).click();
+  await expect(page.locator('.won-reference-home')).toBeVisible(); expect(writes).toEqual([null]);
+});

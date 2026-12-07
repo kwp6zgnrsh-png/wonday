@@ -350,7 +350,9 @@ describe("개발 프록시 vite.config.ts (설정값·rewrite 함수만)", () =>
       "/api/insurance/products": ["/api/insurance/products", "/api/products"],
       "/api/insurance/auth/": ["/api/insurance/auth/login", "/api/auth/login"],
     };
-    assert.deepEqual(Object.keys(proxy).sort(), ["/api/farm/", ...Object.keys(expected)].sort());
+    assert.deepEqual(Object.keys(proxy).sort(), ["/api/farm/", "/api/wonbank/", ...Object.keys(expected)].sort());
+    assert.equal(proxy["/api/wonbank/"].rewrite("/api/wonbank/auth/me"), "/api/auth/me");
+    assert.equal(proxy["/api/wonbank/"].rewrite("/api/wonbank/accounts?next=/api/wonbank/"), "/api/accounts?next=/api/wonbank/");
     for (const [key, [input, output]] of Object.entries(expected)) {
       assert.equal(proxy[key].target, "http://127.0.0.1:8080", key);
       assert.equal(proxy[key].rewrite(input), output, key);

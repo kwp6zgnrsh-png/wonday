@@ -3,7 +3,23 @@ import BankMenuArtwork from "./BankMenuArtwork";
 import artwork from './optimized-artwork.js';
 import GlobalPermissionIcon from "./GlobalPermissionIcon";
 import BankCategoryIcon from "./BankCategoryIcon";
-import { currentBalance } from "./transferLedger";
+import BankingSessionProvider from "./BankingSessionProvider";
+import { useBankingSession } from "./BankingSessionContext";
+import BankAccountPanelContent from "./BankAccountPanelContent";
+import WonLoginSplash from "./WonLoginSplash";
+import BankLogin from "./BankLogin";
+import BankSignup from "./BankSignup";
+import AccountOpeningFlow from "./AccountOpeningFlow";
+import BankAccountEmptyCard from "./BankAccountEmptyCard";
+import BankTransferFlow from "./BankTransferFlow";
+import BankNotificationCenter from "./BankNotificationCenter";
+import BankNotificationBell from "./BankNotificationBell";
+import { readPendingTransfer } from "./pendingTransfer";
+import IdentityDocumentPreview from "./IdentityDocumentPreview";
+import IdentityNumberInput from "./IdentityNumberInput";
+import { formatSignupPhone } from "./signupFormatting";
+import { useFrontendSms } from "./useFrontendSms";
+import FrontendSmsNotification from "./FrontendSmsNotification";
 import BankHeaderIcon from "./BankHeaderIcon";
 import RecommendServiceIcon from "./RecommendServiceIcon";
 import { installUnavailableBankingActions } from "./unavailableBankingActions";
@@ -56,7 +72,7 @@ export function mountBanking(document, window) {
         });
       },
       v = e => {
-        d(t => [e, ...t.filter(t => t !== e)].slice(0, 4)), e === `우리 WON데이 보험` || e === `이체내역조회` || e === "꿀머니 혜택" ? r(e) : p(e);
+        d(t => [e, ...t.filter(t => t !== e)].slice(0, 4)), e === `우리 WON데이 보험` || e === `이체내역조회` || e === "꿀머니 혜택" || e === `입출금/예금/적금` || e === `즉시/예약이체` ? r(e) : p(e);
       },
       b = w.map(([e, t, n]) => ({
         title: e,
@@ -258,7 +274,9 @@ export function mountBanking(document, window) {
             children: `×`
           }), (0, x.jsx)(`h2`, {
             children: f
-          }), (0, x.jsxs)(`p`, {
+          }), f === `전체계좌조회` ? (0, x.jsx)(BankAccountPanelContent, {
+            title: f, onClose: () => p(``)
+          }) : (0, x.jsxs)(`p`, {
             children: [e || `김우리`, `님, 로그인된 체험 화면이에요.`, (0, x.jsx)(`br`, {}), `실제 금융 거래는 연결되지 않아요.`]
           }), (0, x.jsx)(`button`, {
             className: `bank-service-notice-confirm`,
@@ -363,6 +381,12 @@ export function mountBanking(document, window) {
     account: t,
     onLogout: n
   }) {
+    const bank = useBankingSession();
+    const [openingAccount, setOpeningAccount] = (0, y.useState)(false);
+    const [transferOpen, setTransferOpen] = (0, y.useState)(false);
+    const [notificationsOpen, setNotificationsOpen] = (0, y.useState)(false);
+    const [notificationTarget, setNotificationTarget] = (0, y.useState)(null);
+    const hasPendingTransfer = Boolean(bank.customer && readPendingTransfer(bank.customer.customerRef));
     let [r, i] = (0, y.useState)(!1),
       [a, o] = (0, y.useState)(!1),
       [s, c] = (0, y.useState)(!0),
@@ -371,6 +395,9 @@ export function mountBanking(document, window) {
       h = (0, y.useRef)(null),
       [g, _] = (0, y.useState)(!1),
       v = e => {
+        if (e === `알림`) { setNotificationsOpen(true); return; }
+        if (e === `이체`) { setTransferOpen(true); return; }
+        if (e === `상품` || e === `계좌 개설`) { setOpeningAccount(true); return; }
         if (e === "꿀머니") {
           setHoneyOpen(true);
           return;
@@ -404,9 +431,27 @@ export function mountBanking(document, window) {
         onBack: () => setHoneyOpen(false)
       })
     });
+    if (notificationsOpen) return (0, x.jsx)(BankNotificationCenter, {
+      onClose: () => setNotificationsOpen(false),
+      onTransaction: row => { setNotificationTarget(row); setNotificationsOpen(false); S(true); }
+    }, bank.customer?.customerRef);
+    if (transferOpen) return (0, x.jsx)(BankTransferFlow, {
+      onClose: refresh => { setTransferOpen(false); if (refresh) void bank.refresh(); }
+    }, bank.customer?.customerRef);
+    if (openingAccount) return (0, x.jsx)(AccountOpeningFlow, {
+      onClose: (account, checkAccounts = false) => {
+        setOpeningAccount(false);
+        if (account || checkAccounts) {
+          void bank.refresh().then(() => { if (account) bank.selectAccount(account.accountRef); });
+        }
+      }
+    }, bank.customer?.customerRef);
     if (b) return (0, x.jsx)(TransferHistory, {
-      onClose: () => S(!1)
-    });
+      notificationTarget,
+      manageAccounts: true,
+      onTransfer: () => setTransferOpen(true),
+      onClose: () => { S(false); if (notificationTarget) { setNotificationTarget(null); setNotificationsOpen(true); } }
+    }, bank.account?.accountRef);
     if (g) return (0, x.jsxs)("div", {
       className: "bank-home-page-stack",
       children: [(0, x.jsx)(BankingMenu, {
@@ -415,7 +460,7 @@ export function mountBanking(document, window) {
         onClose: () => _(!1),
         onLogout: n,
         onSelect: selection => {
-          if (selection === "꿀머니 혜택") setHoneyOpen(true);else if (selection === "이체내역조회") S(!0);else if (selection === "우리 WON데이 보험") window.parent.postMessage({
+          if (selection === `알림`) { _(!1); setNotificationsOpen(true); } else if (selection === `즉시/예약이체`) { _(!1); setTransferOpen(true); } else if (selection === `입출금/예금/적금`) { _(!1); setOpeningAccount(true); } else if (selection === "꿀머니 혜택") setHoneyOpen(true);else if (selection === "이체내역조회") S(!0);else if (selection === "우리 WON데이 보험") window.parent.postMessage({
             type: "wonday:open-insurance"
           }, window.location.origin);
         }
@@ -424,7 +469,7 @@ export function mountBanking(document, window) {
     return (0, x.jsxs)("div", {
       className: "bank-home-page-stack",
       children: [(0, x.jsxs)(`div`, {
-        className: `won-reference-home ${r ? `easy` : ``}`,
+        className: `won-reference-home ${r ? `easy` : ``} ${bank.accountsReady && bank.accounts.length === 0 ? `has-no-accounts` : ``}`,
         inert: honeyOpen,
         children: [(0, x.jsxs)(`header`, {
           className: `bank-home-header`,
@@ -441,7 +486,7 @@ export function mountBanking(document, window) {
             })]
           }), (0, x.jsx)(`div`, {
             className: `bank-header-actions`,
-            children: [[`wallet`, `지갑`], [`ai`, `AI 상담`], [`bell`, `알림`], [`menu`, `전체메뉴`]].map(([e, t]) => (0, x.jsxs)(`button`, {
+            children: [[`wallet`, `지갑`], [`ai`, `AI 상담`], [`bell`, `알림`], [`menu`, `전체메뉴`]].map(([e, t]) => e === `bell` ? (0, x.jsx)(BankNotificationBell, { onClick: () => v(t) }, e) : (0, x.jsxs)(`button`, {
               className: e === `menu` ? `bank-menu-invite` : void 0,
               "aria-label": t,
               onClick: () => v(t),
@@ -454,7 +499,10 @@ export function mountBanking(document, window) {
           className: `bank-home-scroll`,
           ref: h,
           onScroll: event => setHomeScrolled(event.currentTarget.scrollTop > 64),
-          children: [(0, x.jsxs)(`section`, {
+          children: [hasPendingTransfer && (0, x.jsx)(`button`, {
+            className: `bank-transfer-pending-banner`, "data-banking-available": true,
+            onClick: () => setTransferOpen(true), children: `진행 중인 이체 결과 확인하기 ›`
+          }), (0, x.jsxs)(`section`, {
             className: `bank-hero`,
             children: [s && (0, x.jsxs)(`div`, {
               className: `bank-promo`,
@@ -503,7 +551,7 @@ export function mountBanking(document, window) {
                 className: `scene-dots`,
                 children: [(0, x.jsx)(`b`, {}), (0, x.jsx)(`i`, {}), (0, x.jsx)(`i`, {})]
               })]
-            }), (0, x.jsxs)(`div`, {
+            }), !(bank.accountsReady && bank.accounts.length === 0) && (0, x.jsxs)(`div`, {
               className: `bank-scene-controls`,
               children: [(0, x.jsxs)("button", {
                 type: "button",
@@ -524,7 +572,9 @@ export function mountBanking(document, window) {
                   className: `bank-switch ${a ? `on` : ``}`
                 })]
               })]
-            }), (0, x.jsxs)(`section`, {
+            }), bank.accountsReady && bank.accounts.length === 0 ? (0, x.jsx)(BankAccountEmptyCard, {
+              onOpen: () => setOpeningAccount(true)
+            }) : (0, x.jsxs)(`section`, {
               className: `bank-balance-card`,
               children: [(0, x.jsxs)(`div`, {
                 className: `bank-account-top`,
@@ -536,9 +586,9 @@ export function mountBanking(document, window) {
                   })
                 }), (0, x.jsxs)(`div`, {
                   children: [(0, x.jsx)(`h2`, {
-                    children: `WON 통장`
+                    children: bank.account ? `WON 통장` : `내 계좌`
                   }), (0, x.jsxs)(`p`, {
-                    children: [`우리 `, `1002-•••-••1899`, ` `, (0, x.jsx)(`button`, {
+                    children: [`우리 `, bank.account?.maskedAccountNumber ?? (bank.accountsReady ? `개설된 계좌 없음` : `계좌 조회 불가`), ` `, (0, x.jsx)(`button`, {
                       className: `bank-account-copy`,
                       "aria-label": `계좌번호 확인`,
                       onClick: () => v(`계좌 정보`),
@@ -571,9 +621,12 @@ export function mountBanking(document, window) {
                   type: `button`,
                   className: `bank-balance-history`,
                   "aria-label": `WON 통장 이체 내역 확인`,
+                  disabled: !bank.account,
                   onClick: () => S(!0),
-                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : currentBalance.toLocaleString()+` 원` })
+                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : bank.account ? bank.account.balance.toLocaleString(`ko-KR`) + (bank.account.currency === `KRW` ? ` 원` : ` ` + bank.account.currency) : bank.accountsReady ? `계좌 없음` : `조회 불가` })
                 }), (0, x.jsx)(`button`, {
+                  "data-banking-available": true,
+                  disabled: !bank.accountsReady || !bank.accounts.some(account => account.status === `ACTIVE` && account.currency === `KRW` && account.accountType === `CUSTOMER`),
                   onClick: () => v(`이체`),
                   children: `이체`
                 })]
@@ -582,6 +635,9 @@ export function mountBanking(document, window) {
                 onClick: () => v(`첫 급여 혜택`),
                 children: `↪　첫 급여받으면 NpayP 100% 드림`
               })]
+            }), bank.accountsReady && bank.accounts.length > 0 && (0, x.jsx)(`button`, {
+              className: `bank-open-account`, "data-banking-available": true,
+              onClick: () => setOpeningAccount(true), children: `입출금통장 개설하기`
             }), (0, x.jsx)(`button`, {
               className: `bank-all-accounts`,
               onClick: () => v(`전체계좌보기`),
@@ -668,6 +724,7 @@ export function mountBanking(document, window) {
           className: `bank-bottom-nav`,
           children: [[`bag`, `상품`], [`pie`, `자산·소비`], [`home`, `홈`], [`chart`, `주식`], [`gift`, `혜택`]].map(([e, t]) => (0, x.jsxs)(`button`, {
             className: p === t ? `active` : ``,
+            "data-banking-available": t === `상품` ? true : void 0,
             onClick: () => {
               m(t), t === `홈` ? h.current?.scrollTo({
                 top: 0,
@@ -696,11 +753,7 @@ export function mountBanking(document, window) {
               children: `×`
             }), (0, x.jsx)(`h2`, {
               children: d
-            }), (0, x.jsxs)(`p`, {
-              children: [e || `김우리`, `님, 로그인된 체험 화면이에요.`]
-            }), (0, x.jsx)(`p`, {
-              children: `실제 금융 거래는 연결되지 않아요.`
-            }), d === `전체메뉴` && (0, x.jsx)(`button`, {
+            }), (0, x.jsx)(BankAccountPanelContent, { title: d, onClose: () => f(``), onOpenAccount: () => { f(``); setOpeningAccount(true); } }), d === `전체메뉴` && (0, x.jsx)(`button`, {
               onClick: n,
               children: `로그아웃`
             }), (0, x.jsx)(`button`, {
@@ -713,10 +766,12 @@ export function mountBanking(document, window) {
       }), honeyOverlay]
     });
   }
-  var D = [`welcome`, `consent`, `identity`, `sms`, `guide`, `id-select`, `id-capture`, `face`, `terms`, `account`, `deposit`, `pin`, `pattern`, `biometric`, `customer`, `withdrawal`, `complete`],
-    ie = [`시작하기`, `본인확인`, `본인확인`, `본인확인`, `시작하기`, `비대면 실명확인`, `신분증 확인`, `비대면 실명확인`, `시작하기`, `계좌인증`, `계좌인증`, `우리WON인증서`, `우리WON인증서`, `Face 등록`, `고객정보 등록`, `출금계좌 등록`, `이용 등록 완료`],
-    ae = [0, 1, 4, 8, 11, 14, 16],
-    oe = [`서비스 소개`, `휴대폰 본인확인`, `비대면 실명확인`, `약관 동의 · 계좌인증`, `인증수단 등록`, `고객정보 · 출금계좌`, `이용 준비 완료`],
+  // 보류한 신분증·얼굴·계좌·PIN·패턴·생체·추가정보 화면은 아래 case에 보존한다.
+  // 활성 순서와 미리보기 목록에서만 제외하며 hash 진입도 허용하지 않는다.
+  var D = [`welcome`, `consent`, `identity`, `sms`, `terms`, `credentials`, `complete`],
+    ie = [`시작하기`, `본인확인 약관`, `본인정보 입력`, `문자 인증`, `서비스 약관`, `로그인 정보 등록`, `회원가입 완료`],
+    ae = [0, 1, 4, 5, 6],
+    oe = [`서비스 소개`, `휴대폰 본인확인`, `서비스 약관`, `로그인 정보 등록`, `회원가입 완료`],
     se = [{
       title: (0, x.jsxs)(x.Fragment, {
         children: [`내 모든 금융생활의 중심`, (0, x.jsx)(`br`, {}), (0, x.jsx)(`strong`, {
@@ -925,21 +980,25 @@ export function mountBanking(document, window) {
     return D.includes(e) ? e : `welcome`;
   }
   function BankingOnboarding() {
+    // 미리보기 구현은 추후 화면 검토용으로 보존하고 가입 화면에서는 노출하지 않는다.
+    const showSignupPreviewControls = false;
+    const sms = useFrontendSms();
+    const C = sms.remaining;
+    const bank = useBankingSession();
+    const [loginOpen, setLoginOpen] = (0, y.useState)(false);
+    const [loginInitialView, setLoginInitialView] = (0, y.useState)(`certificate`);
+    const [signupResult, setSignupResult] = (0, y.useState)(null);
+    const [verifiedIdentity, setVerifiedIdentity] = (0, y.useState)(null);
     let [e, t] = (0, y.useState)(getOnboardingStep),
       [n, r] = (0, y.useState)(0),
-      [i, a] = (0, y.useState)(() => new URLSearchParams(location.search).get("view") === "honey");
+      [i, a] = [Boolean(bank.customer), () => bank.refresh()];
     (0, y.useEffect)(() => {
-      if (e !== 'welcome' || i) return;
+      if (e !== 'welcome' || i || loginOpen) return;
       const timer = window.setInterval(() => {
         if (!document.hidden) r(current => (current + 1) % se.length);
       }, 2000);
       return () => window.clearInterval(timer);
-    }, [e, i, n]);
-    (0, y.useEffect)(() => {
-      if (e !== `complete` || i) return;
-      let t = window.setTimeout(() => a(!0), 1e3);
-      return () => window.clearTimeout(t);
-    }, [e, i]);
+    }, [e, i, n, loginOpen]);
     let [o, s] = (0, y.useState)(!1),
       [c, l] = (0, y.useState)({}),
       [u, d] = (0, y.useState)(``),
@@ -948,7 +1007,6 @@ export function mountBanking(document, window) {
       [g, _] = (0, y.useState)(``),
       [v, b] = (0, y.useState)(``),
       [ee, te] = (0, y.useState)(``),
-      [C, w] = (0, y.useState)(180),
       [T, ne] = (0, y.useState)(`우리은행`),
       [E, de] = (0, y.useState)(``),
       [fe, pe] = (0, y.useState)(``),
@@ -967,11 +1025,11 @@ export function mountBanking(document, window) {
       Me = D.indexOf(e),
       Ne = ae.findLastIndex(e => Me >= e),
       Pe = n => {
-        n !== e && (t(n), ke(``), window.history.replaceState(null, ``, `#${n}`));
+        D.includes(n) && n !== e && (e === `sms` && (sms.reset(), te(``)), t(n), ke(``), window.history.replaceState(null, ``, `#${n}`));
       },
       Fe = () => Pe(D[Math.min(Me + 1, D.length - 1)]);
     (0, y.useEffect)(() => {
-      if (!o || M || e === `welcome`) return;
+      if (!showSignupPreviewControls || !o || M || [`welcome`, `sms`, `credentials`, `complete`].includes(e)) return;
       let n = [],
         r = (e, t) => {
           t(``);
@@ -984,7 +1042,7 @@ export function mountBanking(document, window) {
           [e]: !0
         })));
       }
-      if (e === `identity` && (p(`내국인`), b(`SKT`), r(`김우리`, d), r(`950101`, h), r(`01000000000`, _)), e === `sms` && r(`123456`, te), e === `terms`) for (let e of [`cert`, `privacy`, `unique`]) n.push(() => l(t => ({
+      if (e === `identity` && (p(`내국인`), b(`SKT`), r(`김우리`, d), r(`9501011234567`, h), r(`01000000000`, _)), e === `terms`) for (let e of [`cert`, `privacy`, `unique`]) n.push(() => l(t => ({
         ...t,
         [e]: !0
       })));
@@ -1000,6 +1058,7 @@ export function mountBanking(document, window) {
         c = window.setTimeout(() => {
           if (e === `complete`) s(!1), a(!0);else {
             let n = D[Math.min(D.indexOf(e) + 1, D.length - 1)];
+            if (e === `identity`) { sms.request(`01000000000`); te(``); s(!1); }
             t(n), ke(``), window.history.replaceState(null, ``, `#${n}`);
           }
         }, 1e3);
@@ -1029,10 +1088,6 @@ export function mountBanking(document, window) {
       return window.addEventListener(`hashchange`, e), () => window.removeEventListener(`hashchange`, e);
     }, []), (0, y.useEffect)(() => {
       Ae.current?.scrollTo(0, 0), je.current?.focus();
-    }, [e]), (0, y.useEffect)(() => {
-      if (e !== `sms`) return;
-      let t = window.setInterval(() => w(e => Math.max(0, e - 1)), 1e3);
-      return () => window.clearInterval(t);
     }, [e]);
     let Le = e => l(t => ({
         ...t,
@@ -1044,10 +1099,10 @@ export function mountBanking(document, window) {
         ...Object.fromEntries(e.map(n => [n, !e.every(e => t[e])]))
       })),
       Be = () => {
-        d(`김우리`), h(`950101`), _(`01000000000`), b(`SKT`);
+        d(`김우리`), h(f === `외국인` ? `9501015123456` : `9501011234567`), _(`01000000000`), b(`SKT`), sms.reset();
       },
       Ve = () => {
-        s(!1), l({}), d(``), h(``), _(``), b(``), te(``), de(``), pe(``), _e(``), ye(``), xe([]), A(``), Ce(``), Te(``), j(``), p(`내국인`), w(180), ne(`우리은행`), he(`신분증`), r(0), De(null), Pe(`welcome`);
+        s(!1), setSignupResult(null), setVerifiedIdentity(null), l({}), d(``), h(``), _(``), b(``), te(``), de(``), pe(``), _e(``), ye(``), xe([]), A(``), Ce(``), Te(``), j(``), p(`내국인`), sms.reset(), ne(`우리은행`), he(`신분증`), r(0), De(null), Pe(`welcome`);
       },
       He = (e, t, n = !0) => (0, x.jsxs)(`div`, {
         className: `check-row`,
@@ -1161,8 +1216,8 @@ export function mountBanking(document, window) {
             children: `시작하기`
           }), (0, x.jsx)(`button`, {
             className: `text-button login-link`,
-            onClick: () => a(!0),
-            children: `자동 로그인`
+            onClick: () => setLoginOpen(true),
+            children: `바로 로그인`
           })]
         }), Ge = (0, x.jsx)(`nav`, {
           className: `bottom-nav`,
@@ -1198,20 +1253,21 @@ export function mountBanking(document, window) {
                 })
               }), `[필수] 전체 동의하기`]
             }), He(`smsService`, `휴대폰 본인확인 서비스 이용약관`), He(`smsPrivacy`, `개인정보 수집·이용 동의`)]
-          }), qe(`이 화면은 UI 체험용입니다. 실제 인증문자가 발송되거나 개인정보가 전송되지 않습니다.`)]
+          })]
         }), Ge = N(`동의하고 진행하기`, Fe, !Re([`smsService`, `smsPrivacy`]));
         break;
       case `identity`:
         We = (0, x.jsxs)(x.Fragment, {
           children: [Ke((0, x.jsxs)(x.Fragment, {
             children: [`본인확인을 위해`, (0, x.jsx)(`br`, {}), `정보를 입력해 주세요`]
-          }), `체험에는 가상 정보를 이용해 주세요.`), Je(Be), (0, x.jsx)(ce, {
+          }), `회원가입에 사용할 정보를 입력해 주세요.`), showSignupPreviewControls && Je(Be), (0, x.jsx)(ce, {
             label: `이름`,
             children: (0, x.jsx)(`input`, {
+              name: `name`,
               value: u,
               onChange: e => d(e.target.value),
               placeholder: `이름 입력`,
-              maxLength: 30,
+              maxLength: 100,
               autoComplete: `off`
             })
           }), (0, x.jsxs)(`fieldset`, {
@@ -1224,17 +1280,13 @@ export function mountBanking(document, window) {
                 type: `radio`,
                 name: `nationality`,
                 checked: f === e,
-                onChange: () => p(e)
+                onChange: () => { p(e); h(``); sms.reset(); }
               }), e]
             }, e))]
           }), (0, x.jsx)(ce, {
-            label: `생년월일`,
-            hint: `주민등록번호 대신 생년월일 6자리만 입력하는 시안입니다.`,
-            children: (0, x.jsx)(`input`, {
-              value: m,
-              onChange: e => h(e.target.value.replace(/\D/g, ``).slice(0, 6)),
-              inputMode: `numeric`,
-              placeholder: `예: 950101`
+            label: f === `외국인` ? `외국인등록번호` : `주민등록번호`,
+            children: (0, x.jsx)(IdentityNumberInput, {
+              value: m, onValueChange: h
             })
           }), (0, x.jsx)(ce, {
             label: `휴대폰 번호`,
@@ -1252,42 +1304,37 @@ export function mountBanking(document, window) {
                 }, e))]
               }), (0, x.jsx)(`input`, {
                 "aria-label": `휴대폰 번호`,
-                value: g,
+                value: formatSignupPhone(g),
                 onChange: e => _(e.target.value.replace(/\D/g, ``).slice(0, 11)),
                 inputMode: `tel`,
-                placeholder: `숫자만 입력`
+                placeholder: `010-1234-5678`,
+                maxLength: 13
               })]
             })
           })]
         }), Ge = N(`인증번호 받기`, () => {
-          w(180), te(``), Fe();
-        }, !u.trim() || !/^\d{6}$/.test(m) || !/^01\d{8,9}$/.test(g) || !v);
+          sms.request(g), te(``), ke(``), s(!1), Fe();
+        }, !u.trim() || !/^\d{13}$/.test(m) || !/^\d{10,11}$/.test(g) || !v);
         break;
       case `sms`:
         We = (0, x.jsxs)(x.Fragment, {
-          children: [Ke((0, x.jsxs)(x.Fragment, {
+          children: [sms.noticeOpen && sms.challenge && (0, x.jsx)(FrontendSmsNotification, {
+            challenge: sms.challenge, onClose: sms.dismiss, closing: sms.noticeClosing
+          }), Ke((0, x.jsxs)(x.Fragment, {
             children: [`문자메시지로 받은`, (0, x.jsx)(`br`, {}), `인증번호를 입력해 주세요`]
-          }), `${g ? g.slice(0, 3) + `-****-` + g.slice(-4) : `체험용 휴대폰`}으로 인증하는 화면입니다.`), (0, x.jsxs)(`div`, {
-            className: `demo-note`,
-            children: [`체험용 인증번호 `, (0, x.jsx)(`strong`, {
-              children: `123456`
-            })]
-          }), (0, x.jsx)(ce, {
+          }), `${g ? g.slice(0, 3) + `-****-` + g.slice(-4) : `휴대폰`}으로 인증하는 화면입니다.`), (0, x.jsx)(ce, {
             label: `인증번호`,
             children: (0, x.jsxs)(`div`, {
               className: `with-trailing`,
               children: [(0, x.jsx)(`input`, {
                 "aria-label": `인증번호`,
-                "aria-describedby": `sms-help`,
-                value: ee,
-                onChange: e => te(e.target.value.replace(/\D/g, ``).slice(0, 6)),
-                placeholder: `6자리 입력`,
-                inputMode: `numeric`
+                value: ee, onChange: e => te(e.target.value.replace(/\D/g, ``).slice(0, 6)),
+                placeholder: `6자리 입력`, inputMode: `numeric`, maxLength: 6, autoComplete: `one-time-code`
               }), (0, x.jsxs)(`span`, {
                 className: C === 0 ? `expired` : ``,
                 children: [Math.floor(C / 60), `:`, String(C % 60).padStart(2, `0`)]
               }), (0, x.jsx)(`button`, {
-                onClick: () => w(180),
+                onClick: () => { if (!sms.extend()) ke(`인증 시간이 지났어요. 재요청해 주세요.`); },
                 children: `시간연장`
               })]
             })
@@ -1295,19 +1342,17 @@ export function mountBanking(document, window) {
             className: `align-right`,
             children: (0, x.jsx)(`button`, {
               className: `text-button`,
-              onClick: () => {
-                w(180), te(``), ke(`인증번호를 새로 준비했어요. 체험용 번호는 123456입니다.`);
-              },
+              onClick: () => { sms.request(g); te(``); ke(``); },
               children: `재요청하기`
             })
-          }), (0, x.jsx)(`p`, {
-            id: `sms-help`,
-            className: `muted`,
-            children: `실제 문자 발송 없이 인증 과정을 체험합니다.`
           })]
         }), Ge = N(`인증하기`, () => {
-          C === 0 ? ke(`인증 시간이 지났어요. 재요청해 주세요.`) : ee === `123456` ? Fe() : ke(`체험용 인증번호 123456을 입력해 주세요.`);
-        }, ee.length !== 6);
+          const result = sms.verify(ee, g);
+          if (result === `MATCH`) { setVerifiedIdentity(JSON.stringify([u, f, m, g])); s(!1); Fe(); }
+          else if (result === `EXPIRED`) ke(`인증 시간이 지났어요. 재요청해 주세요.`);
+          else if (result === `MISSING`) ke(`인증번호를 먼저 요청해 주세요.`);
+          else ke(`인증번호가 일치하지 않아요. 다시 입력해 주세요.`);
+        }, ee.length !== 6 || !sms.challenge || sms.challenge.phone !== g);
         break;
       case `guide`:
         We = (0, x.jsxs)(x.Fragment, {
@@ -1350,43 +1395,10 @@ export function mountBanking(document, window) {
         We = (0, x.jsxs)(x.Fragment, {
           children: [Ke((0, x.jsxs)(x.Fragment, {
             children: [me, `을`, (0, x.jsx)(`br`, {}), `확인해 주세요`]
-          }), `신분증이 영역 안에 들어오도록 맞춰 주세요.`), (0, x.jsxs)(`div`, {
-            className: `camera-demo`,
-            children: [(0, x.jsx)(`span`, {
-              className: `camera-tag`,
-              children: `촬영 화면 미리보기`
-            }), (0, x.jsxs)(`div`, {
-              className: `sample-id`,
-              children: [(0, x.jsxs)(`span`, {
-                children: [`주민등록증 `, (0, x.jsx)(`small`, {
-                  children: `견본`
-                })]
-              }), (0, x.jsxs)(`div`, {
-                className: `sample-id-body`,
-                children: [(0, x.jsx)(O, {
-                  name: `person`,
-                  size: 48
-                }), (0, x.jsxs)(`div`, {
-                  children: [(0, x.jsx)(`strong`, {
-                    children: `김우리`
-                  }), (0, x.jsx)(`p`, {
-                    children: `950101-•••••••`
-                  }), (0, x.jsx)(`i`, {}), (0, x.jsx)(`i`, {})]
-                })]
-              }), (0, x.jsx)(`small`, {
-                children: `실제 효력이 없는 시연용 이미지`
-              })]
-            }), (0, x.jsx)(`span`, {
-              className: `camera-corner tl`
-            }), (0, x.jsx)(`span`, {
-              className: `camera-corner tr`
-            }), (0, x.jsx)(`span`, {
-              className: `camera-corner bl`
-            }), (0, x.jsx)(`span`, {
-              className: `camera-corner br`
-            })]
+          }), `신분증이 영역 안에 들어오도록 맞춰 주세요.`), (0, x.jsx)(IdentityDocumentPreview, {
+            name: u || `고객`, documentType: me === `모바일 신분증` ? me : `주민등록증`
           }), qe(`빛이 반사되지 않도록 신분증을 놓아 주세요. 체험 중에는 카메라가 실행되지 않습니다.`)]
-        }), Ge = N(`가상 신분증으로 확인하기`);
+        }), Ge = N(`신분증 확인하기`);
         break;
       case `face`:
         We = (0, x.jsxs)(x.Fragment, {
@@ -1421,11 +1433,11 @@ export function mountBanking(document, window) {
                   size: 17
                 })
               }), `[필수] 전체 동의하기`]
-            }), He(`cert`, `우리WON인증서 서비스 이용약관`), He(`privacy`, `개인정보 수집·이용 동의`), He(`unique`, `고유식별정보 처리 동의`)]
+            }), He(`cert`, `원뱅킹 서비스 이용약관`), He(`privacy`, `개인정보 수집·이용 동의`), He(`unique`, `고유식별정보 처리 동의`)]
           }), (0, x.jsxs)(`div`, {
             className: `agreement-box optional`,
             children: [He(`cloud`, `[선택] 클라우드 저장 동의`), He(`mydata`, `[선택] 마이데이터 서비스 가입`), He(`benefit`, `[선택] 혜택·이벤트 안내 동의`)]
-          }), qe(`선택 항목에 동의하지 않아도 다음 단계로 진행할 수 있어요. 약관 본문은 퍼블리싱 확인용 예시입니다.`)]
+          }), qe(`선택 항목에 동의하지 않아도 다음 단계로 진행할 수 있어요.`)]
         }), Ge = N(`동의하고 계속하기`, Fe, !Re([`cert`, `privacy`, `unique`]));
         break;
       case `account`:
@@ -1678,55 +1690,43 @@ export function mountBanking(document, window) {
           })]
         }), Ge = N(`출금계좌 등록하기`, Fe, !c.withdrawal);
         break;
+      case `credentials`:
+        We = (0, x.jsx)(BankSignup, {
+          identity: { name: u, phone: g, nationalityType: f === `외국인` ? `FOREIGN` : `DOMESTIC`, identityNumber: m },
+          verified: verifiedIdentity === JSON.stringify([u, f, m, g]),
+          consented: Re([`smsService`, `smsPrivacy`, `cert`, `privacy`, `unique`]),
+          onIdentity: () => Pe(`identity`), onTerms: () => Pe(`terms`),
+          onLogin: () => { s(!1); d(``); h(``); _(``); sms.reset(); setVerifiedIdentity(null); setLoginInitialView(`id`); setLoginOpen(true); },
+          onSuccess: result => {
+            setSignupResult(result); s(!1); d(``); h(``); _(``); sms.reset(); te(``); setVerifiedIdentity(null);
+            t(`complete`); window.history.replaceState(null, ``, `#complete`);
+          }
+        });
+        break;
       case `complete`:
         We = (0, x.jsxs)(`div`, {
           className: `complete-page`,
-          children: [(0, x.jsx)(Illustration, {
-            kind: `success`
-          }), Ke((0, x.jsxs)(x.Fragment, {
-            children: [`우리WON뱅킹을 이용할`, (0, x.jsx)(`br`, {}), `준비가 끝났어요`]
-          }), `${u || `고객`}님, 새로운 금융생활을 시작해 보세요.`), (0, x.jsxs)(`div`, {
-            className: `completion-summary`,
-            children: [(0, x.jsxs)(`div`, {
-              children: [(0, x.jsx)(`span`, {
-                children: `본인확인`
-              }), (0, x.jsx)(`strong`, {
-                children: `체험 완료`
-              })]
-            }), (0, x.jsxs)(`div`, {
-              children: [(0, x.jsx)(`span`, {
-                children: `인증수단`
-              }), (0, x.jsx)(`strong`, {
-                children: `등록 과정 확인`
-              })]
-            }), (0, x.jsxs)(`div`, {
-              children: [(0, x.jsx)(`span`, {
-                children: `출금계좌`
-              }), (0, x.jsxs)(`strong`, {
-                children: [T, ` · •••• `, E.slice(-4) || `0000`]
-              })]
-            })]
-          }), (0, x.jsxs)(`p`, {
-            className: `muted`,
-            children: [`UI 체험이 완료되었습니다.`, (0, x.jsx)(`br`, {}), `실제 회원가입·인증서 발급은 이루어지지 않았어요.`]
-          })]
-        }), Ge = (0, x.jsxs)(x.Fragment, {
-          children: [N(`WON뱅킹 시작하기`, () => {
-            a(!0);
-          }), (0, x.jsx)(`button`, {
-            className: `footer-link`,
-            onClick: Ve,
-            children: `처음부터 다시 보기`
-          })]
+          children: [(0, x.jsx)(Illustration, { kind: signupResult ? `success` : `person` }),
+            Ke(signupResult ? `회원가입이 완료되었어요` : `회원가입을 먼저 완료해 주세요`,
+              signupResult ? `${signupResult.name}님, 원뱅킹에 오신 것을 환영해요.` : `본인정보와 약관, 로그인 정보를 확인해 주세요.`),
+            signupResult && (0, x.jsxs)(`div`, { className: `completion-summary`, children: [
+              (0, x.jsxs)(`div`, { children: [(0, x.jsx)(`span`, { children: `아이디` }), (0, x.jsx)(`strong`, { children: signupResult.loginId })] })
+            ] }),
+            (0, x.jsx)(`p`, { className: `muted`, children: signupResult ? (0, x.jsxs)(x.Fragment, {
+              children: [`가입한 계정으로 로그인해 주세요.`, (0, x.jsx)(`br`, {}), `계좌는 로그인 후 별도로 개설할 수 있어요.`]
+            }) : `가입 API가 성공한 후 완료 화면을 확인할 수 있어요.` })]
         });
+        Ge = N(signupResult ? `로그인하기` : `회원가입 진행하기`, () => {
+          if (signupResult) { setLoginInitialView(`id`); setLoginOpen(true); }
+          else Pe(`consent`);
+        });
+        break;
     }
-    return i ? (0, x.jsx)(BankingHome, {
-      name: u,
-      account: E,
-      onLogout: () => {
-        a(!1), Ve();
-      }
-    }) : (0, x.jsxs)(`div`, {
+    return bank.status === "loading" ? (0, x.jsx)(WonLoginSplash, {}) : i ? (0, x.jsx)(BankingHome, {
+      name: bank.customer.name,
+      account: bank.account?.maskedAccountNumber,
+      onLogout: () => { setLoginOpen(false); setLoginInitialView(`certificate`); void bank.logout(); Ve(); }
+    }) : loginOpen ? (0, x.jsx)(BankLogin, { initialView: loginInitialView, onBack: () => { setLoginOpen(false); setLoginInitialView(`certificate`); } }) : (0, x.jsxs)(`div`, {
       className: `studio`,
       children: [(0, x.jsxs)(`header`, {
         className: `studio-header`,
@@ -1780,7 +1780,7 @@ export function mountBanking(document, window) {
             children: [(0, x.jsx)(`span`, {
               className: `note-line`
             }), (0, x.jsxs)(`p`, {
-              children: [`화면과 흐름을 확인하기 위한 비공식 UI 시안입니다.`, (0, x.jsx)(`br`, {}), `입력 정보는 서버에 전송하거나 저장하지 않습니다.`]
+              children: [`문자 인증은 화면 체험용입니다.`, (0, x.jsx)(`br`, {}), `회원가입 완료를 누르면 입력 정보가 원뱅킹 서버로 전송됩니다.`]
             })]
           })]
         }), (0, x.jsxs)(`div`, {
@@ -1856,13 +1856,13 @@ export function mountBanking(document, window) {
               "aria-label": `이용 등록 진행률`,
               "aria-valuenow": Me,
               "aria-valuemin": 0,
-              "aria-valuemax": 16,
+              "aria-valuemax": D.length - 1,
               children: (0, x.jsx)(`span`, {
                 style: {
-                  width: `${Me / 16 * 100}%`
+                  width: `${Me / (D.length - 1) * 100}%`
                 }
               })
-            }), e !== `welcome` && (0, x.jsxs)(`div`, {
+            }), showSignupPreviewControls && ![`welcome`, `credentials`, `complete`].includes(e) && (0, x.jsxs)(`div`, {
               className: `auto-preview-bar`,
               children: [(0, x.jsx)(`span`, {
                 children: o ? `과정 미리보기 · 화면마다 1초` : `입력 없이 등록 과정을 둘러보세요`
@@ -2381,6 +2381,9 @@ export function mountBanking(document, window) {
     language,
     onLanguageChange
   }) {
+    const bank = useBankingSession();
+    const [notificationsOpen, setNotificationsOpen] = (0, y.useState)(false);
+    const [notificationTarget, setNotificationTarget] = (0, y.useState)(null);
     let [n, r] = (0, y.useState)(!1),
       [i, a] = (0, y.useState)(``),
       [o, s] = (0, y.useState)(``),
@@ -2392,6 +2395,7 @@ export function mountBanking(document, window) {
       label = text => korean ? globalKoreanLabels[text] ?? text : text,
       groups = korean ? globalKoreanServices : globalEnglishServices,
       d = e => {
+        if (e === `Notifications` || e === `알림`) { setNotificationsOpen(true); return; }
         if (isGlobalJobs(e)) {
           setShowJobs(!0);
           return;
@@ -2410,12 +2414,17 @@ export function mountBanking(document, window) {
         country: korean ? "kr" : "us"
       }), korean ? "KO" : "EN"]
     });
+    if (notificationsOpen) return (0, x.jsx)(BankNotificationCenter, {
+      english: !korean, onClose: () => setNotificationsOpen(false),
+      onTransaction: row => { setNotificationTarget(row); setNotificationsOpen(false); u(true); }
+    }, bank.customer?.customerRef);
     return showJobs ? (0, x.jsx)(GlobalJobsScreen, {
       korean,
       onBack: () => setShowJobs(!1)
     }) : l ? (0, x.jsx)(TransferHistory, {
       english: !korean,
-      onClose: () => u(!1)
+      notificationTarget,
+      onClose: () => { u(false); if (notificationTarget) { setNotificationTarget(null); setNotificationsOpen(true); } }
     }) : (0, x.jsxs)(`div`, {
       className: `global-home`,
       lang: korean ? `ko` : `en`,
@@ -2508,12 +2517,8 @@ export function mountBanking(document, window) {
                 children: korean ? `${e}님, 간편하게 송금해 보세요` : [e, `,`, (0, x.jsx)(`br`, {}), `Send money with ease`]
               }), (0, x.jsxs)(`div`, {
                 className: `global-home-greeting-actions`,
-                children: [languageButton, (0, x.jsx)(`button`, {
-                  "aria-label": label(`Notifications`),
-                  onClick: () => d(`Notifications`),
-                  children: (0, x.jsx)(_e, {
-                    kind: `bell`
-                  })
+                children: [languageButton, (0, x.jsx)(BankNotificationBell, {
+                  english: !korean, onClick: () => d(`Notifications`)
                 })]
               })]
             }), (0, x.jsxs)(`div`, {
@@ -2550,19 +2555,19 @@ export function mountBanking(document, window) {
               children: [(0, x.jsx)(ge, {
                 country: `us`
               }), ` USD `, (0, x.jsx)(`b`, {
-                children: `1,342.8`
+                children: `—`
               })]
             }), (0, x.jsxs)(`span`, {
               children: [(0, x.jsx)(ge, {
                 country: `id`
               }), ` IDR `, (0, x.jsx)(`b`, {
-                children: `7.36`
+                children: `—`
               })]
             }), (0, x.jsxs)(`span`, {
               children: [(0, x.jsx)(ge, {
                 country: `ph`
               }), ` PHP `, (0, x.jsx)(`b`, {
-                children: `21.11`
+                children: `—`
               })]
             })]
           }), (0, x.jsx)(`div`, {
@@ -2722,9 +2727,7 @@ export function mountBanking(document, window) {
             children: `×`
           }), (0, x.jsx)(`h2`, {
             children: i
-          }), (0, x.jsxs)(`p`, {
-            children: [korean ? `${e}님, 체험 화면입니다.` : [e, `, this is a preview.`], (0, x.jsx)(`br`, {}), label(`No actual banking transactions are connected.`)]
-          }), (0, x.jsx)(`button`, {
+          }), (0, x.jsx)(BankAccountPanelContent, { title: i, english: !korean, onClose: () => a(``) }), (0, x.jsx)(`button`, {
             className: `global-notice-confirm`,
             autoFocus: !0,
             onClick: () => a(``),
@@ -2774,7 +2777,7 @@ export function mountBanking(document, window) {
     "Preview only. Use sample details; no information is submitted.": "체험 화면입니다. 예시 정보를 사용해 주세요. 입력 정보는 전송되지 않습니다.",
     "Please agree to the required items for mobile identity verification.": "휴대전화 본인인증을 위한 필수 약관에 동의해 주세요.",
     "Registration complete": "가입 완료",
-    "Login ›": "자동 로그인 ›",
+    "Login ›": "바로 로그인 ›",
     "Send message": "문자 보내기",
     "Next": "다음",
     "Confirm": "확인",
@@ -2788,6 +2791,8 @@ export function mountBanking(document, window) {
     "Send · Continue": "보내고 계속하기"
   };
   function GlobalRegistration() {
+    const bank = useBankingSession();
+    const [loginOpen, setLoginOpen] = (0, y.useState)(false);
     let [e, t] = (0, y.useState)(0),
       [n, r] = (0, y.useState)(`English`),
       [i, a] = (0, y.useState)(``),
@@ -2800,7 +2805,7 @@ export function mountBanking(document, window) {
       [v, b] = (0, y.useState)(0),
       [S, ee] = (0, y.useState)(`NICE`),
       [te, C] = (0, y.useState)(!1),
-      [w, T] = (0, y.useState)(!1),
+      w = Boolean(bank.customer),
       [ne, E] = (0, y.useState)(!1),
       re = (0, y.useRef)(null),
       D = n === `한국어`,
@@ -2849,21 +2854,23 @@ export function mountBanking(document, window) {
       re.current?.scrollTo(0, 0);
     }, [e, g, v, S]), (0, y.useEffect)(() => {
       if (e !== 7) return;
-      let t = window.setTimeout(() => T(!0), 2400);
-      return () => window.clearTimeout(t);
+      let timer = window.setTimeout(() => { t(2); void bank.refresh(); }, 2400);
+      return () => window.clearTimeout(timer);
     }, [e]);
     let ie = () => t(e => e + 1),
       ae = (e, t) => {
         _(e), b(t), ee(`NICE`);
       };
+    if (bank.status === "loading") return (0, x.jsx)(WonLoginSplash, {});
     if (w) return (0, x.jsx)(GlobalHome, {
-      name: i || (D ? `고객` : `Global Customer`),
+      name: bank.customer.name,
       language: D ? `한국어` : `English`,
       onLanguageChange: r,
       onLogout: () => {
-        E(!1), T(!1), t(2);
+        E(!1); setLoginOpen(false); void bank.logout(); t(2);
       }
     });
+    if (loginOpen) return (0, x.jsx)(BankLogin, { english: !D, onBack: () => setLoginOpen(false) });
     if (e === 7) return (0, x.jsx)(`section`, {
       className: `won-login-splash global-verification-loading`,
       role: `status`,
@@ -3195,8 +3202,8 @@ export function mountBanking(document, window) {
               children: [(0, x.jsx)(`span`, {
                 children: D ? `이미 가입하셨나요?` : [`You are already a member`, (0, x.jsx)(`br`, {}, "login-break"), `of Woori WON Global.`]
               }), (0, x.jsx)(`button`, {
-                onClick: () => T(!0),
-                children: n === `한국어` ? `자동 로그인 ›` : `Auto Login ›`
+                onClick: () => setLoginOpen(true),
+                children: n === `한국어` ? `바로 로그인 ›` : `Log in ›`
               })]
             }), ![`English`, `한국어`].includes(n) && (0, x.jsxs)(`small`, {
               className: `global-demo-note`,
@@ -3260,41 +3267,11 @@ export function mountBanking(document, window) {
   const isGlobalMode = new URLSearchParams(window.location.search).get("mode") === "global";
   const stopUnavailableActions = installUnavailableBankingActions(document.getElementById(`root`));
   const bankingRoot = b.createRoot(document.getElementById(`root`));
-  bankingRoot.render((0, x.jsx)(y.StrictMode, {
-    children: isGlobalMode ? (0, x.jsx)(GlobalRegistration, {}) : (0, x.jsx)(BankingOnboarding, {})
+  bankingRoot.render((0, x.jsx)(BankingSessionProvider, {
+    children: (0, x.jsx)(y.StrictMode, {
+      children: isGlobalMode ? (0, x.jsx)(GlobalRegistration, {}) : (0, x.jsx)(BankingOnboarding, {})
+    })
   }));
-  let faceLoginPending = false;
-  let faceLoginConfirmed = false;
-  document.addEventListener('click', event => {
-    const button = event.target.closest('.global-login button, .welcome-content .login-link');
-    if (!button || faceLoginConfirmed) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (faceLoginPending) return;
-    faceLoginPending = true;
-    const korean = button.textContent.includes('자동');
-    const overlay = document.createElement('div');
-    overlay.className = 'won-login-splash';
-    overlay.setAttribute('role', 'status');
-    overlay.setAttribute('aria-live', 'polite');
-    const loginScreen = button.closest('.global-registration');
-    const previousDisplay = loginScreen?.style.display;
-    if (loginScreen) { loginScreen.style.display = 'none'; loginScreen.inert = true; }
-    overlay.setAttribute('aria-label', korean ? '자동 로그인 중' : 'Signing in');
-    overlay.innerHTML = wonSplashMarkup;
-    document.body.append(overlay);
-    window.setTimeout(() => {
-      overlay.remove();
-      if (loginScreen) {
-        loginScreen.style.display = previousDisplay;
-        loginScreen.inert = false;
-      }
-      faceLoginPending = false;
-      faceLoginConfirmed = true;
-      button.click();
-      faceLoginConfirmed = false;
-    }, 2400);
-  }, true);
   let globalSmsAllowed = false;
   document.addEventListener('click', event => {
     const button = event.target.closest('.global-footer .global-primary');

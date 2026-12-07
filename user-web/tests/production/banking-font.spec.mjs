@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { mockBankingBackend, loginToBanking } from '../browser/banking-api-fixture.mjs';
 
 test('초기 CSS에 폰트를 인라인하지 않고 잔액의 한글·숫자가 공용 폰트를 공유한다', async ({ page }) => {
+  await mockBankingBackend(page);
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
-  await page.route('**/api/**', route => new URL(route.request().url()).pathname.startsWith('/api/') ? route.fulfill({ status: 401, json: {} }) : route.continue());
+  await page.route('**/api/**', route => new URL(route.request().url()).pathname.startsWith('/api/wonbank/') ? route.fallback() : new URL(route.request().url()).pathname.startsWith('/api/') ? route.fulfill({ status: 401, json: {} }) : route.continue());
   await page.route('https://api.open-meteo.com/**', route => route.abort());
   const fontRequests = [];
   page.on('request', request => { if (request.resourceType() === 'font') fontRequests.push(request.url()); });
@@ -18,7 +20,7 @@ test('초기 CSS에 폰트를 인라인하지 않고 잔액의 한글·숫자가
   const commonFont = commonFonts[0];
 
   await page.locator('.home-apps button').filter({ hasText: '우리WON뱅킹' }).click();
-  await page.getByRole('button', { name: '자동 로그인', exact: true }).click();
+  await loginToBanking(page);
   const balance = page.locator('.bank-balance-history strong');
   await expect(balance).toBeVisible();
   await expect(balance).toHaveText(/^[\d,]+ 원$/);

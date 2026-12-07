@@ -1,0 +1,37 @@
+.bank-notification-bell { position: relative; }
+.bank-notification-bell .bank-notification-badge { position: absolute; top: -3px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border: 2px solid #fff; border-radius: 12px; background: #e34c58; color: white; font: 700 10px/13px system-ui; text-align: center; }
+.bank-notification-count-error { position: absolute; right: -4px; top: -2px; border-radius: 50%; background: #eef1f5; color: #626e7e; width: 15px; height: 15px; font: 700 11px/15px system-ui; }
+.bank-notification-center { height: 100%; min-height: 0; display: flex; flex-direction: column; background: #fff; color: #26313e; }
+.bank-notification-center > header { display: flex; align-items: center; gap: 12px; flex-shrink: 0; padding: 17px 19px 12px; border-bottom: 1px solid #eff2f5; }
+.bank-notification-center > header h1 { margin: 0; font-size: 19px; flex: 1; }
+.bank-notification-center > header button:first-child { font-size: 32px; width: 25px; line-height: 1; }
+.bank-notification-center > header button:last-child { color: #2580df; font-size: 12px; }
+.bank-notification-center button:disabled { opacity: .55; cursor: wait; }
+.bank-notification-center button:focus-visible { outline: 2px solid #2785ed; outline-offset: 3px; }
+.bank-notification-summary { padding: 24px 24px 14px; }
+.bank-notification-summary h2 { margin: 0 0 7px; font-size: 24px; letter-spacing: -.8px; }
+.bank-notification-summary p { margin: 0; color: #778393; font-size: 13px; }
+.bank-notification-filters { display: flex; gap: 8px; padding: 0 24px 17px; border-bottom: 1px solid #edf1f6; }
+.bank-notification-filters button { border: 1px solid #e1e7ef; border-radius: 20px; padding: 8px 17px; font-size: 13px; background: #fff; }
+.bank-notification-filters button[aria-pressed=true] { background: #eaf4ff; color: #0875db; border-color: #bcdfff; font-weight: 700; }
+.bank-notification-list { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 20px; }
+.bank-notification-list > button:not(.bank-notification-more) { display: flex; align-items: center; gap: 12px; padding: 21px 22px; width: 100%; text-align: left; border-bottom: 1px solid #edf1f6; }
+.bank-notification-list > button.is-unread { background: #f3f8ff; }
+.bank-notification-list > button:hover { background: #eaf3ff; }
+.bank-notification-list > button > img { width: 40px; height: 40px; border-radius: 12px; }
+.bank-notification-list > button > div { min-width: 0; flex: 1; }
+.bank-notification-row-heading { display: flex; gap: 8px; align-items: center; }
+.bank-notification-row-heading strong { font-size: 15px; }
+.bank-notification-row-heading b { font-weight: 700; }
+.bank-notification-row-heading i { width: 6px; height: 6px; border-radius: 50%; background: #2487f1; flex-shrink: 0; }
+.bank-notification-list > button p { color: #687889; margin: 6px 0 4px; font-size: 12px; }
+.bank-notification-list time { font-size: 11px; color: #7d8997; }
+.bank-notification-list small { display: block; font-size: 11px; color: #2580df; margin-top: 6px; }
+.bank-notification-list > button > span { color: #9aa6b4; font-size: 24px; }
+.bank-notification-list > p, .bank-notification-list > div[role=alert] { margin: 20px 24px; font-size: 13px; line-height: 1.6; }
+.bank-notification-list [role=alert] { color: #a34444; }
+.bank-notification-more { display: block; width: calc(100% - 48px); margin: 20px 24px; padding: 13px; border: 1px solid #dae3ec; border-radius: 15px; color: #2479d4; font-size: 14px; }
+.bank-notification-empty { text-align: center; padding: 65px 24px; }
+.bank-notification-empty img { width: 60px; height: 60px; border-radius: 18px; margin-bottom: 18px; }
+.bank-notification-empty h3 { font-size: 18px; margin: 0 0 12px; }
+.bank-notification-empty p { color: #778393; font-size: 13px; line-height: 1.7; }
