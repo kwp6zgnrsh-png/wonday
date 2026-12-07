@@ -1,0 +1,152 @@
+{
+  "reviewDate": "2026-12-07",
+  "branch": "codex/farm-integration-isolation",
+  "baseHead": "e408d011ab254cf0c15f8fc84a2c2a76c67d8d4e",
+  "workingTree": "uncommitted",
+  "source": "Summary of locally preserved CI_SPLIT_RECHECK_REPORT.md, original XML/JaCoCo and logs; raw intermediate artifacts are not part of this commit selection.",
+  "tests": {
+    "audit": 10,
+    "unit": {
+      "tests": 4264,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "files": 389
+    },
+    "integration-1": {
+      "tests": 309,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "files": 19
+    },
+    "integration-2": {
+      "tests": 398,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "files": 18
+    },
+    "integrationTotal": 707
+  },
+  "identityComparison": {
+    "unit": {
+      "missing": 0,
+      "extra": 0
+    },
+    "integration": {
+      "missing": 0,
+      "extra": 0
+    },
+    "multisetsMatch": true
+  },
+  "coverage": {
+    "unit": {
+      "lineCovered": 3755,
+      "lineTotal": 3920,
+      "branchCovered": 2743,
+      "branchTotal": 2890
+    },
+    "integration": {
+      "lineCovered": 3315,
+      "lineTotal": 4090,
+      "branchCovered": 1844,
+      "branchTotal": 3004
+    },
+    "merged": {
+      "lineCovered": 3949,
+      "lineTotal": 4090,
+      "branchCovered": 2849,
+      "branchTotal": 3004
+    }
+  },
+  "gates": {
+    "unitLine90": "PASS",
+    "integrationCombinedLine80": "PASS"
+  },
+  "artifactAudit": {
+    "revision": "e408d011ab254cf0c15f8fc84a2c2a76c67d8d4e",
+    "status": "PASS",
+    "counts": {
+      "unit": 4264,
+      "integration-1": 309,
+      "integration-2": 398
+    },
+    "partitionedClassFiles": 575
+  },
+  "failurePaths": {
+    "syntheticAuditTests": 10,
+    "actualBundleMutationsRejected": 11,
+    "gateMinimum100Unit": "EXPECTED_FAILURE",
+    "gateMinimum100Integration": "EXPECTED_FAILURE"
+  },
+  "seconds": {
+    "unit": 104,
+    "integration1": 290,
+    "integration2": 582,
+    "aggregation": 39,
+    "oldCleanFullTest": 979
+  },
+  "workflowSyntax": {
+    "tool": "actionlint 1.7.12",
+    "exitCode": 0,
+    "workflowSHA256": "7b20db943223482662ed9d67fa632382589db0cd31b5f0396ad915d078f48a6d"
+  },
+  "limitations": [
+    "Actual GitHub Actions/Ubuntu parallel execution and transfer paths not executed locally",
+    "No confirmed CI speed-up; unequal shard times observed",
+    "Deploy currently downloads diagnostic/coverage artifacts too",
+    "Console duplicate-value masking tested; file appender runtime and operational log-format impact remain unverified",
+    "Coverage gates do not establish complete integration coverage of all features"
+  ],
+  "verifiedCodeSHA256": {
+    ".github/workflows/ci-cd.yml": "7b20db943223482662ed9d67fa632382589db0cd31b5f0396ad915d078f48a6d",
+    "farm-api/build.gradle": "b4c8fd7a35eca0f0f429c79ba31a21af581cefa231695c77ca8c11a07c854b0c",
+    "farm-api/ci/farm-ci.gradle": "b0f95075ed1468eeeb27b236c9a9798060c45119889ca641ba43535960f600ec",
+    "farm-api/ci/farm_ci.py": "bb12f89fd7d6e77380dc3f1fce112a6f63f8acde863f5727285b991c183d5aea",
+    "farm-api/ci/integration-weights.json": "fbb64b8c13be683e11cac4849e09b8f6eb1af6750be469c8dc192354eb436ffe",
+    "farm-api/ci/java/com/wonday/farm/ci/IntegrationInventory.java": "c7430b4cfb0557b88dcf2b33835e634839acf4b9d0392fa2c814a93ee9b9164e",
+    "farm-api/ci/test_farm_ci.py": "1614c527c960a5e506c1f378be7a0fb1053077b1f9f110745da9b63f33415d0c",
+    "farm-api/src/main/resources/application.yaml": "d2a179646477980600cb838bcec189bbe27140f864b26b849cd2f4b6d28525ba",
+    "farm-api/src/test/java/com/wonday/farm/application/api/ApplicationLifecycleHttpIntegrationTest.java": "8c2b4932dd5322261b39ebb1422819791f53805dff69b52c70bffc6d78399891",
+    "farm-api/src/test/java/com/wonday/farm/application/api/ApplicationReentryHttpIntegrationTest.java": "fef4a302a530fbe60643976f871d4a7ab7d929da7dc4b7db33c8cda4e6a244f3",
+    "farm-api/src/test/java/com/wonday/farm/application/api/MyApplicationHttpIntegrationTest.java": "3c839910e0cf5348a1d86fd3fac4996dd15be9fd0c8d9196d6da7f427a66f204",
+    "farm-api/src/test/java/com/wonday/farm/auth/AuthApiTests.java": "4991f0e99fabf9c3197afb0dfb51bce0c742403a42c9d6f10a3388d45b7c509e",
+    "farm-api/src/test/java/com/wonday/farm/auth/AuthHttpTests.java": "5379af67881e356025cb2ee2d0ef5b19186aa5272f46560ad1b9ccf0c4915641",
+    "farm-api/src/test/java/com/wonday/farm/change/api/WorkCancellationAllHttpIntegrationTest.java": "384c308c4ef12d642f7d47b43f38b5dfe228d3e4eb538209885d0cde33a6e4b0",
+    "farm-api/src/test/java/com/wonday/farm/change/api/WorkCancellationHttpIntegrationTest.java": "c495ce0149509f3826a95b0b48a6d980f413d9794e3c6ff482d051d66744fadd",
+    "farm-api/src/test/java/com/wonday/farm/change/api/WorkChangeReasonHttpIntegrationTest.java": "72d1ada8a1bd9eacbab1b528e862a9a438314d49b5339915d81dd10f5eb7edef",
+    "farm-api/src/test/java/com/wonday/farm/change/api/WorkEarlyEndHttpIntegrationTest.java": "191cd8be81ebeb280b57f1ccd05717a4a82fd8554b0f028d94d46e520871f5a6",
+    "farm-api/src/test/java/com/wonday/farm/insurance/security/InsuranceSalaryAccountHttpSupport.java": "da68a87a1680dd915133c3dffffa65ffd0765cc0a12b0a1fa2c0bf84eb850bd0",
+    "farm-api/src/test/java/com/wonday/farm/insurance/security/InsuranceSalaryAccountNoTokenHttpTests.java": "64aa3981f7d4d56f263174e7a25938479de3bc1ee87e790d4d9dd84c409a95b8",
+    "farm-api/src/test/java/com/wonday/farm/insurance/security/InsuranceSalaryAccountSecurityHttpTests.java": "3dfdc6889a5ecf0c399a6876d0f09d7b24a2c7af7a84a5cd142c8260d4ddf3a2",
+    "farm-api/src/test/java/com/wonday/farm/job/api/JobPostingHttpTests.java": "700ed308aa5d5c3db8dbf13f894132931667f8e1660d320fef75e28f79629a03",
+    "farm-api/src/test/java/com/wonday/farm/job/api/PostingRegionHttpIntegrationTest.java": "d5710d93e394a53a2eb3d3f2e3d73fc92c994212fd516f5ac755b89b869a930f",
+    "farm-api/src/test/java/com/wonday/farm/job/api/WorkGroupUpdateHttpIntegrationTest.java": "318f08fea1ec310f0e2d88a01efb135058ec5f4a0fc27ff593297400ffb97989",
+    "farm-api/src/test/java/com/wonday/farm/job/api/WorkScheduleCancelHttpIntegrationTest.java": "e128e2bb6db1e731294ef4b99315350940b3c1b431feb90dfe94328484dec650",
+    "farm-api/src/test/java/com/wonday/farm/job/api/WorkScheduleUpdateHttpIntegrationTest.java": "e2b85a8a9cf39f1127f3486d98c663c411f02f70e664b0122323a36062927bac",
+    "farm-api/src/test/java/com/wonday/farm/job/api/WorkerSearchCalendarHttpIntegrationTest.java": "977946d591038d5a8382f766fa1e9d171c62aa9528ce4006ce57a8eb10bf690a",
+    "farm-api/src/test/java/com/wonday/farm/job/migration/FlywayMigrationTests.java": "b0a6f624edbcf0bbc6648e8624d168707cb5485add1850d0cc680f15846e87af",
+    "farm-api/src/test/java/com/wonday/farm/job/service/JobPostingRollbackTests.java": "54b489d7e8ec85afa0a16db11de83f3af6c725e4630d34385e225270544443c1",
+    "farm-api/src/test/java/com/wonday/farm/job/service/LegacySearchRegionCollationIntegrationTest.java": "115028db7b929f94a2fc976f9ef0fd0b11a06add10f9bdf465ddd185dc38ee3f",
+    "farm-api/src/test/java/com/wonday/farm/salary/api/SignupSalaryAccountHttpIntegrationTest.java": "0f88c1262cffb14749cff2da269434e2b82f5cb674e46b92c3c431750227c1c9",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/ContainerDataSourceGuard.java": "d773c56387e02c7e02eb6b7ca743b4b886fa839bf250b189b7fc3c146d754052",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/ContainerFlywayMigrationStrategy.java": "513f632b81ac555c5b1c3ae857a52a72cac097d5dfe417070983b5d4fa729e87",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/FarmAuthClient.java": "938c2b3ff2000157bac1e730d28dcf884a63431574f1db51fc9ef0a1ef177133",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/FarmIntegrationEnvironmentTests.java": "d665c056111317ca8e58827e1b14337e9c5fd1604bf3d420d1f611873a88fcde",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/FarmIntegrationTestSupport.java": "f249a34b185574f518ea9e650a0fc95c8ad94a4176f89edef105f9a01b7a5bd4",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/FarmIsolationTestExecutionListener.java": "3ffa9e17d04fd6c78b785e162416910df3dbd2ccf412e3a802d14d96c5f1a138",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/IntegrationIsolationSupportTest.java": "05cbbbc1aee8d0ace125ee39682c43b8460044add9c7e519bec9dbe97b1782c9",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/IsolatedDatabaseCleaner.java": "dd01fe658d8142b623e6bdf27058a6a9786afec821726fee18a9ca88168beaa9",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/LocalInsuranceStub.java": "81d119f5a2ab4163ca994e9f3ae260757d26c9d0466d1dab52c265eb1885c3ef",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/LocalInsuranceStubIntegrationTest.java": "daeeaaceeaa3adc3624e97ee51e029d2d27a076a338afdc35aa79ea58a72ffba",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/MySqlTestDatabase.java": "108b437dcc33dd1e760dc8ecbf6d0b3a92def2b6b1c079ea7369e6c025b6b2eb",
+    "farm-api/src/test/java/com/wonday/farm/testsupport/ReadQueryHttpFixture.java": "999b6d899b50dbbb712eaaf8b09bcdea6c5a6eaf44554a4e9c2bea419cbbe446",
+    "farm-api/src/test/java/com/wonday/farm/work/api/EmployerReadHttpIntegrationTest.java": "13a27fa998d06fdb80110535c7302e724cf6a1299d02426a1635a91c688c5249",
+    "farm-api/src/test/java/com/wonday/farm/work/api/RecruitmentCloseHttpIntegrationTest.java": "1d09090931b507a4fd95859a448a76d1cc8ea5fd81abf3d5d4a888e080501d9b",
+    "farm-api/src/test/java/com/wonday/farm/work/api/WorkCompletionHttpIntegrationTest.java": "43cd70fab80969cba1b79471ff4e3471c97ddb99095600c96636db4dae9f255a",
+    "farm-api/src/test/java/com/wonday/farm/work/api/WorkSelectionHttpIntegrationTest.java": "6bedc61c09354dfdef5563935092d6c14b7afda3367320db2cff423d648c7bd9",
+    "farm-api/src/test/java/com/wonday/farm/work/repository/PostingApplicantGroupPagingIntegrationTest.java": "914260ef03a2f9544703858dae793664d85c685e7efe0e1289a28e62f1cf2f25",
+    "farm-api/src/test/resources/farm-integration-test.yaml": "4dfa94e46900160caac92f4f2e359070c3e480bacb72207c056d14293d7ad3b3"
+  }
+}

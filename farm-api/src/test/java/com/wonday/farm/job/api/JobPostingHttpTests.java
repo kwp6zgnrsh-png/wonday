@@ -27,7 +27,6 @@ import com.wonday.farm.member.MemberRepository;
 import com.wonday.farm.member.MemberRole;
 import com.wonday.farm.testsupport.FarmAuthClient;
 import com.wonday.farm.testsupport.FarmAuthClient.CsrfHeader;
-import com.wonday.farm.testsupport.MySqlTestDatabase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -38,7 +37,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -46,8 +44,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 // 공고 등록 API를 실제 HTTP(필터·서블릿 오류 처리 포함)로 호출하고, 결과를 격리된 MySQL에서 직접 조회해 검증한다.
 @Tag("integration")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(MySqlTestDatabase.class)
-class JobPostingHttpTests {
+class JobPostingHttpTests extends com.wonday.farm.testsupport.FarmIntegrationTestSupport {
 	static final String PATH = "/api/job-postings";
 	private static final String PASSWORD = "job-posting-test";
 	private static final DateTimeFormatter DB_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSS");

@@ -15,13 +15,11 @@ import com.wonday.farm.member.Member;
 import com.wonday.farm.member.MemberRepository;
 import com.wonday.farm.member.MemberRole;
 import com.wonday.farm.testsupport.FarmAuthClient;
-import com.wonday.farm.testsupport.MySqlTestDatabase;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,8 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 // 공고 INSERT가 실제로 실행된 뒤 일정 저장 단계에서 실패해도 공고까지 롤백되는지 실제 HTTP로 확인한다.
 @Tag("integration")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(MySqlTestDatabase.class)
-class JobPostingRollbackTests {
+class JobPostingRollbackTests extends com.wonday.farm.testsupport.FarmIntegrationTestSupport {
 	private static final String PASSWORD = "rollback-test";
 
 	@LocalServerPort

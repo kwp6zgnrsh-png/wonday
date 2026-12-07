@@ -3,22 +3,19 @@ package com.wonday.farm.insurance.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.wonday.farm.member.MemberRole;
-import com.wonday.farm.testsupport.MySqlTestDatabase;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 // 실제 애플리케이션·두 보안 체인·서블릿·JPA를 띄운 임의 포트에 HTTP 요청한다. mock principal은 사용하지 않는다.
 @Tag("integration")
 @ActiveProfiles("insurance-salary-security-test")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-	properties = "farm.insurance.service-token=" + InsuranceSalaryAccountHttpSupport.SERVICE_TOKEN)
-@Import(MySqlTestDatabase.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.test.context.TestPropertySource(properties = "farm.insurance.service-token=" + InsuranceSalaryAccountHttpSupport.SERVICE_TOKEN)
 class InsuranceSalaryAccountSecurityHttpTests extends InsuranceSalaryAccountHttpSupport {
 	@Test
 	void validBearerReturnsAccountWithoutCreatingFarmSession() throws Exception {

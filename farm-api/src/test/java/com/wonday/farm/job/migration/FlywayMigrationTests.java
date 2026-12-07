@@ -9,7 +9,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import com.wonday.farm.testsupport.MySqlTestDatabase;
 import org.flywaydb.core.Flyway;
@@ -20,7 +19,11 @@ import org.junit.jupiter.api.Test;
 
 // 기존 마이그레이션을 수정하지 않고, 격리 MySQL의 새 스키마에 V1~V23을 적용해 결과를 확인한다.
 @Tag("integration")
+@org.junit.jupiter.api.parallel.ResourceLock("farm-integration-mysql")
+@org.junit.jupiter.api.parallel.Execution(org.junit.jupiter.api.parallel.ExecutionMode.SAME_THREAD)
 class FlywayMigrationTests {
+	@org.junit.jupiter.api.AfterEach
+	void dropOwnedSchemas() throws SQLException { MySqlTestDatabase.dropCreatedSchemas(); }
 
 	@Test
 	void emptyDatabaseAppliesV1ThroughV23() throws Exception {
@@ -193,6 +196,9 @@ class FlywayMigrationTests {
                 assertThat(rows.next()).isTrue();
                 assertThat(rows.getString("status")).isEqualTo("NOT_SELECTED");
                 assertThat(rows.getString("not_selected_reason_code")).isEqualTo("WORKER_WITHDRAWN");
+                // F-1: DATETIME 자체와 기존 Timestamp 조회 모두 입력한 현지 시각을 보존해야 한다.
+                assertThat(rows.getObject("applied_at", java.time.LocalDateTime.class))
+                    .isEqualTo(java.time.LocalDateTime.parse("2026-12-01T00:00:00"));
                 assertThat(rows.getTimestamp("applied_at").toLocalDateTime()).isEqualTo(java.time.LocalDateTime.parse("2026-12-01T00:00:00"));
                 assertThat(rows.getInt("application_round")).isEqualTo(1);
                 assertThat(rows.getObject("recruitment_closure_id")).isNull();
@@ -453,11 +459,7 @@ class FlywayMigrationTests {
 	}
 
 	private static String newSchema(String prefix) throws SQLException {
-		String schema = prefix + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
-		try (Connection connection = MySqlTestDatabase.rootConnection(""); Statement sql = connection.createStatement()) {
-			sql.executeUpdate("CREATE DATABASE " + schema + " CHARACTER SET utf8mb4");
-		}
-		return schema;
+		return MySqlTestDatabase.createSchema(prefix);
 	}
 
 	private static Flyway flyway(String schema, String target) {
