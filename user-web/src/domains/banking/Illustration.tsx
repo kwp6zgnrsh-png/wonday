@@ -1,4 +1,4 @@
-import wooriSymbol from './assets/woori-financial-symbol.ico'
+import wooriSymbol from '../../shared/assets/woori-financial-symbol.ico'
 export default function Illustration({ kind = 'won' }: { kind?: 'won' | 'message' | 'id' | 'shield' | 'success' | 'face' }) {
   return <svg className={`illustration illustration-${kind}`} viewBox="0 0 320 280" fill="none" aria-hidden="true">
     <defs>

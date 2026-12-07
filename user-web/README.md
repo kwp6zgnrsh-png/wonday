@@ -33,6 +33,8 @@ src/
 
 뱅킹 화면은 iframe 없이 `domains/banking`에서 직접 렌더링합니다. 테스트의 `/src/...` 모듈 경로와 이미지·CSS 참조도 이 구조를 사용합니다.
 
+뱅킹 공통 컴포넌트·거래 내역·체험 데이터도 `src/domains/banking`에서 관리합니다. 기존 `vendor/won-banking-web`과 루트의 독립 `won-banking-web`은 제거했습니다. 뱅킹 화면은 `user-web`의 빌드·배포에 포함됩니다. 화면별 파일과 통합 기준은 [뱅킹 관리 안내](src/domains/banking/README.md)를 참고하세요.
+
 ## 실행과 검증
 
 - 개발 서버: `npm run dev`
