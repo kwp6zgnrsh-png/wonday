@@ -33,6 +33,23 @@ interface ClaimRepository extends JpaRepository<ClaimCase, Long> {
 		""")
 	List<ClaimRow> findOwned(long memberId, Long claimId);
 
+	@Query("""
+		select c.id as id, c.contractId as contractId, p.name as productName,
+		  c.assignmentId as assignmentId, c.status as status, c.openedVia as openedVia,
+		  c.openedAt as openedAt, c.updatedAt as updatedAt, c.workSnapshot as workSnapshot,
+		  e.sourceChangeId as sourceChangeId, e.sourceVersion as sourceVersion,
+		  e.eventType as eventType, e.reasonCode as reasonCode, e.reasonDetail as reasonDetail,
+		  e.occurredAt as occurredAt
+		from ClaimCase c join InsuranceContract i on i.id = c.contractId
+		join ProductVersion v on v.id = i.productVersionId join v.product p
+		join PlatformWorkEvent e on e.id = c.triggerEventId
+		join PlatformLink l on l.id = e.platformLinkId
+		where i.memberId = :memberId and l.memberId = :memberId
+		  and (:beforeClaimId is null or c.id < :beforeClaimId)
+		order by c.id desc
+		""")
+	List<ClaimRow> findOwnedConsultation(long memberId, Long beforeClaimId, org.springframework.data.domain.Pageable pageable);
+
 	interface ClaimRow {
 		long getId();
 		long getContractId();
