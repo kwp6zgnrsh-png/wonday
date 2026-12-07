@@ -2202,6 +2202,7 @@ html { scrollbar-gutter: stable; }
 .insurance .insurance-settings .primary span { color: inherit; }
 .insurance-server-login :is(.primary, .text-button),
 .insurance-server-signup .insurance-signup-actions > .primary {
+.studio.insurance .phone button:is(.primary, .secondary) {
   justify-content: center;
   text-align: center;
 }
