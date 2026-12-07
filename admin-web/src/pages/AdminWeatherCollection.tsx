@@ -78,14 +78,14 @@ export default function AdminWeatherCollection({ adminId, stations, catalogReady
     {blockedRetry && <div className="weather-collection-blocked"><Notice tone="amber">같은 관측소·관측일에 결과 미확인 재시도가 있어요. 기존 작업에서 같은 요청 키로 결과를 먼저 확인해 주세요.</Notice>
       <button className="secondary" onClick={() => onSelect(blockedRetry.jobId)}>미확인 재시도 작업 #{blockedRetry.jobId} 확인</button></div>}
     {target ? <>
-      <p><strong>{stations.find(station => station.stationCode === target.stationCode)?.name ?? target.stationCode}</strong> · {target.stationCode} · {target.date} (GMT+9)</p>
+      <p><strong>{stations.find(station => station.stationCode === target.stationCode)?.name ?? target.stationCode}</strong> · {target.stationCode} · {target.date}</p>
       {pending ? <><p role="status">이 요청의 최종 결과를 확인해야 해요. 같은 관측소·관측일·요청 키로 다시 보냅니다. 서버에 도착하지 않았다면 수집이 시작될 수 있어요.</p>
         <button className="primary" disabled={busy} onClick={() => { void run(); }}>{busy ? "수집 요청 처리 중…" : "같은 수집 요청 다시 보내기"}</button></> : <>
         <p>외부 기상 API를 호출하고 수집 이력을 저장할까요? 같은 날짜의 작업이 있어도 새 수집 시도가 기록될 수 있어요.</p>
         <div className="admin-query-actions"><button className="primary" onClick={() => { void run(); }}>수집 실행</button><button className="secondary" onClick={() => setPrepared(null)}>수집 취소</button></div></>}
     </> : catalogReady && stations.length ? <form className="admin-claim-filters" aria-label="기상자료 수집 요청" onSubmit={prepare}>
       <label>수집 관측소<select name="stationCode" defaultValue={initial.stationCode}><option value="">관측소 선택</option>{stations.map(station => <option key={station.stationCode} value={station.stationCode}>{station.name} · {station.stationCode}</option>)}</select></label>
-      <label>수집 관측일 (GMT+9)<input name="date" type="date" max={weatherToday()} defaultValue={initial.date || weatherToday()} /></label>
+      <label>수집 관측일<input name="date" type="date" max={weatherToday()} defaultValue={initial.date || weatherToday()} /></label>
       <button className="primary" type="submit">수집 준비</button>
     </form> : <p className="muted">관측소 기준정보를 불러온 뒤 수집을 준비할 수 있어요.</p>}
     {error && <p role="alert">{error}</p>}

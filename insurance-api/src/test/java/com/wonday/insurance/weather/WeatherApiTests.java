@@ -59,20 +59,20 @@ class WeatherApiTests {
 			return new RdaWeatherClient.Batch(List.of("<response><sensor>X</sensor></response>"),1);
 		}).when(provider).observations(anyString(),any());
 	}
-	@Test void savesAllRawFieldsAndReusesTheSameSourceWhileKeepingCorrections() throws Exception {
+	@Test void savesANewImmutableSourcePerNewRequestWhileKeepingPreviousVersions() throws Exception {
 		Account admin=account(true);
 		String first=mvc.perform(collect(admin)).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
 			.andExpect(jsonPath("$.state").value("RECEIVED")).andExpect(jsonPath("$.observationCount").value(1))
 			.andExpect(jsonPath("$.collectedAt").value("2026-11-27T18:00:00.123456+09:00")).andReturn().getResponse().getContentAsString();
 		long id=number(first,"$.id");
-		mvc.perform(collect(admin)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
-		assertThat(collections.count()).isEqualTo(1);
+		mvc.perform(collect(admin)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(org.hamcrest.Matchers.not((int)id)));
+		assertThat(collections.count()).isEqualTo(2);
 		mvc.perform(get(ROOT+"/"+id).session(admin.session())).andExpect(status().isOk())
 			.andExpect(jsonPath("$.pages[0]").value("<response><sensor>X</sensor></response>"));
 		doReturn(new RdaWeatherClient.Batch(List.of("<response><sensor>corrected</sensor></response>"),1)).when(provider).observations(anyString(),any());
-		mvc.perform(collect(admin)).andExpect(status().isOk()); assertThat(collections.count()).isEqualTo(2);
+		mvc.perform(collect(admin)).andExpect(status().isOk()); assertThat(collections.count()).isEqualTo(3);
 		mvc.perform(get(ROOT).session(admin.session()).param("stationCode",CODE).param("date",DATE.toString()))
-			.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+			.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
 	}
 	@Test void emptyDataIsPreservedAsEmptyRatherThanCompleteOrZeroWeather() throws Exception {
 		Account admin=account(true);

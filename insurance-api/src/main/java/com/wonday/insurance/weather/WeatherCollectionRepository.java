@@ -16,6 +16,5 @@ interface WeatherCollectionRepository extends JpaRepository<WeatherCollection, L
 	@QueryHints(@QueryHint(name = "jakarta.persistence.query.timeout", value = "2000"))
 	@Query("select c from WeatherCollection c where c.id = :id")
 	Optional<WeatherCollection> lockById(long id);
-	Optional<WeatherCollection> findByStationCodeAndObservationDateAndPayloadSha256(String code, LocalDate date, String hash);
 	List<WeatherCollection> findTop100ByStationCodeAndObservationDateOrderByIdDesc(String code, LocalDate date);
 }

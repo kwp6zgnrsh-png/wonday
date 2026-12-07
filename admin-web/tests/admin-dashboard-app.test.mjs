@@ -44,8 +44,8 @@ afterEach(async () => { if (root) { await act(async () => root.unmount()); root 
 
 test("대시보드는 관리자 세션 확인 후 서버 집계·접수 추이·기상 수집률을 표시", async () => {
   await mount(); const content = $(".admin-live-dashboard").textContent;
-  assert.match(content, /전체 1건/); assert.match(content, /수집 완료율/); assert.match(content, /0 \/ 46건 수집 완료/); assert.match(content, /2026-11-25 ~ 2026-12-01/);
-  assert.equal($(".preview-banner"), null); assert.equal($(".collection-card"), null); assert.ok(!content.includes("예시 산정액")); assert.equal($('[name=password]'), null);
+  assert.match(content, /전체 1건/); assert.match(content, /기상 수집률/); assert.match(content, /0 \/ 46건 기상자료 수집 완료/); assert.match(content, /2026-11-25 ~ 2026-12-01/);
+  assert.doesNotMatch(content, /GMT/); assert.equal($(".preview-banner"), null); assert.equal($(".collection-card"), null); assert.ok(!content.includes("예시 산정액")); assert.equal($('[name=password]'), null);
   assert.equal(fx.calls[0].url, "/api/insurance/auth/me"); assert.ok(fx.calls.every(call => call.method === "GET"));
 });
 test("관리자 확인 중에는 집계를 요청하지 않으며 미인증·권한 오류에서 재확인 가능", async () => {
@@ -79,16 +79,16 @@ for (const status of [200, 503]) test(`접수 진행 중 집계 새로고침 ${s
   const post = deferred(), aggregate = deferred(); post.promise.ignoreAbort = true;
   fx.always("GET", "/api/insurance/auth/csrf", () => json(200, { headerName: "X-CSRF-TOKEN", token: "csrf" }));
   fx.on("POST", "/api/insurance/admin/claims/intake-batches", post.promise);
-  await mount(); await press("button", "취소 수집·접수"); const card = $(".weather-preview-card"), call = fx.calls.find(c => c.method === "POST");
+  await mount(); await press("button", "선택일 수집·접수"); const card = $(".weather-preview-card"), call = fx.calls.find(c => c.method === "POST");
   fx.on("GET", "/api/insurance/admin/dashboard?days=7", aggregate.promise); await press("button", "대시보드 새로고침");
   try {
-    assert.equal(call.signal.aborted, false); assert.equal($(".weather-preview-card"), card); assert.equal($(".preview-intake-button").disabled, true);
+    assert.equal(call.signal.aborted, false); assert.equal($(".weather-preview-card"), card); assert.equal($("#collect-selected-day").disabled, true);
     aggregate.resolve(status === 200 ? json(200, dashboardFixture()) : empty(503)); await settle();
-    assert.equal($(".weather-preview-card"), card); assert.equal($(".preview-intake-button").disabled, true);
-    await press("button", "취소 확인 중…"); assert.equal(fx.calls.filter(c => c.method === "POST").length, 1);
-    post.resolve(json(200, cancellationResult())); await settle(); assert.match($(".preview-intake-status").textContent, /취소 2건 접수 처리 · 처리 완료/);
-    assert.equal(fx.calls.filter(c => c.method === "POST").length, 1);
+    assert.equal($(".weather-preview-card"), card); assert.equal($("#collect-selected-day").disabled, true);
+    await press("button", "선택일 수집·접수 중…"); assert.equal(fx.calls.filter(c => c.method === "POST" && c.url.endsWith("/claims/intake-batches")).length, 1);
     if (status === 503) assert.ok($(".live-dashboard-toolbar [role=alert]"));
+    post.resolve(json(200, cancellationResult())); await settle(); assert.match($(".combined-task-status").textContent, /새 접수 2건/);
+    assert.equal(fx.calls.filter(c => c.method === "POST" && c.url.endsWith("/claims/intake-batches")).length, 1);
   } finally { aggregate.resolve(empty(503)); post.resolve(json(200, cancellationResult())); await settle(); }
 });
 
@@ -96,13 +96,13 @@ test("접수 진행 중 집계 기간을 바꿔도 요청과 결과를 유지", 
   const post = deferred(), aggregate = deferred(); post.promise.ignoreAbort = true;
   fx.always("GET", "/api/insurance/auth/csrf", () => json(200, { headerName: "X-CSRF-TOKEN", token: "csrf" }));
   fx.on("POST", "/api/insurance/admin/claims/intake-batches", post.promise);
-  await mount(); await press("button", "취소 수집·접수"); const card = $(".weather-preview-card"), call = fx.calls.find(c => c.method === "POST");
+  await mount(); await press("button", "선택일 수집·접수"); const card = $(".weather-preview-card"), call = fx.calls.find(c => c.method === "POST");
   fx.on("GET", "/api/insurance/admin/dashboard?days=14", aggregate.promise); await period(14);
   try {
     assert.equal(call.signal.aborted, false); assert.equal($(".weather-preview-card"), card);
     aggregate.resolve(json(200, dashboardFixture(14))); await settle(); assert.equal($(".weather-preview-card"), card);
-    post.resolve(json(200, cancellationResult())); await settle(); assert.match($(".preview-intake-status").textContent, /처리 완료/);
-    assert.equal(fx.calls.filter(c => c.method === "POST").length, 1);
+    post.resolve(json(200, cancellationResult())); await settle(); assert.match($(".combined-task-status").textContent, /완료 · 새 접수 2건/);
+    assert.equal(fx.calls.filter(c => c.method === "POST" && c.url.endsWith("/claims/intake-batches")).length, 1);
   } finally { aggregate.resolve(json(200, dashboardFixture(14))); post.resolve(json(200, cancellationResult())); await settle(); }
 });
 for (const status of [401, 403]) test(`${status} 새로고침의 지연 JSON 오류도 접근 재확인으로 전환`, async () => {

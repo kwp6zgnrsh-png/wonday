@@ -48,7 +48,7 @@ def integrationTag = 'integration'
 def knownDefectTag = 'known-defect'
 
 // 명시적으로 실행하는 커버리지 검사 기준(라인): 단위 90%, 통합 80%.
-// 개발 중 기본 test와 CI에서는 수치로 차단하지 않고 측정·리포트만 유지한다.
+// 로컬 기본 test는 측정만 하며, 분리된 CI의 ciCoverage는 두 기준으로 차단한다.
 // 실행 진입점은 두 측정 모두에서 제외한다.
 def alwaysExcluded = ['com/wonday/farm/FarmApiApplication.class']
 // SecurityConfig는 필터 체인 조립만 담당하므로 단위가 아닌 통합 테스트로 검증한다.
@@ -68,6 +68,9 @@ def unitTest = tasks.register('unitTest', Test) {
 
 def integrationTest = tasks.register('integrationTest', Test) {
     description = 'Runs Spring integration tests (requires Docker for the MySQL container).'
+    // 공유 격리 DB와 loopback 모의 응답을 테스트 간 병렬로 변경하지 않는다.
+    maxParallelForks = 1
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
     group = 'verification'
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
@@ -152,7 +155,7 @@ tasks.named('jacocoTestReport', JacocoReport) {
     reports { xml.required = true }
 }
 
-// 기능 구현 단계(2026-11-24~)에는 CI와 README의 `./gradlew test`가 단위 테스트만 실행한다.
+// 로컬 ./gradlew test는 단위만 실행한다. CI는 ciUnitTest/ciIntegrationTest/ciCoverage로 나눈다.
 // 단위 테스트 실패는 빌드를 실패시키며, 커버리지 수치만으로는 실패시키지 않는다.
 // 통합 테스트는 기능이 갖춰진 뒤 `./gradlew fullTest`(또는 `integrationTest`)로 따로 실행한다.
 tasks.named('test') {
@@ -192,3 +195,6 @@ tasks.register('migrateMemberIdentity', JavaExec) {
         args '--apply'
     }
 }
+
+// CI 분할·증빙 검증·합산 게이트 (로컬 fullTest 동작 유지).
+apply from: "ci/farm-ci.gradle"

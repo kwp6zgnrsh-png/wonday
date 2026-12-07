@@ -19,12 +19,12 @@ class ManualWeatherBatchApi {
     ResponseEntity<ManualWeatherBatchService.Progress> start(@AuthenticationPrincipal MemberPrincipal member,
             @Valid @RequestBody Request request) {
         return ResponseEntity.accepted().cacheControl(CacheControl.noStore())
-            .body(batches.start(member.memberId(), request.date(), Boolean.TRUE.equals(request.retryFailed())));
+            .body(batches.start(member.memberId(), request.date(), Boolean.TRUE.equals(request.retryFailed()),Boolean.TRUE.equals(request.forceRefresh()),request.refreshKey()));
     }
     @GetMapping
     ResponseEntity<ManualWeatherBatchService.Progress> progress(@AuthenticationPrincipal MemberPrincipal member,
             @RequestParam LocalDate date) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(batches.progress(member.memberId(), date));
     }
-    record Request(@NotNull LocalDate date, Boolean retryFailed) {}
+    record Request(@NotNull LocalDate date, Boolean retryFailed, Boolean forceRefresh, String refreshKey) {}
 }
