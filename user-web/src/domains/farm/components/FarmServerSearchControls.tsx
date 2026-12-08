@@ -56,6 +56,14 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
     </div>
 
     </div>
+    <div className="farm-unified-search">
+      <label htmlFor="farm-unified-search-input">통합 검색</label>
+      <div className="farm-unified-search-row">
+        <input id="farm-unified-search-input" type="search" value={draft.q} placeholder="공고명, 작업 내용, 지역 검색"
+          disabled={sessionBlocked} onChange={event => { const q = event.currentTarget.value; setDraft(value => ({ ...value, q })); }} />
+        <button type="submit" className="primary" disabled={sessionBlocked}>검색</button>
+      </div>
+    </div>
     {options.loading && <p role="status">검색 선택지를 불러오고 있어요.</p>}
     {options.error && <><p role="alert">{options.error.message}</p><button type="button" className="secondary" onClick={options.error.sessionChanged ? onCheckSession : options.retry}>{options.error.sessionChanged ? "로그인 상태 확인" : "검색 선택지 다시 조회"}</button></>}
     <fieldset hidden={panel !== 0} disabled={!options.data}><legend>근무지역<button type="button" className="farm-search-section-reset" disabled={!draft.regions.length&&!province} onClick={()=>{setDraft(v=>({...v,regions:[]}));setProvince("");setDistrict("");}}>초기화</button></legend><div className="form-grid">

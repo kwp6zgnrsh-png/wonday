@@ -1,4 +1,5 @@
 import {useFarmScrollMemory} from "../domains/farm/hooks/useFarmScrollMemory";
+import AutoDemo from "./demo/LiveAutoDemo";
 import {useFarmNotifications} from "../domains/farm/hooks/useFarmNotifications";
 import FarmServerHomeJobs from "../domains/farm/components/FarmServerHomeJobs";
 import FarmNotifications from "../domains/farm/components/FarmNotifications";
@@ -319,6 +320,8 @@ function Badge({ children }: { children: ReactNode }) {
   return <span className="badge">{children}</span>;
 }
 function App() {
+  const [autoDemoOpen, setAutoDemoOpen] = useState(false);
+  const closeAutoDemo = useCallback(() => setAutoDemoOpen(false), []);
   const [app, setApp] = useState("home");
   const [bankingHoneyEntry,setBankingHoneyEntry]=useState(false);
   const [tab, setTab] = useState("홈");
@@ -961,8 +964,25 @@ function App() {
       aria-label={largeText ? "작은 글씨로 전환" : "큰 글씨로 전환"}
       onClick={() => setLargeText(!largeText)}>{largeText ? "작은 글씨" : "큰 글씨"}</button>
   );
+  useEffect(() => {
+    if (!document.documentElement.dataset.autoDemoFrame) return;
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== "wonday-demo-navigate") return;
+      const destination = event.data.destination;
+      if (destination === "farm") { open("farm"); nav("홈"); }
+      if (destination === "insurance") { open("insurance"); nav("상품"); }
+      if (destination === "premium") { open("insurance"); nav("보험료 납입"); }
+      if (destination === "banking") { setBankingHoneyEntry(true); open("banking"); }
+      if (destination === "work") { open("farm"); nav("내 근무"); }
+      if (destination === "claims") { open("insurance"); openClaimHistory(); }
+      if (destination === "claim-guide") { open("insurance"); nav("보험금 청구"); setClaimView("guide"); }
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  });
   return (
     <FarmFavoriteContext.Provider value={farmFavoriteActions}><div className={app === "insurance" ? "studio insurance" : app === "farm" ? "studio farm-ui" : app === "banking" || app === "global" ? "studio banking-background" : "studio"}>
+      {autoDemoOpen && <AutoDemo onClose={closeAutoDemo} />}
       <aside className="studio-side">
         <a
           className="wordmark"
@@ -998,6 +1018,7 @@ function App() {
           </>}
           <div className="studio-links">
             <button className={app === "home" ? "active" : ""} onClick={() => open("home")}><FarmIcon name="grid" />홈 화면<span aria-hidden="true">↗</span></button>
+            <button className={"studio-demo-launch" + (autoDemoOpen ? " active" : "")} aria-haspopup="dialog" onClick={() => setAutoDemoOpen(true)}><FarmIcon name="arrow" />자동 시연<span aria-hidden="true">▶</span></button>
             <button
               className={app === "farm" ? "active" : ""}
               onClick={() => open("farm")}

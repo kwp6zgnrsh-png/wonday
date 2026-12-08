@@ -116,3 +116,10 @@ hr {
   border-top: 1px solid #ffffff35;
   margin: 24px 0;
 }
+
+/* Translucent blue circle cursor; keep native text selection and unavailable controls recognizable. */
+@media (pointer: fine) {
+  html, body, body * { cursor: url('/cursors/blue-circle.svg?v=2') 20 20, auto !important; }
+  body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="range"]):not([type="color"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+  body :is(button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"]) { cursor: not-allowed !important; }
+}
