@@ -134,7 +134,7 @@ function ConsultationConversation({ onSessionExpired, onCheckSession }: { onSess
   function submit(event: FormEvent) { event.preventDefault(); void send(draft); }
   return <>
     <div className="consultation-log" ref={log} tabIndex={-1} role="log" aria-label="AI 상담 대화" aria-live="polite" aria-relevant="additions">
-      <div className="consultation-welcome"><span className="consultation-welcome-icon"><ChatIcon /></span><h3>보험금, 무엇이 궁금하세요?</h3><p>심사 진행부터 지급 내역까지<br />내 청구를 바탕으로 알려드릴게요.</p></div>
+      <div className="consultation-welcome"><span className="consultation-welcome-icon"><ChatIcon /></span><div className="consultation-welcome-copy"><h3>보험금, 무엇이 궁금하세요?</h3><p>심사 진행부터 지급 내역까지<br />내 청구를 바탕으로 알려드릴게요.</p></div></div>
       {availability === "loading" && <p className="consultation-notice" role="status">AI 상담 연결 상태를 확인하고 있어요.</p>}
       {availability === "disabled" && <p className="consultation-notice" role="status">AI 상담을 준비 중이에요. 잠시 후 다시 이용해 주세요.</p>}
       {availability === "error" && <p className="consultation-notice" role="alert">AI 상담에 연결하지 못했어요.</p>}

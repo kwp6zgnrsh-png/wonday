@@ -234,3 +234,62 @@
 .insurance .insurance-consultation .consultation-prompt-arrow > svg { display: block; margin: 0; }
 
 .insurance .insurance-consultation .consultation-prompts button { font-size: var(--font-copy); font-weight: 600; }
+
+/* A side-by-side welcome with a softly lit blue surface. */
+.insurance .insurance-consultation .consultation-welcome {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 22px;
+  background: radial-gradient(ellipse at 5% 0%, #ffffff24, transparent 65%), linear-gradient(120deg, #3972d6 0%, #2d64c9 55%, #214eaa 100%);
+  border-top-color: #ffffff40;
+  border-bottom-color: #214eaa;
+  box-shadow: inset 0 1px 0 #ffffff24, inset 0 -1px 0 #123d8524, 0 8px 20px #285dc024;
+}
+.insurance .insurance-consultation .consultation-welcome-icon {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #fff;
+  color: #3972d6;
+  box-shadow: 0 4px 12px #143c8626;
+}
+.insurance .insurance-consultation .consultation-welcome-copy { min-width: 0; }
+.insurance .insurance-consultation .consultation-welcome h3 { font-size: calc(19px * var(--font-scale)); line-height: 1.5; }
+.insurance .insurance-consultation .consultation-welcome p { margin-top: 8px; }
+@media (max-width: 360px) {
+  .insurance .insurance-consultation .consultation-welcome { padding: 24px 18px; gap: 12px; }
+  .insurance .insurance-consultation .consultation-welcome h3 { font-size: calc(17px * var(--font-scale)); }
+  .insurance .insurance-consultation .consultation-welcome-icon { flex-basis: 42px; width: 42px; height: 42px; border-radius: 14px; }
+}
+
+.insurance .insurance-consultation .consultation-input-row {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(115deg, #edf5ff, #e1edff 45%, #f4f8ff);
+  border-color: #bdd3fa;
+  box-shadow: inset 0 1px 0 #ffffffd9, 0 2px 12px #5d91ee14;
+}
+.insurance .insurance-consultation .consultation-input-row::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -50% -60%;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, #ffffff00 42%, #ffffffb3 49%, #ffffff00 56%, transparent 65%);
+  transform: translateX(-35%);
+  animation: consultation-input-shimmer 6s ease-in-out infinite;
+}
+@keyframes consultation-input-shimmer {
+  0%, 15% { transform: translateX(-35%); opacity: 0; }
+  30% { opacity: .8; }
+  65% { transform: translateX(35%); opacity: .8; }
+  80%, 100% { transform: translateX(35%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insurance .insurance-consultation .consultation-input-row::before { animation: none; opacity: 0; }
+}
