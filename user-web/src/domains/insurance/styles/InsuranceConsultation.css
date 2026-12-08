@@ -232,3 +232,5 @@
   line-height: 1;
 }
 .insurance .insurance-consultation .consultation-prompt-arrow > svg { display: block; margin: 0; }
+
+.insurance .insurance-consultation .consultation-prompts button { font-size: var(--font-copy); font-weight: 600; }
