@@ -61,8 +61,8 @@ export default function InsuranceConsultation({ auth, onSessionExpired, onSignup
       else if (event.shiftKey && document.activeElement === first && last) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last && first) { event.preventDefault(); first.focus(); }
     }}>
-    <header className="consultation-header"><button type="button" className="consultation-back" aria-label="상담 닫고 홈으로" onClick={() => setOpen(false)}>‹</button>
-      <span className="consultation-symbol"><ChatIcon /></span><div><h2 id="insurance-consultation-title">WON데이 AI 상담</h2><p>내 청구 내역을 확인해서 알려드려요</p></div></header>
+    <header className="consultation-header"><button type="button" className="consultation-back" aria-label="상담 닫고 홈으로" onClick={() => setOpen(false)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg></button>
+      <span className="consultation-symbol"><ChatIcon /></span><div><h2 id="insurance-consultation-title">WON데이 AI 상담</h2><p>내 보험금에 대한 궁금증을 해결해요</p></div></header>
     {auth.operation !== null || auth.status === "checking" ? <div className="consultation-notice" role="status">보험 로그인 상태를 확인하고 있어요.</div> :
       auth.status !== "authenticated" || auth.member?.role !== "WORKER" ? <div className="consultation-login">
         <p className="consultation-login-copy">본인 청구 상담을 위해 보험 계정으로 로그인해 주세요.</p>
@@ -99,6 +99,12 @@ function ConsultationConversation({ onSessionExpired, onCheckSession }: { onSess
   useEffect(() => {
     if (!pendingQuestion && document.activeElement === log.current) field.current?.focus({ preventScroll: true });
   }, [pendingQuestion]);
+  useLayoutEffect(() => {
+    const input = field.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 112)}px`;
+  }, [draft, availability]);
   function reset() {
     ++sequence.current; pending.current?.abort(); pending.current = null; sending.current = false;
     setCompleted([]); setPendingQuestion(""); setDraft(""); setError(""); log.current?.focus({ preventScroll: true }); field.current?.focus();
@@ -132,14 +138,13 @@ function ConsultationConversation({ onSessionExpired, onCheckSession }: { onSess
   return <>
     <div className="consultation-actions"><span>청구·심사·지급 내역 상담</span><button type="button" onClick={reset}>새 대화</button></div>
     <div className="consultation-log" ref={log} tabIndex={-1} role="log" aria-label="AI 상담 대화" aria-live="polite" aria-relevant="additions">
-      <div className="consultation-agent-label"><ChatIcon />WON데이 AI</div>
-      <div className="consultation-bubble">안녕하세요! 거절 이유, 지급 금액, 심사 진행 상태를 내 청구 내역에서 확인해드릴게요.</div>
+      <div className="consultation-welcome"><span className="consultation-welcome-icon"><ChatIcon /></span><h3>보험금, 무엇이 궁금하세요?</h3><p>심사 진행부터 지급 내역까지<br />내 청구를 바탕으로 알려드릴게요.</p></div>
       {availability === "loading" && <p className="consultation-notice" role="status">AI 상담 연결 상태를 확인하고 있어요.</p>}
       {availability === "disabled" && <p className="consultation-notice" role="status">AI 상담을 준비 중이에요. 잠시 후 다시 이용해 주세요.</p>}
       {availability === "error" && <p className="consultation-notice" role="alert">AI 상담에 연결하지 못했어요.</p>}
       {(availability === "error" || availability === "disabled") && !permissionLost && <button type="button" className="consultation-retry" onClick={() => { setAvailability("loading"); setRevision(v => v + 1); }}>연결 다시 확인</button>}
       {availability === "ready" && !permissionLost && completed.length === 0 && <div className="consultation-prompts">{prompts.map(question =>
-        <button type="button" key={question} disabled={!!pendingQuestion} onClick={() => { void send(question); }}>{question}</button>)}</div>}
+        <button type="button" key={question} disabled={!!pendingQuestion} onClick={() => { void send(question); }}><span>{question}</span><span className="consultation-prompt-arrow" aria-hidden="true">›</span></button>)}</div>}
       {completed.map((turn, index) => <article className="consultation-turn" key={index}>
         <p className="consultation-user">{turn.question}</p><div className="consultation-agent-label"><ChatIcon />WON데이 AI</div>
         <p className="consultation-bubble">{turn.response.answer.split(/(\*\*[^*\n]+\*\*)/g).map((part, i) => part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part)}</p>
@@ -153,12 +158,11 @@ function ConsultationConversation({ onSessionExpired, onCheckSession }: { onSess
     </div>
     <form className="consultation-composer" onSubmit={submit} aria-busy={!!pendingQuestion}>
       <label htmlFor="consultation-question">궁금한 내용을 입력하세요</label>
-      <div className="consultation-input-row"><textarea id="consultation-question" ref={field} value={draft} maxLength={2000} rows={2}
-        placeholder="내 보험금은 어디까지 진행됐어?" disabled={availability !== "ready" || permissionLost || !!pendingQuestion}
+      <div className="consultation-input-row"><textarea id="consultation-question" ref={field} value={draft} maxLength={2000} rows={1}
+        placeholder="보험금에 대해 물어보세요" disabled={availability !== "ready" || permissionLost || !!pendingQuestion}
         onChange={event => setDraft(event.target.value)} onKeyDown={event => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); }
-        }} /><button type="submit" className="consultation-send" aria-label="질문 보내기" disabled={availability !== "ready" || permissionLost || !!pendingQuestion || !draft.trim()}>↑</button></div>
-      <p>AI 답변은 조회 내역에 대한 안내예요. 심사·지급 여부를 변경하지 않아요.</p>
+        }} /><button type="submit" className="consultation-send" aria-label="질문 보내기" disabled={availability !== "ready" || permissionLost || !!pendingQuestion || !draft.trim()}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div>
     </form>
   </>;
 }
