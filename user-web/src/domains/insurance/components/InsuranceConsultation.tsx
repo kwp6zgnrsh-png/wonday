@@ -140,7 +140,7 @@ function ConsultationConversation({ onSessionExpired, onCheckSession }: { onSess
       {availability === "error" && <p className="consultation-notice" role="alert">AI 상담에 연결하지 못했어요.</p>}
       {(availability === "error" || availability === "disabled") && !permissionLost && <button type="button" className="consultation-retry" onClick={() => { setAvailability("loading"); setRevision(v => v + 1); }}>연결 다시 확인</button>}
       {availability === "ready" && !permissionLost && completed.length === 0 && <div className="consultation-prompts">{prompts.map(question =>
-        <button type="button" key={question} disabled={!!pendingQuestion} onClick={() => { void send(question); }}><span>{question}</span><span className="consultation-prompt-arrow" aria-hidden="true">›</span></button>)}</div>}
+        <button type="button" key={question} disabled={!!pendingQuestion} onClick={() => { void send(question); }}><span>{question}</span><span className="consultation-prompt-arrow" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg></span></button>)}</div>}
       {completed.map((turn, index) => <article className="consultation-turn" key={index}>
         <p className="consultation-user">{turn.question}</p><div className="consultation-agent-label"><ChatIcon />WON데이 AI</div>
         <p className="consultation-bubble">{turn.response.answer.split(/(\*\*[^*\n]+\*\*)/g).map((part, i) => part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part)}</p>
