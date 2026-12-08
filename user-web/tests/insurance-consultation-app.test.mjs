@@ -53,9 +53,9 @@ test('연속 제출 차단·다음 질문에는 성공한 이전 문맥만 전�
  d.resolve(json(200,RESPONSE));await settle();await send('두 번째 질문');
  assert.deepEqual(JSON.parse(posts().at(-1).init.body).history,[{role:'USER',content:'첫 질문'},{role:'ASSISTANT',content:RESPONSE.answer}]);
 });
-test('새 대화는 진행 요청 취소·초기화, 늦은 응답/이전 문맥 재등장 없음',async()=>{
+test('상담 닫기와 다시 열기는 진행 요청 취소·초기화, 늦은 응답/이전 문맥 재등장 없음',async()=>{
  await mount();await open();const d=lateIgnoringAbort();fx.on('POST','/api/insurance/consultation/messages',d.promise);await send('이전 질문');
- await press('.consultation-actions button','새 대화');assert.equal(posts()[0].signal.aborted,true);
+ await press('button','상담 닫고 홈으로');assert.equal(posts()[0].signal.aborted,true);await open();
  d.resolve(json(200,{...RESPONSE,answer:'이전 요청 비밀 답변'}));await settle();assert.equal($('.consultation-user'),null);assert.ok(!container.textContent.includes('비밀 답변'));
  await send('새 질문');assert.deepEqual(JSON.parse(posts().at(-1).init.body).history,[]);
 });
