@@ -978,7 +978,8 @@ function App() {
       if (destination === "claim-guide") { open("insurance"); nav("보험금 청구"); setClaimView("guide"); }
     };
     window.addEventListener("message", receive);
-    return () => window.removeEventListener("message", receive);
+    document.documentElement.setAttribute("data-auto-demo-ready", "true");
+    return () => { document.documentElement.removeAttribute("data-auto-demo-ready"); window.removeEventListener("message", receive); };
   });
   return (
     <FarmFavoriteContext.Provider value={farmFavoriteActions}><div className={app === "insurance" ? "studio insurance" : app === "farm" ? "studio farm-ui" : app === "banking" || app === "global" ? "studio banking-background" : "studio"}>
