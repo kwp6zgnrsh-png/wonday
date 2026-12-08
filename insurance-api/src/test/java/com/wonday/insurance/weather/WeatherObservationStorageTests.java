@@ -97,7 +97,7 @@ class WeatherObservationStorageTests {
 		var row=jdbc.queryForMap("select * from weather_observation where source_collection_id=?",id);
 		assertThat(row.get("observed_at")).isEqualTo(LocalDateTime.parse("2026-11-26T23:00:00"));
 		assertThat(row.get("rainfall_mm")).isNull();assertThat(row.get("quality_status")).isEqualTo("INCOMPLETE");
-		assertThat(row.get("normalization_version")).isEqualTo("rda-tenmin-v1");
+		assertThat(row.get("normalization_version")).isEqualTo("rda-tenmin-v2");
 		assertThat(String.valueOf(row.get("value_quality_json"))).contains("MISSING");
 		assertThat(originals.findById(id).orElseThrow().getPayloadPagesJson()).contains("preserve");verifyNoInteractions(provider);
 	}

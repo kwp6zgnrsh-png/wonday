@@ -91,7 +91,7 @@ BEGIN
          CASE WHEN x.target_index = 'R1' THEN DATE_SUB(x.work_date, INTERVAL 1 DAY)
               ELSE x.work_date END AND x.work_date
     JOIN weather_collection_normalization n ON n.collection_id = c.id
-     AND n.normalization_version = 'rda-tenmin-v1' AND n.state = 'SUCCEEDED'
+     AND n.normalization_version = 'rda-tenmin-v2' AND n.state = 'SUCCEEDED'
     GROUP BY c.station_code, c.observation_date;
 
     IF (SELECT COUNT(*) FROM _worker_claim_source_ids) <> 8 THEN
@@ -106,7 +106,7 @@ BEGIN
             JOIN weather_station w ON w.provider = 'RDA' AND w.station_code = s.station_code
             JOIN weather_observation o ON o.station_id = w.id
              AND o.source_collection_id = s.collection_id
-             AND o.normalization_version = 'rda-tenmin-v1'
+             AND o.normalization_version = 'rda-tenmin-v2'
              AND o.source_observation_date = s.source_date
             WHERE s.station_code = x.station_code
               AND s.source_date BETWEEN

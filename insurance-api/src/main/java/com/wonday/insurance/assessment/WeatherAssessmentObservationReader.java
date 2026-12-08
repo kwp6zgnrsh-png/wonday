@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 class WeatherAssessmentObservationReader {
 
 	// 자동 계산 요청의 자료 준비 판정도 같은 정규화 버전을 기준으로 한다.
-	static final String NORMALIZATION_VERSION = "rda-tenmin-v1";
+	static final String NORMALIZATION_VERSION = "rda-tenmin-v2";
 	private static final ZoneOffset KST = ZoneOffset.ofHours(9);
 
 	private final WeatherAssessmentObservationRepository observations;

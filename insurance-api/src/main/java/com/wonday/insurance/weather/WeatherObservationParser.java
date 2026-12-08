@@ -19,12 +19,14 @@ import org.w3c.dom.Element;
 /** 원본 단위·누적값을 유지하는 변환기. 보간·강수 차분·모델 입력 집계는 하지 않는다. */
 @Component
 class WeatherObservationParser {
-	static final String VERSION = "rda-tenmin-v1";
+	// v2: 제공 기관의 풍속 필드 <wind>를 정규화에도 사용한다. v1은 <wn>만 읽어 <wind>로 오는 풍속이 모두 비어 저장됐다.
+	// 버전이 바뀌면 저장된 원본이 새 버전으로 다시 정리되고, v1 행은 기록으로 남는다.
+	static final String VERSION = "rda-tenmin-v2";
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss").withResolverStyle(ResolverStyle.STRICT);
 	List<Row> parse(String station, LocalDate date, int expectedCount, List<String> pages) {
 		return parse(station,date,expectedCount,pages,false);
 	}
-	/** Read-only source display accepts the provider's wind field without changing model normalization v1. */
+	/** 원본 표시용. 정규화(v2)와 같은 규칙으로 읽는다. */
 	List<Row> parseSourceView(String station, LocalDate date, int expectedCount, List<String> pages) {
 		return parse(station,date,expectedCount,pages,true);
 	}
@@ -44,7 +46,8 @@ class WeatherObservationParser {
 				if (!times.add(utc)) throw new InvalidSource();
 				var temp = value(item, "temp", 6, false, null);
 				var hum = value(item, "hum", 5, true, new BigDecimal("100"));
-				var wind = value(item, sourceView && !RdaXml.children(item,"wind").isEmpty() ? "wind" : "wn", 6, true, null);
+				// 풍속은 <wind>를 우선 사용하고, 없을 때만 예전 형식의 <wn>을 읽는다.
+				var wind = value(item, !RdaXml.children(item,"wind").isEmpty() ? "wind" : "wn", 6, true, null);
 				var rain = value(item, "rn", 8, true, null);
 				rows.add(new Row(utc, label, temp.number(), hum.number(), wind.number(), rain.number(),
 					Map.of("temp", temp.quality(), "hum", hum.quality(), "wn", wind.quality(), "rn", rain.quality())));

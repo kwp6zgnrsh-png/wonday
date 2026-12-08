@@ -17,6 +17,14 @@ class WeatherObservationParserTests {
 		assertThat(rows).allSatisfy(row -> assertThat(row.rainfall()).isEqualByComparingTo("12.5"));
 		assertThat(rows.getFirst().qualityStatus()).isEqualTo("OBSERVED");
 	}
+	@Test void normalizationReadsProviderWindFieldAndPrefersItOverLegacyWn() {
+		var rows = parse(item("08:00", "<temp>3.1</temp><hum>70</hum><wind>4.2</wind><rn>0</rn>"),
+			item("08:10", "<temp>3.0</temp><hum>71</hum><wind>5.5</wind><wn>99</wn><rn>0</rn>"));
+		assertThat(rows.get(0).wind()).isEqualByComparingTo("4.2");
+		assertThat(rows.get(1).wind()).isEqualByComparingTo("5.5");
+		assertThat(rows).allSatisfy(row -> assertThat(row.quality()).containsEntry("wn", "OBSERVED"));
+		assertThat(rows.get(0).qualityStatus()).isEqualTo("OBSERVED");
+	}
 	@Test void missingBlankAndDashBecomeNullButZeroRemainsAnObservation() {
 		var row = parse(item("08:00", "<temp>-</temp><hum> </hum><rn>0</rn>")).getFirst();
 		assertThat(row.temperature()).isNull(); assertThat(row.humidity()).isNull(); assertThat(row.wind()).isNull();

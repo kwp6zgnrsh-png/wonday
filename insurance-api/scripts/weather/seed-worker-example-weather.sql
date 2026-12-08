@@ -901,7 +901,7 @@ BEGIN
     SELECT m.station_id, DATE_SUB(r.observed_at_kst, INTERVAL 9 HOUR),
            r.temperature, r.humidity, r.wind, r.rainfall,
            r.quality_status, c.collected_at, m.collection_id,
-           r.source_date, r.source_label, 'rda-tenmin-v1', r.value_quality_json
+           r.source_date, r.source_label, 'rda-tenmin-v2', r.value_quality_json
     FROM _worker_example_rows r
     JOIN _worker_example_source_ids m
       ON m.station_code = r.station_code AND m.source_date = r.source_date
@@ -909,7 +909,7 @@ BEGIN
     LEFT JOIN weather_observation o
       ON o.station_id = m.station_id
      AND o.source_collection_id = m.collection_id
-     AND o.normalization_version = 'rda-tenmin-v1'
+     AND o.normalization_version = 'rda-tenmin-v2'
      AND o.observed_at = DATE_SUB(r.observed_at_kst, INTERVAL 9 HOUR)
     WHERE o.id IS NULL;
 
@@ -922,7 +922,7 @@ BEGIN
         LEFT JOIN weather_observation o
           ON o.station_id = m.station_id
          AND o.source_collection_id = m.collection_id
-         AND o.normalization_version = 'rda-tenmin-v1'
+         AND o.normalization_version = 'rda-tenmin-v2'
          AND o.observed_at = DATE_SUB(r.observed_at_kst, INTERVAL 9 HOUR)
         WHERE o.id IS NULL
            OR NOT (o.temperature_c <=> r.temperature)
@@ -941,7 +941,7 @@ BEGIN
         SELECT 1 FROM _worker_example_source_ids m
         WHERE (SELECT COUNT(*) FROM weather_observation o
                WHERE o.source_collection_id = m.collection_id
-                 AND o.normalization_version = 'rda-tenmin-v1') <> m.expected_rows
+                 AND o.normalization_version = 'rda-tenmin-v2') <> m.expected_rows
     ) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Normalized row count mismatch';
     END IF;
@@ -949,7 +949,7 @@ BEGIN
     IF EXISTS (
         SELECT 1 FROM _worker_example_source_ids m
         JOIN weather_collection_normalization n ON n.collection_id = m.collection_id
-         AND n.normalization_version = 'rda-tenmin-v1'
+         AND n.normalization_version = 'rda-tenmin-v2'
         WHERE n.state <> 'SUCCEEDED' OR n.row_count <> m.expected_rows
     ) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Existing normalization state differs; inspect before retry';
@@ -959,10 +959,10 @@ BEGIN
         collection_id, normalization_version, state,
         row_count, error_code, normalized_at
     )
-    SELECT m.collection_id, 'rda-tenmin-v1', 'SUCCEEDED', m.expected_rows, NULL, seed_at
+    SELECT m.collection_id, 'rda-tenmin-v2', 'SUCCEEDED', m.expected_rows, NULL, seed_at
     FROM _worker_example_source_ids m
     LEFT JOIN weather_collection_normalization n ON n.collection_id = m.collection_id
-     AND n.normalization_version = 'rda-tenmin-v1'
+     AND n.normalization_version = 'rda-tenmin-v2'
     WHERE n.collection_id IS NULL;
 
     COMMIT;
@@ -978,12 +978,12 @@ SELECT m.station_code, m.source_date, m.collection_id, m.expected_rows,
        CASE WHEN latest.id = m.collection_id THEN 'YES' ELSE 'NO' END AS selected_by_reader
 FROM _worker_example_source_ids m
 JOIN weather_collection_normalization n
-  ON n.collection_id = m.collection_id AND n.normalization_version = 'rda-tenmin-v1'
+  ON n.collection_id = m.collection_id AND n.normalization_version = 'rda-tenmin-v2'
 JOIN (
     SELECT c.station_code, c.observation_date, MAX(c.id) AS id
     FROM weather_collection c
     JOIN weather_collection_normalization x
-      ON x.collection_id = c.id AND x.normalization_version = 'rda-tenmin-v1'
+      ON x.collection_id = c.id AND x.normalization_version = 'rda-tenmin-v2'
      AND x.state = 'SUCCEEDED'
     GROUP BY c.station_code, c.observation_date
 ) latest ON latest.station_code = m.station_code AND latest.observation_date = m.source_date
@@ -1002,7 +1002,7 @@ JOIN _worker_example_source_ids m ON m.station_code = c.station_code
      CASE WHEN c.target_index = 'R1' THEN DATE_SUB(c.work_date, INTERVAL 1 DAY) ELSE c.work_date END
      AND c.work_date
 JOIN weather_observation o ON o.source_collection_id = m.collection_id
- AND o.normalization_version = 'rda-tenmin-v1'
+ AND o.normalization_version = 'rda-tenmin-v2'
  AND o.observed_at BETWEEN DATE_SUB(c.window_start_kst, INTERVAL 9 HOUR)
                        AND DATE_SUB(c.window_end_kst, INTERVAL 9 HOUR)
 GROUP BY c.example_file, c.target_index, c.work_date, c.station_code,

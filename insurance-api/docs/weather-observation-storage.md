@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `temp` | `temperature_c` | 기온 그대로 |
 | `hum` | `humidity_pct` | 상대습도, 0~100 |
-| `wn` | `wind_speed_ms` | 평균풍속 그대로, 음수 불가 |
+| `wind` (없으면 `wn`) | `wind_speed_ms` | 평균풍속 그대로, 음수 불가. 품질 키는 `wn` |
 | `rn` | `rainfall_mm` | 누적강수량 그대로, 음수 불가 |
 | `date` | `observed_at` | GMT+9 시각을 UTC로 변환 |
 
@@ -18,7 +18,7 @@
 
 ## 원본과 정규화 버전
 
-- `source_collection_id`, `source_observation_date`, `source_observed_at`, `normalization_version`을 함께 저장한다. 현재 버전은 `rda-tenmin-v1`이다.
+- `source_collection_id`, `source_observation_date`, `source_observed_at`, `normalization_version`을 함께 저장한다. 현재 버전은 `rda-tenmin-v2`이다. v1은 풍속을 `<wn>`에서만 읽어, 실제 응답처럼 `<wind>`로 오는 풍속이 모두 비어 저장됐다. v2로 바뀌면 정규화 작업이 저장된 원본을 새 버전으로 다시 정리하며, v1 행은 기록으로 남고 위험지수 계산은 v2만 읽는다.
 - 원본 `24:00`은 다음 날 00:00으로 변환한다. 원래 날짜·시각 표기는 보존한다.
 - 서로 다른 수집 원본은 같은 시각이어도 덮어쓰지 않는다. 수정 응답과 날짜 경계의 누적값이 모두 보존된다.
 - **조회 시 사용할 원본 ID와 버전을 반드시 지정한다.** 현재 작업의 성공 자료는 `weather_collection_job.last_collection_id`를 기준으로 선택한다. 관측소·시각만으로 여러 원본을 합치거나 `MAX(weather_observation.id)`로 최신 자료를 판단하지 않는다.
@@ -47,7 +47,7 @@
 ```json
 {
   "collectionId": 501,
-  "normalizationVersion": "rda-tenmin-v1",
+  "normalizationVersion": "rda-tenmin-v2",
   "state": "SUCCEEDED",
   "rowCount": 144,
   "errorCode": null,

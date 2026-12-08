@@ -6,7 +6,7 @@
 - 진행 응답의 `targets[].collectionId`는 해당 요청 시도에 저장된 원본 ID다. 실패한 현재 시도에 같은 작업의 과거 성공 원본을 대신 연결하지 않는다.
 - `GET /api/admin/weather/batches/history?date=YYYY-MM-DD`: ADMIN 전용, no-store. 등록된 회차의 관측소·전날/당일에 대해 보존한 회차별 요청 키에 해당하는 시도와 명시적으로 연결된 재사용 시도만 조회한다. 인접 회차가 같은 관측일 작업을 공유해도 로그가 섞이지 않는다. 각 시도의 저장된 시작·완료·실패 시각을 안정적인 이벤트 ID로 반환한다. 재시도 전 실패 이력도 유지한다. 최근500회 시도까지 반환하며 초과하면 `truncated=true`다. 제공 기관 응답 수신 등 별도 기록이 없는 단계를 추정해서 만들지 않는다.
 - 로그의 `SUCCEEDED`는 원본이 저장된 시도다. 0건 응답도 성공 원본이 될 수 있으며 관측 건수를 같이 표시한다. DB가 중단돼 종료 상태를 쓰지 못하면 시작 이력만 표시하고 완료를 추정하지 않는다.
-- `GET /api/admin/weather/collections/{id}/observations`: ADMIN 전용, no-store. 보존된 원본을 읽어 `collection`, `parserVersion=rda-source-view-v1`, `observations`를 반환한다. 기존 파서 검증을 재사용하되 상세 조회의 풍속은 실제 응답의 `wind`를 우선하고 이전 형식 `wn`은 대체 필드로 읽는다. 품질 응답 키 `wn`은 유지한다. 외부 API 호출·보간·정규화 테이블 저장·모델 입력 생성은 수행하지 않는다. 기존 모델 정규화 `rda-tenmin-v1` 동작은 변경하지 않는다.
+- `GET /api/admin/weather/collections/{id}/observations`: ADMIN 전용, no-store. 보존된 원본을 읽어 `collection`, `parserVersion=rda-source-view-v1`, `observations`를 반환한다. 기존 파서 검증을 재사용하되 상세 조회의 풍속은 실제 응답의 `wind`를 우선하고 이전 형식 `wn`은 대체 필드로 읽는다. 품질 응답 키 `wn`은 유지한다. 외부 API 호출·보간·정규화 테이블 저장·모델 입력 생성은 수행하지 않는다. 모델 정규화 `rda-tenmin-v2`도 같은 규칙으로 풍속을 읽는다.
 - 관측 행은 `observedAt`(시차 포함), `sourceObservedAt`(제공기관 원문 시각), `temperatureC`, `humidityPct`, `windSpeedMs`, `rainfallMm`, `quality`로 구성된다. 품질 키는 temp/hum/wn/rn이며 OBSERVED/MISSING/INVALID를 보존한다. 결측/오류는 null이고0으로 대체하지 않는다. 원본24:00 표기를 유지하며 절대 시각은 다음날00:00이다.
 - rn은 원래 날짜의 일 누적 강수량이다. 시각별 차분이나 선행24시간 강수량으로 바꾸지 않는다. 본 화면의08:00~17:00은 표시 필터이고 계산·보장 범위를 변경하지 않는다. 누락된 시각을 생성하지 않는다.
 - 기존 `GET /api/admin/weather/collections/{id}`의 `pages`를 원본 XML 탭에서만 읽는다. XML은 텍스트로 표시한다. 표 조회 실패와 원본 조회 실패는 별도로 처리한다.

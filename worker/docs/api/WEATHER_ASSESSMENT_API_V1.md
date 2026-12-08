@@ -167,7 +167,7 @@ JSON 본문과 message_id/correlation_id/target_index가 모순되면 오류 처
 ### 시간·원본·품질 공통 규칙
 
 - DB 시각은 UTC다. 2026-07-14T23:10:00Z와 2026-07-15T08:10:00+09:00는 같은 순간이다. 숫자에 단순히 +09:00만 붙이지 않는다. 워커는 KST로 변환 후 분 10분 배수·초/소수초 0을 검사한다.
-- weather_sources[]는 collection_id, observation_date, normalization_version=rda-tenmin-v1, payload_sha256을 포함한다. job.last_collection_id로 고른 정규화 성공본을 사용하며 MAX(observation.id)로 여러 수집본을 섞지 않는다.
+- weather_sources[]는 collection_id, observation_date, normalization_version=rda-tenmin-v2, payload_sha256을 포함한다. job.last_collection_id로 고른 정규화 성공본을 사용하며 MAX(observation.id)로 여러 수집본을 섞지 않는다.
 - 같은 시각·같은 값/품질은 합칠 수 있지만 다른 값/품질은 CONFLICTING_OBSERVATIONS다. 전날 24:00/당일 00:00 충돌도 원표기를 보존하고 임의 최신/평균/최댓값으로 해결하지 않는다.
 - OBSERVED는 유한한 정상 숫자, MISSING/INVALID는 null이다. 숫자 문자열/NaN/Infinity는 금지한다. 행 단위 INCOMPLETE 때문에 정상 필드까지 제거하지 않는다.
 
