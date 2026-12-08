@@ -19,7 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.wonday.insurance.banking.WonbankCommunicationException;
 
 /* kwp6zgnrsh */
-@RestControllerAdvice(assignableTypes = WonbankAccountLinkApi.class)
+@RestControllerAdvice(assignableTypes = {WonbankAccountLinkApi.class, InsuranceHoneyBalanceApi.class})
 class WonbankAccountLinkErrorHandler {
 
 	@ExceptionHandler(WonbankAccountLinkException.class)

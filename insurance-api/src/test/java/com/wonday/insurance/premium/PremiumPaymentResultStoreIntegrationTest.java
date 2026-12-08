@@ -124,6 +124,19 @@ class PremiumPaymentResultStoreIntegrationTest extends IntegrationTestSupport {
 	}
 
 	@Test
+	@DisplayName("같은 총액이어도 꿀머니 구성이 다른 결과 저장은 거절한다")
+	void rejectsChangedHoneySnapshot() {
+		jdbc.update("update premium_bill set honey_amount=3000 where id=?", billId);
+		Map<String, Object> before = row();
+		assertBillingFailure(() -> store.complete(plan, payment()), HttpStatus.CONFLICT,
+			"PREMIUM_PAYMENT_CONTEXT_CHANGED");
+		assertThat(row()).isEqualTo(before);
+		assertBillingFailure(() -> store.defer(plan, "TEST_ERROR", 30L), HttpStatus.CONFLICT,
+			"PREMIUM_PAYMENT_CONTEXT_CHANGED");
+		assertThat(row()).isEqualTo(before);
+	}
+
+	@Test
 	@DisplayName("현재 선점자의 성공 결과를 PAID로 저장하고 선점을 해제한다")
 	void completesPayment() {
 		PremiumBillView result = store.complete(plan, payment());

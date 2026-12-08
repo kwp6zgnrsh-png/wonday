@@ -4,11 +4,15 @@ import java.util.UUID;
 
 /* kwp6zgnrsh */
 public record WonbankPremiumPaymentRequest(long contractId, long installmentNumber, String externalMemberId,
-										   String grantRef, long amount, long attemptNumber) {
+										   String grantRef, long amount, long attemptNumber, long honeyAmount) {
 
 	public WonbankPremiumPaymentRequest {
 		if (contractId <= 0 || installmentNumber < 1 || installmentNumber > 12 || amount <= 0) {
 			throw new IllegalArgumentException("유효한 계약·납부 회차·보험료가 필요합니다.");
+		}
+
+		if (honeyAmount < 0 || honeyAmount > amount) {
+			throw new IllegalArgumentException("사용 꿀머니는 0 이상 보험료 이하여야 합니다.");
 		}
 
 		if (externalMemberId == null) {
@@ -32,6 +36,15 @@ public record WonbankPremiumPaymentRequest(long contractId, long installmentNumb
 	public WonbankPremiumPaymentRequest(long contractId, long installmentNumber, String externalMemberId,
 		String grantRef, long amount) {
 		this(contractId, installmentNumber, externalMemberId, grantRef, amount, 1L);
+	}
+
+	public WonbankPremiumPaymentRequest(long contractId, long installmentNumber, String externalMemberId,
+		String grantRef, long amount, long attemptNumber) {
+		this(contractId, installmentNumber, externalMemberId, grantRef, amount, attemptNumber, 0L);
+	}
+
+	public long cashAmount() {
+		return amount - honeyAmount;
 	}
 
 	static String canonicalUuid(String value) {

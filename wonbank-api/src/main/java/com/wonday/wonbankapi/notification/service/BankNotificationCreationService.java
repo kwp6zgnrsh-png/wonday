@@ -103,6 +103,18 @@ public class BankNotificationCreationService {
 			return;
 		}
 
+		if (transaction.getTransactionType() == TransactionType.PREMIUM && transaction.getHoneyAmount() > 0) {
+			int expected = transaction.getCashAmount() > 0 ? 3 : 2;
+			if (ledger.size() != expected) throw new IllegalStateException("꿀머니 수납의 원장 구성이 다릅니다.");
+			int index = 0;
+			if (transaction.getCashAmount() > 0) {
+				validateEntry(ledger.get(index++), transaction, 1, transaction.getSourceAccountId(), -transaction.getCashAmount());
+			}
+			validateEntry(ledger.get(index++), transaction, 2, transaction.getDestinationAccountId(), transaction.getAmount());
+			validateEntry(ledger.get(index), transaction, 3, transaction.getHoneyFundingAccountId(), -transaction.getHoneyAmount());
+			return;
+		}
+
 		if (ledger.size() != 2) {
 			throw new IllegalStateException("이체 거래에는 출금·입금 원장 두 건이 필요합니다.");
 		}

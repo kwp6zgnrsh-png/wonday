@@ -61,6 +61,8 @@ import jakarta.persistence.EntityManager;
 @DisplayName("관리자 보험사 공용 계좌 생성 API 통합 테스트")
 class AdminInsurerOperatingAccountIntegrationTest {
 
+	@Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 	private static final String URL = "/api/admin/insurers/operating-accounts";
 
 	private static final String PASSWORD = "TestPassword123!";
@@ -121,6 +123,13 @@ class AdminInsurerOperatingAccountIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 테스트 DB만 정리한다.
+		jdbc.update("delete from honey_entry");
+		jdbc.update("delete from honey_wallet");
+		jdbc.update("delete from bank_notification");
+		jdbc.update("delete from outbox_event");
+		jdbc.update("delete from bank_entry");
+		jdbc.update("delete from idempotency_request");
+		jdbc.update("delete from bank_transaction");
 		accounts.deleteAll();
 		customers.deleteAll();
 
@@ -152,6 +161,48 @@ class AdminInsurerOperatingAccountIntegrationTest {
 
 		// 기존 인증 계좌와 충돌하지 않는 유효 번호로 고정한다.
 		doReturn(OPERATING_NUMBER).when(numberGenerator).generate(DepositType.CORPORATE_FREE_DEPOSIT);
+	}
+
+	@Test
+	@DisplayName("관리자는 별도 리워드 정산 계좌를 생성하고 중복 충전 없이 시연 재원을 공급한다")
+	void provisionsAndFundsRewardPool() throws Exception {
+		AuthState admin = login("admin01");
+		String url = "/api/admin/rewards/pool-accounts";
+		MvcResult first = mockMvc.perform(post(url).session(admin.session()).header(admin.headerName(), admin.token())
+			.contentType(MediaType.APPLICATION_JSON).content(body(insurerRef))).andExpect(status().isCreated()).andReturn();
+		String ref = readString(first, "$.accountRef");
+		BankAccount pool = accounts.findByCustomerIdAndAccountTypeOrderByIdAsc(insurerId, AccountType.REWARD_POOL).getFirst();
+		assertThat(pool.getAccountRef()).isEqualTo(ref);
+		assertThat(pool.getBalance()).isZero();
+		String funding = "{\"fundingRef\":\"" + java.util.UUID.randomUUID() + "\",\"accountRef\":\"" + ref + "\",\"amount\":20000}";
+		for (int i = 0; i < 2; i++) {
+			mockMvc.perform(post("/api/admin/simulation-fundings").session(admin.session()).header(admin.headerName(), admin.token())
+				.contentType(MediaType.APPLICATION_JSON).content(funding)).andExpect(status().isOk());
+		}
+		assertThat(accounts.findById(pool.getId()).orElseThrow().getBalance()).isEqualTo(20_000L);
+		mockMvc.perform(post(url).session(admin.session()).header(admin.headerName(), admin.token())
+			.contentType(MediaType.APPLICATION_JSON).content(body(insurerRef))).andExpect(status().isOk())
+			.andExpect(jsonPath("$.accountRef").value(ref)).andExpect(jsonPath("$.accountCreated").value(false));
+		assertThat(accounts.findByCustomerIdAndAccountTypeOrderByIdAsc(insurerId, AccountType.REWARD_POOL)).hasSize(1);
+		assertThat(jdbc.queryForObject("select count(*) from honey_wallet", Integer.class)).isZero();
+		String script = java.nio.file.Files.readString(java.nio.file.Path.of("docs/honey-demo-credit.sql"))
+			.replace("{{CUSTOMER_REF}}", normalCustomerRef).replace("{{POOL_REF}}", ref)
+			.replace("{{BUSINESS_REF}}", "demo:honey:integration:v1").replace("{{POINTS}}", "20000");
+		runDemoScript(script);
+		runDemoScript(script);
+		assertThat(jdbc.queryForObject("select balance from honey_wallet", Long.class)).isEqualTo(20_000L);
+		assertThat(jdbc.queryForObject("select count(*) from honey_entry", Long.class)).isEqualTo(1L);
+		// 재원이 이미 미사용 포인트를 뒷받침하고 있으면 새 적립을 허용하지 않는다.
+		runDemoScript(script.replace("demo:honey:integration:v1", "demo:honey:integration:v2"));
+		assertThat(jdbc.queryForObject("select balance from honey_wallet", Long.class)).isEqualTo(20_000L);
+		assertThat(jdbc.queryForObject("select count(*) from honey_entry", Long.class)).isEqualTo(1L);
+		mockMvc.perform(post(url).session(admin.session()).contentType(MediaType.APPLICATION_JSON).content(body(insurerRef)))
+			.andExpect(status().isForbidden());
+		AuthState normal = login("user01");
+		mockMvc.perform(post(url).session(normal.session()).header(normal.headerName(), normal.token())
+			.contentType(MediaType.APPLICATION_JSON).content(body(insurerRef))).andExpect(status().isForbidden());
+		mockMvc.perform(post(url).session(admin.session()).header(admin.headerName(), admin.token())
+			.contentType(MediaType.APPLICATION_JSON).content(body(normalCustomerRef))).andExpect(status().isConflict());
 	}
 
 	@Test
@@ -364,6 +415,17 @@ class AdminInsurerOperatingAccountIntegrationTest {
 			.content(body(insurerRef))).andExpect(status().isUnsupportedMediaType());
 
 		assertState(0);
+	}
+
+	private void runDemoScript(String script) {
+		jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
+			try (var statement = connection.createStatement()) {
+				for (String sql : script.replaceAll("(?m)^--.*$", "").split(";")) {
+					if (!sql.isBlank()) statement.execute(sql);
+				}
+			}
+			return null;
+		});
 	}
 
 	private BankCustomer individual(String loginId) {

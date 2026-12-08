@@ -445,7 +445,10 @@ class PremiumPaymentProcessorTest {
 
 	private PremiumPaymentProcessor processorWithClock(Clock clock) {
 		return new PremiumPaymentProcessor(customers, links, accounts, grants, transactions, entries, outboxService,
-			new InsurerAccountSettings(INSURER_REF), clock, "020", controls);
+			new InsurerAccountSettings(INSURER_REF), clock, "020", controls,
+			mock(com.wonday.wonbankapi.honey.HoneyWalletRepository.class),
+			mock(com.wonday.wonbankapi.honey.HoneyEntryRepository.class),
+			new com.wonday.wonbankapi.honey.HoneySettlementSettings(""));
 	}
 
 	private void prepareCustomer() {

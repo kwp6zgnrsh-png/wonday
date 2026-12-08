@@ -7,3 +7,6 @@ export function signalBankNotifications() { window.dispatchEvent(new Event(bankN
 export function signalBankSession(state: 'check' | 'stop') {
   window.dispatchEvent(new CustomEvent(bankSessionEvent, { detail: state }));
 }
+
+export const bankHoneyEvent = 'wonday:bank-honey-changed';
+export function signalBankHoney() { window.dispatchEvent(new Event(bankHoneyEvent)); }

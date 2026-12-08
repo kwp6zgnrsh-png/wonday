@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { installDom, installFetch, viteServer, WORKER, CSRF, json, empty, flush, click, deferred } from './farm-login-support.mjs';
+import { installDom, installFetch, viteServer, WORKER, CSRF, json, empty, flush, click, deferred, setInput } from './farm-login-support.mjs';
 installDom(); const React = await import('react'); const { createRoot } = await import('react-dom/client');
 const vite = await viteServer(); after(() => vite.close());
 const api = await vite.ssrLoadModule('/src/domains/insurance/api/insurancePremiumApi.ts');
@@ -8,13 +8,14 @@ const { default: Page } = await vite.ssrLoadModule('/src/domains/insurance/compo
 const CONTRACT = { id: 31, productVersionId: 52, productName: '실제 가입한 농업 소득 보장', versionNo: 1, acceptedAt: '2020-01-01T00:00:00Z', coverageFrom: '2020-01-01T00:00:00Z', coverageTo: '2099-01-01T00:00:00Z', status: 'ACTIVE', termsText: '' };
 const due = '2020-01-01T00:00:00Z'; const base = '/api/insurance/contracts/31/';
 function fixture() {
-  const fx = installFetch(); const data = { owner: WORKER, contracts: [CONTRACT], bills: Array.from({ length: 12 }, (_, i) => ({ billId: i + 1, contractId: 31, installmentNumber: i + 1, amount: 11600, currency: 'KRW', dueAt: i === 0 ? due : '2090-01-01T00:00:00Z', status: 'READY', completedAt: null })), auto: { contractId: 31, enabled: false, enabledAt: null, disabledAt: null } };
+  const fx = installFetch(); const data = { honeyBalance: 20000, owner: WORKER, contracts: [CONTRACT], bills: Array.from({ length: 12 }, (_, i) => ({ billId: i + 1, contractId: 31, installmentNumber: i + 1, amount: 11600, currency: 'KRW', dueAt: i === 0 ? due : '2090-01-01T00:00:00Z', status: 'READY', completedAt: null })), auto: { contractId: 31, enabled: false, enabledAt: null, disabledAt: null } };
   fx.always('GET', '/api/insurance/auth/me', () => json(200, data.owner));
   fx.always('GET', '/api/insurance/auth/csrf', () => json(200, CSRF));
   fx.always('GET', '/api/insurance/contracts', () => json(200, data.contracts));
+  fx.always('GET', '/api/insurance/banking/honey/balance', () => json(200, { balance: data.honeyBalance }));
   fx.always('GET', base + 'premium-bills', () => json(200, data.bills));
   fx.always('GET', base + 'auto-payment', () => json(200, data.auto));
-  fx.always('POST', base + 'premium-payments/1', () => { data.bills[0] = { ...data.bills[0], status: 'PAID', completedAt: due }; return json(200, data.bills[0]); });
+  fx.always('POST', base + 'premium-payments/1', call => { const honeyAmount = call.init.body ? JSON.parse(call.init.body).honeyAmount : 0; data.bills[0] = { ...data.bills[0], honeyAmount, cashAmount: 11600 - honeyAmount, status: 'PAID', completedAt: due }; return json(200, data.bills[0]); });
   fx.always('PUT', base + 'auto-payment', () => { data.auto = { ...data.auto, enabled: true, enabledAt: due }; return json(200, data.auto); });
   fx.always('DELETE', base + 'auto-payment', () => { data.auto = { ...data.auto, enabled: false, disabledAt: due }; return empty(204); });
   return { fx, data };
@@ -27,7 +28,7 @@ async function mount() {
   return { el, get visits() { return accountVisits; }, async close() { await React.act(async () => root.unmount()); el.remove(); } };
 }
 async function press(el, text) { const b = [...el.querySelectorAll('button')].find(b => b.textContent === text); assert.ok(b, text); await React.act(async () => click(b)); await settle(); }
-async function confirm(el) { const group = el.querySelector('[aria-label="보험료 처리 확인"]'); await React.act(async () => click(group.querySelector('input'))); await press(group, group.querySelector('button.primary').textContent); }
+async function confirm(el) { const group = el.querySelector('[aria-label="보험료 처리 확인"]'); await React.act(async () => click(group.querySelector('input[type=checkbox]'))); await press(group, group.querySelector('button.primary').textContent); }
 test('보험료 조회는 실제 청구와 설정만 사용하고 쓰기 없이 끝난다', async () => {
   const f = fixture(); const result = await api.getPremiumOverview(WORKER.id, 31);
   assert.equal(result.bills[0].amount, 11600); assert.equal(result.auto.enabled, false); assert.equal(writes(f).length, 0);
@@ -110,5 +111,53 @@ test('출금 성공 응답만 유실된 경우 조회로 완료를 확인하고 
   const m = await mount(); try {
     await press(m.el, '보험료 납부하기'); await confirm(m.el); assert.match(m.el.textContent, /불명확/);
     await press(m.el, '납부 결과 다시 조회'); assert.ok(!m.el.textContent.includes('불명확')); assert.match(m.el.textContent, /1회차 보험료 납부가 완료/); assert.equal(writes(f).length, 1);
+  } finally { await m.close(); }
+});
+
+test('꿀머니 혼합·전액 납부는 실제 잔액을 조회하고 선택액을 전송한다', async () => {
+  for (const honey of [3000, 11600]) {
+    const f = fixture(); const m = await mount();
+    try {
+      await press(m.el, '보험료 납부하기');
+      assert.match(m.el.textContent, /20,000P 보유/);
+      const group = m.el.querySelector('[aria-label="보험료 처리 확인"]');
+      const input = group.querySelector('input[inputmode=numeric]');
+      await React.act(async () => { setInput(input, String(honey)); await flush(); });
+      assert.match(group.querySelector('.insurance-premium-split').textContent, new RegExp((11600 - honey).toLocaleString('ko-KR') + '원'));
+      await confirm(m.el);
+      assert.deepEqual(JSON.parse(writes(f)[0].init.body), { honeyAmount: honey });
+      assert.equal(f.data.bills[0].honeyAmount, honey);
+    } finally { await m.close(); }
+  }
+});
+test('잔액 초과 입력을 차단하고 잔액 조회 실패를 0P로 표시하지 않는다', async () => {
+  const f = fixture(); f.data.honeyBalance = 1000; const m = await mount();
+  try {
+    await press(m.el, '보험료 납부하기');
+    let group = m.el.querySelector('[aria-label="보험료 처리 확인"]');
+    await React.act(async () => { setInput(group.querySelector('input[inputmode=numeric]'), '1001'); click(group.querySelector('input[type=checkbox]')); await flush(); });
+    assert.equal(group.querySelector('button.primary').disabled, true); assert.equal(writes(f).length, 0);
+    await press(group, '취소');
+    f.fx.on('GET', '/api/insurance/banking/honey/balance', json(503, {}));
+    await press(m.el, '보험료 납부하기'); group = m.el.querySelector('[aria-label="보험료 처리 확인"]');
+    assert.match(group.textContent, /잔액 확인 필요/); assert.ok(!group.textContent.includes('0P 보유'));
+    assert.equal(group.querySelector('input[inputmode=numeric]').disabled, true);
+    await confirm(m.el); assert.equal(writes(f).length, 1);
+  } finally { await m.close(); }
+});
+
+test('잔액 부족은 동의 교체 없이 같은 선택액으로 수동 재확인할 수 있다', async () => {
+  const f = fixture(); f.data.bills[0] = { ...f.data.bills[0], status: 'CONFIRMING', honeyAmount: 3000, cashAmount: 8600, paymentErrorCode: 'WONBANK_PREMIUM_INSUFFICIENT_CASH' };
+  const m = await mount();
+  try {
+    assert.match(m.el.textContent, /출금 계좌의 잔액이 부족/);
+    await press(m.el, '충전 후 다시 확인');
+    const group = m.el.querySelector('[aria-label="보험료 처리 확인"]');
+    assert.equal(group.querySelector('input[inputmode=numeric]').value, '3000');
+    assert.equal(group.querySelector('input[inputmode=numeric]').disabled, true);
+    await confirm(m.el);
+    assert.equal(writes(f).length, 1);
+    assert.deepEqual(JSON.parse(writes(f)[0].init.body), { honeyAmount: 3000 });
+    assert.equal(f.data.bills[0].status, 'PAID');
   } finally { await m.close(); }
 });

@@ -5,6 +5,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +17,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.wonday.wonbankapi.honey.HoneyWallet;
+import com.wonday.wonbankapi.honey.HoneyWalletRepository;
+import com.wonday.wonbankapi.honey.HoneyEntry;
+import com.wonday.wonbankapi.honey.HoneyEntryRepository;
+import com.wonday.wonbankapi.honey.HoneySettlementSettings;
 import com.wonday.wonbankapi.account.entity.BankAccount;
 import com.wonday.wonbankapi.account.entity.BankAccount.AccountStatus;
 import com.wonday.wonbankapi.account.entity.BankAccount.AccountType;
@@ -34,6 +42,8 @@ import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository;
 import com.wonday.wonbankapi.memberlink.repository.ExternalMemberLinkRepository.VerificationTarget;
 import com.wonday.wonbankapi.outbox.service.TransactionOutboxService;
 import com.wonday.wonbankapi.premium.dto.PremiumPaymentRequest;
+import com.wonday.wonbankapi.premium.exception.PremiumPaymentBalanceException;
+import com.wonday.wonbankapi.premium.exception.PremiumPaymentBalanceException.Asset;
 import com.wonday.wonbankapi.premium.dto.PremiumPaymentResponse;
 import com.wonday.wonbankapi.transaction.entity.BankEntry;
 import com.wonday.wonbankapi.transaction.entity.BankTransaction;
@@ -56,11 +66,15 @@ public class PremiumPaymentProcessor {
 	private final String bankCode;
 	private final TransactionOutboxService outboxService;
 	private final PremiumPaymentControlService controls;
+	private final HoneyWalletRepository wallets;
+	private final HoneyEntryRepository honeyEntries;
+	private final HoneySettlementSettings honeySettings;
 
 	public PremiumPaymentProcessor(BankCustomerRepository customers, ExternalMemberLinkRepository links,
 		BankAccountRepository accounts, AccountAccessGrantRepository grants, BankTransactionRepository transactions,
 		BankEntryRepository entries, TransactionOutboxService outboxService, InsurerAccountSettings insurerSettings,
-		Clock clock, @Value("${wonbank.account.bank-code}") String bankCode, PremiumPaymentControlService controls) {
+		Clock clock, @Value("${wonbank.account.bank-code}") String bankCode, PremiumPaymentControlService controls,
+		HoneyWalletRepository wallets, HoneyEntryRepository honeyEntries, HoneySettlementSettings honeySettings) {
 		if (bankCode == null || !bankCode.matches("[0-9]{3}")) {
 			throw new IllegalStateException("원뱅킹 은행 코드는 숫자 3자리여야 합니다.");
 		}
@@ -76,6 +90,9 @@ public class PremiumPaymentProcessor {
 		this.clock = clock;
 		this.bankCode = bankCode;
 		this.controls = controls;
+		this.wallets = wallets;
+		this.honeyEntries = honeyEntries;
+		this.honeySettings = honeySettings;
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
@@ -128,16 +145,26 @@ public class PremiumPaymentProcessor {
 			throw rejected();
 		}
 
-		BankAccount source;
-		BankAccount destination;
-
-		if (sourceId < destinationId) {
-			source = lockSource(sourceId);
-			destination = lockDestination(destinationId);
-		} else {
-			destination = lockDestination(destinationId);
-			source = lockSource(sourceId);
+		HoneyWallet wallet = null;
+		Long fundingId = null;
+		if (request.honeyAmount() > 0) {
+			// 고객 잠금 → 지갑 잠금 → 전체 계좌 ID 오름차순. 다른 회차의 지갑 차감도 직렬화한다.
+			wallet = wallets.findForUpdate(customer.getId()).orElseThrow(() -> new PremiumPaymentBalanceException(Asset.HONEY));
+			fundingId = accounts.findTargetByAccountRef(honeySettings.requireFundingAccountRef())
+				.orElseThrow(this::unavailable).getId();
+			if (fundingId.equals(sourceId) || fundingId.equals(destinationId)) throw unavailable();
 		}
+
+		List<Long> ids = new ArrayList<>(List.of(sourceId, destinationId));
+		if (fundingId != null) ids.add(fundingId);
+		ids.sort(Long::compareTo);
+		Map<Long, BankAccount> locked = new HashMap<>();
+		for (Long id : ids) {
+			locked.put(id, id.equals(sourceId) ? lockSource(id) : lockDestination(id));
+		}
+		BankAccount source = locked.get(sourceId);
+		BankAccount destination = locked.get(destinationId);
+		BankAccount funding = fundingId == null ? null : locked.get(fundingId);
 
 		if (!Objects.equals(source.getCustomerId(), customer.getId())) {
 			throw unauthorized();
@@ -150,8 +177,14 @@ public class PremiumPaymentProcessor {
 		validateSource(source);
 		validateDestination(destination);
 
-		if (source.getBalance() < request.amount()) {
-			throw rejected();
+		if (funding != null) {
+			validateFunding(funding);
+			if (wallet.getBalance() < request.honeyAmount()) throw new PremiumPaymentBalanceException(Asset.HONEY);
+			if (funding.getBalance() < request.honeyAmount()) throw new PremiumPaymentBalanceException(Asset.FUNDING);
+		}
+
+		if (source.getBalance() < request.cashAmount()) {
+			throw new PremiumPaymentBalanceException(Asset.CASH);
 		}
 
 		if (request.amount() > Long.MAX_VALUE - destination.getBalance()) {
@@ -162,6 +195,8 @@ public class PremiumPaymentProcessor {
 			request.installmentNumber(), source.getId(), destination.getId(), grant.getId(), request.amount(),
 			customer.getName(), nowUtc());
 
+		if (funding != null) transaction.useHoney(request.honeyAmount(), fundingId);
+
 		transaction = transactions.saveAndFlush(transaction);
 
 		// INSERT가 대기하는 동안 만료됐을 가능성도 다시 확인한다.
@@ -169,7 +204,13 @@ public class PremiumPaymentProcessor {
 			throw unauthorized();
 		}
 
-		source.debit(request.amount());
+		if (request.cashAmount() > 0) source.debit(request.cashAmount());
+		if (funding != null) {
+			funding.debit(request.honeyAmount());
+			wallet.debit(request.honeyAmount());
+			honeyEntries.saveAndFlush(HoneyEntry.premiumPayment(wallet, request.businessReference(),
+				request.honeyAmount(), nowUtc()));
+		}
 		destination.credit(request.amount());
 
 		transaction.succeed(nowUtc());
@@ -178,15 +219,18 @@ public class PremiumPaymentProcessor {
 
 		LocalDateTime completedAt = transaction.getCompletedAt();
 
-		entries.saveAllAndFlush(
-			List.of(BankEntry.debit(transaction, completedAt), BankEntry.credit(transaction, completedAt)));
+		List<BankEntry> ledger = new ArrayList<>();
+		if (request.cashAmount() > 0) ledger.add(BankEntry.debit(transaction, completedAt));
+		ledger.add(BankEntry.credit(transaction, completedAt));
+		if (funding != null) ledger.add(BankEntry.honeyFundingDebit(transaction, completedAt));
+		entries.saveAllAndFlush(ledger);
 
 		// 지급 거래와 같은 트랜잭션에 성공 이벤트를 저장한다.
 		outboxService.recordSucceeded(transaction);
 		return new PremiumPaymentResponse(request.contractId(), request.installmentNumber(),
 			transaction.getTransactionRef(), source.getAccountRef(), destination.getAccountRef(),
 			transaction.getAmount(), transaction.getCurrency(),
-			completedAt.atOffset(ZoneOffset.UTC).withOffsetSameInstant(KOREA_OFFSET));
+			completedAt.atOffset(ZoneOffset.UTC).withOffsetSameInstant(KOREA_OFFSET), transaction.getHoneyAmount());
 	}
 
 	private void validateGrant(AccountAccessGrant grant, BankCustomer customer, ExternalMemberLink link,
@@ -218,6 +262,14 @@ public class PremiumPaymentProcessor {
 		if (owner.getCustomerType() != CustomerType.CORPORATE || owner.getStatus() != CustomerStatus.ACTIVE) {
 			throw unavailable();
 		}
+	}
+
+	private void validateFunding(BankAccount funding) {
+		if (funding.getAccountType() != AccountType.REWARD_POOL || funding.getStatus() != AccountStatus.ACTIVE
+			|| !"KRW".equals(funding.getCurrency()) || !bankCode.equals(funding.getBankCode())) throw unavailable();
+		BankCustomer owner = customers.findById(funding.getCustomerId()).orElseThrow(this::unavailable);
+		if (owner.getCustomerType() != CustomerType.CORPORATE || owner.getStatus() != CustomerStatus.ACTIVE)
+			throw unavailable();
 	}
 
 	private BankAccount lockSource(Long accountId) {

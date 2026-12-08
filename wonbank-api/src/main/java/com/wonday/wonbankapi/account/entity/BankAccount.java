@@ -175,6 +175,13 @@ public class BankAccount {
 		return account;
 	}
 
+	public static BankAccount openRewardPoolAccount(BankCustomer owner, String bankCode,
+		String ciphertext, String hmac, String last4, LocalDateTime now) {
+		BankAccount account = openInsurerVerificationAccount(owner, bankCode, ciphertext, hmac, last4, now);
+		account.accountType = AccountType.REWARD_POOL;
+		return account;
+	}
+
 	public static BankAccount openInsurerOperatingAccount(BankCustomer owner, String bankCode,
 		String accountNumberCiphertext, String accountNumberHmac, String lastFour, LocalDateTime nowUtc) {
 		BankAccount account = openInsurerVerificationAccount(owner, bankCode, accountNumberCiphertext,

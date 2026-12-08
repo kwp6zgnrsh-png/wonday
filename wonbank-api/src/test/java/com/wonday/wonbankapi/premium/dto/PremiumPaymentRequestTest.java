@@ -109,6 +109,42 @@ class PremiumPaymentRequestTest {
 		assertThat(request.attemptNumber()).isEqualTo(2L);
 	}
 
+	@Test
+	@DisplayName("꿀머니 생략은 현금 전액이며 기존 생성자도 동일하다")
+	void defaultsMissingHoneyToCashOnly() {
+		PremiumPaymentRequest request = read(json(""));
+		assertThat(request.honeyAmount()).isZero();
+		assertThat(request.cashAmount()).isEqualTo(11_600L);
+		assertThat(new PremiumPaymentRequest(42L, 1L, "7", GRANT_REF, 11_600L).honeyAmount()).isZero();
+		assertThat(new PremiumPaymentRequest(42L, 1L, "7", GRANT_REF, 11_600L, 2L).honeyAmount()).isZero();
+	}
+
+	@ParameterizedTest
+	@ValueSource(longs = {0L, 1L, 3_000L, 11_600L})
+	@DisplayName("현금 전액·혼합·꿀머니 전액의 금액을 보존한다")
+	void preservesHoneyAndCashSplit(long honeyAmount) {
+		PremiumPaymentRequest request = read(json(", \"honeyAmount\": " + honeyAmount));
+		assertThat(request.honeyAmount()).isEqualTo(honeyAmount);
+		assertThat(request.cashAmount()).isEqualTo(11_600L - honeyAmount);
+		assertThat(read(objectMapper.writeValueAsString(request))).isEqualTo(request);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"null", "-1", "11601", "1.0", "1e0", "\"1\"", "true", "[]", "{}",
+		"9223372036854775808"})
+	@DisplayName("잘못된 꿀머니 형식과 보험료 초과 사용은 거절한다")
+	void rejectsInvalidHoney(String token) {
+		assertThatThrownBy(() -> read(json(", \"honeyAmount\": " + token))).isInstanceOf(JacksonException.class);
+	}
+
+	@ParameterizedTest
+	@ValueSource(longs = {-1L, 11_601L, Long.MAX_VALUE})
+	@DisplayName("Java 요청에서도 음수와 보험료 초과 꿀머니를 거절한다")
+	void constructorRejectsInvalidHoney(long honeyAmount) {
+		assertThatThrownBy(() -> new PremiumPaymentRequest(42L, 1L, "7", GRANT_REF, 11_600L, 1L, honeyAmount))
+			.isInstanceOf(IllegalArgumentException.class);
+	}
+
 	private PremiumPaymentRequest read(String payload) {
 		return objectMapper.readValue(payload, PremiumPaymentRequest.class);
 	}

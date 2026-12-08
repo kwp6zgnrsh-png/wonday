@@ -67,6 +67,12 @@ public class BankTransaction {
 	@Column(nullable = false)
 	private long amount;
 
+	@Column(name = "honey_amount", nullable = false)
+	private long honeyAmount;
+
+	@Column(name = "honey_funding_account_id")
+	private Long honeyFundingAccountId;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 16)
 	private Status status;
@@ -304,6 +310,21 @@ public class BankTransaction {
 		transaction.requestedAt = normalizeTime(nowUtc);
 
 		return transaction;
+	}
+
+	public void useHoney(long honeyAmount, Long fundingAccountId) {
+		if (id != null || status != Status.REQUESTED || transactionType != TransactionType.PREMIUM
+			|| this.honeyAmount != 0 || honeyAmount <= 0 || honeyAmount > amount
+			|| fundingAccountId == null || fundingAccountId <= 0
+			|| fundingAccountId.equals(sourceAccountId) || fundingAccountId.equals(destinationAccountId)) {
+			throw new IllegalArgumentException("꿀머니 수납 구성은 새 보험료 거래에만 지정할 수 있습니다.");
+		}
+		this.honeyAmount = honeyAmount;
+		this.honeyFundingAccountId = fundingAccountId;
+	}
+
+	public long getCashAmount() {
+		return amount - honeyAmount;
 	}
 
 	public static BankTransaction requestClaimPayout(

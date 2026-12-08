@@ -3,20 +3,31 @@ package com.wonday.insurance.banking;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 /* kwp6zgnrsh */
 public record WonbankTransactionSucceededEvent(int schemaVersion, String eventRef, String eventType,
 											   OffsetDateTime occurredAt, String clientService, String transactionRef,
 											   String transactionType, String businessReference,
 											   String sourceAccountRef, String destinationAccountRef, long amount,
-											   String currency, String status, OffsetDateTime completedAt) {
+											   String currency, String status, OffsetDateTime completedAt, @JsonInclude(JsonInclude.Include.NON_DEFAULT) long honeyAmount) {
+
+	public WonbankTransactionSucceededEvent(int schemaVersion, String eventRef, String eventType,
+		OffsetDateTime occurredAt, String clientService, String transactionRef, String transactionType,
+		String businessReference, String sourceAccountRef, String destinationAccountRef, long amount,
+		String currency, String status, OffsetDateTime completedAt) {
+		this(schemaVersion, eventRef, eventType, occurredAt, clientService, transactionRef, transactionType,
+			businessReference, sourceAccountRef, destinationAccountRef, amount, currency, status, completedAt, 0L);
+	}
 
 	private static final LocalDateTime MYSQL_MIN = LocalDateTime.of(1000, 1, 1, 0, 0);
 
 	private static final LocalDateTime MYSQL_MAX = LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999_999_000);
 
 	public WonbankTransactionSucceededEvent {
-		if (schemaVersion != 1 || !"TRANSACTION_SUCCEEDED".equals(eventType) || !"INSURANCE".equals(clientService)
+		boolean supportedSchema = (schemaVersion == 1 && honeyAmount == 0)
+			|| (schemaVersion == 2 && "PREMIUM".equals(transactionType) && honeyAmount > 0 && honeyAmount <= amount);
+		if (!supportedSchema || !"TRANSACTION_SUCCEEDED".equals(eventType) || !"INSURANCE".equals(clientService)
 			|| !"SUCCEEDED".equals(status) || !"KRW".equals(currency) || amount <= 0) {
 
 			throw new IllegalArgumentException("보험 서버의 성공 거래 이벤트가 아닙니다.");

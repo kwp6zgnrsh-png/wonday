@@ -139,6 +139,57 @@ class PremiumPaymentPreparationIntegrationTest extends IntegrationTestSupport {
 			""", memberId, memberLinkId, ACCOUNT_REF, GRANT_REF, accepted, accepted);
 	}
 
+	@ParameterizedTest
+	@ValueSource(longs = {0L, 3_000L, 11_600L})
+	@DisplayName("최초 선택 금액을 커밋하고 입력 생략 복구에서도 같은 금액을 전송한다")
+	void preservesHoneySnapshotInDatabaseAndRecovery(long honey) {
+		Execute initial = execute(preparation.prepare(memberId, contractId, 1, honey));
+		assertThat(initial.request().honeyAmount()).isEqualTo(honey);
+		assertThat(initial.request().cashAmount()).isEqualTo(11_600L - honey);
+		assertThat(row().get("honey_amount")).isEqualTo(honey);
+		TestClocks.fix(clock, NOW.plusSeconds(61).toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
+		Execute recovered = execute(prepare());
+		assertThat(recovered.recovery()).isTrue();
+		assertThat(recovered.request()).isEqualTo(initial.request());
+		assertThat(row().get("honey_amount")).isEqualTo(honey);
+	}
+
+	@Test
+	@DisplayName("처리 중 사용액을 바꾸면 선점 갱신 없이 거절한다")
+	void rejectsChangedSelectionBeforeWaitingOrRecovery() {
+		preparation.prepare(memberId, contractId, 1, 3_000L);
+		Map<String, Object> before = row();
+		assertThatThrownBy(() -> preparation.prepare(memberId, contractId, 1, 4_000L))
+			.isInstanceOfSatisfying(PremiumBillingException.class,
+				error -> assertThat(error.getCode()).isEqualTo("PREMIUM_PAYMENT_SELECTION_CONFLICT"));
+		assertThat(row()).isEqualTo(before);
+		TestClocks.fix(clock, NOW.plusSeconds(61).toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
+		assertThatThrownBy(() -> preparation.prepare(memberId, contractId, 1, 0L))
+			.isInstanceOf(PremiumBillingException.class);
+		assertThat(row()).isEqualTo(before);
+	}
+
+	@ParameterizedTest
+	@ValueSource(longs = {-1L, 11_601L})
+	@DisplayName("잘못된 선택은 DB 청구와 선점을 변경하지 않는다")
+	void invalidHoneyDoesNotStartPayment(long honey) {
+		Map<String, Object> before = row();
+		assertThatThrownBy(() -> preparation.prepare(memberId, contractId, 1, honey))
+			.isInstanceOf(PremiumBillingException.class);
+		assertThat(row()).isEqualTo(before);
+	}
+
+	@Test
+	@DisplayName("MySQL에서도 음수와 청구 금액 초과 꿀머니를 거절한다")
+	void databaseRejectsInvalidHoney() {
+		for (long honey : new long[] {-1L, 11_601L}) {
+			assertThatThrownBy(() -> jdbc.update("update premium_bill set honey_amount=? where contract_id=? and installment_number=1",
+				honey, contractId)).rootCause().isInstanceOfSatisfying(java.sql.SQLException.class,
+				error -> assertThat(error.getErrorCode()).isEqualTo(3819));
+		}
+		assertThat(row().get("honey_amount")).isNull();
+	}
+
 	@Test
 	@DisplayName("최초 수납 준비는 요청 스냅샷과 선점을 커밋한다")
 	void preparesInitialPayment() {

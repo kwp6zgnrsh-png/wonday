@@ -130,7 +130,7 @@ public class SimulationFundingProcessor {
 		boolean allowed = switch (account.getAccountType()) {
 			case CUSTOMER -> owner.getCustomerType() == CustomerType.INDIVIDUAL;
 
-			case INSURER_VERIFICATION, INSURER_OPERATING -> owner.getCustomerType() == CustomerType.CORPORATE;
+			case INSURER_VERIFICATION, INSURER_OPERATING, REWARD_POOL -> owner.getCustomerType() == CustomerType.CORPORATE;
 
 			default -> false;
 		};

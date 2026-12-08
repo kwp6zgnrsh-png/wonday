@@ -214,7 +214,7 @@ class SimulationFundingProcessorTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = AccountType.class, names = {"CUSTOMER", "INSURER_VERIFICATION", "INSURER_OPERATING"})
+	@EnumSource(value = AccountType.class, names = {"CUSTOMER", "INSURER_VERIFICATION", "INSURER_OPERATING", "REWARD_POOL"})
 	@DisplayName("개인 계좌와 보험사 인증·공용 계좌에 자금을 공급하고 이벤트를 기록한다")
 	void fundsSupportedAccountTypes(AccountType type) {
 		ReflectionTestUtils.setField(account, "accountType", type);
@@ -238,7 +238,7 @@ class SimulationFundingProcessorTest {
 
 	@ParameterizedTest
 	@EnumSource(value = AccountType.class, names = {"CUSTOMER", "INSURER_VERIFICATION",
-		"INSURER_OPERATING"}, mode = EnumSource.Mode.EXCLUDE)
+		"INSURER_OPERATING", "REWARD_POOL"}, mode = EnumSource.Mode.EXCLUDE)
 	@DisplayName("허용하지 않은 유형의 계좌에는 자금을 공급하지 않는다")
 	void rejectsUnsupportedAccountType(AccountType type) {
 		ReflectionTestUtils.setField(account, "accountType", type);
@@ -606,6 +606,8 @@ class SimulationFundingProcessorTest {
 			Arguments.of(AccountType.INSURER_VERIFICATION, CustomerType.INDIVIDUAL),
 			Arguments.of(AccountType.INSURER_VERIFICATION, CustomerType.SYSTEM),
 			Arguments.of(AccountType.INSURER_OPERATING, CustomerType.INDIVIDUAL),
-			Arguments.of(AccountType.INSURER_OPERATING, CustomerType.SYSTEM));
+			Arguments.of(AccountType.INSURER_OPERATING, CustomerType.SYSTEM),
+			Arguments.of(AccountType.REWARD_POOL, CustomerType.INDIVIDUAL),
+			Arguments.of(AccountType.REWARD_POOL, CustomerType.SYSTEM));
 	}
 }

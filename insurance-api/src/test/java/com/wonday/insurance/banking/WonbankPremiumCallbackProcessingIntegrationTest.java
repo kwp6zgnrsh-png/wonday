@@ -20,6 +20,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -65,6 +67,38 @@ class WonbankPremiumCallbackProcessingIntegrationTest extends IntegrationTestSup
 		transactionRef = UUID.randomUUID().toString();
 
 		createFixture();
+	}
+
+	@ParameterizedTest
+	@ValueSource(longs = {3_000L, 11_600L})
+	@DisplayName("새 버전 꿀머니 콜백은 같은 구성의 청구만 한 번 완료한다")
+	void completesHoneyCallback(long honey) {
+		jdbc.update("update premium_bill set honey_amount=? where id=?", honey, billId);
+		String eventRef = UUID.randomUUID().toString();
+		WonbankTransactionSucceededEvent event = new WonbankTransactionSucceededEvent(2, eventRef,
+			"TRANSACTION_SUCCEEDED", NOW.minusSeconds(1).atOffset(ZoneOffset.UTC), "INSURANCE", transactionRef,
+			"PREMIUM", "premium:" + contractId + ":1", sourceAccountRef, insurerRef, AMOUNT, "KRW", "SUCCEEDED",
+			NOW.minusSeconds(1).atOffset(ZoneOffset.UTC), honey);
+		receivers.receive(eventRef, json.writeValueAsString(event));
+		long inboxId = Objects.requireNonNull(jdbc.queryForObject("select id from wonbank_callback_inbox where event_ref=?", Long.class, eventRef));
+		assertThat(processor.process(inboxId)).isTrue();
+		Map<String, Object> before = bill();
+		assertThat(before.get("status")).isEqualTo("PAID");
+		assertThat(before.get("honey_amount")).isEqualTo(honey);
+		receivers.receive(eventRef, json.writeValueAsString(event));
+		assertThat(processor.process(inboxId)).isTrue();
+		assertThat(bill()).isEqualTo(before);
+	}
+
+	@Test
+	@DisplayName("구형 현금 콜백을 꿀머니 청구에 적용하지 않는다")
+	void rejectsCashCallbackForHoneyBill() {
+		jdbc.update("update premium_bill set honey_amount=3000 where id=?", billId);
+		long inboxId = receive(AMOUNT, sourceAccountRef, transactionRef);
+		Map<String, Object> before = bill();
+		assertThatThrownBy(() -> processor.process(inboxId)).isInstanceOf(IllegalArgumentException.class);
+		assertThat(bill()).isEqualTo(before);
+		assertThat(inboxStatus(inboxId)).isEqualTo("PENDING");
 	}
 
 	@Test

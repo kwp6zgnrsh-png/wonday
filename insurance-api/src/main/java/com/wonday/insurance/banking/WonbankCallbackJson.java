@@ -43,21 +43,22 @@ class WonbankCallbackJson {
 		try {
 			JsonNode body = reader.readTree(payload);
 
-			if (body == null || !body.isObject() || body.size() != 14) {
+			if (body == null || !body.isObject()) {
 				throw invalidRequest();
 			}
 
 			long schemaVersion = positiveLong(body, "schemaVersion");
 
-			if (schemaVersion != 1L) {
+			if (!((schemaVersion == 1L && body.size() == 14 && !body.has("honeyAmount"))
+				|| (schemaVersion == 2L && body.size() == 15 && body.has("honeyAmount")))) {
 				throw invalidRequest();
 			}
 
-			return new WonbankTransactionSucceededEvent(1, text(body, "eventRef"), text(body, "eventType"),
+			return new WonbankTransactionSucceededEvent((int) schemaVersion, text(body, "eventRef"), text(body, "eventType"),
 				OffsetDateTime.parse(text(body, "occurredAt")), text(body, "clientService"),
 				text(body, "transactionRef"), text(body, "transactionType"), text(body, "businessReference"),
 				text(body, "sourceAccountRef"), text(body, "destinationAccountRef"), positiveLong(body, "amount"),
-				text(body, "currency"), text(body, "status"), OffsetDateTime.parse(text(body, "completedAt")));
+				text(body, "currency"), text(body, "status"), OffsetDateTime.parse(text(body, "completedAt")), schemaVersion == 1L ? 0L : positiveLong(body, "honeyAmount"));
 		} catch (JacksonException exception) {
 			throw invalidRequest();
 		} catch (DateTimeException | IllegalArgumentException exception) {
@@ -76,11 +77,12 @@ class WonbankCallbackJson {
 	public String fingerprint(WonbankTransactionSucceededEvent event) {
 		// JSON 공백·필드 순서·시간대 표기에 영향을 받지 않는
 		// 고정된 v1 순서로 모든 이벤트 필드를 비교한다.
-		String canonical = String.join("\n", "wonbank-callback:v1", Integer.toString(event.schemaVersion()),
+		String canonical = String.join("\n", event.schemaVersion() == 1 ? "wonbank-callback:v1" : "wonbank-callback:v2", Integer.toString(event.schemaVersion()),
 			event.eventRef(), event.eventType(), event.occurredAt().toString(), event.clientService(),
 			event.transactionRef(), event.transactionType(), event.businessReference(), event.sourceAccountRef(),
 			event.destinationAccountRef(), Long.toString(event.amount()), event.currency(), event.status(),
 			event.completedAt().toString());
+		if (event.schemaVersion() == 2) canonical += "\n" + event.honeyAmount();
 
 		try {
 			MessageDigest digest = MessageDigest.getInstance("SHA-256");

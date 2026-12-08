@@ -41,6 +41,11 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
+import com.wonday.wonbankapi.honey.HoneyWallet;
+import com.wonday.wonbankapi.honey.HoneyWalletRepository;
+import com.wonday.wonbankapi.honey.HoneyEntryRepository;
+import com.wonday.wonbankapi.notification.repository.BankNotificationRepository;
+import com.wonday.wonbankapi.notification.service.BankNotificationCreationService;
 import com.wonday.wonbankapi.account.crypto.AccountNumberCrypto;
 import com.wonday.wonbankapi.account.entity.BankAccount;
 import com.wonday.wonbankapi.account.entity.BankAccount.AccountStatus;
@@ -85,6 +90,8 @@ class PremiumPaymentIntegrationTest {
 
 	private static final String INSURER_REF = "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff";
 
+	private static final String FUNDING_REF = "dddddddd-cccc-4ddd-8eee-ffffffffffff";
+
 	static final TestDatabase MYSQL = TestDatabase.create("wonbank_premium_payment_test");
 
 	@DynamicPropertySource
@@ -105,6 +112,7 @@ class PremiumPaymentIntegrationTest {
 		properties.add("wonbank.one-won.source-account-ref", () -> "");
 
 		properties.add("wonbank.insurer.operating-account-ref", () -> INSURER_REF);
+		properties.add("wonbank.honey.funding-account-ref", () -> FUNDING_REF);
 		properties.add("wonbank.member-link.insurance-service-token", () -> INSURANCE_TOKEN);
 		properties.add("wonbank.member-link.farm-service-token", () -> FARM_TOKEN);
 
@@ -156,6 +164,13 @@ class PremiumPaymentIntegrationTest {
 	@MockitoSpyBean
 	private TransactionOutboxService outboxService;
 
+	@Autowired private HoneyWalletRepository wallets;
+	@Autowired private HoneyEntryRepository honeyEntries;
+	@Autowired private BankNotificationRepository notifications;
+	@Autowired private BankNotificationCreationService notificationCreation;
+
+	private Long fundingId;
+	private Long customerId;
 	private Long sourceId;
 	private Long insurerAccountId;
 	private Long linkId;
@@ -165,6 +180,9 @@ class PremiumPaymentIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		// 이 클래스 전용 테스트 DB만 정리한다.
+		notifications.deleteAll();
+		honeyEntries.deleteAll();
+		wallets.deleteAll();
 		events.deleteAll();
 		entries.deleteAll();
 		requests.deleteAll();
@@ -184,6 +202,8 @@ class PremiumPaymentIntegrationTest {
 		BankCustomer insurer = customers.saveAndFlush(
 			BankCustomer.createCorporateCustomer("insurer01", passwordEncoder.encode("TestPassword123!"), "테스트 보험사",
 				"0212345678", now.minusDays(1)));
+
+		customerId = customer.getId();
 
 		String sourceNumber = "1002123456789";
 
@@ -215,6 +235,229 @@ class PremiumPaymentIntegrationTest {
 
 		grantId = grant.getId();
 		grantRef = grant.getGrantRef();
+	}
+
+	@ParameterizedTest
+	@ValueSource(longs = {3_000L, 10_000L})
+	@DisplayName("혼합·꿀머니 전액 납부는 정산 재원과 원장 및 알림 금액을 일치시킨다")
+	void settlesHoneyAndCashAtomically(long honey) throws Exception {
+		prepareHoney(10_000L, 50_000L);
+		BankAccount source = accounts.findById(sourceId).orElseThrow();
+		source.debit(30_000L - (10_000L - honey));
+		accounts.saveAndFlush(source);
+		MvcResult first = mockMvc.perform(pay(honeyBody(1L, honey))).andExpect(status().isOk()).andReturn();
+		MvcResult replay = mockMvc.perform(pay(honeyBody(1L, honey))).andExpect(status().isOk()).andReturn();
+		assertThat(objectMapper.readTree(replay.getResponse().getContentAsString()))
+			.isEqualTo(objectMapper.readTree(first.getResponse().getContentAsString()));
+		assertThat(accounts.findById(sourceId).orElseThrow().getBalance()).isZero();
+		assertThat(accounts.findById(insurerAccountId).orElseThrow().getBalance()).isEqualTo(10_500L);
+		assertThat(accounts.findById(fundingId).orElseThrow().getBalance()).isEqualTo(50_000L - honey);
+		assertThat(wallets.findById(customerId).orElseThrow().getBalance()).isEqualTo(10_000L - honey);
+		assertThat(honeyEntries.count()).isEqualTo(1L);
+		assertThat(honeyEntries.findAll().getFirst().getAmountSigned()).isEqualTo(-honey);
+		assertThat(honeyEntries.findAll().getFirst().getBalanceAfter()).isEqualTo(10_000L - honey);
+		assertThat(transactions.count()).isEqualTo(1L);
+		assertThat(events.count()).isEqualTo(1L);
+		BankTransaction transaction = transactions.findAll().getFirst();
+		assertThat(transaction.getHoneyAmount()).isEqualTo(honey);
+		assertThat(objectMapper.readTree(first.getResponse().getContentAsString()).get("honeyAmount").asLong()).isEqualTo(honey);
+		TransactionSucceededEvent callback = objectMapper.readValue(events.findAll().getFirst().getPayload(), TransactionSucceededEvent.class);
+		assertThat(callback.schemaVersion()).isEqualTo(2);
+		assertThat(callback.honeyAmount()).isEqualTo(honey);
+		assertThat(transaction.getHoneyFundingAccountId()).isEqualTo(fundingId);
+		List<BankEntry> ledger = entries.findByTransactionIdOrderByEntryNoAsc(transaction.getId());
+		assertThat(ledger.stream().mapToLong(BankEntry::getAmountSigned).sum()).isZero();
+		assertThat(ledger).hasSize(honey == 10_000L ? 2 : 3);
+		assertThat(ledger.stream().filter(e -> e.getAccountId().equals(sourceId)).mapToLong(BankEntry::getAmountSigned).sum())
+			.isEqualTo(-(10_000L - honey));
+		long eventId = events.findAll().getFirst().getId();
+		assertThat(notificationCreation.createForEvent(eventId)).isEqualTo(ledger.size());
+		assertThat(notificationCreation.createForEvent(eventId)).isZero();
+		assertThat(notifications.countByCustomerIdAndReadAtIsNull(customerId)).isEqualTo(honey == 10_000L ? 0L : 1L);
+		mockMvc.perform(pay(honeyBody(1L, honey == 3_000L ? 4_000L : 0L))).andExpect(status().isConflict());
+		mockMvc.perform(post(URL + "/resolve").header("Authorization", "Bearer " + INSURANCE_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON).content(honeyBody(1L, honey)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"WALLET", "CASH", "FUNDING"})
+	@DisplayName("포인트·현금·정산 재원 중 하나라도 부족하면 아무 자산도 차감하지 않는다")
+	void insufficientComponentDoesNotDebitAnything(String insufficient) throws Exception {
+		long wallet = insufficient.equals("WALLET") ? 2_999L : 10_000L;
+		long funding = insufficient.equals("FUNDING") ? 2_999L : 50_000L;
+		prepareHoney(wallet, funding);
+		if (insufficient.equals("CASH")) {
+			BankAccount account = accounts.findById(sourceId).orElseThrow();
+			account.debit(30_000L);
+			accounts.saveAndFlush(account);
+		}
+		mockMvc.perform(pay(honeyBody(1L, 3_000L))).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("PREMIUM_PAYMENT_INSUFFICIENT_" + (insufficient.equals("WALLET") ? "HONEY" : insufficient)));
+		assertThat(wallets.findById(customerId).orElseThrow().getBalance()).isEqualTo(wallet);
+		assertThat(accounts.findById(fundingId).orElseThrow().getBalance()).isEqualTo(funding);
+		assertThat(accounts.findById(sourceId).orElseThrow().getBalance()).isEqualTo(insufficient.equals("CASH") ? 0L : 30_000L);
+		assertThat(accounts.findById(insurerAccountId).orElseThrow().getBalance()).isEqualTo(500L);
+		assertNoHoneyPayment();
+		// 자산 충전 후 같은 키·회차·시도·동의로 다시 요청한다.
+		if (insufficient.equals("WALLET")) {
+			HoneyWallet points = wallets.findById(customerId).orElseThrow(); points.credit(1L); wallets.saveAndFlush(points);
+		} else {
+			BankAccount account = accounts.findById(insufficient.equals("CASH") ? sourceId : fundingId).orElseThrow();
+			account.credit(insufficient.equals("CASH") ? 7_000L : 1L); accounts.saveAndFlush(account);
+		}
+		mockMvc.perform(pay(honeyBody(1L, 3_000L))).andExpect(status().isOk());
+		mockMvc.perform(pay(honeyBody(1L, 3_000L))).andExpect(status().isOk());
+		assertThat(transactions.count()).isEqualTo(1L);
+		assertThat(honeyEntries.count()).isEqualTo(1L);
+		assertThat(controls.findAll().getFirst().getAttemptNumber()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("이벤트 저장 실패는 꿀머니·현금·정산 재원·원장을 모두 롤백한다")
+	void honeyFailureRollsBackAllAssets() throws Exception {
+		prepareHoney(10_000L, 50_000L);
+		doThrow(new IllegalStateException("synthetic honey outbox failure")).when(events).saveAndFlush(any());
+		mockMvc.perform(pay(honeyBody(1L, 3_000L))).andExpect(status().is5xxServerError());
+		assertThat(wallets.findById(customerId).orElseThrow().getBalance()).isEqualTo(10_000L);
+		assertThat(accounts.findById(fundingId).orElseThrow().getBalance()).isEqualTo(50_000L);
+		assertThat(accounts.findById(sourceId).orElseThrow().getBalance()).isEqualTo(30_000L);
+		assertThat(accounts.findById(insurerAccountId).orElseThrow().getBalance()).isEqualTo(500L);
+		assertNoHoneyPayment();
+	}
+
+	@Test
+	@DisplayName("서로 다른 회차의 동시 납부도 하나의 지갑을 초과 사용할 수 없다")
+	void concurrentInstallmentsCannotOverspendHoney() throws Exception {
+		prepareHoney(10_000L, 50_000L);
+		List<MvcResult> results = concurrently(
+			() -> mockMvc.perform(pay(honeyBody(1L, 7_000L))).andReturn(),
+			() -> mockMvc.perform(pay(honeyBody(2L, 7_000L))).andReturn());
+		assertStatuses(results, 200, 409);
+		assertThat(wallets.findById(customerId).orElseThrow().getBalance()).isEqualTo(3_000L);
+		assertThat(accounts.findById(sourceId).orElseThrow().getBalance()).isEqualTo(27_000L);
+		assertThat(accounts.findById(fundingId).orElseThrow().getBalance()).isEqualTo(43_000L);
+		assertThat(honeyEntries.count()).isEqualTo(1L);
+		assertThat(transactions.count()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("시도 정리 후 지연된 이전 요청은 차단하고 다음 시도에서 한 번만 차감한다")
+	void blockedAttemptCannotCommitLater() throws Exception {
+		prepareHoney(10_000L, 50_000L);
+		mockMvc.perform(post(URL + "/resolve").header("Authorization", "Bearer " + INSURANCE_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON).content(honeyBody(1L, 3_000L)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RETRY_ALLOWED"));
+		mockMvc.perform(pay(honeyBody(1L, 3_000L))).andExpect(status().isConflict());
+		String second = honeyBody(1L, 3_000L).replace("\"honeyAmount\": 3000", "\"honeyAmount\": 3000, \"attemptNumber\": 2");
+		mockMvc.perform(pay(second)).andExpect(status().isOk());
+		mockMvc.perform(pay(second)).andExpect(status().isOk());
+		mockMvc.perform(pay(second.replace("\"honeyAmount\": 3000", "\"honeyAmount\": 4000")))
+			.andExpect(status().isConflict());
+		assertThat(wallets.findById(customerId).orElseThrow().getBalance()).isEqualTo(7_000L);
+		assertThat(honeyEntries.count()).isEqualTo(1L);
+		assertThat(transactions.count()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("같은 꿀머니 납부를 동시에 요청해도 차감·거래·원장은 한 번만 저장한다")
+	void concurrentSameHoneyPaymentIsIdempotent() throws Exception {
+		prepareHoney(10_000L, 50_000L);
+		List<MvcResult> results = concurrently(
+			() -> mockMvc.perform(pay(honeyBody(1L, 3_000L))).andReturn(),
+			() -> mockMvc.perform(pay(honeyBody(1L, 3_000L))).andReturn());
+		assertStatuses(results, 200, 200);
+		assertThat(readString(results.getFirst(), "$.transactionRef")).isEqualTo(readString(results.getLast(), "$.transactionRef"));
+		assertThat(wallets.findById(customerId).orElseThrow().getBalance()).isEqualTo(7_000L);
+		assertThat(accounts.findById(sourceId).orElseThrow().getBalance()).isEqualTo(23_000L);
+		assertThat(honeyEntries.count()).isEqualTo(1L);
+		assertThat(transactions.count()).isEqualTo(1L);
+	}
+
+	@Test
+	@DisplayName("정산 계좌 유형이 잘못되면 현금 계좌로 대체하지 않는다")
+	void refusesMisconfiguredRewardPool() throws Exception {
+		prepareHoney(10_000L, 50_000L);
+		BankAccount funding = accounts.findById(fundingId).orElseThrow();
+		ReflectionTestUtils.setField(funding, "accountType", BankAccount.AccountType.CUSTOMER);
+		accounts.saveAndFlush(funding);
+		mockMvc.perform(pay(honeyBody(1L, 3_000L))).andExpect(status().isServiceUnavailable());
+		assertNoHoneyPayment();
+		assertThat(wallets.findById(customerId).orElseThrow().getBalance()).isEqualTo(10_000L);
+		assertThat(accounts.findById(sourceId).orElseThrow().getBalance()).isEqualTo(30_000L);
+	}
+
+	@Test
+	@DisplayName("보험 서버의 유효한 본인 동의로만 잔액을 읽고 조회는 거래를 생성하지 않는다")
+	void readsHoneyWithVerifiedPremiumGrant() throws Exception {
+		String body = honeyBalanceBody();
+		mockMvc.perform(post("/api/internal/honey/balance").header("Authorization", "Bearer " + INSURANCE_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(0))
+			.andExpect(header().string("Cache-Control", "no-store"));
+		assertThat(wallets.count()).isZero();
+		prepareHoney(8_000L, 50_000L);
+		mockMvc.perform(post("/api/internal/honey/balance").header("Authorization", "Bearer " + INSURANCE_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.balance").value(8000));
+		mockMvc.perform(post("/api/internal/honey/balance").header("Authorization", "Bearer " + FARM_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+		mockMvc.perform(post("/api/internal/honey/balance").contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/internal/honey/balance").header("Authorization", "Bearer " + INSURANCE_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON).content(body.replace("\"42\"", "\"43\"")))
+			.andExpect(status().isForbidden());
+		AccountAccessGrant grant = grants.findById(grantId).orElseThrow();
+		grant.revoke(nowUtc()); grants.saveAndFlush(grant);
+		mockMvc.perform(post("/api/internal/honey/balance").header("Authorization", "Bearer " + INSURANCE_TOKEN)
+			.contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+		assertNoHoneyPayment();
+	}
+
+	@Test
+	@DisplayName("브라우저 잔액 조회는 로그인 고객의 지갑과 고객 참조만 반환한다")
+	void browserReadsOwnHoneyAndDoesNotCreateWallet() throws Exception {
+		var principal = new com.wonday.wonbankapi.auth.security.CustomerPrincipal(customers.findById(customerId).orElseThrow());
+		mockMvc.perform(get("/api/honey/balance")).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/honey/balance").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(principal)))
+			.andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+			.andExpect(jsonPath("$.customerRef").value(customers.findById(customerId).orElseThrow().getCustomerRef()))
+			.andExpect(jsonPath("$.balance").value(0));
+		assertThat(wallets.count()).isZero();
+		prepareHoney(5_000L, 50_000L);
+		mockMvc.perform(get("/api/honey/balance").param("customerId", "9999")
+			.with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(principal)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(5000));
+	}
+
+	private String honeyBalanceBody() {
+		return "{\"externalMemberId\":\"42\",\"accountRef\":\"" + accounts.findById(sourceId).orElseThrow().getAccountRef()
+			+ "\",\"grantRef\":\"" + grantRef + "\",\"scope\":\"PREMIUM_PAYMENT\"}";
+	}
+
+	private void prepareHoney(long balance, long fundingBalance) {
+		HoneyWallet wallet = new HoneyWallet(customerId);
+		wallet.credit(balance);
+		wallets.saveAndFlush(wallet);
+		BankCustomer insurer = customers.findById(accounts.findById(insurerAccountId).orElseThrow().getCustomerId()).orElseThrow();
+		String number = "1005999999999";
+		BankAccount funding = BankAccount.openRewardPoolAccount(insurer, "020", crypto.encrypt("020", number),
+			crypto.fingerprint("020", number), "9999", nowUtc().minusDays(1));
+		ReflectionTestUtils.setField(funding, "accountRef", FUNDING_REF);
+		funding.credit(fundingBalance);
+		fundingId = accounts.saveAndFlush(funding).getId();
+	}
+
+	private String honeyBody(long installment, long honey) {
+		return body(installment, "10000").replace("\"amount\": 10000", "\"amount\": 10000, \"honeyAmount\": " + honey);
+	}
+
+	private void assertNoHoneyPayment() {
+		assertThat(honeyEntries.count()).isZero();
+		assertThat(transactions.count()).isZero();
+		assertThat(entries.count()).isZero();
+		assertThat(requests.count()).isZero();
+		assertThat(events.count()).isZero();
 	}
 
 	@Test

@@ -12,6 +12,7 @@ export async function mockBankingBackend(page, { session = 'resume' } = {}) {
         (session === 'resume' && new URL(page.url()).searchParams.has('honey')));
       return reply(authenticated ? 200 : 401, authenticated ? BANK_CUSTOMER : {});
     }
+    if (path === '/api/wonbank/honey/balance') return reply(200, { customerRef: BANK_CUSTOMER.customerRef, balance: 20000 });
     if (path === '/api/wonbank/accounts') return reply(200, [BANK_ACCOUNT]);
     if (path === '/api/wonbank/notifications/unread-count') return reply(200, { unreadCount: 0 });
     if (path.endsWith('/transactions')) return reply(200, { transactions: BANK_TRANSACTIONS, nextCursor: null, hasNext: false });

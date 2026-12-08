@@ -214,6 +214,21 @@ class PremiumPaymentServiceTest {
 		verifyNoMoreInteractions(payments, queries, results);
 	}
 
+	@ParameterizedTest
+	@EnumSource(value = WonbankPremiumPaymentException.Reason.class,
+		names = {"INSUFFICIENT_CASH", "INSUFFICIENT_HONEY", "INSUFFICIENT_FUNDING"})
+	void insufficientBalanceDefersWithoutAdvancingAttempt(WonbankPremiumPaymentException.Reason reason) {
+		Execute plan = plan(false);
+		PremiumBillView pending = view("CONFIRMING");
+		givenPlan(plan);
+		when(payments.pay(plan.request(), ACCOUNT_REF)).thenThrow(new WonbankPremiumPaymentException(reason));
+		when(queries.find(plan.request(), ACCOUNT_REF)).thenReturn(Optional.empty());
+		when(results.defer(plan, "WONBANK_PREMIUM_" + reason.name(), 30L)).thenReturn(pending);
+		assertThat(pay()).isSameAs(pending);
+		verifyNoInteractions(resolutions);
+		verify(results).defer(plan, "WONBANK_PREMIUM_" + reason.name(), 30L);
+	}
+
 	@Test
 	@DisplayName("POST와 조회가 모두 시간 초과이면 재확인을 예약한다")
 	void defersWhenPostAndQueryTimeout() {

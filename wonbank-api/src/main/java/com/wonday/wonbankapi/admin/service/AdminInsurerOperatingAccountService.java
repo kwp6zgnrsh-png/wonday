@@ -22,6 +22,16 @@ public class AdminInsurerOperatingAccountService {
 	private final InsurerOperatingAccountService accountService;
 
 	public InsurerOperatingAccountResponse create(Long administratorId, InsurerOperatingAccountRequest request) {
+		requireAdministrator(administratorId);
+		return accountService.create(request);
+	}
+
+	public InsurerOperatingAccountResponse createRewardPool(Long administratorId, InsurerOperatingAccountRequest request) {
+		requireAdministrator(administratorId);
+		return accountService.createRewardPool(request);
+	}
+
+	private void requireAdministrator(Long administratorId) {
 		if (administratorId == null) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
 		}
@@ -34,6 +44,5 @@ public class AdminInsurerOperatingAccountService {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 필요합니다.");
 		}
 
-		return accountService.create(request);
 	}
 }

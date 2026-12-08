@@ -1,6 +1,7 @@
 package com.wonday.insurance.premium;
 
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -46,16 +47,24 @@ class PremiumPaymentService {
 
 	@Transactional(propagation = Propagation.NEVER)
 	public PremiumBillView pay(long memberId, long contractId, int installmentNumber) {
-		PremiumBillView result = execute(preparations.prepare(memberId, contractId, installmentNumber));
+		return payInternal(memberId, contractId, installmentNumber, null);
+	}
 
-		if (!"READY".equals(result.status())) {
-			return result;
-		}
+	@Transactional(propagation = Propagation.NEVER)
+	public PremiumBillView pay(long memberId, long contractId, int installmentNumber, long honeyAmount) {
+		return payInternal(memberId, contractId, installmentNumber, honeyAmount);
+	}
 
-		// 이전 시도 차단과 새 동의 확인으로 READY가 된 경우에만
-		// 사용자의 이번 납부 요청에서 새 시도를 한 번 실행한다.
-		// 반복 루프로 무제한 재출금하지 않는다.
-		return execute(preparations.prepare(memberId, contractId, installmentNumber));
+	private PremiumBillView payInternal(long memberId, long contractId, int installmentNumber, @Nullable Long honeyAmount) {
+		PremiumBillView result = execute(prepare(memberId, contractId, installmentNumber, honeyAmount));
+		if (!"READY".equals(result.status())) return result;
+		// 시도 정리 후 한 번만 재개하며 최초 선택액은 그대로 전달한다.
+		return execute(prepare(memberId, contractId, installmentNumber, honeyAmount));
+	}
+
+	private PremiumPaymentPlan prepare(long memberId, long contractId, int installmentNumber, @Nullable Long honeyAmount) {
+		return honeyAmount == null ? preparations.prepare(memberId, contractId, installmentNumber)
+			: preparations.prepare(memberId, contractId, installmentNumber, honeyAmount);
 	}
 
 	@Transactional(propagation = Propagation.NEVER)
@@ -214,6 +223,9 @@ class PremiumPaymentService {
 
 			case INVALID_REQUEST -> "WONBANK_PREMIUM_INVALID_REQUEST";
 
+			case INSUFFICIENT_CASH -> "WONBANK_PREMIUM_INSUFFICIENT_CASH";
+			case INSUFFICIENT_HONEY -> "WONBANK_PREMIUM_INSUFFICIENT_HONEY";
+			case INSUFFICIENT_FUNDING -> "WONBANK_PREMIUM_INSUFFICIENT_FUNDING";
 			case CONFLICT -> "WONBANK_PREMIUM_CONFLICT";
 
 			case UNAVAILABLE -> "WONBANK_PREMIUM_UNAVAILABLE";

@@ -91,10 +91,10 @@ public class TransactionOutboxService {
 			.atOffset(ZoneOffset.UTC)
 			.withOffsetSameInstant(KOREA_OFFSET);
 
-		return new TransactionSucceededEvent(SCHEMA_VERSION, eventRef, OutboxEvent.TRANSACTION_SUCCEEDED, completedAt,
+		return new TransactionSucceededEvent(transaction.getHoneyAmount() > 0 ? 2 : SCHEMA_VERSION, eventRef, OutboxEvent.TRANSACTION_SUCCEEDED, completedAt,
 			transaction.getClientService(), transaction.getTransactionRef(), transaction.getTransactionType(),
 			transaction.getBusinessReference(), sourceAccountRef, destinationAccountRef, transaction.getAmount(),
-			transaction.getCurrency(), transaction.getStatus(), completedAt);
+			transaction.getCurrency(), transaction.getStatus(), completedAt, transaction.getHoneyAmount());
 	}
 
 	private String requireAccountRef(Map<Long, String> accountRefs, Long accountId) {

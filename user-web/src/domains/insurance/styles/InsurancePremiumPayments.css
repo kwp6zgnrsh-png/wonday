@@ -51,3 +51,67 @@
 .studio.insurance .phone .insurance-premium-page .insurance-page-intro h2 { white-space: nowrap; }
 .studio.insurance .phone .insurance-premium-card .insurance-premium-auto > div { flex: 1 1 auto; min-width: 0; }
 .studio.insurance .phone .insurance-premium-card .insurance-premium-auto button { width: auto; flex: 0 0 auto; white-space: nowrap; }
+
+.insurance-premium-confirm > .insurance-premium-honey { display: block; margin: 16px 0; padding: 14px; border: 1px solid #dbe6ef; border-radius: 14px; background: #fff; }
+.insurance-premium-honey-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 14px; }
+.insurance-premium-honey-heading span { color: #087bc6; font-size: 11px; }
+.insurance-premium-honey > label { display: block; color: #637989; margin-bottom: 6px; }
+.insurance-premium-honey-input { display: flex; align-items: center; gap: 7px; }
+.studio.insurance .phone .insurance-premium-honey-input input { width: 0; min-width: 0; flex: 1; padding: 10px; border: 1px solid #cddfea; border-radius: 10px; background: #fff; color: #263d50; font-size: 16px; text-align: right; }
+.insurance-premium-honey-input button { flex: 0 0 auto; white-space: nowrap; }
+.insurance-premium-honey small { display: block; color: #788797; margin-top: 8px; font-size: 10px; }
+.insurance-premium-split { margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid #e7edf3; }
+.insurance-premium-split > div { display: flex; justify-content: space-between; gap: 8px; }
+.insurance-premium-split dt { color: #637989; }
+.insurance-premium-split dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-input { display: flex; flex-wrap: wrap; gap: 7px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-input input { width: auto; min-width: 80px; max-width: 100%; flex: 1 1 80px; background: #fff !important; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-input button { width: auto; flex: 0 0 auto; padding: 9px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split { display: block; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split > div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split :is(dt, dd) { margin: 0; font-size: 12px; white-space: nowrap; }
+
+/* 보험료 납부 확인 · 꿀머니 함께 납부 */
+.studio.insurance .phone .insurance-premium-card .insurance-premium-confirm { padding: 18px 16px 16px; background: #f4f8fc; border: 1px solid #e3ecf4; border-radius: 18px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-confirm h4 { margin: 0 0 12px; font-size: 16px; color: #1f3446; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-confirm > .insurance-premium-bill { display: grid; gap: 6px; margin: 0; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, #087bc6, #2a97dc); color: #fff; }
+.insurance-premium-bill > span { font-size: 11px; opacity: .85; overflow-wrap: anywhere; }
+.insurance-premium-bill > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.insurance-premium-bill em { font-style: normal; font-size: 12px; opacity: .9; }
+.insurance-premium-bill strong { font-size: 22px; letter-spacing: -.3px; white-space: nowrap; }
+.insurance-premium-bill em { white-space: nowrap; }
+
+.studio.insurance .phone .insurance-premium-card .insurance-premium-confirm > .insurance-premium-honey { margin: 12px 0; padding: 16px 14px 14px; border: 1px solid #e1e9f1; border-radius: 16px; background: #fff; font-size: 12px; line-height: 1.6; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.insurance-premium-honey-heading > div { display: grid; gap: 4px; min-width: 0; }
+.insurance-premium-honey-heading strong { font-size: 13px; color: #1f3446; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-heading span { justify-self: start; padding: 2px 8px; border-radius: 999px; background: #fff6dc; color: #9a6a00; font-size: 11px; font-weight: 650; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-heading span.is-muted { background: #eef2f6; color: #7b8997; font-weight: 500; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-refresh { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; width: auto; min-height: 0; margin: 0; padding: 6px 9px; border: 1px solid #d8e5ef; border-radius: 999px; background: #fff; color: #087bc6; font-size: 11px; box-shadow: none; }
+
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey > label { display: block; margin: 0 0 6px; color: #637989; font-size: 11px; font-weight: 600; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-input { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-field { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; padding: 0 12px; border: 1px solid #cddfea; border-radius: 12px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-field:focus-within { border-color: #087bc6; box-shadow: 0 0 0 3px #087bc61f; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-field input { flex: 1 1 auto; width: 0; min-width: 80px; margin: 0; padding: 11px 0; border: 0; outline: 0; box-shadow: none; background: transparent !important; color: #1f3446; font-size: 18px; font-weight: 650; text-align: right; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-field input:disabled { color: #8b97a3; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-field span { margin-left: 4px; color: #8b97a3; font-size: 13px; font-weight: 600; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-input button { flex: 0 0 auto; width: auto; padding: 0 12px; border-radius: 12px; font-size: 12px; white-space: nowrap; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey small { display: block; margin-top: 8px; color: #8b97a3; font-size: 10.5px; line-height: 1.6; }
+.insurance-premium-honey > p:not([role=alert]):not(.insurance-premium-honey-note) { margin: 8px 0 0; color: #7b8997; font-size: 11px; }
+
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px dashed #dbe5ee; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split > div { display: flex; justify-content: space-between; padding: 0; align-items: baseline; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split dt { color: #7b8997; font-size: 12px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split dd { color: #354b5c; font-size: 12px; font-weight: 600; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split dd.is-honey { color: #b07800; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split > .is-total { margin-top: 4px; padding-top: 10px; border-top: 1px solid #edf1f5; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split > .is-total dt { color: #1f3446; font-weight: 650; font-size: 13px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-split > .is-total dd { color: #087bc6; font-size: 17px; font-weight: 700; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-honey-note { margin: 12px 0 0; padding: 9px 11px; border-radius: 10px; background: #f1f7fc; color: #4f6577; font-size: 11px; line-height: 1.6; }
+
+.studio.insurance .phone .insurance-premium-card .insurance-premium-consent { align-items: center; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid #e1e9f1; color: #354b5c; font-size: 12px; cursor: pointer; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-consent input { margin: 0; width: 18px; height: 18px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-confirm-actions { display: flex; gap: 8px; margin-top: 12px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-confirm-actions button { flex: 1; min-height: 46px; font-size: 14px; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-confirm-actions .primary { flex: 2; font-weight: 700; }

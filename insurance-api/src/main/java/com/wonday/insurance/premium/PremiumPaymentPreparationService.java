@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -53,11 +54,16 @@ class PremiumPaymentPreparationService {
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PremiumPaymentPlan prepare(long memberId, long contractId, int installmentNumber) {
-		return prepareInternal(memberId, contractId, installmentNumber, false);
+		return prepareInternal(memberId, contractId, installmentNumber, false, null);
+	}
+
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public PremiumPaymentPlan prepare(long memberId, long contractId, int installmentNumber, long honeyAmount) {
+		return prepareInternal(memberId, contractId, installmentNumber, false, honeyAmount);
 	}
 
 	private PremiumPaymentPlan prepareInternal(long memberId, long contractId, int installmentNumber,
-		boolean automatic) {
+		boolean automatic, @Nullable Long requestedHoneyAmount) {
 		if (contractId <= 0 || installmentNumber < 1 || installmentNumber > 12) {
 			throw new PremiumBillingException(HttpStatus.BAD_REQUEST, "INVALID_PREMIUM_PAYMENT_REQUEST",
 				"보험 계약과 납부 회차를 확인해 주세요.");
@@ -73,6 +79,17 @@ class PremiumPaymentPreparationService {
 				() -> new PremiumBillingException(HttpStatus.CONFLICT, "PREMIUM_BILL_REQUIRED", "보험료 청구를 먼저 생성해 주세요."));
 
 		entityManager.refresh(bill, LockModeType.PESSIMISTIC_WRITE);
+
+		long honeyAmount = requestedHoneyAmount == null ? bill.getHoneyAmount() : requestedHoneyAmount;
+		try {
+			bill.validateHoneySelection(honeyAmount);
+		} catch (IllegalArgumentException exception) {
+			throw new PremiumBillingException(HttpStatus.BAD_REQUEST, "INVALID_PREMIUM_HONEY_AMOUNT",
+				"사용 꿀머니는 0 이상 보험료 이하여야 합니다.");
+		} catch (IllegalStateException exception) {
+			throw new PremiumBillingException(HttpStatus.CONFLICT, "PREMIUM_PAYMENT_SELECTION_CONFLICT",
+				"이미 시작한 납부의 꿀머니 사용액은 변경할 수 없습니다.");
+		}
 
 		if (bill.getStatus() == Status.PAID) {
 			return new PremiumPaymentPlan.AlreadyPaid(PremiumBillView.from(bill));
@@ -113,7 +130,7 @@ class PremiumPaymentPreparationService {
 		}
 
 		bill.startPayment(Long.toString(memberId), account.accountRef(), account.grantRef(), token,
-			now.plusSeconds(leaseSeconds), now);
+			now.plusSeconds(leaseSeconds), now, honeyAmount);
 
 		bills.flush();
 
@@ -173,7 +190,7 @@ class PremiumPaymentPreparationService {
 			return Optional.empty();
 		}
 
-		return Optional.of(prepareInternal(memberId, contractId, installmentNumber, true));
+		return Optional.of(prepareInternal(memberId, contractId, installmentNumber, true, null));
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
@@ -254,7 +271,7 @@ class PremiumPaymentPreparationService {
 
 		WonbankPremiumPaymentRequest request = new WonbankPremiumPaymentRequest(bill.getContractId(),
 			bill.getInstallmentNumber(), bill.getExternalMemberId(), bill.getGrantRef(), bill.getAmount(),
-			bill.getPaymentAttemptNumber());
+			bill.getPaymentAttemptNumber(), bill.getHoneyAmount());
 
 		return new PremiumPaymentPlan.Execute(memberId, bill.getId(), token, recovery, request,
 			bill.getSourceAccountRef());

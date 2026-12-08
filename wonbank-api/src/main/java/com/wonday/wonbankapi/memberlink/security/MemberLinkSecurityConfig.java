@@ -28,7 +28,7 @@ public class MemberLinkSecurityConfig {
 				"/api/internal/premium-payments", "/api/internal/premium-payments/**", "/api/internal/claim-payouts",
 				"/api/internal/claim-payouts/**", "/api/internal/salary-payments", "/api/internal/salary-payments/**",
 				"/api/internal/transactions", "/api/internal/transactions/**", "/api/internal/account-grants",
-				"/api/internal/account-grants/**")
+				"/api/internal/account-grants/**", "/api/internal/honey/balance")
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
@@ -43,7 +43,7 @@ public class MemberLinkSecurityConfig {
 
 				// 보험 서버의 보험료 납부·보험금 지급
 				.requestMatchers(HttpMethod.POST, "/api/internal/premium-payments",
-					"/api/internal/premium-payments/resolve", "/api/internal/claim-payouts",
+					"/api/internal/premium-payments/resolve", "/api/internal/honey/balance", "/api/internal/claim-payouts",
 					"/api/internal/claim-payouts/resolve")
 				.hasAuthority("INSURANCE_SERVICE")
 

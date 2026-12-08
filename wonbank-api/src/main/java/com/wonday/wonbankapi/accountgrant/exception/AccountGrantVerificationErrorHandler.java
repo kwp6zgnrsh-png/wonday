@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.wonbankapi.accountgrant.api.AccountGrantVerificationApi;
 
-@RestControllerAdvice(assignableTypes = AccountGrantVerificationApi.class)
+@RestControllerAdvice(assignableTypes = {AccountGrantVerificationApi.class, com.wonday.wonbankapi.honey.InternalHoneyBalanceApi.class})
 public class AccountGrantVerificationErrorHandler {
 
 	@ExceptionHandler(ResponseStatusException.class)

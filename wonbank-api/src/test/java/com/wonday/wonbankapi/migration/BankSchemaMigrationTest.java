@@ -60,8 +60,8 @@ class BankSchemaMigrationTest {
 	private Flyway flyway;
 
 	@Test
-	@DisplayName("Flyway가 V13까지 적용하여 15개 테이블을 생성하고 재실행하지 않는다")
-	void flywayCreatesFifteenTablesAndDoesNotReapplyMigrations() {
+	@DisplayName("Flyway가 V15까지 적용하여 17개 테이블을 생성하고 재실행하지 않는다")
+	void flywayCreatesSeventeenTablesAndDoesNotReapplyMigrations() {
 		assertThat(jdbc.queryForList("""
 			select table_name
 			from information_schema.tables
@@ -70,13 +70,39 @@ class BankSchemaMigrationTest {
 			""", String.class)).containsExactlyInAnyOrder("bank_customer", "bank_account", "external_member_link",
 			"account_access_grant", "account_verification", "bank_transaction", "bank_entry", "idempotency_request",
 			"outbox_event", "bank_crypto_key_registry", "one_won_verification", "bank_notification",
-			"premium_payment_control", "claim_payout_control", "salary_payment_control");
+			"premium_payment_control", "claim_payout_control", "salary_payment_control", "honey_wallet", "honey_entry");
 
-		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("13");
+		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("15");
 
 		flyway.validate();
 
 		assertThat(flyway.migrate().migrationsExecuted).isZero();
+	}
+
+	@Test
+	@Transactional
+	@DisplayName("꿀머니는 음수 잔액과 중복 적립 및 없는 지갑의 이력을 거절한다")
+	void honeyWalletAndEntriesEnforceIntegrity() {
+		accounts();
+		jdbc.update("insert into honey_wallet(customer_id, balance) values (1, 5000)");
+		assertThatThrownBy(() -> jdbc.update("update honey_wallet set balance=-1 where customer_id=1"))
+			.isInstanceOf(DataAccessException.class);
+		String entrySql = """
+			insert into honey_entry(entry_ref, customer_id, entry_type, business_ref,
+			    amount_signed, balance_after, created_at)
+			values (?, ?, ?, ?, ?, ?, '2026-12-08 00:00:00')
+			""";
+		jdbc.update(entrySql, ref(), 1, "REWARD", "reward:first-salary", 5000, 5000);
+		assertThatThrownBy(() -> jdbc.update(entrySql, ref(), 1, "REWARD", "reward:first-salary", 5000, 5000))
+			.isInstanceOf(DataIntegrityViolationException.class);
+		assertThatThrownBy(() -> jdbc.update(entrySql, ref(), 1, "PREMIUM_PAYMENT", "premium:6:1", 1000, 4000))
+			.isInstanceOf(DataAccessException.class);
+		assertThatThrownBy(() -> jdbc.update(entrySql, ref(), 2, "REWARD", "reward:first-salary", 1000, 1000))
+			.isInstanceOf(DataIntegrityViolationException.class);
+		assertThat(jdbc.queryForObject("select balance from honey_wallet where customer_id=1", Long.class))
+			.isEqualTo(5000);
+		assertThat(jdbc.queryForObject("select count(*) from honey_entry where customer_id=1", Integer.class))
+			.isEqualTo(1);
 	}
 
 	@Test
