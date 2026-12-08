@@ -92,6 +92,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.DELETE, "/api/contracts/{contractId}/auto-payment").hasRole("WORKER")
 				.requestMatchers(HttpMethod.GET, "/api/claims/{claimId}/payout").hasRole("WORKER")
 				.requestMatchers(HttpMethod.GET, "/api/admin/claims/{claimId}/payout").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/consultation/status").hasRole("WORKER")
+				.requestMatchers(HttpMethod.POST, "/api/consultation/messages").hasRole("WORKER")
 				.anyRequest().denyAll())
 			.exceptionHandling(exceptions -> exceptions
 				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
