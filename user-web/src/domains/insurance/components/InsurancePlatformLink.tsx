@@ -85,7 +85,7 @@ export default function InsurancePlatformLink({ member, onStatus, onComplete, on
           </fieldset>
         </form>
       </>}
-      {(!link.data.linked || link.data.consentRequired) && link.error?.status !== 401 && link.error?.status !== 403 && link.error?.code !== "CONSENT_VERSION_MISMATCH" &&
+      {(!onComplete || !link.data.linked || link.data.consentRequired) && link.error?.status !== 401 && link.error?.status !== 403 && link.error?.code !== "CONSENT_VERSION_MISMATCH" &&
         <button type="button" className="text-button" disabled={link.busy} onClick={link.refresh}>연동 상태 다시 확인</button>}
     </>}
   </section>;

@@ -336,3 +336,13 @@ test("기존 연결 재동의는 열람 모드로 우회하지 않고 명시적 
   assert.equal($(".consent-document-viewer"), null); assert.equal(checkbox.checked, true);
   assert.equal(posts().length, 0);
 });
+
+test("연동 완료 가입 단계는 제목과 다음 버튼만 남기고 MY의 재조회 기능은 유지한다",async()=>{
+ fx.always("GET","/api/insurance/platform/link",()=>json(200,LINKED));
+ await mount();
+ assert.ok(byText(container,".insurance-platform-link button","연동 상태 다시 확인"));
+ await enrollment();
+ assert.match($(".insurance-platform-link h3").textContent,/연동 완료/);
+ assert.equal(byText(container,".insurance-platform-link button","연동 상태 다시 확인"),undefined);
+ assert.ok(byText(container,".insurance-platform-link button","확인하고 다음으로"));
+});
