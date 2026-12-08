@@ -198,3 +198,39 @@
   background: inherit;
   pointer-events: none;
 }
+/* Center the symbols independently of text baselines. */
+.insurance .insurance-consultation :is(.consultation-symbol, .consultation-welcome-icon) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+.insurance .insurance-consultation :is(.consultation-symbol, .consultation-welcome-icon) > svg {
+  display: block;
+  flex: 0 0 auto;
+  margin: 0;
+  transform: translate(1px, -.5px);
+}
+.insurance .insurance-consultation .consultation-welcome {
+  background: linear-gradient(115deg, #3972d6, #285dc0);
+  border-color: #3972d6;
+}
+.insurance .insurance-consultation .consultation-welcome h3 { color: #fff; }
+.insurance .insurance-consultation .consultation-welcome p { color: #fff; }
+.insurance .insurance-consultation .consultation-welcome-icon {
+  background: linear-gradient(145deg, #73a7ff, #3976ed);
+  border-color: #ffffff80;
+  color: #fff;
+}
+.insurance .insurance-consultation .consultation-prompt-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  padding: 0;
+  line-height: 1;
+}
+.insurance .insurance-consultation .consultation-prompt-arrow > svg { display: block; margin: 0; }
+
+.insurance .insurance-consultation .consultation-prompts button { font-size: var(--font-copy); font-weight: 600; }
