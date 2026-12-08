@@ -15,6 +15,8 @@ export type KakaoMaps = {
 type MapWindow = Window & { kakao?: { maps?: KakaoMaps } };
 let loading: Promise<KakaoMaps> | null = null;
 export function loadKakaoMaps(key = import.meta.env.VITE_KAKAO_MAP_JAVASCRIPT_KEY as string | undefined): Promise<KakaoMaps> {
+  if (document.documentElement.dataset.autoDemoFrame)
+    return import("../../../app/demo/demoMap").then(module => module.demoMaps);
   if (!key || !/^[a-zA-Z0-9]{32}$/.test(key)) return Promise.reject(new Error("지도 설정이 필요해요. 서비스 담당자에게 카카오 지도 설정을 확인해 주세요."));
   const ready = (window as MapWindow).kakao?.maps;
   if (ready?.services?.Geocoder) return Promise.resolve(ready);

@@ -1,0 +1,31 @@
+.live-auto-demo { position:fixed; inset:0; z-index:10000; background:#f3f7ee; overflow:hidden; }
+.live-auto-demo > iframe { display:block; width:100%; height:100%; border:0; background:#f3f7ee; }
+.live-tour-controls { position:absolute; top:88px; left:max(20px,calc(50% - 610px)); width:min(480px,37vw); padding:20px; box-sizing:border-box; border:1px solid #bed2bf; border-radius:20px; background:#fcfefaf5; box-shadow:0 16px 50px #254f2824; color:#234830; font-family:var(--app-font); }
+.live-tour-controls header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }.live-tour-controls header strong { font-size:17px; }.live-tour-controls header strong span { display:block; font-size:11px; color:#617a67; font-weight:400; margin-top:4px; }
+.live-tour-controls button { min-width:0; padding:9px 12px; border:1px solid #c9dbc7; border-radius:9px; background:white; color:#31533b; font:inherit; font-size:12px; }.live-tour-controls button:focus-visible,.live-tour-controls select:focus-visible { outline:3px solid #1677ff; outline-offset:2px; }
+.live-tour-routes { display:flex; gap:6px; margin-bottom:16px; }.live-tour-routes button { flex:1; }.live-tour-routes button[aria-pressed=true] { background:#e6f1e0; border-color:#72a078; font-weight:700; }
+.live-tour-controls [role=status] small { font-size:11px; color:#759079; }.live-tour-controls h3 { margin:6px 0 8px; font-size:20px; letter-spacing:-.03em; }.live-tour-controls p { margin:0; font-size:12px; line-height:1.7; color:#5a735f; }
+.live-tour-controls progress { display:block; width:100%; height:5px; margin:16px 0; border:0; border-radius:6px; accent-color:#246847; }
+.live-tour-buttons { display:flex; gap:6px; flex-wrap:wrap; }.live-tour-buttons .live-tour-play { background:#246847; color:white; border-color:#246847; }.live-tour-header-actions select { width:auto; min-width:65px; padding:8px; border:1px solid #c9dbc7; border-radius:9px; background:white; color:#31533b; font-size:12px; }
+.live-tour-controls .live-tour-note { font-size:10px; margin-top:12px; color:#758576; }
+.live-tour-cursor { position:fixed; top:0; left:0; width:40px; height:40px; margin:-20px 0 0 -20px; z-index:10002; pointer-events:none; transition-property:transform; transition-timing-function:cubic-bezier(.3,.05,.25,1); }.live-tour-cursor img { width:40px; height:40px; }.live-tour-cursor i { position:absolute; top:1px; left:1px; width:38px; height:38px; border:2px solid #1677ff; border-radius:50%; opacity:0; }.live-tour-cursor.is-clicking i { animation:live-demo-click .7s ease-out both; }
+@keyframes live-demo-click { from { opacity:.7; transform:scale(.3); } to { opacity:0; transform:scale(1.5); } }
+.studio .studio-side .studio-links:has(> .studio-demo-launch) > button:first-child { grid-column:auto; }
+[data-auto-demo-frame] .studio-demo-launch { visibility:hidden; pointer-events:none; }
+[data-auto-demo-frame] .enrollment-auto span { font-size:0; }[data-auto-demo-frame] .enrollment-auto span:after { content:"시연 모드 · 실제 가입 및 거래는 전송되지 않습니다."; font-size:11px; }
+@media(max-width:800px) { .live-tour-controls { top:8px; left:8px; right:8px; width:auto; padding:10px 12px; border-radius:12px; }.live-tour-controls header { margin-bottom:6px; }.live-tour-controls header strong span,.live-tour-routes,.live-tour-controls [role=status] p,.live-tour-note { display:none; }.live-tour-controls h3 { display:inline; font-size:14px; margin-left:10px; }.live-tour-controls progress { margin:8px 0; }.live-tour-controls button { padding:6px 9px; }.live-auto-demo iframe { height:calc(100% - 155px); margin-top:155px; } }
+@media(prefers-reduced-motion:reduce) { .live-tour-cursor { transition-duration:0ms!important; }.live-tour-cursor.is-clicking i { animation:none; } }
+
+.live-auto-demo.is-restoring > iframe { opacity: .25; pointer-events: none; }.live-auto-demo.is-restoring::after { content: "선택한 장면을 준비하는 중…"; position: absolute; top: 45%; left: 65%; transform: translateX(-50%); padding: 14px 20px; border-radius: 12px; background: #fff; color: #246847; box-shadow: 0 8px 30px #23483022; font-size: 14px; pointer-events: none; }
+.live-tour-apps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-bottom:16px; }
+.live-tour-app { min-width:0; padding:12px 8px; border:1px solid #d4e2d0; border-radius:12px; background:#f0f5ec; text-align:center; }
+.live-tour-app strong { display:block; font-size:12px; white-space:nowrap; }
+.live-tour-app span,.live-tour-app small { display:block; margin-top:5px; font-size:10px; color:#526c59; }
+.live-tour-app[aria-current=step] { border-color:#246847; background:#246847; color:white; }
+.live-tour-app[aria-current=step] :is(span,small) { color:#fff; }
+.live-tour-app progress { height:4px; margin:9px 0 0; accent-color:#70b88d; }
+@media(max-width:800px) { .live-tour-apps { margin:6px 0; gap:5px; }.live-tour-app { padding:6px 4px; }.live-tour-app strong { font-size:11px; }.live-tour-app span { display:none; }.live-tour-app small { margin-top:3px; }.live-tour-app progress { margin:5px 0 0; }.live-auto-demo iframe { height:calc(100% - 225px); margin-top:225px; } }
+
+.live-tour-header-actions { display:flex; align-items:center; gap:8px; }.live-tour-header-actions select { text-align:center; text-align-last:center; }.live-tour-buttons { justify-content:center; align-items:center; }
+
+.live-tour-controls button.live-tour-app { padding:12px 8px; border-radius:12px; background:#f0f5ec; text-align:center; }.live-tour-controls button.live-tour-app[aria-current=step] { background:#246847; color:white; border-color:#246847; }.live-tour-app:disabled { cursor:wait; }.live-tour-step-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }.live-tour-step-heading h3 { margin:6px 0 8px; }.live-tour-step-arrows { display:flex; align-items:center; gap:6px; flex-shrink:0; }.live-tour-step-arrows button { display:grid; place-items:center; width:30px; height:30px; padding:0; font-size:25px; line-height:1; }.live-tour-step-arrows button:disabled { opacity:.35; }

@@ -303,7 +303,7 @@ test("동의 버전 충돌은 최신 상태를 조회하고 체크 해제 후 �
   await press("button", "동의 정보 다시 확인");
   assert.equal($(".insurance-enrollment-form"), null); assert.equal(posts().length, 1);
   reload.resolve(json(200, { ...LINKED, requiredConsentVersion: "farm-platform-v2", consentRequired: true })); await settle();
-  assert.match($(".insurance-enrollment").textContent, /farm-platform-v2/);
+  assert.ok(!$(".insurance-enrollment").textContent.includes("farm-platform-v2"), "내부 동의 버전은 화면에 노출하지 않으며 아래 POST 검증으로 최신 버전을 확인한다");
   for (const field of ["termsAccepted", "platformConsentAccepted"]) assert.equal($(`[name=${field}]`).checked, false);
   assert.equal($('[name=identityNumber]').value, "");
   const form = await fill(true, false);

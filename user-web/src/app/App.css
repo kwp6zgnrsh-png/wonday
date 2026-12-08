@@ -1397,6 +1397,7 @@ dd {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
   gap: 4px;
 }
 .enrollment-progress.compact li {
@@ -2425,3 +2426,35 @@ html { scrollbar-gutter: stable; }
 .insurance .insurance-consent-summary-body ul { margin: 12px 0 0; padding-left: 18px; color: #315570; font-size: 13px; line-height: 1.8; }
 .insurance .insurance-consent-summary-body li + li { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .insurance-consent-summary-toggle svg { transition: none; } }
+/* Keep enrollment facts readable at phone widths. */
+.insurance .insurance-enrollment > h3 { margin:0 0 10px; line-height:1.45; }
+.insurance .insurance-enrollment > p { line-height:1.75; }
+.insurance .insurance-enrollment .enrollment-product-facts { display:block; margin:20px 0; padding:0; text-align:left; }
+.enrollment-product-facts > div { padding:13px 0; border-bottom:1px solid #e4edf5; }
+.enrollment-product-facts dt { margin:0 0 5px; color:#607586; font-size:12px; font-weight:600; }
+.insurance .enrollment-product-facts dd { margin:0; color:#243746; text-align:left; line-height:1.65; word-break:keep-all; overflow-wrap:break-word; }
+.enrollment-product-facts dd small { display:block; margin-top:5px; color:#607586; font-size:12px; line-height:1.65; }
+.enrollment-product-facts > .enrollment-premium { padding:16px; border:0; border-radius:12px; background:#edf5fc; }
+.insurance .enrollment-product-facts .enrollment-premium dd { color:#0067aa; font-size:22px; font-weight:750; }
+.enrollment-before-joining { margin:20px 0 24px; padding:16px; border:1px solid #dce8f1; border-radius:12px; background:#f7fafc; }
+.insurance .enrollment-before-joining h4 { margin:0 0 12px; color:#29465c; font-size:14px; }
+.insurance .enrollment-before-joining p { margin:0; color:#52677a; font-size:12px; line-height:1.8; word-break:keep-all; overflow-wrap:break-word; }
+.insurance .enrollment-before-joining p + p { margin-top:12px; padding-top:12px; border-top:1px solid #e0eaf2; }
+
+.insurance .insurance-enrollment-form .enrollment-platform-consent { margin:14px 0 18px; padding:16px; border:1px solid #bed8f1; border-radius:16px; background:#fff; }
+.insurance .insurance-enrollment-form .enrollment-platform-consent .check-row { display:flex; align-items:flex-start; gap:10px; margin:0; color:#29465c; font-size:13px; line-height:1.65; cursor:pointer; }
+.insurance .insurance-enrollment-form .enrollment-platform-consent input[type="checkbox"] { width:18px; height:18px; min-height:18px; flex:0 0 18px; margin:2px 0 0; padding:0; }
+.enrollment-platform-consent .check-row span { min-width:0; word-break:keep-all; overflow-wrap:break-word; }
+.insurance .enrollment-platform-consent:has(input:checked) { background:#f2f8fe; border-color:#6caade; }
+
+.insurance .enrollment-platform-consent .enrollment-consent-view { display:block; margin:10px 0 0 auto; padding:0; width:fit-content; min-height:28px; color:#0067aa; font-size:12px; text-decoration:underline; }
+
+
+.insurance .insurance-enrollment-form .enrollment-platform-consent { display:flex; align-items:center; gap:12px; }
+.insurance .insurance-enrollment-form .enrollment-platform-consent .check-row { flex:1; min-width:0; }
+.insurance .enrollment-platform-consent .enrollment-consent-view { flex:0 0 auto; margin:0; white-space:nowrap; }
+
+/* Center action labels consistently throughout insurance enrollment. */
+.insurance :is(.enrollment-screen, .enrollment-footer) :is(button.primary, button.secondary),
+.insurance .consent-document-viewer :is(button.primary, button.secondary),
+.insurance .weather-terms-viewer :is(button.primary, button.secondary) { text-align:center; justify-content:center; align-items:center; }

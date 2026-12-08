@@ -2013,7 +2013,7 @@
 
 .farm-ui .farm-salary-reward-info { margin-inline: 0; }
 .farm-ui .farm-salary-reward-info > .farm-salary-reward-description { padding-inline: 8px; }
-.farm-ui .farm-salary-reward-info > .farm-salary-reward-description { padding-inline: 12px; text-align: center; }
+.farm-ui .farm-salary-reward-info > .farm-salary-reward-description { padding-inline: 12px; display: grid; grid-template-columns: max-content; justify-content: center; text-align: left; }
 
 .farm-ui .farm-salary-reward-points { text-align: left; }
 
@@ -2328,3 +2328,14 @@
 .farm-ui .farm-applicant-resume dl { display:grid; gap:14px; }
 .farm-ui .farm-applicant-resume :is(p,dd) { white-space:pre-wrap; overflow-wrap:anywhere; }
 .farm-ui .farm-applicant-resume dd { margin:4px 0 0; }
+.farm-ui .farm-server-search .farm-unified-search { margin: 16px 0 20px; }
+.farm-ui .farm-unified-search > label { margin: 0 0 8px; font-weight: 600; }
+.farm-unified-search-row { display: flex; align-items: stretch; gap: 8px; }
+.farm-ui .farm-unified-search-row input { flex: 1; min-width: 0; width: 0; margin: 0; background: #fff; border: 1px solid #b8d2b5; border-radius: 12px; }
+.farm-ui .farm-unified-search-row .primary { flex: 0 0 auto; width: auto; min-height: 44px; margin: 0; padding: 10px 16px; justify-content: center; }
+.farm-ui .farm-server-search .farm-search-summary-toolbar { gap: 14px; margin-bottom: 0; padding-bottom: 16px; }
+.farm-ui .farm-server-search .farm-search-condition-summary { margin-block: 0; }
+.farm-ui .farm-server-search .farm-search-filter-buttons { margin: 0; }
+.farm-ui .farm-server-search .farm-search-filter-buttons > button { margin-block: 0; }
+
+.farm-ui .farm-date-applicant-counts :is(dt, dd) { width: 100%; margin-inline: 0; text-align: center; }

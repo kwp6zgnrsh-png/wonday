@@ -17,7 +17,7 @@ test("도농·보험 로그인과 회원가입에서 하단 메뉴를 렌더링�
   fx.always("GET", "/api/farm/auth/me", empty(401)).always("GET", "/api/insurance/auth/me", empty(401));
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   await act(async () => { root.render(h(App)); await flush(10); });
-  const farm = container.querySelectorAll(".studio-links button")[1];
+  const farm = byText(container, ".studio-links button", "도농인력중개플랫폼");
   assert.ok(farm);
   await act(async () => { click(farm); await flush(10); });
   assert.ok(container.querySelector(".farm-server-login"));
@@ -26,7 +26,7 @@ test("도농·보험 로그인과 회원가입에서 하단 메뉴를 렌더링�
   await act(async () => { click(byText(container, "button", "처음이신가요? 회원가입")); await flush(10); });
   assert.ok(container.querySelector(".farm-signup"));
   assert.equal(container.querySelector(".bottom-nav"), null);
-  await act(async () => { click(container.querySelectorAll(".studio-links button")[2]); await flush(10); });
+  await act(async () => { click(byText(container, ".studio-links button", "WON데이 보험")); await flush(10); });
   await act(async () => { click(byText(container, ".bottom-nav button", "MY")); await flush(10); });
   assert.ok(container.querySelector(".insurance-server-login"));
   assert.equal(container.querySelector(".bottom-nav"), null);

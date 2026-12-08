@@ -9,7 +9,7 @@ async function enterFarm(page,mine=mineBody([empPosting(1)])){
  await page.route('https://fonts.googleapis.com/**',r=>r.abort());
  await page.route('https://fonts.gstatic.com/**',r=>r.abort());
  await page.route(/^http:\/\/127\.0\.0\.1:5178\/api\//,r=>{const path=new URL(r.request().url()).pathname;return r.fulfill({json:path.endsWith('/auth/me')?EMPLOYER:path.endsWith('/job-postings/options')?OPTIONS:path.endsWith('/job-search/options')?options():path.endsWith('/job-postings/mine')?mine:{unreadCount:0,totalCount:0}})});
- await page.goto('/');await page.locator('.studio-links button').nth(1).click();
+ await page.goto('/');await page.locator('.studio-links').getByRole('button', { name: '도농인력중개플랫폼' }).click();
 }
 for(const width of [390,320])test(`고용주 등록: 주소 통합·30분 시간·선택창 경계 (${width}px)`,async({page})=>{
  await enterFarm(page);await page.locator('.bottom-nav button').nth(1).click();
