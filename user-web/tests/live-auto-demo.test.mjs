@@ -86,6 +86,10 @@ for(const [route,startApp] of [["automatic","farm"],["manual","farm"],["automati
   assert.equal(requests.filter(r=>r.method==="POST"&&r.url==="/api/farm/job-postings").length,0,"registration is a scrolling overview, with no submission");
   assert.equal(liveDemoSteps(route).filter(step=>step.action==="scroll").length,2);
   assert.equal(backend.state.enrolled,true,"actual enrollment hook submitted to mock API");
+  if(startApp!=="banking") {
+   assert.equal(backend.state.premiumPaid,true,"actual premium payment hook submitted to isolated demo API");
+   assert.equal(requests.filter(r=>r.method==="POST"&&r.url==="/api/insurance/contracts/9001/premium-payments/1").length,1);
+  }
   assert.equal(backend.state.paid,true);
   assert.match(container.querySelector('.insurance-claim-list .claim-card, .insurance-claim-list .claim-row, .insurance-claim-list article')?.textContent??"",/지급 완료|지급완료/);
  }finally{await act(async()=>root.unmount());container.remove();globalThis.fetch=previousFetch;localStorage.clear();}

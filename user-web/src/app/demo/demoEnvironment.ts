@@ -2,7 +2,7 @@ import fixtures from "./demoFixtures.json";
 
 export type DemoRole = "EMPLOYER" | "WORKER";
 export function createDemoBackend(initialRole: DemoRole = "EMPLOYER", startApp = "farm") {
-  const state = { role: initialRole, applied: startApp !== "farm", enrolled: startApp === "banking", cancelled: false, paid: false, manual: false, created: initialRole === "WORKER", linked: true };
+  const state = { role: initialRole, applied: startApp !== "farm", enrolled: startApp === "banking", cancelled: false, paid: false, premiumPaid: false, manual: false, created: initialRole === "WORKER", linked: true };
   const now = new Date().toISOString();
   const next = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
   const data = JSON.parse(JSON.stringify(fixtures).replaceAll("2026-12-20", next)) as typeof fixtures;
@@ -52,6 +52,9 @@ export function createDemoBackend(initialRole: DemoRole = "EMPLOYER", startApp =
     if (path.endsWith("/applications/summary")) return json({ totalCount:state.applied||state.cancelled?1:0 });
     if (path === "/api/farm/me/applications") return json({ items:state.applied||state.cancelled?[{...data.application,applicationStatus:state.cancelled?"CANCELLED":"PENDING",displayStatus:state.cancelled?"CANCELLED":"PENDING",cancellationType:state.cancelled?"WORK_CANCELLED":null,assignmentId:state.cancelled?7001:null,cardSummary:{...data.application.cardSummary,source:state.cancelled?"AGREED":"LATEST",changeType:state.cancelled?"CANCELLED":null,reasonCode:state.cancelled?"WEATHER":null,weatherReasonCode:state.cancelled?"RAIN":null,effectiveAt:state.cancelled?now:null}}]:[],nextCursor:null,hasMore:false });
     if (path.endsWith("/insurance-status")) return json({ status:state.enrolled?"INSURED":"NOT_INSURED" });
+    if (path === "/api/farm/me/banking/member-link") return json({linked:false,linkId:null,verifiedAccountRef:null,linkedAt:null,lastVerifiedAt:null});
+    if (path === "/api/farm/me/banking/one-won-verifications/current") return json({exists:false,requestRef:null,status:null,verificationRef:null,requestedAt:null,expiresAt:null});
+    if (path === "/api/farm/me/banking/salary-account") return json({configured:false,expired:false,purpose:state.role==="EMPLOYER"?"SALARY_PAYMENT":"SALARY_RECEIVE",version:0,accountRef:null,grantRef:null,consentVersion:null,expiresAt:null,verifiedAt:null});
     if (path.endsWith("/salary-account")) return json({registered:false,version:0,bankCode:null,bankName:null,maskedAccountNumber:null,accountHolderName:null,updatedAt:null});
     if (path.endsWith("/resume")) return json({registered:false,version:0,summary:"",experience:"",vehicleOwnership:null,updatedAt:null});
     if (path === "/api/insurance/products") return json([data.product]);
@@ -62,6 +65,10 @@ export function createDemoBackend(initialRole: DemoRole = "EMPLOYER", startApp =
     }
     if (path === "/api/insurance/contracts" && method === "POST") { state.enrolled=true; return json(data.contract,201); }
     if (path === "/api/insurance/contracts") return json(state.enrolled?[data.contract]:[]);
+    const premiumBill = () => ({billId:1,contractId:data.contract.id,installmentNumber:1,amount:data.product.premiumTerms.installments.regularAmount,currency:"KRW",dueAt:new Date(Date.now()-86400000).toISOString(),status:state.premiumPaid?"PAID":"READY",completedAt:state.premiumPaid?now:null});
+    if (path === `/api/insurance/contracts/${data.contract.id}/premium-bills` && method === "GET") return json([premiumBill()]);
+    if (path === `/api/insurance/contracts/${data.contract.id}/auto-payment` && method === "GET") return json({contractId:data.contract.id,enabled:false,enabledAt:null,disabledAt:null});
+    if (path === `/api/insurance/contracts/${data.contract.id}/premium-payments/1` && method === "POST") {state.premiumPaid=true;return json(premiumBill());}
     if (/\/api\/insurance\/contracts\/\d+$/.test(path)) return json(data.contract);
     if (path === "/api/insurance/claims") return json(state.cancelled?[{...data.claim,status:state.paid?"PAID":"REVIEWING",openedVia:state.manual?"MANUAL":"AUTO"}]:[]);
     if (/\/api\/insurance\/claims\/\d+$/.test(path)) return json({...data.claimDetail,claim:{...data.claim,status:state.paid?"PAID":"REVIEWING",openedVia:state.manual?"MANUAL":"AUTO"}});
