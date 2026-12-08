@@ -31,7 +31,7 @@ async function setup(page, member) {
     return send({ items: [], nextCursor: null, hasNext: false });
   });
   await page.setViewportSize({ width: 1400, height: 1000 });
-  await page.goto('/'); await page.locator('.studio-links button').nth(1).click();
+  await page.goto('/'); await page.locator('.studio-links').getByRole('button', { name: '도농인력중개플랫폼' }).click();
   await page.locator('.bottom-nav button').last().click();
   return { writes };
 }

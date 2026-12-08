@@ -18,7 +18,7 @@ test('공고 필수 입력 누락은 무반응 대신 등록 버튼 바로 위�
     return send({});
   });
   await page.setViewportSize({ width: 1400, height: 1000 });
-  await page.goto('/'); await page.locator('.studio-links button').nth(1).click();
+  await page.goto('/'); await page.locator('.studio-links').getByRole('button', { name: '도농인력중개플랫폼' }).click();
   await page.locator('.bottom-nav').getByRole('button', { name: '공고 등록', exact: true }).click();
   const submit = page.getByRole('button', { name: '공고 등록하기 ↗', exact: true });
   await expect(submit).toBeEnabled(); await submit.click();

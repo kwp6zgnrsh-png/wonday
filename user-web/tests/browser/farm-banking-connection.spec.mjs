@@ -22,7 +22,7 @@ for (const member of [WORKER, EMPLOYER]) for (const width of [320, 390]) test(`$
     if (path.endsWith('/summary')) return reply({ unreadCount: 0, totalCount: 0 });
     return reply({ items: [], nextCursor: null, hasNext: false });
   });
-  await page.goto('/'); await page.locator('.studio-links button').nth(1).click();
+  await page.goto('/'); await page.locator('.studio-links').getByRole('button', { name: '도농인력중개플랫폼' }).click();
   await expect(page.locator('.bottom-nav')).toBeVisible(); expect(calls).toHaveLength(0);
   await page.locator('.bottom-nav button').last().click();
   const card = page.locator('.farm-banking-connection');

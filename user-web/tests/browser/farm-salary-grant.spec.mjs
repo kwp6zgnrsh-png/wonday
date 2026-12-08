@@ -41,7 +41,7 @@ for (const member of [WORKER, EMPLOYER]) for (const width of [320, 390]) test(`$
     return send({ items: [], nextCursor: null, hasNext: false });
   });
   await page.setViewportSize({ width: 1400, height: 1000 });
-  await page.goto('/'); await page.locator('.studio-links button').nth(1).click();
+  await page.goto('/'); await page.locator('.studio-links').getByRole('button', { name: '도농인력중개플랫폼' }).click();
   await page.locator('.bottom-nav button').last().click();
   await page.getByRole('button', { name: member.role === 'WORKER' ? /급여 수령 계좌/ : /급여 출금 계좌/ }).click();
   await expect(page.getByRole('button', { name: '은행과 연동하기', exact: true })).toHaveCount(0);

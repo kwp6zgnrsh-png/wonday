@@ -31,7 +31,7 @@ for (const width of [320, 390]) test(`근무 완료 확인 → 지급 결과 조
     return send({ items: [], nextCursor: null, hasNext: false });
   });
   await page.setViewportSize({ width: 1400, height: 1000 });
-  await page.goto('/'); await page.locator('.studio-links button').nth(1).click();
+  await page.goto('/'); await page.locator('.studio-links').getByRole('button', { name: '도농인력중개플랫폼' }).click();
   await page.locator('.bottom-nav').getByRole('button', { name: '내 공고', exact: true }).click();
   await page.locator('.farm-management-farms button').first().click();
   await page.locator('.farm-job-card').filter({ hasText: '급여 연결 확인 공고' }).click();
