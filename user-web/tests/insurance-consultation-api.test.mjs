@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {after,afterEach,beforeEach,test} from 'node:test';
 import {CSRF,deferred,empty,flush,html,installFetch,json,lateIgnoringAbort,stalledBody,viteServer} from './farm-login-support.mjs';
-import {DECISION,RESPONSE} from './insurance-consultation-fixtures.mjs';
+import {DECISION,RESPONSE,POLICY,POLICY_RESPONSE} from './insurance-consultation-fixtures.mjs';
 const vite=await viteServer();after(()=>vite.close());
 const {getConsultationAvailability,sendConsultationMessage,InsuranceConsultationError}=await vite.ssrLoadModule('/src/domains/insurance/api/insuranceConsultationApi.ts');
 let fx;
@@ -60,4 +60,15 @@ test('POST는 모델 왕복을 허용하는 75초 제한을 본문 읽기까지 
  globalThis.setTimeout=(fn,ms,...args)=>ms===75000?(fire=fn,'consultation-timer'):realSet(fn,ms,...args);
  globalThis.clearTimeout=id=>id==='consultation-timer'?(cleared=true):realClear(id);
  try{fx.on('POST','/api/insurance/consultation/messages',c=>stalledBody(c.signal));const task=sendConsultationMessage('입금',[]);await flush();assert.equal(typeof fire,'function');fire();await assert.rejects(task,/대기 시간/);assert.equal(cleared,true);}finally{globalThis.setTimeout=realSet;globalThis.clearTimeout=realClear;}
+});
+
+test('약관 근거는 버전·범위·원문 위치를 검증하고 추가 개인정보 필드를 제외',async()=>{
+ const value=structuredClone(POLICY_RESPONSE);value.evidence[1].facts.internalSecret='do-not-retain';
+ fx.on('POST','/api/insurance/consultation/messages',json(200,value));
+ assert.deepEqual(await sendConsultationMessage('101번 약관 근거',[]),POLICY_RESPONSE);
+ for(const change of [p=>p.facts.clauses[0].endOffset++,p=>p.facts.scope='OTHER',p=>p.claimId=null,p=>p.facts.versionNo=null]){
+  const bad=structuredClone(POLICY_RESPONSE);change(bad.evidence[1]);
+  fx.on('POST','/api/insurance/consultation/messages',json(200,bad));
+  await assert.rejects(sendConsultationMessage('약관',[]),InsuranceConsultationError);
+ }
 });

@@ -53,7 +53,7 @@ class ConsultationOpenAiProtocolTests {
             assertThat(response.evidence()).hasSize(1);
             assertThat(requests).hasSize(2);
             assertThat(requests.getFirst().get("model").stringValue()).isEqualTo("gpt-5.4-mini");
-            assertThat(requests.getFirst().get("tools").size()).isEqualTo(4);
+            assertThat(requests.getFirst().get("tools").size()).isEqualTo(5);
             assertThat(requests.getFirst().get("store").booleanValue()).isFalse();
             assertThat(requests.getFirst().toString()).doesNotContain("local-protocol-test", "memberId");
             assertThat(requests.getLast().get("messages").toString()).contains("REVIEWING", "tool_call_id");

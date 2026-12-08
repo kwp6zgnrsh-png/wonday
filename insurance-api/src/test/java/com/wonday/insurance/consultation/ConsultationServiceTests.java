@@ -60,7 +60,7 @@ class ConsultationServiceTests {
                     assertThat(toolResults(prompt)).contains("11", "REVIEWING");
                     yield calls("progress-1", "getClaimProgress", "{\"claimId\":11}");
                 }
-                default -> answer("11번 청구는 현재 심사 중입니다.");
+                default -> answer("{\"factIds\":[\"e1.status\"],\"clauseIds\":[],\"policySummary\":\"\",\"notice\":\"NONE\"}");
             };
         });
         var response = ask("근무 취소된 건 심사 어디까지 됐어?");

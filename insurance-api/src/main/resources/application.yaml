@@ -17,6 +17,9 @@ insurance:
     max-model-calls: 4
     max-tool-calls: 8
     timeout-seconds: 15
+    # Optional configured rates; 0 means cost estimate unavailable, not free usage.
+    input-usd-per-million: ${INSURANCE_CONSULTATION_INPUT_USD_PER_MILLION:0}
+    output-usd-per-million: ${INSURANCE_CONSULTATION_OUTPUT_USD_PER_MILLION:0}
   # 팀 합의: 공개 방문자가 입력 없이 실제 관리자 기능을 사용한다. 운영 데이터 접근 권한도 공개된다.
   admin-public:
     enabled: ${INSURANCE_ADMIN_PUBLIC_ENABLED:true}

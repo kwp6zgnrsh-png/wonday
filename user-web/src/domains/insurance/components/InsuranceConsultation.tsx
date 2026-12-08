@@ -74,7 +74,7 @@ export default function InsuranceConsultation({ auth, onSessionExpired, onSignup
 
 type Completed = { question: string; response: ConsultationResponse };
 type Ready = "loading" | "ready" | "disabled" | "error";
-const prompts = ["내 보험금 심사는 어디까지 됐어?", "보험금이 아직 입금되지 않은 이유가 뭐야?", "지급 금액은 어떻게 정해졌어?"];
+const prompts = ["내 보험금 심사는 어디까지 됐어?", "보험금이 아직 입금되지 않은 이유가 뭐야?", "지급 금액은 어떻게 정해졌어?", "이 보험은 어떤 경우에 보상해?"];
 function ConsultationConversation({ onSessionExpired, onCheckSession }: { onSessionExpired: () => void; onCheckSession: () => void }) {
   const [availability, setAvailability] = useState<Ready>("loading"), [revision, setRevision] = useState(0);
   const [completed, setCompleted] = useState<Completed[]>([]), [draft, setDraft] = useState("");
@@ -134,7 +134,7 @@ function ConsultationConversation({ onSessionExpired, onCheckSession }: { onSess
   function submit(event: FormEvent) { event.preventDefault(); void send(draft); }
   return <>
     <div className="consultation-log" ref={log} tabIndex={-1} role="log" aria-label="AI 상담 대화" aria-live="polite" aria-relevant="additions">
-      <div className="consultation-welcome"><span className="consultation-welcome-icon"><ChatIcon /></span><h3>보험금, 무엇이 궁금하세요?</h3><p>심사 진행부터 지급 내역까지<br />내 청구를 바탕으로 알려드릴게요.</p></div>
+      <div className="consultation-welcome"><span className="consultation-welcome-icon"><ChatIcon /></span><h3>보험금, 무엇이 궁금하세요?</h3><p>심사 진행부터 보험 약관까지<br />내 청구를 바탕으로 알려드릴게요.</p></div>
       {availability === "loading" && <p className="consultation-notice" role="status">AI 상담 연결 상태를 확인하고 있어요.</p>}
       {availability === "disabled" && <p className="consultation-notice" role="status">AI 상담을 준비 중이에요. 잠시 후 다시 이용해 주세요.</p>}
       {availability === "error" && <p className="consultation-notice" role="alert">AI 상담에 연결하지 못했어요.</p>}
@@ -169,6 +169,15 @@ const claimLabels: Record<string, string> = { REVIEWING: "심사 중", ON_HOLD: 
 const paymentLabels: Record<string, string> = { READY: "지급 준비", CONFIRMING: "지급 확인 중", PAID: "지급 완료" };
 function Rows({ values }: { values: [string, ReactNode][] }) { return <dl>{values.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>; }
 function Evidence({ item, onAsk, disabled }: { item: ConsultationEvidence; onAsk: (question: string) => void; disabled: boolean }) {
+  if (item.kind === "POLICY_TERMS") return <section className="consultation-facts consultation-policy">
+    <h3>{item.facts.productName ?? "보험 상품 선택"}</h3>
+    {item.facts.versionNo !== null && <p>{item.facts.scope === "CLAIM" ? `접수 #${item.claimId}의 가입 약관` : "현재 판매 상품 약관"} · 버전 {item.facts.versionNo}</p>}
+    {item.facts.products.map(p => <button type="button" key={p.productId} className="consultation-claim-choice" disabled={disabled}
+      onClick={() => onAsk(`상품 ${p.productId}번 ${p.productName}의 보장 조건을 약관에서 찾아 설명해줘.`)}>{p.productName}<span>약관 버전 {p.versionNo}</span></button>)}
+    {item.facts.scope !== "SELECT_PRODUCT" && item.facts.clauses.length === 0 && <p>질문과 관련된 조항을 찾지 못했어요.</p>}
+    {item.facts.clauses.map(c => <details className="consultation-policy-clause" key={c.id}><summary>{c.title} · 원문 보기</summary>
+      <blockquote>{c.text}</blockquote><p>출처: {item.facts.productName} 약관 · 버전 {item.facts.versionNo}</p></details>)}
+  </section>;
   if (item.kind === "CLAIM_LIST") return <section className="consultation-facts"><h3>조회한 내 청구</h3>
     {item.facts.claims.length === 0 && <p>조회된 청구가 없어요.</p>}
     {item.facts.claims.map(claim => <button type="button" className="consultation-claim-choice" key={claim.id} disabled={disabled}

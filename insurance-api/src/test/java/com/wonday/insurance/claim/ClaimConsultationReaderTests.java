@@ -22,6 +22,7 @@ class ClaimConsultationReaderTests extends IntegrationTestSupport {
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
     @Autowired ApplicationContext context;
+    @Autowired com.wonday.insurance.product.PolicyConsultationReader policies;
     long owner, other, admin, version;
     int sequence;
 
@@ -113,6 +114,21 @@ class ClaimConsultationReaderTests extends IntegrationTestSupport {
         jdbc.update("update member set role='ADMIN' where id=?", owner);
         assertThatThrownBy(() -> reader.progress(owner, f.id())).isInstanceOfSatisfying(ResponseStatusException.class,
             e -> assertThat(e.getStatusCode().value()).isEqualTo(403));
+    }
+
+    @Test void policySearchUsesContractVersionEvenAfterNewerVersionAppears() {
+        var owned=claim(owner,owner,"REJECTED");
+        jdbc.update("update product_version set terms_text='제1조(기존 약관) 가입 당시 조항' where id=?",version);
+        jdbc.update("""
+            insert into product_version(product_id,version_no,sales_start_at,terms_text,premium_terms,eligible_work_groups_json,station_selection_rule,window_rule,index_rules_json,payout_rules_json)
+            select product_id,2,'2026-01-01','다른 최신 약관','{}','[]','{}','{}','{}','{}' from product_version where id=?
+            """,version);
+        var doc=policies.resolve(owner,owned.id(),999999L);
+        assertThat(doc.productVersionId()).isEqualTo(version);
+        assertThat(doc.text()).contains("가입 당시").doesNotContain("최신");
+        assertThatThrownBy(()->policies.resolve(other,owned.id(),null)).isInstanceOf(ResponseStatusException.class);
+        var mismatch=claim(owner,other,"REVIEWING");
+        assertThatThrownBy(()->policies.resolve(owner,mismatch.id(),null)).isInstanceOf(ResponseStatusException.class);
     }
 
     private long member(String role) {

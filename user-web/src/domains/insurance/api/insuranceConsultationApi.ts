@@ -6,7 +6,14 @@ export type ConsultationClaim = { id: number; contractId: number; productName: s
 export type ConsultationApproval = { amount: number; currency: string; assessmentId: number | null;
   targetIndex: string | null; score: number | null; ruleVersion: string | null;
   scheduledAmount: number | null; annualLimit: number | null; annualRemaining: number | null };
+export type PolicyClause = { id: string; title: string; text: string; startOffset: number; endOffset: number };
+export type PolicyEvidence = { kind: "POLICY_TERMS"; claimId: number | null; facts: {
+  productVersionId: number | null; productName: string | null; versionNo: number | null;
+  scope: "CLAIM" | "CURRENT_PRODUCT" | "SELECT_PRODUCT";
+  products: { productId: number; productVersionId: number; productName: string; versionNo: number }[]; clauses: PolicyClause[];
+} };
 export type ConsultationEvidence =
+  | PolicyEvidence
   | { kind: "CLAIM_LIST"; claimId: null; facts: { claims: ConsultationClaim[]; hasMore: boolean; nextBeforeClaimId: number | null } }
   | { kind: "CLAIM_PROGRESS"; claimId: number; facts: { claim: ConsultationClaim; holdReason: string | null; eventType: string | null; reasonCode: string | null } }
   | { kind: "CLAIM_DECISION"; claimId: number; facts: { claim: ConsultationClaim; rejectionReason: string | null; approval: ConsultationApproval | null } }
@@ -49,6 +56,27 @@ function approval(v: unknown): ConsultationApproval | null {
 function evidence(v: unknown): ConsultationEvidence {
   if (!object(v) || !object(v.facts)) throw invalid();
   const f = v.facts;
+  if (v.kind === "POLICY_TERMS") {
+    if ((v.claimId !== null && !id(v.claimId)) || !["CLAIM", "CURRENT_PRODUCT", "SELECT_PRODUCT"].includes(String(f.scope)) ||
+      !Array.isArray(f.clauses) || f.clauses.length > 4 || !Array.isArray(f.products) || f.products.length > 10) throw invalid();
+    const version = number(f.productVersionId), versionNo = number(f.versionNo);
+    if (f.scope === "SELECT_PRODUCT") {
+      if (v.claimId !== null || version !== null || versionNo !== null || f.clauses.length) throw invalid();
+    } else if (!id(version) || !id(versionNo) || (f.scope === "CLAIM" ? !id(v.claimId) : v.claimId !== null)) throw invalid();
+    const clauses = f.clauses.map(c => {
+      if (!object(c) || !text(c.id, 80) || !text(c.title, 160) || !text(c.text, 1200) || !c.text.trim() ||
+        !Number.isSafeInteger(c.startOffset) || (c.startOffset as number) < 0 || !Number.isSafeInteger(c.endOffset) ||
+        (c.endOffset as number) - (c.startOffset as number) !== c.text.length || c.id !== `p${c.startOffset}-${c.endOffset}`) throw invalid();
+      return {id: c.id, title: c.title, text: c.text, startOffset: c.startOffset as number, endOffset: c.endOffset as number};
+    });
+    if (new Set(clauses.map(c => c.id)).size !== clauses.length) throw invalid();
+    const products = f.products.map(p => {
+      if (!object(p) || !id(p.productId) || !id(p.productVersionId) || !id(p.versionNo) || !text(p.productName, 160)) throw invalid();
+      return {productId: p.productId, productVersionId: p.productVersionId, productName: p.productName, versionNo: p.versionNo};
+    });
+    return { kind: "POLICY_TERMS", claimId: v.claimId as number | null, facts: {productVersionId: version, versionNo,
+      productName: nullableText(f.productName, 160), scope: f.scope as PolicyEvidence["facts"]["scope"], clauses, products} };
+  }
   if (v.kind === "CLAIM_LIST") {
     if (v.claimId !== null || !Array.isArray(f.claims) || f.claims.length > 10 || typeof f.hasMore !== "boolean") throw invalid();
     const claims = f.claims.map(claim), next = number(f.nextBeforeClaimId);
@@ -70,7 +98,7 @@ function evidence(v: unknown): ConsultationEvidence {
   }
   throw invalid();
 }
-const tools = new Set(["findMyClaims", "getClaimProgress", "getClaimDecision", "getClaimPayment"]);
+const tools = new Set(["findMyClaims", "getClaimProgress", "getClaimDecision", "getClaimPayment", "searchPolicyTerms"]);
 function response(v: unknown): ConsultationResponse {
   if (!object(v) || !text(v.answer, 6000) || !v.answer.trim() || !instant(v.answeredAt) ||
       !Array.isArray(v.evidence) || v.evidence.length > 8 || !Array.isArray(v.toolsUsed) || v.toolsUsed.length > 8) throw invalid();
