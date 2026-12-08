@@ -2,6 +2,7 @@ import {useFarmNotifications} from "../domains/farm/hooks/useFarmNotifications";
 import FarmServerHomeJobs from "../domains/farm/components/FarmServerHomeJobs";
 import FarmNotifications from "../domains/farm/components/FarmNotifications";
 import type {NotificationItem} from "../domains/farm/api/farmNotificationApi";
+import InsuranceConsultation from "../domains/insurance/components/InsuranceConsultation";
 import InsuranceAccountCard from "../domains/insurance/components/InsuranceAccountCard";
 import InsuranceConsentDraftSummary from "../domains/insurance/components/InsuranceConsentDraftSummary";
 import WeatherCoverageGuide from "../domains/insurance/components/WeatherCoverageGuide";
@@ -1605,6 +1606,8 @@ function App() {
                 </>
               )}
             </div>
+            {app === "insurance" && tab === "홈" && !isEnrolling && !modal && <InsuranceConsultation auth={insuranceAuth}
+              onSessionExpired={handleInsuranceSessionExpired} onSignup={() => setModal("보험 회원가입")} />}
             {isClaimGuide && (
               <div className="claim-guide-footer">
                 <button className="secondary" onClick={() => openClaimHistory()}>청구현황 확인</button>
