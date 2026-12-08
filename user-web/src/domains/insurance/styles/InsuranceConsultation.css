@@ -9,41 +9,59 @@
   position: absolute; z-index: 12; inset: 48px 0 0; display: flex; flex-direction: column; min-height: 0;
   background: #fff; color: #142d40; font-size: var(--font-copy); overflow: hidden; isolation: isolate;
 }
-.insurance-consultation .consultation-header { display: flex; align-items: center; gap: 9px; flex-shrink: 0; padding: 12px 14px; border-bottom: 1px solid #e5edf4; }
-.insurance-consultation .consultation-back { flex: 0 0 32px; min-height: 44px; background: none; font-size: 32px; line-height: 1; }
-.insurance-consultation .consultation-symbol { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 12px; background: #e8f3fb; color: var(--brand); }
-.insurance-consultation .consultation-header h2 { font-size: calc(17px * var(--font-scale)); line-height: 1.45; letter-spacing: -.4px; }
-.insurance-consultation .consultation-header p { margin-top: 3px; font-size: var(--font-caption); line-height: 1.55; color: #526b7f; }
-.insurance-consultation .consultation-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 16px; min-height: 44px; background: #f4f9fd; border-bottom: 1px solid #e4eef5; font-size: var(--font-caption); flex-shrink: 0; }
-.insurance-consultation .consultation-actions button { min-height: 42px; padding: 5px; color: var(--brand); white-space: nowrap; background: none; }
-.insurance-consultation .consultation-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 14px; background: #f7f9fc; scrollbar-width: thin; overflow-wrap: anywhere; }
-.insurance-consultation .consultation-agent-label { display: flex; align-items: center; gap: 6px; color: #385e7a; font-size: var(--font-caption); font-weight: 650; margin-bottom: 8px; }
-.insurance-consultation .consultation-agent-label .insurance-icon-line { width: 16px; height: 16px; color: var(--brand); }
-.insurance-consultation .consultation-bubble { padding: 14px; border: 1px solid #e2eaf2; border-radius: 0 15px 15px; background: #fff; font-size: var(--font-copy); line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.insurance-consultation .consultation-user { margin: 22px 0 18px 28px; padding: 12px 14px; border-radius: 15px 0 15px 15px; background: var(--brand); color: #fff; font-size: var(--font-copy); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
-.insurance-consultation .consultation-prompts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 14px 0 20px; }
-.insurance-consultation .consultation-prompts button, .insurance-consultation .consultation-retry { background: #fff; color: #17577f; border: 1px solid #cbdfee; border-radius: 12px; padding: 10px 12px; min-height: 44px; text-align: left; line-height: 1.65; font-size: var(--font-small); max-width: 100%; overflow-wrap: anywhere; }
-.insurance-consultation .consultation-notice { padding: 16px; color: #526b7f; font-size: var(--font-small); line-height: 1.8; }
-.insurance-consultation .consultation-error { color: #963a35; font-size: var(--font-small); line-height: 1.8; padding: 12px 0; }
-.insurance-consultation .consultation-evidence { margin-top: 12px; background: #fff; border: 1px solid #d7e5f0; border-radius: 13px; font-size: var(--font-small); }
-.insurance-consultation .consultation-evidence summary { padding: 13px; color: #2e5978; cursor: pointer; font-weight: 650; line-height: 1.6; }
-.insurance-consultation .consultation-facts { padding: 13px; border-top: 1px solid #e1ebf3; }
-.insurance-consultation .consultation-facts h3 { font-size: var(--font-small); line-height: 1.7; }
-.insurance-consultation .consultation-facts > p { margin-top: 6px; color: #526b7f; font-size: var(--font-caption); line-height: 1.7; }
-.insurance-consultation .consultation-facts dl { margin-top: 13px; display: grid; gap: 10px; }
-.insurance-consultation .consultation-facts dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; line-height: 1.65; }
-.insurance-consultation .consultation-facts dt { color: #526b7f; font-size: var(--font-caption); }
-.insurance-consultation .consultation-facts dd { margin: 0; text-align: right; font-size: var(--font-caption); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
-.insurance-consultation .consultation-evidence-time { padding: 0 13px 13px; font-size: var(--font-caption); line-height: 1.8; color: #526b7f; }
-.insurance-consultation .consultation-claim-choice { display: flex; width: 100%; flex-direction: column; gap: 5px; text-align: left; border: 1px solid #d7e5f0; background: #f7fbfe; border-radius: 10px; padding: 12px; margin-top: 10px; font-size: var(--font-small); line-height: 1.65; }
-.insurance-consultation .consultation-claim-choice span { color: #526b7f; font-size: var(--font-caption); }
-.insurance-consultation .consultation-composer { flex-shrink: 0; border-top: 1px solid #e2eaf1; padding: 10px 13px max(18px, env(safe-area-inset-bottom)); background: #fff; }
-.insurance-consultation .consultation-composer > label { display: block; color: #526b7f; font-size: var(--font-caption); margin-bottom: 6px; }
-.insurance-consultation .consultation-input-row { display: flex; align-items: flex-end; gap: 6px; background: #f4f7fa; border: 1px solid #d8e5ed; border-radius: 13px; padding: 6px; }
-.insurance-consultation .consultation-input-row textarea { flex: 1; display: block; width: 100%; min-width: 0; min-height: 48px; max-height: 110px; margin: 0; padding: 5px; border: 0; border-radius: 6px; background: transparent; resize: vertical; color: #142d40; font: inherit; font-size: max(16px, var(--font-copy)); line-height: 1.6; }
-.insurance-consultation .consultation-send { flex: 0 0 42px; height: 42px; border-radius: 10px; background: var(--brand); color: #fff; font-size: 25px; }
-.insurance-consultation .consultation-composer > p { margin-top: 8px; font-size: var(--font-caption); line-height: 1.6; color: #526b7f; }
-.insurance-consultation .consultation-login { flex: 1; min-height: 0; overflow: auto; padding: 20px 16px; }
-.insurance-consultation .consultation-login-copy { margin-bottom: 15px; color: #526b7f; font-size: var(--font-small); line-height: 1.8; }
-.insurance-consultation :is(button, textarea):focus-visible, .insurance .insurance-consultation-fab:focus-visible { outline: 3px solid #0087d6; outline-offset: 3px; }
-.insurance-consultation button:disabled { opacity: .5; cursor: not-allowed; }
+.insurance .insurance-consultation .consultation-header { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 14px 16px; border-bottom: 1px solid #e5edf4; }
+.insurance .insurance-consultation .consultation-back { display: grid; place-items: center; flex: 0 0 32px; min-height: 44px; padding: 0; background: none; color: #163e63; }
+.insurance .insurance-consultation .consultation-symbol { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 12px; background: #e8f3fb; color: var(--brand); }
+.insurance .insurance-consultation .consultation-header h2 { font-size: calc(17px * var(--font-scale)); line-height: 1.45; letter-spacing: -.4px; }
+.insurance .insurance-consultation .consultation-header p { margin-top: 3px; font-size: var(--font-caption); line-height: 1.55; color: #526b7f; }
+.insurance .insurance-consultation .consultation-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 20px; min-height: 44px; background: #fff; border-bottom: 1px solid #edf2f7; color: #58758c; font-size: var(--font-caption); flex-shrink: 0; }
+.insurance .insurance-consultation .consultation-actions button { min-height: 42px; padding: 5px; color: var(--brand); white-space: nowrap; background: none; }
+.insurance .insurance-consultation .consultation-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 20px; background: #f3f8fc; scrollbar-width: thin; overflow-wrap: anywhere; }
+.insurance .insurance-consultation .consultation-agent-label { display: flex; align-items: center; gap: 6px; color: #385e7a; font-size: var(--font-caption); font-weight: 650; margin-bottom: 8px; }
+.insurance .insurance-consultation .consultation-agent-label .insurance-icon-line { width: 16px; height: 16px; color: var(--brand); }
+.insurance .insurance-consultation .consultation-bubble { padding: 14px; border: 1px solid #e2eaf2; border-radius: 4px 18px 18px; background: #fff; font-size: var(--font-copy); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.insurance .insurance-consultation .consultation-user { margin: 22px 0 18px 28px; padding: 12px 14px; border-radius: 18px 4px 18px 18px; background: var(--brand); color: #fff; font-size: var(--font-copy); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+.insurance .insurance-consultation .consultation-prompts { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 24px 0 12px; }
+.insurance .insurance-consultation .consultation-prompts button, .insurance .insurance-consultation .consultation-retry { background: #fff; color: #17577f; border: 1px solid #cbdfee; border-radius: 12px; padding: 13px 14px; min-height: 48px; text-align: left; line-height: 1.65; font-size: var(--font-small); max-width: 100%; overflow-wrap: anywhere; }
+.insurance .insurance-consultation .consultation-notice { padding: 16px; color: #526b7f; font-size: var(--font-small); line-height: 1.8; }
+.insurance .insurance-consultation .consultation-error { color: #963a35; font-size: var(--font-small); line-height: 1.8; padding: 12px 0; }
+.insurance .insurance-consultation .consultation-evidence { margin-top: 12px; background: #fff; border: 1px solid #d7e5f0; border-radius: 13px; font-size: var(--font-small); }
+.insurance .insurance-consultation .consultation-evidence summary { padding: 13px; color: #2e5978; cursor: pointer; font-weight: 650; line-height: 1.6; }
+.insurance .insurance-consultation .consultation-facts { padding: 13px; border-top: 1px solid #e1ebf3; }
+.insurance .insurance-consultation .consultation-facts h3 { font-size: var(--font-small); line-height: 1.7; }
+.insurance .insurance-consultation .consultation-facts > p { margin-top: 6px; color: #526b7f; font-size: var(--font-caption); line-height: 1.7; }
+.insurance .insurance-consultation .consultation-facts dl { margin-top: 13px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.insurance .insurance-consultation .consultation-facts dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; line-height: 1.65; }
+.insurance .insurance-consultation .consultation-facts dt { color: #526b7f; font-size: var(--font-caption); }
+.insurance .insurance-consultation .consultation-facts dd { margin: 0; text-align: right; font-size: var(--font-caption); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.insurance .insurance-consultation .consultation-evidence-time { padding: 0 13px 13px; font-size: var(--font-caption); line-height: 1.8; color: #526b7f; }
+.insurance .insurance-consultation .consultation-claim-choice { display: flex; width: 100%; flex-direction: column; gap: 5px; text-align: left; border: 1px solid #d7e5f0; background: #f7fbfe; border-radius: 10px; padding: 12px; margin-top: 10px; font-size: var(--font-small); line-height: 1.65; }
+.insurance .insurance-consultation .consultation-claim-choice span { color: #526b7f; font-size: var(--font-caption); }
+.insurance .insurance-consultation .consultation-composer { flex-shrink: 0; border-top: 1px solid #e2eaf1; padding: 14px 16px max(20px, env(safe-area-inset-bottom)); background: #fff; }
+/* Keep the input label accessible without duplicating the placeholder. */
+.insurance .insurance-consultation .consultation-composer > label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.insurance .insurance-consultation .consultation-input-row { display: flex; align-items: flex-end; gap: 8px; background: #f3f8fc; border: 1px solid #dce8f1; border-radius: 20px; padding: 7px; }
+.insurance .insurance-consultation .consultation-input-row:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px #0162a610; }
+/* Override the insurance-wide form theme only inside this composer. */
+.studio.insurance .phone .insurance-consultation #consultation-question,
+.studio.insurance .phone .insurance-consultation #consultation-question:focus { flex: 1; display: block; width: 100%; min-width: 0; min-height: 42px; max-height: 112px; margin: 0; padding: 9px 5px 9px 9px; border: 0; border-radius: 0; background: transparent; resize: none; color: #163e63; font: inherit; font-size: max(16px, var(--font-copy)); line-height: 1.5; outline: none; box-shadow: none; overflow-y: auto; }
+.insurance .insurance-consultation .consultation-send { display: grid; place-items: center; flex: 0 0 42px; height: 42px; padding: 0; border-radius: 50%; background: var(--brand); color: #fff; }
+.insurance .insurance-consultation .consultation-send:disabled { background: #dbe6ee; color: #8197a8; opacity: 1; }
+.insurance .insurance-consultation .consultation-login { flex: 1; min-height: 0; overflow: auto; padding: 20px 16px; }
+.insurance .insurance-consultation .consultation-login-copy { margin-bottom: 15px; color: #526b7f; font-size: var(--font-small); line-height: 1.8; }
+.insurance .insurance-consultation :is(button, textarea):focus-visible, .insurance .insurance-consultation-fab:focus-visible { outline: 3px solid #0087d6; outline-offset: 3px; }
+.insurance .insurance-consultation button:disabled { opacity: .5; cursor: not-allowed; }
+
+.insurance .insurance-consultation .consultation-welcome { padding: 8px 0 0; }
+.insurance .insurance-consultation .consultation-welcome-icon { display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid #dce8f1; border-radius: 18px; background: #fff; color: var(--brand); margin-bottom: 18px; }
+.insurance .insurance-consultation .consultation-welcome-icon svg { width: 27px; height: 27px; }
+.insurance .insurance-consultation .consultation-welcome h3 { margin: 0; color: #163e63; font-size: calc(21px * var(--font-scale)); font-weight: 700; line-height: 1.45; letter-spacing: -.6px; word-break: keep-all; }
+.insurance .insurance-consultation .consultation-welcome p { margin: 10px 0 0; color: #58758c; font-size: var(--font-small); line-height: 1.8; }
+.insurance .insurance-consultation .consultation-prompts button { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-color: #dce8f1; border-radius: 14px; color: #163e63; }
+.insurance .insurance-consultation .consultation-prompt-arrow { color: #6489ac; font-size: 22px; flex-shrink: 0; }
+@media (max-width: 360px) {
+  .insurance .insurance-consultation .consultation-header { padding-inline: 10px; gap: 7px; }
+  .insurance .insurance-consultation .consultation-header h2 { font-size: calc(16px * var(--font-scale)); }
+  .insurance .insurance-consultation .consultation-log { padding: 20px 16px; }
+  .insurance .insurance-consultation .consultation-welcome h3 { font-size: calc(19px * var(--font-scale)); }
+}

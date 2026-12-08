@@ -31,6 +31,13 @@ for(const width of [320,390])test(`보험 홈 고정 상담 버튼·전체 대�
  const scroll=await screen.evaluate(el=>el.scrollTop);expect(scroll).toBeGreaterThan(0);
  await page.screenshot({path:test.info().outputPath('home-floating.png')});
  await fab.click();const dialog=page.getByRole('dialog',{name:'WON데이 AI 상담',exact:true});await expect(dialog).toBeVisible();
+ await expect(dialog.getByText('AI 답변은 조회 내역에 대한 안내예요.',{exact:false})).toHaveCount(0);
+ await page.screenshot({path:test.info().outputPath('consultation-welcome.png')});
+ const inputStyle=await dialog.locator('#consultation-question').evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,background:s.backgroundColor,resize:s.resize};});
+ expect(inputStyle).toEqual({border:'0px',background:'rgba(0, 0, 0, 0)',resize:'none'});
+ const composer=await dialog.locator('.consultation-composer').boundingBox();
+ const logBox=await dialog.locator('.consultation-log').boundingBox();
+ expect(logBox.height).toBeGreaterThan(composer.height*2);
  await expect(dialog.locator('#consultation-question')).toBeEnabled();expect(await screen.evaluate(el=>el.inert)).toBe(true);
  await expect(dialog.getByRole('button',{name:'상담 닫고 홈으로',exact:true})).toBeFocused();
  await page.keyboard.press('Shift+Tab');await expect(dialog.locator('#consultation-question')).toBeFocused();
