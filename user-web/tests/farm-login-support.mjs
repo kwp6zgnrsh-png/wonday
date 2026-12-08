@@ -1,7 +1,7 @@
 // farm-login 단위 테스트 공용 도우미. *.test.mjs가 아니므로 단독 테스트로 실행되지 않는다.
 // 실제 네트워크·서버·DB는 사용하지 않는다. fetch는 모의 함수로 교체하고, 응답은 테스트가 정한다.
 import { JSDOM } from "jsdom";
-import { createServer } from "vite";
+import { createTestViteServer } from "./vite-test-server.mjs";
 
 // ── 모의 fetch ──
 export const json = (status, body, headers = {}) =>
@@ -40,6 +40,9 @@ export function installFetch() {
   // App 공통 은행 알림이 세션을 확인한다. 농업 테스트의 기본 은행 상태는 비로그인이다.
   // 호출은 calls에 기록하며, 은행 테스트가 등록한 처리기는 이 기본값을 덮어쓴다.
   fallback.set("GET /api/wonbank/auth/me", () => json(401, {}));
+  // 기존 농업 업무 테스트는 은행 연결을 별도로 설정하지 않는다. 미설정 은행 조회는 503으로 명시한다.
+  for (const path of ["member-link", "one-won-verifications/current", "salary-account"])
+    fallback.set("GET /api/farm/me/banking/" + path, () => json(503, {}));
   const fetch = (input, init = {}) => {
     const url = String(input);
     const method = init.method ?? "GET";
@@ -50,6 +53,7 @@ export function installFetch() {
     let reply;
     if (index >= 0) reply = queue.splice(index, 1)[0].reply;
     else if (fallback.has(method + " " + url)) reply = fallback.get(method + " " + url);
+    else if (method === 'GET' && /^\/api\/farm\/work-assignments\/[1-9][0-9]*\/salary-payment$/.test(url)) return Promise.resolve(json(404, {}));
     else { unexpected.push(method + " " + url); return Promise.resolve(json(599, { code: "NOT_MOCKED" })); }
     const value = typeof reply === "function" ? reply(call) : reply;
     if (value instanceof Error) return Promise.reject(value);
@@ -132,10 +136,7 @@ export async function viteServer(env = {}) {
   Object.assign(process.env, env);
   // 지정한 경우에만 Vite 테스트 캐시 경로를 변경한다.
   const cacheDir = process.env.FARM_TEST_VITE_CACHE_DIR;
-  return createServer({
-    server: { middlewareMode: true, ws: false },
-    appType: "custom",
-    logLevel: "error",
+  return createTestViteServer({
     envDir: false,
     ...(cacheDir ? { cacheDir } : {}),
     // 공유 node_modules/.vite-temp에 쓰지 않아야 할 때만 설정 파일 읽기 방식을 지정한다(검증용, 기본 동작 불변).

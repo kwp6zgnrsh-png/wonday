@@ -59,12 +59,12 @@ farm:
     response-timeout: 5s
     callback-token: ${WONBANK_OUTBOX_FARM_CALLBACK_TOKEN:}
     callback:
-      processing-enabled: ${FARM_WONBANK_CALLBACK_PROCESSING_ENABLED:false}
+      processing-enabled: ${FARM_WONBANK_CALLBACK_PROCESSING_ENABLED:true}
       batch-size: ${FARM_WONBANK_CALLBACK_BATCH_SIZE:20}
       initial-delay-ms: ${FARM_WONBANK_CALLBACK_INITIAL_DELAY_MS:10000}
       fixed-delay-ms: ${FARM_WONBANK_CALLBACK_FIXED_DELAY_MS:5000}
     salary-payment:
-      background-enabled: ${FARM_WONBANK_SALARY_PAYMENT_BACKGROUND_ENABLED:false}
+      background-enabled: ${FARM_WONBANK_SALARY_PAYMENT_BACKGROUND_ENABLED:true}
       batch-size: ${FARM_WONBANK_SALARY_PAYMENT_BATCH_SIZE:20}
       fixed-delay-ms: ${FARM_WONBANK_SALARY_PAYMENT_FIXED_DELAY_MS:10000}
       retry-seconds: ${FARM_WONBANK_SALARY_PAYMENT_RETRY_SECONDS:30}

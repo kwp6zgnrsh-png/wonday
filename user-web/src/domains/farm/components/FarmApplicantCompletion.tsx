@@ -7,9 +7,10 @@ import { workCompletionKey } from "../hooks/useFarmWorkCompletion";
 import type { FarmWorkCompletion } from "../hooks/useFarmWorkCompletion";
 import { earlyEndMicros, formatEarlyEndAt } from "../model/farmEarlyEndTime";
 import { farmEmployerModalOwners as modalOwners } from "../model/farmEmployerModalOwners";
+import FarmSalaryPaymentPanel from './FarmSalaryPaymentPanel';
 
 type Confirmation = { request: CompletionRequest; name: string; workDate: string | null; start: string | null; end: string; dailyWage: number | null };
-export default function FarmApplicantCompletion({ memberId, postingId, scheduleId, applicationId, applicant, detailGeneration, actions, onChanged }: {
+export default function FarmApplicantCompletion({ memberId, postingId, scheduleId, applicationId, applicant, detailGeneration, actions, onChanged, onCheckSession }: {
   memberId: number; postingId: number; scheduleId: number; applicationId: number; applicant: ApplicantDetail | null;
   detailGeneration: object; actions: FarmWorkCompletion; onChanged: () => void; onCheckSession: () => void;
 }) {
@@ -157,7 +158,8 @@ export default function FarmApplicantCompletion({ memberId, postingId, scheduleI
         {!normal && !recorded && assignment?.change && <p className="fine">취소·조기 종료된 근무는 정상 완료로 변경하지 않아요.</p>}
         {(error || entry?.error) && <button type="button" className="secondary" onClick={onChanged}>최신 근무 상세 다시 조회</button>}
       </>}
-      <p className="fine">약정 종료 시각 이후에 서버가 완료 여부를 판단해요. 완료 처리는 급여 지급·이체가 아니며, 완료 취소·정정은 제공하지 않아요.</p>
+      <p className="fine">약정 종료 시각 이후에 완료할 수 있어요. 근무가 완료되면 연결한 계좌로 급여 지급을 시작해요. 실제 지급 여부는 아래 지급 내역에서 확인해 주세요. 완료 취소·정정은 제공하지 않아요.</p>
+      {applicant && (recorded || entry?.result) && <FarmSalaryPaymentPanel key={memberId + ':' + assignmentId} memberId={memberId} role="EMPLOYER" assignmentId={assignmentId} onCheckSession={onCheckSession} />}
     </>}
     {confirmation && actions.ready && <div className="modal-shade" onClick={() => setConfirmation(null)}><section ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="근무 완료 확인" onClick={event => event.stopPropagation()}>
       <h3>{confirmation.name}님의 근무를 완료할까요?</h3>
@@ -165,7 +167,7 @@ export default function FarmApplicantCompletion({ memberId, postingId, scheduleI
       <p>약정 근무: {formatEarlyEndAt(confirmation.start, confirmation.request.timeZone)} ~ {formatEarlyEndAt(confirmation.end, confirmation.request.timeZone)}</p>
       <p>약정 일급: {confirmation.dailyWage === null ? "기록 확인 필요" : confirmation.dailyWage.toLocaleString("ko-KR") + "원"}</p>
       <p>이 날짜의 한 사람만 완료해요. 다른 근로자와 모집 조건은 변경하지 않아요.</p>
-      <p>실제 급여 지급·이체는 진행하지 않아요. 완료 시각은 서버가 기록하며 완료 취소·정정은 제공하지 않아요.</p>
+      <p>확정하면 근무 완료와 함께 급여 지급을 시작해요. 고용주의 출금 계좌에서 근로자의 수령 계좌로 이체하며, 결과는 지급 내역에서 확인할 수 있어요. 완료 취소·정정은 제공하지 않아요.</p>
       <div className="farm-salary-actions"><button type="button" className="secondary" onClick={() => setConfirmation(null)}>돌아가기</button>
         <button type="button" className="primary" disabled={actions.busy} onClick={() => { void submit(); }}>근무 완료 확정</button></div>
     </section></div>}

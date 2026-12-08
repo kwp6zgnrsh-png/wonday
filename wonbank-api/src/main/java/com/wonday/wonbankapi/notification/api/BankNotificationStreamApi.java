@@ -11,6 +11,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.wonday.wonbankapi.auth.security.CustomerPrincipal;
 import com.wonday.wonbankapi.notification.service.BankNotificationStreamService;
+import com.wonday.wonbankapi.notification.exception.BankNotificationStreamExceptionResolver;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class BankNotificationStreamApi {
 		HttpServletRequest request) {
 		SseEmitter emitter = service.subscribe(principal == null ? null : principal.getCustomerId(),
 			request.getSession(false));
+		request.setAttribute(BankNotificationStreamExceptionResolver.STREAM_STARTED_ATTRIBUTE, Boolean.TRUE);
 
 		return ResponseEntity.ok()
 			.contentType(MediaType.TEXT_EVENT_STREAM)

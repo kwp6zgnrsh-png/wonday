@@ -1,0 +1,7 @@
+.bank-signup-sms-notification.insurance-sms-notification {
+  top: 40px;
+  z-index: 10000;
+  max-width: 396px;
+  margin-inline: auto;
+  font-family: inherit;
+}

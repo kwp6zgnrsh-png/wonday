@@ -1,0 +1,53 @@
+.insurance-premium-page { display: grid; gap: 18px; padding-bottom: 12px; }
+.insurance-premium-page .insurance-page-intro { margin-bottom: 0; }
+.insurance-premium-page .insurance-page-intro h2 { margin: 0 0 10px; font-size: 26px; }
+.insurance-premium-page .insurance-page-intro p { font-size: 13px; color: #788797; line-height: 1.6; }
+.studio.insurance .phone .insurance-premium-card { margin: 0; padding: 20px 16px; min-width: 0; border-radius: 22px; border: 1px solid #e0e8ef; background: white; }
+.insurance-premium-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.insurance-premium-heading h3 { margin: 8px 0 0; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.insurance-premium-eyebrow { color: #087bc6; font-size: 11px; }
+.insurance-premium-card .badge { flex-shrink: 0; background: #edf6ff; color: #087bc6; font-size: 11px; padding: 5px 8px; }
+.insurance-premium-metrics { display: flex; justify-content: space-between; gap: 10px; margin: 24px 0 16px; }
+.insurance-premium-metrics > div { display: grid; gap: 8px; }
+.insurance-premium-metrics span { color: #84909b; font-size: 12px; }
+.insurance-premium-metrics strong { font-size: 22px; color: #263d50; }
+.insurance-premium-metrics small { font-size: 12px; color: #8a96a2; font-weight: 400; }
+.insurance-premium-card progress { display: block; width: 100%; height: 7px; border: 0; border-radius: 10px; overflow: hidden; accent-color: #087bc6; }
+.insurance-premium-card progress::-webkit-progress-bar { background: #edf2f7; }
+.insurance-premium-card progress::-webkit-progress-value { background: #087bc6; border-radius: 10px; }
+.insurance-premium-card .insurance-premium-due { color: #7b8997; font-size: 11px; line-height: 1.7; margin: 12px 0 22px; }
+.insurance-premium-auto { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 12px; border-radius: 14px; background: #f5f9fd; }
+.insurance-premium-auto strong { font-size: 13px; }
+.insurance-premium-auto p { margin: 5px 0 0; color: #81909e; font-size: 11px; line-height: 1.6; }
+.studio.insurance .phone .insurance-premium-card :is(.primary, .secondary) { padding: 9px 12px; margin: 0; min-height: 38px; border-radius: 11px; font-size: 12px; box-shadow: none; }
+.studio.insurance .phone .insurance-premium-card .primary { background: #087bc6; color: #fff; border: 1px solid #087bc6; }
+.studio.insurance .phone .insurance-premium-card .secondary { background: #fff; color: #087bc6; border: 1px solid #cee0ee; }
+.studio.insurance .phone .insurance-premium-card button:disabled { opacity: .5; }
+.insurance-premium-auto button { flex: 0 0 auto; }
+.studio.insurance .phone .insurance-premium-card .text-button { display: inline-block; padding: 10px 0; margin: 0 12px 0 0; font-size: 12px; color: #087bc6; background: none; }
+.insurance-premium-installments { border-top: 1px solid #e7edf3; margin-top: 8px; padding-top: 16px; }
+.insurance-premium-installments summary { font-size: 14px; font-weight: 650; cursor: pointer; }
+.insurance-premium-installments ol { list-style: none; padding: 0; margin: 8px 0 0; }
+.insurance-premium-installments li { display: flex; justify-content: space-between; gap: 12px; padding: 15px 0; border-bottom: 1px solid #edf1f5; }
+.insurance-premium-installments li strong { display: block; font-size: 13px; color: #354b5c; }
+.insurance-premium-installments li strong span { margin-left: 6px; }
+.insurance-premium-installments small { display: block; font-size: 10px; color: #8b97a3; margin-top: 6px; line-height: 1.5; }
+.insurance-premium-row-action { display: flex; align-items: flex-end; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+.insurance-premium-status { font-size: 10px; color: #8594a0; }
+.insurance-premium-status.is-paid { color: #258260; }
+.insurance-premium-status.is-confirming { color: #b57c28; }
+.insurance-premium-confirm, .insurance-premium-notice { padding: 16px; margin-top: 16px; border-radius: 14px; background: #f5f9fd; font-size: 12px; line-height: 1.8; }
+.insurance-premium-confirm h4 { margin: 0 0 10px; font-size: 15px; }
+.insurance-premium-confirm .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; }
+.insurance-premium-confirm .check-row input { flex-shrink: 0; accent-color: #087bc6; margin-top: 4px; }
+.insurance-premium-confirm > div { display: flex; gap: 10px; margin-top: 14px; }
+.insurance-premium-result { color: #087bc6; font-size: 12px; line-height: 1.8; }
+.insurance-premium-card [role=alert] { color: #b64d4d; font-size: 12px; line-height: 1.8; }
+.insurance-premium-card .fine { font-size: 11px; color: #8b97a3; line-height: 1.8; }
+
+.studio.insurance .phone .insurance-premium-card .insurance-premium-pay { width: 100%; margin: 0 0 18px; min-height: 44px; font-size: 14px; }
+.insurance-premium-confirm:focus { outline: 2px solid #087bc630; outline-offset: 3px; }
+.studio.insurance .phone .insurance-premium-page .insurance-page-intro { display: block; }
+.studio.insurance .phone .insurance-premium-page .insurance-page-intro h2 { white-space: nowrap; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-auto > div { flex: 1 1 auto; min-width: 0; }
+.studio.insurance .phone .insurance-premium-card .insurance-premium-auto button { width: auto; flex: 0 0 auto; white-space: nowrap; }

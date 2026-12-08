@@ -127,15 +127,15 @@ describe("버튼·최신 상세·확인창", () => {
     assert.strictEqual(panel(), original); assert.equal(completion.ready, true);
     assert.ok(button(TRIGGER)); assert.equal(completionCalls(fx).length, 0);
   });
-  test("선정·확정 근무에 '근무 완료 처리' 버튼, 대기 지원자에게는 패널 없음, 진입만으로 CSRF·POST 없음, 급여 지급 아님 안내", async () => {
+  test("선정·확정 근무에 완료 버튼과 급여 지급 시작 안내, 대기 지원자에게는 패널 없음, 진입만으로 CSRF·POST 없음", async () => {
     await openApplicant();
     assert.ok(button(TRIGGER)); assert.equal(csrfCalls().length, 0); assert.equal(completionCalls(fx).length, 0);
-    assert.match(text(), /완료 처리는 급여 지급·이체가 아니며/);
+    assert.match(text(), /근무가 완료되면 연결한 계좌로 급여 지급을 시작/);
     await press(byText(container, "button", "지원자 목록으로"));
     await press(byText(container, ".farm-management-applicant", "가상 지원자 2"));
     assert.ok(panel() === null, "대기 지원자는 완료 패널 없음");
   });
-  test("버튼 → 최신 상세 GET → 확인창: 이름·근무일·약정 시각·시간대·약정 일급 150,000원(최신 모집 120,000원·08:00 아님)·급여 이체 아님, CSRF·POST 없음", async () => {
+  test("버튼 → 최신 상세 GET → 확인창: 최신 약정과 급여 지급 시작 안내, 확정 전 CSRF·POST 없음", async () => {
     await openApplicant();
     const before = detailCalls(fx).length;
     await openDialog();
@@ -145,7 +145,7 @@ describe("버튼·최신 상세·확인창", () => {
     assert.match(t, /근무일: 2026-12-20/);
     assert.match(t, /약정 근무: 2026-12-20 07:00:00 \(Asia\/Seoul\) ~ 2026-12-20 16:00:00 \(Asia\/Seoul\)/);
     assert.match(t, /약정 일급: 150,000원/); assert.ok(!t.includes("120,000원") && !t.includes("08:00:00"), "최신 모집 조건 표시 안 함");
-    assert.match(t, /이 날짜의 한 사람만 완료해요/); assert.match(t, /실제 급여 지급·이체는 진행하지 않아요/);
+    assert.match(t, /이 날짜의 한 사람만 완료해요/); assert.match(t, /확정하면 근무 완료와 함께 급여 지급을 시작/);
     assert.equal(csrfCalls().length, 0); assert.equal(completionCalls(fx).length, 0);
   });
   test("확인창은 최신 GET 완료 뒤에만 열림: 조회 중 호출 버튼 비활성·같은 버튼 유지, 재클릭으로 GET 추가 없음", async () => {

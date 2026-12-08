@@ -1,0 +1,107 @@
+/* 청구현황: 목록 카드, 펼친 상세(심사 결과·진행 단계·정보 묶음). App.css의 기본 청구 스타일을 이 화면에서만 덮는다. */
+.insurance-claim-list {
+  --claim-ink: #142d40;
+  --claim-sub: #5b7084;
+  --claim-line: #e3ebf2;
+  --claim-progress: var(--brand, #0162a6);
+  --claim-progress-bg: #eaf3fb;
+  --claim-hold: #b0720f;
+  --claim-hold-bg: #fff5e3;
+  --claim-paid: #1d8a5b;
+  --claim-paid-bg: #e7f6ee;
+  --claim-rejected: #c23f3f;
+  --claim-rejected-bg: #fdeeee;
+  --claim-unknown: #5b7084;
+  --claim-unknown-bg: #eef2f5;
+}
+.insurance-claim-list .tone-progress, .insurance-claim-list .tone-approved { --tone: var(--claim-progress); --tone-bg: var(--claim-progress-bg); }
+.insurance-claim-list .tone-hold { --tone: var(--claim-hold); --tone-bg: var(--claim-hold-bg); }
+.insurance-claim-list .tone-paid { --tone: var(--claim-paid); --tone-bg: var(--claim-paid-bg); }
+.insurance-claim-list .tone-rejected { --tone: var(--claim-rejected); --tone-bg: var(--claim-rejected-bg); }
+.insurance-claim-list .tone-unknown { --tone: var(--claim-unknown); --tone-bg: var(--claim-unknown-bg); }
+
+/* 상단 필터 패널 */
+.insurance-claim-list .claim-status-panel { border-radius: 20px; padding: 16px; }
+.insurance-claim-list .claim-status-panel .claim-status-toolbar { margin-bottom: 10px; }
+.insurance-claim-list .claim-status-panel > p.fine { margin: 0; color: var(--claim-sub); font-size: var(--font-small, 13px); }
+
+/* 목록 카드 */
+.insurance-claim-list .claim-record {
+  margin-bottom: 12px;
+  border: 1px solid var(--claim-line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(20 45 64 / 4%), 0 6px 16px rgb(20 45 64 / 5%);
+}
+.insurance-claim-list .claim-record .claim-record-summary { position: relative; gap: 14px; padding: 18px 18px 18px 22px; background: #fff; }
+.insurance-claim-list .claim-record .claim-record-summary::before {
+  content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: var(--tone);
+}
+.insurance-claim-list .claim-record .claim-record-summary[aria-expanded="true"] { background: #fff; border-bottom: 1px solid var(--claim-line); }
+.insurance-claim-list .claim-record .claim-record-copy { gap: 6px; }
+.insurance-claim-list .claim-record .claim-record-status {
+  justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--tone-bg); color: var(--tone);
+  font-size: var(--font-caption, 11px); font-weight: 700; letter-spacing: -0.01em;
+}
+.insurance-claim-list .claim-record .claim-record-copy strong { font-size: var(--font-body, 16px); color: var(--claim-ink); line-height: 1.4; }
+.insurance-claim-list .claim-record .claim-record-copy small { color: var(--claim-sub); font-size: var(--font-small, 13px); }
+.insurance-claim-list .claim-record .claim-record-copy .claim-record-time { color: #8597a8; font-size: var(--font-caption, 11px); }
+.insurance-claim-list .claim-record-chevron { flex-shrink: 0; color: #8fa3b5; transition: transform .2s ease; }
+.insurance-claim-list .claim-record-summary[aria-expanded="true"] .claim-record-chevron { transform: rotate(180deg); color: var(--tone); }
+
+/* 펼친 상세 */
+.insurance-claim-list .claim-record .claim-record-detail { padding: 16px; border-top: 0; background: #f7fafc; }
+.insurance-claim-list .claim-record .claim-record-detail h4 { margin: 0 0 10px; font-size: var(--font-small, 13px); color: var(--claim-ink); font-weight: 700; }
+
+/* 심사 결과 카드 */
+.insurance-claim-list .claim-result {
+  display: flex; align-items: flex-start; gap: 14px; padding: 18px; border-radius: 18px; background: var(--tone-bg);
+}
+.insurance-claim-list .claim-result-icon {
+  display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 50%; background: var(--tone); color: #fff;
+}
+.insurance-claim-list .claim-result > div { display: grid; gap: 4px; min-width: 0; }
+.insurance-claim-list .claim-result small { color: var(--tone); font-size: var(--font-caption, 11px); font-weight: 700; }
+.insurance-claim-list .claim-result strong { color: var(--claim-ink); font-size: calc(19px * var(--font-scale, 1)); line-height: 1.35; letter-spacing: -0.02em; }
+.insurance-claim-list .claim-result p { margin: 2px 0 0; color: var(--claim-sub); font-size: var(--font-small, 13px); line-height: 1.6; }
+
+/* 반려 사유 */
+.insurance-claim-list .claim-reason {
+  margin-top: 10px; padding: 14px 16px; border: 1px solid #f2d4d4; border-radius: 16px; background: #fff;
+}
+.insurance-claim-list .claim-reason h4 { margin: 0 0 6px; color: var(--claim-rejected); }
+.insurance-claim-list .claim-reason p { margin: 0; color: var(--claim-ink); font-size: var(--font-copy, 15px); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.insurance-claim-list .claim-record-detail.claim-reason.is-compact { margin: 0; border: 0; border-top: 1px solid var(--claim-line); border-radius: 0; background: #fffafa; }
+
+/* 진행 단계 */
+.insurance-claim-list .claim-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 4px; padding: 16px 8px 14px; list-style: none; border-radius: 16px; background: #fff; border: 1px solid var(--claim-line); }
+.insurance-claim-list .claim-steps li { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; }
+.insurance-claim-list .claim-steps li + li::before {
+  content: ""; position: absolute; top: 7px; right: 50%; width: 100%; height: 2px; background: var(--claim-line); z-index: 0;
+}
+.insurance-claim-list .claim-steps li.is-done + li::before { background: var(--claim-progress); }
+.insurance-claim-list .claim-steps li.is-done + li.is-rejected::before { background: #e8a9a9; }
+.insurance-claim-list .claim-step-dot { position: relative; z-index: 1; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #cdd9e4; }
+.insurance-claim-list .claim-steps .is-done .claim-step-dot { background: var(--claim-progress); border-color: var(--claim-progress); }
+.insurance-claim-list .claim-steps .is-current .claim-step-dot { border-color: var(--claim-progress); box-shadow: 0 0 0 4px var(--claim-progress-bg); }
+.insurance-claim-list .claim-steps .is-hold .claim-step-dot { border-color: var(--claim-hold); box-shadow: 0 0 0 4px var(--claim-hold-bg); }
+.insurance-claim-list .claim-steps .is-rejected .claim-step-dot { background: var(--claim-rejected); border-color: var(--claim-rejected); }
+.insurance-claim-list .claim-steps strong { margin-top: 4px; color: var(--claim-ink); font-size: var(--font-small, 13px); }
+.insurance-claim-list .claim-steps .is-todo strong { color: #9aabbb; }
+.insurance-claim-list .claim-steps .is-rejected strong { color: var(--claim-rejected); }
+.insurance-claim-list .claim-steps small { color: #8597a8; font-size: var(--font-caption, 11px); line-height: 1.4; }
+
+/* 지급 내역·서류 등록 */
+.insurance-claim-list .claim-record-detail .claim-decision { margin: 12px 0 0; border-radius: 16px; background: #fff; border-color: var(--claim-line); }
+.insurance-claim-list .claim-record-detail .claim-documents { margin: 12px 0 0; }
+.insurance-claim-list .claim-record-detail .claim-documents-toggle { border-radius: 14px; }
+
+/* 정보 묶음 */
+.insurance-claim-list .claim-info { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--claim-line); border-radius: 16px; background: #fff; }
+.insurance-claim-list .claim-info dl { grid-template-columns: minmax(84px, 2fr) minmax(0, 3fr); gap: 10px 12px; margin: 0; font-size: var(--font-small, 13px); }
+.insurance-claim-list .claim-info dt { color: #7a8c9c; }
+.insurance-claim-list .claim-info dd { color: var(--claim-ink); font-weight: 500; text-align: right; }
+.insurance-claim-list .claim-info-empty { margin: 0; color: var(--claim-sub); font-size: var(--font-small, 13px); }
+.insurance-claim-list .claim-detail-refresh { display: block; margin: 14px auto 2px; color: var(--claim-sub); font-size: var(--font-small, 13px); }
+
+@media (prefers-reduced-motion: reduce) { .insurance-claim-list .claim-record-chevron { transition: none; } }

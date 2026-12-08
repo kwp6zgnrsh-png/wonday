@@ -25,6 +25,11 @@ export default defineConfig({
         target: 'http://127.0.0.1:8080',
         rewrite: (path) => path.replace('/api/insurance/admin/claims', '/api/admin/claims'),
       },
+      // 위험지수 계산 요청 상태 조회·취소. 요청 생성은 위 claims 경로로 전달된다.
+      '/api/insurance/admin/assessment-requests': {
+        target: 'http://127.0.0.1:8080',
+        rewrite: (path) => path.replace('/api/insurance/admin/assessment-requests', '/api/admin/assessment-requests'),
+      },
       '/api/insurance/admin/weather/': {
         target: 'http://127.0.0.1:8080',
         rewrite: (path) => path.replace('/api/insurance/admin/weather/', '/api/admin/weather/'),

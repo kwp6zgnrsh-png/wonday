@@ -207,6 +207,19 @@ describe("정상 등록", () => {
 });
 
 describe("입력 오류·전처리 실패·결과 미확정", () => {
+  test("HTML 필수 입력 누락도 등록 버튼 근처에 안내하고 서버로 전송하지 않음", async () => {
+    await openCreate();
+    await submitForm();
+    const alert = form().querySelector('[role=alert]');
+    assert.match(alert.textContent, /공고 제목을 확인/);
+    assert.equal(alert.nextElementSibling.type, 'submit');
+    assert.equal(posts(fx).length, 0);
+    await fillValid(); await press(field('searchRegionConfirmed')); await submitForm();
+    assert.match(form().querySelector('[role=alert]').textContent, /확인란에 체크/);
+    assert.equal(posts(fx).length, 0);
+    await press(field('searchRegionConfirmed')); csrfOk(fx); fx.on('POST', CREATE_URL, created());
+    await submitForm(); assert.equal(posts(fx).length, 1);
+  });
   test("위치 미확정·핀 이동 후 미확정이면 등록하지 않고 안내, 입력 유지(POST 없음)", async () => {
     await openCreate(); await fillValid({ confirmPin: false });
     await submitForm();

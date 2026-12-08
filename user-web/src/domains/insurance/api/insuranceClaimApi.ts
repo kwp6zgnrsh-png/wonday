@@ -98,3 +98,29 @@ export function getInsuranceClaim(claimId: number, signal?: AbortSignal): Promis
   if (!id(claimId)) return Promise.reject(new InsuranceClaimError("보상 접수 번호를 확인해 주세요.", 400));
   return request("/" + claimId, value => parseDetail(value, claimId), signal);
 }
+
+export type InsuranceClaimPayout = Readonly<{
+  payoutId: number; claimCaseId: number; amount: number; currency: "KRW";
+  status: "READY" | "CONFIRMING" | "PAID"; requestedAt: string | null; paidAt: string | null;
+}>;
+
+export async function getInsuranceClaimPayout(claimId: number, signal?: AbortSignal): Promise<InsuranceClaimPayout | null> {
+  if (!id(claimId)) throw new InsuranceClaimError("보상 접수 번호를 확인해 주세요.", 400);
+  try {
+    return await request(`/${claimId}/payout`, value => {
+      if (!object(value) || !id(value.payoutId) || value.claimCaseId !== claimId || !id(value.amount) || value.currency !== "KRW" ||
+          !["READY", "CONFIRMING", "PAID"].includes(String(value.status)) ||
+          !(value.requestedAt === null || instant(value.requestedAt)) || !(value.paidAt === null || instant(value.paidAt)) ||
+          (value.status === "PAID") !== (value.paidAt !== null) ||
+          value.requestedAt !== null && value.paidAt !== null && Date.parse(value.paidAt as string) < Date.parse(value.requestedAt as string)) {
+        throw new InsuranceClaimError("보험금 지급 정보를 확인하지 못했어요. 다시 조회해 주세요.");
+      }
+      // 은행 거래참조값은 사용자 화면과 상태에 보관하지 않는다.
+      return { payoutId: value.payoutId, claimCaseId: claimId, amount: value.amount, currency: "KRW",
+        status: value.status as InsuranceClaimPayout["status"], requestedAt: value.requestedAt as string | null, paidAt: value.paidAt as string | null };
+    }, signal);
+  } catch (error) {
+    if (!signal?.aborted && error instanceof InsuranceClaimError && error.status === 404) return null;
+    throw error;
+  }
+}

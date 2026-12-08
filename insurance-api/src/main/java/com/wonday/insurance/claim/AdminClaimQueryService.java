@@ -30,6 +30,7 @@ class AdminClaimQueryService {
 	private final Clock clock;
 	private final ClaimWeatherStationService stations;
 	private final ClaimApprovalPolicy approval;
+	private final ClaimAssessmentStatusReader assessments;
 
 	public AdminClaimView.Page<AdminClaimView.Summary> list(long memberId, String status, Long ownerId, Long contractId, Long beforeId, int limit) {
 		members.requireAdmin(memberId); validatePage(beforeId,limit);
@@ -45,7 +46,8 @@ class AdminClaimQueryService {
 			row.getProductVersionNo(),contractStatus(row),at(row.getAcceptedAt()),at(row.getCoverageFrom()),at(row.getCoverageTo()),row.getTermsText());
 		var source=new AdminClaimView.IntakeSource(row.getEventId(),row.getChangeId(),row.getSourceVersion(),row.getChangeType(),row.getReasonCode(),
 			weatherReason(row.getSourcePayload()),row.getReasonDetail(),at(row.getOccurredAt()),at(row.getSourceUpdatedAt()),at(row.getReceivedAt()));
-		return new AdminClaimView.Detail(summary(row),contract,source,work,stations.saved(row.getId()),approval.preview(row.getId(),row.getStatus()));
+		return new AdminClaimView.Detail(summary(row),contract,source,work,stations.saved(row.getId()),approval.preview(row.getId(),row.getStatus()),
+			assessments.read(row.getId(),row.getStatus()));
 	}
 	public AdminClaimView.Page<AdminClaimView.History> history(long memberId, String rawId, Long beforeId, int limit) {
 		members.requireAdmin(memberId); validatePage(beforeId,limit);

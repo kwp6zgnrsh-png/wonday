@@ -7,8 +7,10 @@ export type BankingSession = Readonly<{
   accounts: readonly BankAccount[];
   account: BankAccount | null;
   accountsReady: boolean;
+  accountsRefreshing: boolean;
   error: string;
   refresh: () => Promise<void>;
+  refreshAccounts: () => Promise<void>;
   login: (credentials: BankLoginCredentials, signal?: AbortSignal) => Promise<boolean>;
   logout: () => Promise<void>;
   selectAccount: (accountRef: string) => void;

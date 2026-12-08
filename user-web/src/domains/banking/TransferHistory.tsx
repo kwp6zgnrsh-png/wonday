@@ -6,6 +6,7 @@ import { createInitialConditions, conditionDates, koreanDate } from './transacti
 import { BankingApiError, getBankTransactions } from './api/bankingApi';
 import type { BankTransaction } from './api/bankingApi';
 import { useBankingSession } from './BankingSessionContext';
+import { bankTransactionEvent } from './bankSessionEvents';
 import wooriSymbol from '../../shared/assets/woori-financial-symbol.ico';
 
 const typeNames: Record<string, [string, string]> = {
@@ -19,7 +20,7 @@ export default function TransferHistory({ english = false, onClose, notification
   english?: boolean; onClose: () => void; notificationTarget?: { transactionRef: string; recordedAt: string; accountRef?: string } | null;
   onTransfer?: () => void; manageAccounts?: boolean;
 }) {
-  const { account, expire } = useBankingSession();
+  const { account, expire, refreshAccounts, accountsReady, accountsRefreshing } = useBankingSession();
   const accountRef = account?.accountRef ?? '';
   const [page, setPage] = useState<Page>({ accountRef: '', entries: [], cursor: null, hasNext: false, loading: false, error: '' });
   const pending = useRef<AbortController | null>(null);
@@ -49,8 +50,9 @@ export default function TransferHistory({ english = false, onClose, notification
     timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
   }).format(new Date(entry.recordedAt));
 
-  const load = useCallback(async (cursor: number | null) => {
+  const load = useCallback(async (cursor: number | null, refreshBalance = true) => {
     if (!accountRef || (cursor !== null && pending.current && !pending.current.signal.aborted)) return;
+    if (cursor === null && refreshBalance) void refreshAccounts();
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -84,11 +86,17 @@ export default function TransferHistory({ english = false, onClose, notification
     } finally {
       if (generation.current === version) pending.current = null;
     }
-  }, [accountRef, expire, targetRef]);
+  }, [accountRef, expire, targetRef, refreshAccounts]);
   useEffect(() => {
     let disposed = false;
     queueMicrotask(() => { if (!disposed) void load(null); });
     return () => { disposed = true; pending.current?.abort(); };
+  }, [load]);
+  useEffect(() => {
+    // 계좌 잔액은 Provider가 같은 입출금 이벤트에서 갱신한다.
+    const changed = () => { void load(null, false); };
+    window.addEventListener(bankTransactionEvent, changed);
+    return () => window.removeEventListener(bankTransactionEvent, changed);
   }, [load]);
   useEffect(() => {
     try { localStorage.removeItem('wonday:transaction-searches'); } catch { /* 이전 버전의 공용 검색 이력을 제거한다. */ }
@@ -142,7 +150,7 @@ export default function TransferHistory({ english = false, onClose, notification
       </> : <>
         <section className="transaction-account">
           <div className="transaction-account-name"><span className="transaction-logo"><img src={wooriSymbol} alt={text('우리은행', 'Woori Bank')} /></span><div><h2>WON {text('통장', 'Account')}</h2><p>{account.bankCode} · {account.maskedAccountNumber}</p></div></div>
-          <div className="transaction-balance"><strong>{money(account.balance)}</strong><p>{text('계좌 조회 시점의 잔액', 'Balance at account lookup')}</p></div>
+          <div className="transaction-balance" aria-busy={accountsRefreshing}><strong>{accountsRefreshing ? text('조회 중…', 'Refreshing…') : accountsReady ? money(account.balance) : text('조회 불가', 'Unavailable')}</strong><p>{text('계좌 조회 시점의 잔액', 'Balance at account lookup')}</p></div>
           <div className="transaction-actions"><button onClick={() => setPanel(text('모으기', 'Collect'))}>{text('모으기', 'Collect')}</button><button data-banking-available={onTransfer ? true : undefined}
             disabled={!!onTransfer && (account.status !== 'ACTIVE' || account.accountType !== 'CUSTOMER' || account.currency !== 'KRW')}
             onClick={() => onTransfer ? onTransfer() : setPanel(text('이체', 'Transfer'))}>{text('이체', 'Transfer')}</button></div>

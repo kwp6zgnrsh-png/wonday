@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FarmJob } from "./FarmDiscovery";
 import FarmApplicationWithdrawalPanel from "./FarmApplicationWithdrawalPanel";
+import FarmSalaryPaymentPanel from './FarmSalaryPaymentPanel';
 import type { FarmApplicationWithdrawal } from "../hooks/useFarmApplicationWithdrawal";
 import FarmConditionConfirmationPanel from "./FarmConditionConfirmationPanel";
 import type { FarmConditionConfirmation } from "../hooks/useFarmConditionConfirmation";
@@ -195,6 +196,7 @@ function ApplicationDetail({ memberId, applicationId, onSelect, onCheckSession, 
     {confirmationActions&&<FarmConditionConfirmationPanel memberId={memberId} data={data} actions={confirmationActions} onChanged={()=>{query.refresh();onConfirmationChanged();}} onCheckSession={onCheckSession} onSessionBlocked={onSessionBlocked}/>}
     {assignment && <section><h3>확정 근무</h3><p>확정일시: {at(assignment.confirmedAt)}</p>
       {assignment.completedAt && <p>완료일자: {at(assignment.completedAt)}</p>}
+      {assignment.completedAt && <FarmSalaryPaymentPanel key={memberId + ':' + assignment.assignmentId} memberId={memberId} role="WORKER" assignmentId={assignment.assignmentId} onCheckSession={onCheckSession} />}
       <ConditionPanel title="확정 당시 약정 조건" values={assignment.agreedConditions} />
       {assignment.change && !changeReasonActions && <section><h3>{assignment.change.changeType === "CANCELLED" ? "근무 취소" : "조기 종료"} 기록</h3>
         <p>사유: {reason(assignment.change.reasonCode)}{assignment.change.weatherReasonCode ? " · " + reason(assignment.change.weatherReasonCode) : ""}</p>

@@ -1,5 +1,6 @@
 import { AdminApiError, adminRequest } from "./adminApi";
 import { groupLabel } from "../lib/claimPresentation";
+import { cropLabel, workTypeLabel } from "../lib/agriculturalCodes";
 import { getAdminClaim, getAdminClaimHistory, getAdminClaims, getAdminIdentity } from "./adminClaimApi";
 import type { ClaimDetail, ClaimSummary, ClaimHistory, CursorPage } from "./adminClaimApi";
 import { getAdminContractClaims, getAdminContract, getAdminContracts } from "./adminContractApi";
@@ -38,24 +39,28 @@ async function mapLimited<T, R>(items: T[], load: (item: T) => Promise<R>): Prom
 export function caseFromServer(summary: ClaimSummary, detail?: ClaimDetail, history: ClaimHistory[] = []): ReviewCase {
   const work = detail?.work, event = detail?.intakeSource;
   const known = ["REVIEWING", "ON_HOLD", "APPROVED", "REJECTED", "PAID"].includes(summary.status);
-  const actionLabels: Record<string,string> = { AUTO_RECEIVED: "자동 접수", REJECT: "반려", HOLD: "보류", RESUME: "심사 재개", APPROVE: "승인", PAY: "모의 지급 완료", PAID: "모의 지급 완료" };
+  const actionLabels: Record<string,string> = { AUTO_RECEIVED: "자동 접수", REJECT: "반려", HOLD: "보류", RESUME: "심사 재개", APPROVE: "승인", PAYMENT_COMPLETED: "지급 완료" };
   const hasAmount = ["APPROVED", "PAID"].includes(summary.status) ? detail?.review?.approved === true
     : ["REVIEWING", "ON_HOLD"].includes(summary.status) && detail?.review?.ready === true;
   return { serverRecord: true, serverStatus: summary.status, stage: (known ? summary.status : "UNKNOWN") as CaseStage,
     // 완료 상태는 저장된 승인 스냅샷만 사용한다. 현재 지급표 미리보기를 과거 승인액으로 표시하지 않는다.
     assessment: hasAmount && detail?.review && detail.review.targetIndex && detail.review.score !== null && detail.review.amount !== null
       ? {score:detail.review.score, model:detail.review.targetIndex, amount:detail.review.amount} : null,
+    // 서버 접수의 지급 금액·완료 시각은 지급 조회 API(useClaimPayout)로만 표시한다. 접수 응답에서 지어내지 않는다.
     review: detail?.review, paidAt: null, source: detail,
-    history: [...history].reverse().map(entry => ({ action: actionLabels[entry.action] ?? entry.action, at: entry.createdAt, reason: entry.reason ?? "등록된 사유 없음", actor: entry.actorId === null ? "시스템" : `관리자 #${entry.actorId}` })),
+    // 지급 완료 이력 사유에는 은행 거래참조값이 붙어 있다. 화면에는 거래참조값을 노출하지 않는다.
+    history: [...history].reverse().map(entry => ({ action: actionLabels[entry.action] ?? entry.action, at: entry.createdAt, reason: entry.action === "PAYMENT_COMPLETED" ? "원뱅킹 지급 완료" : entry.reason ?? "등록된 사유 없음", actor: entry.actorId === null ? "시스템" : `관리자 #${entry.actorId}` })),
     claim: { id: summary.id, memberId: summary.memberId, memberName: summary.memberName, contractId: summary.contractId,
       assignmentId: summary.assignmentId, productName: summary.productName, status: summary.status, openedAt: summary.openedAt,
       workDate: work?.agreedWorkDate ?? "상세에서 확인", startAt: work?.agreedStartAt ?? "", endAt: work?.agreedEndAt ?? "",
-      location: work?.agreedWorkLocation ?? "—", crop: work?.agreedCropCode ?? "—", workType: work?.agreedWorkTypeCode ?? (work?.agreedWorkGroupId ? groupLabel(work.agreedWorkGroupId) : "—"),
+      location: work?.agreedWorkLocation ?? "—", crop: work ? cropLabel(work.agreedCropCode) : "—",
+      workType: work?.agreedWorkTypeCode ? workTypeLabel(work.agreedWorkTypeCode) : work?.agreedWorkGroupId ? groupLabel(work.agreedWorkGroupId) : "—",
       dailyWage: work?.agreedDailyWage ?? 0, latitude: work?.agreedLatitude ?? null, longitude: work?.agreedLongitude ?? null,
       cancelledAt: event?.occurredAt ?? "", reason: (["RAIN", "WIND", "HEAT"].includes(event?.weatherReasonCode ?? "") ? event!.weatherReasonCode : "OTHER") as ReviewCase["claim"]["reason"],
       reasonDetail: event?.reasonDetail ?? "등록된 상세 사유 없음", stationCode: detail?.weatherStation?.stationCode ?? null,
       distanceMeters: detail?.weatherStation?.distanceMeters ?? null,
-      preparation: !work ? "CHECKING" : work.agreedLatitude === null ? "MISSING_COORDINATES" : !detail?.weatherStation ? "MISSING_WEATHER" : "CHECKING" } };
+      // 근무 좌표와 선정 관측소가 모두 저장돼 있으면 심사 자료 확인이 끝난 것이다. 상세가 없으면(목록 요약) 확인 중으로 둔다.
+      preparation: !work ? "CHECKING" : work.agreedLatitude === null ? "MISSING_COORDINATES" : !detail?.weatherStation ? "MISSING_WEATHER" : "READY" } };
 }
 export async function loadClaimIds(ids:number[],beforeId:number|undefined,signal:AbortSignal):Promise<CursorPage<WorkspaceRow>> {
   const ordered=[...ids].sort((a,b)=>b-a).filter(id=>beforeId===undefined||id<beforeId);
@@ -162,7 +167,8 @@ export async function rejectAdminClaim(id: number, reason: string, adminId: numb
   await adminRequest(`admin/claims/${id}/reject`, () => undefined, signal, {}, { method: "POST", headers: { ...csrf, "Content-Type": "application/json" }, body: JSON.stringify({ reason: text, expectedUpdatedAt }), successStatus: 204 });
 }
 
-export async function reviewAdminClaim(item: ReviewCase, action: "HOLD" | "RESUME" | "APPROVE", reason: string, adminId: number, signal: AbortSignal) {
+// onSend는 실제 POST 직전에 호출된다. 호출 뒤 실패하면 서버 저장 여부가 불확실하므로 호출부는 자동 재전송하지 말고 상세를 다시 조회한다.
+export async function reviewAdminClaim(item: ReviewCase, action: "HOLD" | "RESUME" | "APPROVE", reason: string, adminId: number, signal: AbortSignal, onSend?: () => void) {
   const id = item.claim.id, text = reason.trim(), expectedUpdatedAt = item.source?.claim.updatedAt;
   if (!Number.isSafeInteger(id) || id <= 0 || !text || text.length > 1000 || !expectedUpdatedAt || !Number.isFinite(Date.parse(expectedUpdatedAt))) throw new AdminApiError("접수 상세와 처리 사유를 확인해 주세요.", 400);
   const body: Record<string, unknown> = {reason:text, expectedUpdatedAt};
@@ -178,6 +184,7 @@ export async function reviewAdminClaim(item: ReviewCase, action: "HOLD" | "RESUM
     return {"X-CSRF-TOKEN":data.token};
   }, signal);
   if ((await getAdminIdentity(signal)).id !== adminId) throw new AdminApiError("관리자 계정이 변경됐어요.", 403);
+  onSend?.();
   await adminRequest(`admin/claims/${id}/${action.toLowerCase()}`, () => undefined, signal, {}, {
     method:"POST",headers:{...csrf,"Content-Type":"application/json"},body:JSON.stringify(body),successStatus:204,
   });

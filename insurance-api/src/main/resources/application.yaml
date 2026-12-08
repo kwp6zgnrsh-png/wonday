@@ -35,6 +35,13 @@ insurance:
   assessment:
     enabled: ${INSURANCE_ASSESSMENT_ENABLED:false}
     model-version: ${INSURANCE_ASSESSMENT_MODEL_VERSION:FrozenECOD_training_frozen_v1}
+    # 관측소 선정·기상 자료 정규화가 끝난 접수의 최초 계산을 서버가 자동으로 요청한다. enabled가 함께 켜져야 동작한다.
+    # 관리자는 화면의 재요청으로 다시 계산할 수 있다.
+    auto-request:
+      enabled: ${INSURANCE_ASSESSMENT_AUTO_REQUEST_ENABLED:true}
+      initial-delay-ms: 30000
+      delay-ms: ${INSURANCE_ASSESSMENT_AUTO_REQUEST_DELAY_MS:60000}
+      batch-size: ${INSURANCE_ASSESSMENT_AUTO_REQUEST_BATCH_SIZE:20}
     outbox:
       batch-size: ${INSURANCE_ASSESSMENT_OUTBOX_BATCH_SIZE:20}
       initial-delay-millis: 1000

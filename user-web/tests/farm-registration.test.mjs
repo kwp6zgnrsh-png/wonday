@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { createServer } from "vite";
+import { createTestViteServer } from "./vite-test-server.mjs";
 
-const vite = await createServer({ server: { middlewareMode: true, ws: false } });
+const vite = await createTestViteServer();
 after(() => vite.close());
 const { identityNumberError, hashFarmPassword } = await vite.ssrLoadModule("/src/domains/farm/model/farmRegistration.ts");
 

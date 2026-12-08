@@ -2311,3 +2311,53 @@
 
 .farm-date-applicant-heading h3 { flex: 1; }
 .farm-date-applicant-back { width: 32px; height: 36px; padding: 0; border: 0; background: transparent; color: #246847; font-size: 28px; }
+
+/* 마이페이지의 공통 원뱅킹 연결 상태: 농업 화면의 녹색·흰색 카드 재사용 */
+.farm-ui .farm-banking-connection { margin: 22px var(--farm-inset, 19px); }
+.farm-banking-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 12px; }
+.farm-banking-icon { display: grid; place-items: center; width: 41px; height: 41px; flex: 0 0 41px; border-radius: 14px; background: var(--farm-mint); color: var(--farm-green); }
+.farm-banking-icon svg { width: 23px; height: 23px; }
+.farm-ui .farm-banking-heading h3 { margin: 0 0 4px; color: var(--farm-dark); font-size: calc(18px * var(--farm-font-scale, 1)); }
+.farm-ui .farm-banking-heading p { margin: 0; color: var(--farm-muted); font-size: calc(12px * var(--farm-font-scale, 1)); line-height: 1.6; }
+.farm-banking-card { padding: 17px; border: 1px solid var(--farm-line); border-radius: var(--farm-card-radius); background: var(--farm-surface); }
+.farm-banking-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.farm-banking-card-top > strong { color: var(--farm-dark); font-size: calc(14px * var(--farm-font-scale, 1)); }
+.farm-ui .farm-banking-card-top > button { display: flex; align-items: center; gap: 4px; width: auto; margin: 0; padding: 5px 0; color: var(--farm-green); font-size: calc(12px * var(--farm-font-scale, 1)); }
+.farm-banking-card-top button svg { width: 14px; height: 14px; }
+.farm-ui .farm-banking-card > .farm-banking-status-list { display: block; width: 100%; margin: 10px 0 0; }
+.farm-banking-status-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 15px 0; border-bottom: 1px solid var(--farm-line); }
+.farm-banking-status-list > div:last-child { border: 0; padding-bottom: 2px; }
+.farm-banking-status-list dt { color: var(--farm-muted); font-size: calc(13px * var(--farm-font-scale, 1)); flex-shrink: 0; }
+.farm-banking-status-list dd { margin: 0; min-width: 0; text-align: right; }
+.farm-banking-status-list dd > span { display: inline-block; padding: 4px 9px; border-radius: 9px; font-size: calc(12px * var(--farm-font-scale, 1)); font-weight: 650; line-height: 1.5; }
+.farm-banking-status-list .is-connected { background: #e9f5e5; color: #246847; }
+.farm-banking-status-list .is-pending { background: #f2f4f0; color: #63705d; }
+.farm-banking-status-list small { display: block; margin-top: 6px; color: var(--farm-muted); font-size: calc(11px * var(--farm-font-scale, 1)); line-height: 1.5; }
+.farm-ui .farm-banking-card .farm-banking-note { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--farm-line); color: var(--farm-muted); font-size: calc(12px * var(--farm-font-scale, 1)); line-height: 1.7; }
+.farm-ui .farm-banking-card .farm-banking-error { color: #aa3434; font-size: calc(12px * var(--farm-font-scale, 1)); line-height: 1.7; }
+.farm-ui .farm-banking-card > .farm-bank-connect-button { display: flex; justify-content: center; width: 100%; margin-top: 20px; background: #246847; color: #fff; border-radius: 13px; font-weight: 650; }
+.farm-ui .farm-one-won-form { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--farm-line); }
+.farm-ui .farm-one-won-form h4 { margin: 0 0 9px; color: var(--farm-dark); font-size: 16px; line-height: 1.6; }
+.farm-ui .farm-one-won-form > p { color: var(--farm-muted); font-size: 12px; line-height: 1.7; }
+.farm-ui .farm-one-won-form fieldset { border: 0; padding: 0; margin: 18px 0; min-width: 0; display: grid; gap: 14px; }
+.farm-ui .farm-one-won-form label { display: grid; gap: 7px; margin: 0; color: var(--farm-dark); font-size: 13px; }
+.farm-ui .farm-one-won-form input { background: #edf6e9; border: 1px solid #c2dfb9; border-radius: 12px; width: 100%; min-height: 45px; padding: 11px 12px; color: var(--farm-dark); }
+.farm-ui .farm-one-won-actions { display: flex; justify-content: center; gap: 8px; }
+.farm-ui .phone .farm-one-won-actions > button { flex: 0 1 auto; width: auto; min-width: 64px; height: 40px; min-height: 40px; margin: 0; padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.5; white-space: nowrap; justify-content: center; }
+.farm-ui .farm-one-won-actions > .primary { background: #246847; color: #fff; }
+.farm-ui .farm-one-won-form > .text-button { margin-top: 14px; color: var(--farm-green); width: 100%; justify-content: center; }
+.farm-ui .farm-grant-account { margin: 0; padding: 12px; border-radius: 12px; background: var(--farm-mint); color: var(--farm-dark); font-size: 13px; line-height: 1.8; }
+.farm-ui .farm-grant-terms { padding: 12px; border: 1px solid var(--farm-line); border-radius: 12px; color: var(--farm-dark); font-size: 13px; line-height: 1.7; }
+.farm-ui .farm-grant-terms p { margin: 8px 0; color: var(--farm-muted); font-size: 12px; }
+.farm-ui .farm-grant-terms .farm-grant-consent { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 12px; }
+.farm-ui .farm-grant-consent input { width: 17px; height: 17px; min-height: 17px; flex: 0 0 17px; padding: 0; margin: 2px 0 0; accent-color: var(--farm-green); }
+.farm-ui .farm-salary-payment-panel { margin: 18px 0; padding: 16px; border: 1px solid var(--farm-line); border-radius: 14px; background: #fff; }
+.farm-ui .farm-salary-payment-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.farm-ui .farm-salary-payment-heading h3 { margin: 0; color: var(--farm-dark); font-size: 16px; }
+.farm-ui .farm-salary-payment-heading button { width: auto; margin: 0; padding: 6px 0; color: var(--farm-green); font-size: 12px; }
+.farm-ui .farm-salary-payment-panel dl { display: block; margin: 12px 0; width: 100%; }
+.farm-ui .farm-salary-payment-panel dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin: 9px 0; font-size: 13px; }
+.farm-ui .farm-salary-payment-panel dt { color: var(--farm-muted); }
+.farm-ui .farm-salary-payment-panel dd { margin: 0; color: var(--farm-dark); }
+.farm-ui .farm-payment-status { display: inline-block; margin: 12px 0 0; padding: 5px 9px; border-radius: 8px; background: #f2f4f0; color: #63705d; font-size: 13px; font-weight: 650; }
+.farm-ui .farm-payment-status.is-paid { background: #e5f3df; color: #246847; }

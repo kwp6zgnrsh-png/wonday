@@ -120,6 +120,15 @@
 .review-tracking-steps .step-current > strong { color: #3b5b89; }
 .review-tracking-steps li > span:last-child { font-size: 12px; color: #8b9db7; line-height: 1.7; overflow-wrap: anywhere; }
 .review-tracking-rejected .step-current .review-step-point { border-color: #d17b8a; box-shadow: 0 0 0 4px #fff1f3; }
+/* 반려로 끝난 접수: 마지막 단계를 '반려'로 표시한다. */
+.review-tracking-steps .step-rejected .review-step-point { background: #d9657a; }
+.review-tracking-steps .step-rejected > strong { color: #b84a5f; }
+.review-tracking-steps .step-done:has(+ .step-rejected)::before { background: #e3a3ae; }
+/* 보류: 심사 결정 단계에서 멈춤 */
+.review-tracking-steps .step-held .review-step-point { background: white; border: 2px solid #d9a24a; box-shadow: 0 0 0 4px #fff6e6; }
+.review-tracking-steps .step-held .review-step-point > span { width: 7px; height: 7px; border-radius: 50%; background: #d9a24a; }
+.review-tracking-steps .step-held > strong { color: #9a6a1f; }
+.review-tracking-steps .step-done:has(+ .step-held)::before { background: #6489e8; }
 .review-tracking-open { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 10px; border: 1px solid #e1eafa; border-radius: 12px; color: #6484bb; font-size: 13px; white-space: nowrap; }
 .review-tracking-open:hover { background: #edf3ff; }
 @media (max-width: 1400px) { .review-tracking-row { grid-template-columns: 180px minmax(0, 1fr); gap: 18px; }.review-tracking-open { grid-column: 2; justify-self: end; }.review-tracking-steps li { padding-right: 8px; } }
@@ -1197,3 +1206,10 @@
   .operations-design.contract-page > .contract-sheet { flex:1; min-height:0; display:flex; flex-direction:column; }
   .operations-design.contract-page .contract-sheet-scroll { flex:1; min-height:0; max-height:none; }
 }
+
+/* 보험금 지급 상태(은행 처리 결과) */
+.payout-status { margin:16px 0; }
+.payout-status-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.payout-status-head h4 { margin:0; }
+.payout-status-head .text-button { margin-left:auto; }
+.payout-status [role="alert"] { color:#c2410c; }

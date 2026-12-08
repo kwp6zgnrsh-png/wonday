@@ -36,6 +36,55 @@ class MemberAuthApiTests extends IntegrationTestSupport {
 	@Autowired
 	private PasswordEncoder passwordEncoder;
 
+	@Autowired
+	private IdentityCipher identityCipher;
+
+	@Autowired
+	private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void signupSavesPhoneAndEncryptedIdentityForBothNationalities() throws Exception {
+        for (NationalityType nationality : NationalityType.values()) {
+            String loginId = newLoginId();
+            String identity = nationality == NationalityType.DOMESTIC ? "9001011234567" : "9001015234567";
+            mvc.perform(post("/api/auth/signup").with(SecurityMockMvcRequestPostProcessors.csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"loginId":"%s","name":"가입자","password":"%s","nationalityType":"%s",
+                     "phone":"01012345678","identityNumber":"%s"}
+                    """.formatted(loginId, PASSWORD, nationality, identity)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.identityNumber").doesNotExist())
+                .andExpect(jsonPath("$.identityNumberCiphertext").doesNotExist())
+                .andExpect(jsonPath("$.phone").doesNotExist());
+            members.flush();
+            Member member = members.findByLoginId(loginId).orElseThrow();
+            assertThat(member.getPhone()).isEqualTo("01012345678");
+            assertThat(member.getIdentityType()).isEqualTo(IdentityType.forNationality(nationality));
+            assertThat(member.getIdentityNumberCiphertext()).startsWith("v1:").doesNotContain(identity);
+            assertThat(identityCipher.decrypt(member.getId(), member.getIdentityType(), member.getIdentityNumberCiphertext())).isEqualTo(identity);
+            assertThat(jdbc.queryForObject("SELECT resident_registration_number FROM member WHERE id=?", String.class, member.getId())).isNull();
+            assertThat(jdbc.queryForObject("SELECT identity_number_ciphertext FROM member WHERE id=?", String.class, member.getId())).isEqualTo(member.getIdentityNumberCiphertext());
+        }
+    }
+
+    @Test
+    void malformedOrPartialSignupIdentityDoesNotCreateMember() throws Exception {
+        long before = members.count();
+        for (String fields : new String[] {
+            "\"phone\":\"01012345678\"", "\"identityNumber\":\"9001011234567\"",
+            "\"phone\":\"01012345678\",\"identityNumber\":\"900101123456\"",
+            "\"phone\":\"bad\",\"identityNumber\":\"9001011234567\"",
+            "\"phone\":\"01012345678\",\"identityNumber\":\"900101123456x\""
+        }) {
+            mvc.perform(post("/api/auth/signup").with(SecurityMockMvcRequestPostProcessors.csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"loginId":"%s","name":"가입자","password":"%s",%s}
+                    """.formatted(newLoginId(), PASSWORD, fields)))
+                .andExpect(status().isBadRequest());
+        }
+        assertThat(members.count()).isEqualTo(before);
+    }
+
 	@Test
 	void workerCanSignUpLogInReadOwnAccountAndLogOut() throws Exception {
 		String loginId = newLoginId();

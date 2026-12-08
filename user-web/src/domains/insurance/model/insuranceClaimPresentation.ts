@@ -17,3 +17,10 @@ const groups: Record<string, string> = {
   FACILITY_HARVEST: "시설 수확", FACILITY_TRANSPLANTING: "시설 정식", FACILITY_PESTICIDE_SPRAYING: "시설 농약 살포",
 };
 export const claimWorkGroup = (group: string | null) => group && Object.hasOwn(groups, group) ? groups[group] : "작업군 확인 필요";
+
+// 청구 화면 색 구분. 상태 문구는 claimStatus가 정하고, 여기서는 표시 톤만 고른다.
+export type ClaimTone = "progress" | "hold" | "approved" | "paid" | "rejected" | "unknown";
+export function claimTone(status: string): ClaimTone {
+  return status === "REVIEWING" ? "progress" : status === "ON_HOLD" ? "hold" : status === "APPROVED" ? "approved"
+    : status === "PAID" ? "paid" : status === "REJECTED" ? "rejected" : "unknown";
+}

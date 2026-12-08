@@ -1,0 +1,43 @@
+.insurance-bank-page { padding-bottom: 20px; }
+.insurance-bank-page-intro { padding: 6px 2px 22px; }
+.insurance-bank-page-intro > span { color: #087bc6; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.insurance-bank-page-intro h2 { margin: 10px 0 12px; font-size: 25px; letter-spacing: -.8px; }
+.insurance-bank-page-intro p { margin: 0; color: #73808c; line-height: 1.7; font-size: 14px; }
+#insurance-bank-page .insurance-bank-connection { min-width: 0; padding: 20px 16px; border: 1px solid #e0e8ef; border-radius: 22px; background: #fff; box-shadow: 0 5px 20px #183b5610; color: #243746; }
+.insurance-bank-heading, .insurance-bank-member, .insurance-bank-grant { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.insurance-bank-heading h3 { margin: 0; font-size: 16px; }
+.insurance-bank-connection .insurance-bank-member { padding: 17px 14px; margin: 16px 0; background: #f4f9fd; border: 1px solid #dfecf7; border-radius: 14px; font-size: 13px; }
+.insurance-bank-member strong { color: #087bc6; font-size: 12px; white-space: nowrap; }
+.insurance-bank-purpose { border-top: 1px solid #e7edf2; padding-top: 22px; margin-top: 24px; }
+.insurance-bank-purpose-heading { display: flex; align-items: center; gap: 10px; }
+.insurance-bank-purpose-heading > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px; background: #edf7ff; color: #087bc6; font-size: 21px; }
+.insurance-bank-purpose h4 { margin: 0; font-size: 16px; }
+.insurance-bank-connection .insurance-bank-purpose > p { line-height: 1.7; color: #73808c; font-size: 13px; }
+.insurance-bank-connection .insurance-bank-current { padding: 12px 14px; background: #f7f9fb; border: 1px solid #e9eef3; border-radius: 12px; color: #42586a; overflow-wrap: anywhere; }
+.insurance-bank-connection fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.insurance-bank-connection label:not(.check-row) { display: block; margin: 16px 0; color: #405366; font-size: 13px; font-weight: 600; }
+#insurance-bank-page .insurance-bank-connection :is(input:not([type=checkbox]), select) {
+  display: block; width: 100%; min-height: 48px; padding: 12px 14px; margin-top: 8px; box-sizing: border-box;
+  background: #fff; color: #263d50; border: 1px solid #d9e3ec; border-radius: 12px; font: inherit; font-weight: 400; box-shadow: none;
+}
+#insurance-bank-page .insurance-bank-connection :is(input, select):focus { background: #fff; border-color: #2789dc; outline: 0; box-shadow: 0 0 0 3px #2789dc1a; }
+#insurance-bank-page .insurance-bank-connection input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #fff inset; -webkit-text-fill-color: #263d50; }
+.insurance-bank-select { position: relative; display: block; margin-top: 8px; }
+#insurance-bank-page .insurance-bank-connection .insurance-bank-select select { appearance: none; -webkit-appearance: none; margin-top: 0; padding-right: 42px; background-image: none; cursor: pointer; }
+.insurance-bank-select-arrow { position: absolute; right: 15px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: #087bc6; pointer-events: none; transition: none; }
+#insurance-bank-page .insurance-bank-connection .insurance-bank-select option { background: #fff; color: #263d50; }
+.insurance-bank-connection .check-row { display: flex; align-items: flex-start; gap: 9px; margin: 18px 0; font-size: 13px; line-height: 1.65; color: #42586a; }
+#insurance-bank-page .insurance-bank-connection .check-row input { appearance: auto; width: 17px; height: 17px; min-height: 17px; flex: 0 0 17px; padding: 0; margin: 3px 0 0; accent-color: #087bc6; box-shadow: none; animation: none; }
+.insurance-bank-connection button { min-height: 40px; }
+#insurance-bank-page .insurance-bank-connection :is(.primary, .secondary) { padding: 11px 16px; font-size: 13px; border-radius: 12px; min-height: 44px; font-weight: 650; box-shadow: none; }
+#insurance-bank-page .insurance-bank-connection .primary { background: #087bc6; border: 1px solid #087bc6; color: #fff; }
+#insurance-bank-page .insurance-bank-connection .primary:hover:not(:disabled) { background: #0665a4; border-color: #0665a4; }
+#insurance-bank-page .insurance-bank-connection .primary:disabled { background: #e8eff5; border-color: #e8eff5; color: #8b9eaf; opacity: 1; }
+#insurance-bank-page .insurance-bank-connection .secondary { background: #fff; border: 1px solid #cbdde9; color: #087bc6; }
+#insurance-bank-page .insurance-bank-connection .text-button { color: #087bc6; font-size: 12px; padding: 6px 0; margin: 0; background: transparent; }
+.insurance-bank-grant { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #e0e8ee; font-size: 12px; color: #73808c; flex-wrap: wrap; }
+.insurance-bank-confirm { padding: 14px; background: #f4f9fd; border: 1px solid #dceaf5; border-radius: 14px; margin-top: 16px; font-size: 13px; line-height: 1.65; }
+.insurance-bank-confirm button + button { margin-left: 8px; }
+.insurance-bank-connection .fine { color: #82909b; font-size: 12px; line-height: 1.6; }
+.insurance-bank-connection [role=alert] { color: #b84747; font-size: 13px; line-height: 1.6; }
+.insurance-bank-connection > [role=status] { font-size: 13px; line-height: 1.65; }

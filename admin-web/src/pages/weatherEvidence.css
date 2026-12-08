@@ -7,3 +7,13 @@
 .preview-work-tools{display:flex;justify-content:flex-end;margin:-4px 0 18px;flex-shrink:0}.preview-work-search{display:flex;align-items:center;gap:10px;width:min(100%,350px);min-height:43px;background:#f0f5ff;border:1px solid #e0e9fa;border-radius:24px;padding:0 15px;color:#8da5c6}.preview-work-search:focus-within{border-color:#b3ccf6;box-shadow:0 0 0 3px #eaf1fd}.preview-work-search input{flex:1;min-width:0;padding:11px 0;border:0;background:transparent;color:#486a98;outline:none;font:inherit;font-size:12px;box-shadow:none}.preview-work-search input::placeholder{color:#99abc5}.preview-work-search input::-webkit-search-cancel-button{display:none}.preview-work-search button{display:grid;place-items:center;color:#9babc1;padding:3px;font-size:19px;line-height:1}.operations-workspace .review-selection-left:has(.preview-summary):not(:has(.review-selection-list-panel)){justify-content:flex-start}.operations-workspace .preview-work-surface header{margin-bottom:18px}.preview-work-surface .preview-work-list .preview-work-empty{min-height:170px}@media(max-width:750px){.preview-work-search{width:100%}.preview-work-tools{justify-content:stretch}}
 
 .weather-query-error{font-size:12px;color:#b36a7b;line-height:1.8}.data-original-pages{overflow:auto;min-height:100px;flex:1}.data-original-pages summary{font-size:12px;color:#7292bf;padding:10px 0;cursor:pointer}.data-original-pages .data-raw-json{max-height:400px;min-height:180px}.preview-work-list button:disabled{cursor:default}.weather-evidence-workspace .preview-summary>.text-button{display:flex;align-items:center;gap:8px;margin-top:14px}.weather-evidence-workspace .data-meta{grid-template-columns:1fr 1.15fr .85fr 1.3fr}
+/* 관측값 정리(정규화) 상태: 상단 요약 5번째 칸과 실패 안내 */
+.data-meta,.weather-evidence-workspace .data-meta{grid-template-columns:1fr 1.15fr .85fr 1.3fr 1fr}
+.data-meta .data-normalization.failed{color:#c0566b}
+.normalization-failure{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px;padding:14px 16px;background:#fff6f7;border:1px solid #f6d9df;border-radius:13px;flex-shrink:0}
+.normalization-failure strong{font-size:13px;color:#b0485e}
+.normalization-failure p{margin:6px 0 4px;font-size:12px;line-height:1.7;color:#8a5a66}
+.normalization-failure small{font-size:11px;color:#a98c94}
+.normalization-failure .secondary{white-space:nowrap;font-size:12px}
+@media(max-width:1300px){.data-meta,.weather-evidence-workspace .data-meta{grid-template-columns:1fr 1fr}}
+@media(max-width:750px){.normalization-failure{flex-direction:column;align-items:flex-start}}

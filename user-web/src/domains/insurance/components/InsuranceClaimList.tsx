@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { InsuranceClaimsQuery } from "../hooks/useInsuranceClaims";
-import { claimFilters, claimGroup, claimSource, claimStatus } from "../model/insuranceClaimPresentation";
+import { claimFilters, claimGroup, claimSource, claimStatus, claimTone } from "../model/insuranceClaimPresentation";
 import { contractTime } from "../model/insuranceContractPresentation";
 import InsuranceClaimDetail from "./InsuranceClaimDetail";
+import "../styles/InsuranceClaims.css";
 
 export default function InsuranceClaimList({ query, filter, onFilter, onSessionCheck, initialSelectedId }: {
   query: InsuranceClaimsQuery; filter: string; onFilter: (filter: string) => void; onSessionCheck: () => void; initialSelectedId?: number;
@@ -30,12 +31,13 @@ export default function InsuranceClaimList({ query, filter, onFilter, onSessionC
     <p className={query.data.length ? "fine" : "insurance-notice claim-empty-message"}>{query.data.length ? `접수된 보상 ${query.data.length}건` : "접수된 청구가 없어요."}</p>
     </section>
     {!query.data.length ? null :
-      !claims.length ? <p className="insurance-notice" role="status">이 상태의 보상 내역이 없어요.</p> : claims.map(claim => <article className="claim-record" key={claim.id}>
+      !claims.length ? <p className="insurance-notice" role="status">이 상태의 보상 내역이 없어요.</p> : claims.map(claim => <article className={`claim-record tone-${claimTone(claim.status)}`} key={claim.id}>
         <button className="claim-record-summary" aria-expanded={selectedId === claim.id} aria-controls={`claim-detail-${claim.id}`}
           onClick={() => setSelectedId(selectedId === claim.id ? null : claim.id)}>
           <span className="claim-record-copy"><span className="claim-record-status">{claimStatus(claim.status)}</span>
-            <strong>{claim.productName}</strong><small>접수 {claim.id} · 근무 {claim.assignmentId} · {claimSource(claim.openedVia)}</small>
-            <small>{contractTime(claim.openedAt)}</small></span><span aria-hidden="true">{selectedId === claim.id ? "⌃" : "⌄"}</span>
+            <strong>{claim.productName}</strong><small>접수 #{claim.id} · {claimSource(claim.openedVia)}</small>
+            <small className="claim-record-time">{contractTime(claim.openedAt)}</small></span>
+          <svg className="claim-record-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>
         {(selectedId === claim.id || filter === "미지급") && <div id={`claim-detail-${claim.id}`}><InsuranceClaimDetail key={claim.id} claimId={claim.id} reasonOnly={selectedId !== claim.id}
           onSessionCheck={onSessionCheck} onRefreshList={query.refresh} /></div>}

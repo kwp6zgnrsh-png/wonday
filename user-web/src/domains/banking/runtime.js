@@ -623,7 +623,7 @@ export function mountBanking(document, window) {
                   "aria-label": `WON 통장 이체 내역 확인`,
                   disabled: !bank.account,
                   onClick: () => S(!0),
-                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : bank.account ? bank.account.balance.toLocaleString(`ko-KR`) + (bank.account.currency === `KRW` ? ` 원` : ` ` + bank.account.currency) : bank.accountsReady ? `계좌 없음` : `조회 불가` })
+                  children: (0, x.jsx)(`strong`, { children: a ? `금액 숨김` : bank.accountsRefreshing ? `조회 중…` : !bank.accountsReady ? `조회 불가` : bank.account ? bank.account.balance.toLocaleString(`ko-KR`) + (bank.account.currency === `KRW` ? ` 원` : ` ` + bank.account.currency) : `계좌 없음` })
                 }), (0, x.jsx)(`button`, {
                   "data-banking-available": true,
                   disabled: !bank.accountsReady || !bank.accounts.some(account => account.status === `ACTIVE` && account.currency === `KRW` && account.accountType === `CUSTOMER`),

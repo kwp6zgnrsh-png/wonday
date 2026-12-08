@@ -1,6 +1,6 @@
 import { BankingApiError, getBankAccounts, getBankCustomer, getBankNotifications, getBankTransactions } from './api/bankingApi';
 import type { BankNotification } from './api/bankingApi';
-import { signalBankNotifications } from './bankSessionEvents';
+import { signalBankNotifications, signalBankTransactions } from './bankSessionEvents';
 
 export type DepositBanner = Readonly<{
   notification: BankNotification; maskedAccountNumber: string | null; depositorName: string | null;
@@ -168,6 +168,7 @@ export class BankNotificationConnection {
         depositorName: entry?.depositorName ?? null });
     }
     this.next();
+    signalBankTransactions();
     signalBankNotifications();
   }
 

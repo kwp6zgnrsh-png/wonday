@@ -168,6 +168,12 @@ test("실제 서버 반려 이력이 진행 단계의 처리 시각과 사유에
   fx.on("GET","/api/insurance/admin/claims/101",json(200,{...DETAIL,claim:{...CLAIM,status:"REJECTED"}}))
     .on("GET","/api/insurance/admin/claims/101/history?limit=20",json(200,page([{...HISTORY,action:"REJECT",toStatus:"REJECTED",reason:"실제 API 반려 사유",createdAt:"2026-12-01T18:10:00+09:00"}])));
   await mount("claims/101");assert.match($(".review-tracking-steps").textContent,/반려 처리/);
+  // 반려는 심사 결정이 아니라 마지막 단계에 '반려'로 표시하고, 지급 단계는 보이지 않는다.
+  const last=$(".review-tracking-steps li:last-child");assert.match(last.textContent,/^반려/);assert.ok(last.className.includes("step-rejected"));
+  assert.ok(![...container.querySelectorAll(".review-tracking-steps li > strong")].some(e=>e.textContent==="지급"));
+  assert.match($(".review-tracking-steps li:nth-child(4)").textContent,/심사 완료/);
+  assert.equal($(".review-tracking-steps .step-current"),null);
+  assert.match($(".amount-summary").textContent,/반려로 지급 없음/);assert.ok(!$(".review-decision").textContent.includes("승인에 필요한 점수와 지급표"));
   assert.ok(!$(".review-tracking-steps").textContent.includes("처리 일시 미기록"));
   assert.match($(".review-decision").textContent,/실제 API 반려 사유/);
 });
@@ -265,10 +271,26 @@ for(const path of [`/api/insurance/admin/weather/collection-jobs/${JOB.id}/attem
   fx.on("GET",`/api/insurance/admin/weather/collection-jobs/${JOB.id}`,json(200,{...JOB,lastCollectionId:COLLECTION.id})).on("GET",path,empty(403));
   await mount(`weather/${JOB.id}`,"");assert.ok($(".admin-access-error"));assert.equal($(".admin-weather-retry"),null);
 });
-test("심사 근거는 작업 코드와 별도로 약정 작업군·선정 관측소·거리·기준을 표시",async()=>{
-  fx.on("GET","/api/insurance/admin/claims/101",json(200,{...DETAIL,work:{...DETAIL.work,agreedWorkGroupId:"FACILITY_TRANSPLANTING"}}));
+test("심사 근거는 작목·작업·작업군 코드를 이름으로 표시하고 관측소 선정 기준은 표시하지 않음",async()=>{
+  fx.on("GET","/api/insurance/admin/claims/101",json(200,{...DETAIL,work:{...DETAIL.work,agreedCropCode:"VC02100100100102",agreedWorkTypeCode:"0058",agreedWorkGroupId:"FACILITY_TRANSPLANTING"}}));
   await mount("claims/101","");const text=$(".review-work-facts").textContent;
-  assert.match(text,/CABBAGE \/ HARVEST/);assert.match(text,/FACILITY_TRANSPLANTING/);assert.match(text,/477802A001/);assert.match(text,/1,250 m/);assert.match(text,/nearest-gyeonggi-haversine-v1/);
+  assert.match(text,/작물 \/ 작업노지가을배추 \/ 수확/);assert.match(text,/약정 작업군시설 정식/);assert.ok(!text.includes("FACILITY_TRANSPLANTING"));assert.ok(!text.includes("VC02100100100102"));
+  assert.match(text,/477802A001/);assert.match(text,/1,250 m/);
+  assert.ok(!text.includes("관측소 선정 기준"));assert.ok(!text.includes("nearest-gyeonggi-haversine-v1"));
+});
+test("코드표에 없는 작목·작업 코드는 이름을 지어내지 않고 미등록 코드로 표시",async()=>{
+  await mount("claims/101","");
+  assert.match($(".review-work-facts").textContent,/CABBAGE \(미등록 코드\) \/ HARVEST \(미등록 코드\)/);
+});
+test("지급 완료 이력은 거래참조값 없이 원뱅킹 지급 완료로만 표시",async()=>{
+  const claim={...CLAIM,status:"PAID"};
+  fx.always("GET","/api/insurance/admin/claims?limit=20",()=>json(200,page([claim])))
+    .always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,claim,review:{ready:false,approved:true,blockedReason:"ALREADY_APPROVED",assessmentId:7,targetIndex:"R1",score:80,payoutBandId:8,amount:28460,ruleVersion:"payout-v1"}}))
+    .always("GET","/api/insurance/admin/claims/101/history?limit=20",()=>json(200,page([{...HISTORY,id:203,action:"PAYMENT_COMPLETED",fromStatus:"APPROVED",toStatus:"PAID",reason:"원뱅킹 지급 완료: 69c4c36f-fd73-40c2-b78e-e13d4d66e5e7",assessmentId:7},HISTORY])))
+    .always("GET","/api/insurance/admin/claims/101/payout",()=>json(200,{payoutId:1,claimCaseId:101,amount:28460,currency:"KRW",status:"PAID",transactionRef:"69c4c36f-fd73-40c2-b78e-e13d4d66e5e7",requestedAt:"2026-12-06T22:35:00+09:00",paidAt:"2026-12-06T22:50:00+09:00"}));
+  await mount("payments/101","");
+  const history=$(".payment-history").textContent;
+  assert.match(history,/지급 완료/);assert.match(history,/원뱅킹 지급 완료/);assert.ok(!container.textContent.includes("69c4c36f"));
 });
 test("작업군 미확보와 관측소 미선정을 확인된 근거처럼 대신 표시하지 않음",async()=>{
   fx.on("GET","/api/insurance/admin/claims/101",json(200,{...DETAIL,work:{...DETAIL.work,agreedWorkGroupId:null},weatherStation:null}));
@@ -291,6 +313,11 @@ test("보류 확정과 심사 재개는 서버 상태·이력을 재조회하고
   await press("dialog button","접수 보류 확정");
   assert.ok(!$("dialog"));assert.match(container.textContent,/보류 중/);
   assert.ok(byText(container,"button","심사 재개 검토"));assert.ok(!byText(container,"button","승인 검토"));
+  // 보류는 최종 결정이 아니므로 심사 결정 단계에 멈춰 있고, 마지막 단계는 지급 그대로다.
+  const decisionStep=$(".review-tracking-steps li:nth-child(4)");
+  assert.ok(decisionStep.className.includes("step-held"));assert.ok(decisionStep.className.includes("step-current"));
+  assert.match(decisionStep.textContent,/보류 중 · 심사 재개 대기/);assert.ok(!decisionStep.textContent.includes("대기 중"));
+  assert.match($(".review-tracking-steps li:last-child").textContent,/^지급/);
   fx.on("POST","/api/insurance/admin/claims/101/resume",()=>{
     fx.always("GET","/api/insurance/admin/claims?limit=20",()=>json(200,page([CLAIM])));
     fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,DETAIL));
@@ -320,7 +347,8 @@ test("승인 가능 점수·지급표 금액 표시 후 승인하고 지급은 �
   assert.match($("dialog").textContent,/지급표 기준 금액/);
   await act(async()=>{setInput($("dialog textarea"),"산정 근거 확인");click($("dialog input[type=checkbox]"));});
   await press("dialog button","접수 승인 확정");
-  assert.ok(!$("dialog"));assert.match(container.textContent,/승인.*지급 대기/);assert.ok(!byText(container,"button","승인 검토"));
+  // 승인 204는 지급 완료가 아니다. 승인 완료와 지급 진행을 구분해 표시한다.
+  assert.ok(!$("dialog"));assert.match(container.textContent,/승인 완료/);assert.ok(!container.textContent.includes("보험금 지급이 완료됐어요"));assert.ok(!byText(container,"button","승인 검토"));
   assert.equal(fx.calls.filter(c=>c.method==="POST").length,1);assert.ok(!fx.calls.some(c=>/\/pay$/.test(c.url)));
 });
 test("기존 반려 확인 창은 이전 토큰을 보내고 409에서는 상태를 바꾸지 않음",async()=>{
@@ -368,7 +396,8 @@ test("승인 스냅샷이 없는 과거 승인 건은 지급표 금액이 달라
   fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,claim,review:{...review,amount:56920,ruleVersion:"payout-v2"}}));
   await go("#claims");await go("#payments/101");
   assert.equal($(".payment-amount-box strong").textContent,"미확인");assert.ok(!$(".payment-amount-box").textContent.includes("56,920"));
-  assert.ok(byText(container,"button","모의 지급 진행").disabled);assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
+  // 지급은 최종 승인 시 서버가 시작한다. 서버 접수 지급 화면에는 별도 지급 실행 버튼이 없다.
+  assert.ok(!byText(container,"button","모의 지급 진행"));assert.ok(!byText(container,"button","지급 실행"));assert.equal(fx.calls.filter(c=>c.method==="POST").length,0);
 });
 
 test("연간 잔여 한도가 작은 경우 차감된 승인 금액과 지급표 원래 금액을 함께 확인",async()=>{
@@ -399,4 +428,23 @@ test("도농 작업군만 있는 신규 접수도 상세와 작업명을 표시�
   assert.ok($(".review-workspace"));
   assert.match($(".review-work-facts").textContent,/노지 수확/);
   assert.ok(!container.textContent.includes("응답 내용을 확인하지 못했어요"));
+});
+
+test("서버 접수에 근무 좌표·선정 관측소가 있으면 자료 확인 단계를 완료로 표시하고 관측소 선정 시각을 사용",async()=>{
+  await mount("claims/101","");
+  const step=[...container.querySelectorAll(".review-tracking-steps li")].find(li=>li.textContent.includes("자료 확인"));
+  assert.ok(step.className.includes("step-done"));assert.match(step.textContent,/18:00/);assert.match(step.textContent,/근무·기상 자료 준비/);
+  assert.ok(!step.textContent.includes("대기 중"));assert.ok(!step.textContent.includes("모델 연동 대기"));
+  assert.match(byText(container,".customer-filters button","자료 확인 필요").textContent,/자료 확인 필요\s*0/);
+});
+test("선정 관측소가 없는 서버 접수만 자료 확인 필요로 분류",async()=>{
+  fx.always("GET","/api/insurance/admin/claims/101",()=>json(200,{...DETAIL,weatherStation:null}));
+  await mount("claims/101","");
+  const step=[...container.querySelectorAll(".review-tracking-steps li")].find(li=>li.textContent.includes("자료 확인"));
+  assert.ok(!step.className.includes("step-done"));
+  assert.match(byText(container,".customer-filters button","자료 확인 필요").textContent,/자료 확인 필요\s*1/);
+});
+test("심사 상세 하단에 접수 증빙 자료 영역을 표시하지 않음",async()=>{
+  await mount("claims/101","");
+  assert.ok(!container.textContent.includes("증빙 자료"));assert.ok(!fx.calls.some(call=>call.url.includes("/documents")));
 });

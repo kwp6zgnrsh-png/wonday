@@ -246,7 +246,7 @@ export function FarmJobList({ onRefresh, refreshDisabled = false, employer, serv
   );
 }
 
-export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount, salaryAccountContent, onEditProfile, registerSalaryAccount = false, logoutPending = false }: {
+export function FarmProfile({ displayName, employer, metrics, children, activeMetric, onMetricSelect, onManage, onCreate, onResumeManagement, onInsurance, onLogout, salaryAccount, onSaveSalaryAccount, salaryAccountContent, onBankingOpen, onEditProfile, registerSalaryAccount = false, logoutPending = false }: {
   onEditProfile?: (page: "이력서·경력" | "맞춤 설정" | "급여 수령 계좌") => void;
   registerSalaryAccount?: boolean;
   employer: boolean;
@@ -262,6 +262,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
   onLogout: () => void;
   logoutPending?: boolean;
   salaryAccountContent?: ReactNode;
+  onBankingOpen?: () => void;
   salaryAccount?: FarmSalaryAccount;
   onSaveSalaryAccount?: (value: FarmSalaryAccount | undefined) => void;
 }) {
@@ -351,15 +352,16 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           ))}
         </div>
       </section>
-      {!employer && <nav className="farm-profile-menu-grid" aria-label="MY 메뉴">
-        {([
+      {(!employer || onBankingOpen) && <nav className="farm-profile-menu-grid" aria-label="MY 메뉴">
+        {(employer ? [["salary", "급여 출금 계좌", "계좌 등록·관리", "bank"]] as const : [
           ["salary", "급여 수령 계좌", "계좌 등록·관리", "bank"],
           ["resume", "이력서·경력", "내 이력서 관리", "clipboard"],
           ["preferences", "맞춤 설정", "관심 조건 설정", "search"],
           ["insurance", "WONDAY 보험", "보험 서비스 보기", "shield"],
         ] as const).map(([key, label, description, icon]) => <button key={key} type="button"
-          aria-expanded={key === "insurance" ? undefined : profilePanel === key}
+          aria-expanded={key === "insurance" || key === 'salary' && onBankingOpen ? undefined : profilePanel === key}
           onClick={() => {
+            if (key === 'salary' && onBankingOpen) { onBankingOpen(); return; }
             if (key === "insurance") { onInsurance(); return; }
             setProfilePanel(key);
             if (key === "salary") onEditProfile?.("급여 수령 계좌");
@@ -381,7 +383,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           <strong>{label}</strong><small>{description}</small>
         </button>)}
       </nav>}
-      {!employer && <div className="farm-profile-salary-panel" hidden={profilePanel !== "salary"}>{salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} value={salaryAccount} onSave={onSaveSalaryAccount} />)}</div>}
+      {!employer && !onBankingOpen && <div className="farm-profile-salary-panel" hidden={profilePanel !== "salary"}>{salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} value={salaryAccount} onSave={onSaveSalaryAccount} />)}</div>}
       {employer ? <section className="farm-profile-section" aria-labelledby="farm-profile-work">
         <h3 id="farm-profile-work">공고 관리</h3>
         <FarmShortcuts items={[
@@ -390,7 +392,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           ["이력서 관리", "clipboard", onResumeManagement],
         ]} />
       </section> : <div ref={jobSection} id="farm-profile-content">{children}</div>}
-      {employer && (salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} employer value={salaryAccount} onSave={onSaveSalaryAccount} />))}
+      {employer && !onBankingOpen && (salaryAccountContent ?? (onSaveSalaryAccount && <FarmSalaryAccountCard initiallyEditing={registerSalaryAccount} employer value={salaryAccount} onSave={onSaveSalaryAccount} />))}
       <section className="farm-profile-section" aria-labelledby="farm-profile-services" hidden={!employer}>
         <h3 id="farm-profile-services">서비스 및 계정</h3>
         <div className="farm-profile-links">
