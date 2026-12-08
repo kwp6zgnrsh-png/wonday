@@ -346,3 +346,14 @@ export async function logoutBankCustomer(signal?: AbortSignal): Promise<void> {
     if (result.status !== 204) throw invalid();
   }, signal, { method: 'POST', headers: { [csrf.headerName]: csrf.token } });
 }
+
+export async function getBankHoneyBalance(expectedCustomerRef: string, signal?: AbortSignal): Promise<number> {
+  if (!uuid(expectedCustomerRef)) throw invalid();
+  return request('/honey/balance', async response => {
+    const value = await json(response);
+    if (response.status !== 200 || !object(value) || !uuid(value.customerRef) ||
+        !Number.isSafeInteger(value.balance) || Number(value.balance) < 0) throw invalid();
+    if (value.customerRef !== expectedCustomerRef) throw new BankingApiError('원뱅킹 로그인 계정이 변경됐어요. 다시 확인해 주세요.', 409, 'BANK_CUSTOMER_CHANGED');
+    return Number(value.balance);
+  }, signal);
+}

@@ -76,7 +76,7 @@ public class WonbankPremiumTransactionQueryClient {
 				requiredText(body, "sourceAccountRef"), requiredText(body, "destinationAccountRef"),
 				positiveLong(body, "amount"), requiredText(body, "currency"),
 				Status.valueOf(requiredText(body, "status")), nullableText(body, "failureCode"),
-				OffsetDateTime.parse(requiredText(body, "requestedAt")), nullableTime(body, "completedAt"));
+				OffsetDateTime.parse(requiredText(body, "requestedAt")), nullableTime(body, "completedAt"), PremiumPaymentAmounts.readHoney(body));
 		} catch (DateTimeException | IllegalArgumentException exception) {
 			throw invalidResponse();
 		}
@@ -86,7 +86,7 @@ public class WonbankPremiumTransactionQueryClient {
 		WonbankPremiumTransactionResponse response) {
 		String expectedBusinessReference = "premium:" + request.contractId() + ":" + request.installmentNumber();
 
-		if (!response.businessReference().equals(expectedBusinessReference) || response.amount() != request.amount()
+		if (!response.businessReference().equals(expectedBusinessReference) || response.amount() != request.amount() || response.honeyAmount() != request.honeyAmount()
 			|| !response.sourceAccountRef().equals(expectedSourceAccountRef)) {
 			throw invalidResponse();
 		}

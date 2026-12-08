@@ -39,7 +39,7 @@ public class PremiumPaymentCallbackService {
 
 		WonbankPremiumPaymentResponse response = new WonbankPremiumPaymentResponse(contractId, installmentNumber,
 			event.transactionRef(), event.sourceAccountRef(), event.destinationAccountRef(), event.amount(),
-			event.currency(), event.completedAt());
+			event.currency(), event.completedAt(), event.honeyAmount());
 
 		results.completeFromCallback(response);
 	}

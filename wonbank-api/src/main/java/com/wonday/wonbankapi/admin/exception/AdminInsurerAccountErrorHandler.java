@@ -14,7 +14,7 @@ import com.wonday.wonbankapi.admin.api.AdminInsurerAccountApi;
 import com.wonday.wonbankapi.admin.api.AdminInsurerOperatingAccountApi;
 import com.wonday.wonbankapi.insurer.exception.InsurerAccountConflictException;
 
-@RestControllerAdvice(assignableTypes = {AdminInsurerAccountApi.class, AdminInsurerOperatingAccountApi.class})
+@RestControllerAdvice(assignableTypes = {AdminInsurerAccountApi.class, AdminInsurerOperatingAccountApi.class, com.wonday.wonbankapi.admin.api.AdminRewardPoolAccountApi.class})
 public class AdminInsurerAccountErrorHandler {
 
 	@ExceptionHandler(ResponseStatusException.class)

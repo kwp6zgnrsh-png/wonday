@@ -1,3 +1,4 @@
+import { useBankHoneyBalance } from './useBankHoneyBalance';
 import artwork from './optimized-artwork.js';
 import partnerLogos from './partner-logos/optimized.js';
 const groupOfferArtwork={card:new URL('./honey-icons/offer-card.png',import.meta.url).href,inclusive:new URL('./honey-icons/offer-inclusive.png',import.meta.url).href};
@@ -69,8 +70,8 @@ const pointPartners = {
 const notices = {
   "전환 안내": "포인트 조회·전환 기능은 아직 연결되지 않았어요.",
   "ATM 출금 안내": "시연 화면의 ATM 출금 절차를 확인할 수 있어요.",
-  "출금하기": "꿀머니 조회·출금 기능은 아직 연결되지 않았어요.",
-  "선물하기": "꿀머니 조회·선물 기능은 아직 연결되지 않았어요.",
+  "출금하기": "꿀머니 출금 기능은 아직 준비 중이에요.",
+  "선물하기": "꿀머니 선물 기능은 아직 준비 중이에요.",
   "자유적금 보유": "시연 상태에서는 자유적금 가입이 필요해요. 실제 가입은 진행되지 않아요.",
   "내 계좌 입금": "보유한 꿀머니를 계좌에 입금하는 메뉴예요. 체험 화면에서는 입금이 진행되지 않아요.",
   "꿀머니 적립/사용안내": "꿀머니는 우리금융그룹에서 제공하는 통합 포인트예요. 이용 조건은 해당 서비스에서 확인할 수 있어요.",
@@ -91,6 +92,8 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
   };
   const honeyIcon=(kind,quick=false)=>h('img',{className:quick?'honey-quick-art':'honey-earn-art',src:honeyIconSources[kind],alt:'','aria-hidden':true});
   return function HoneyPick({ name, onBack }) {
+    const honey = useBankHoneyBalance();
+    const balanceText = honey.loading ? "조회 중…" : honey.balance === null ? "조회 필요" : honey.balance.toLocaleString("ko-KR") + " P";
     const [tab, setTab] = useState("꿀 Pick");
     const [offer, setOffer] = useState("증권");
     const [banner, setBanner] = useState(0);
@@ -362,7 +365,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
 
     function atmUsage() {
       return h("main", { className: "honey-scroll honey-usage-content" }, [
-        usageBalance([["내 꿀머니", "미연동"], ["오늘 출금 가능 꿀머니", "미연동"]]),
+        usageBalance([["내 꿀머니", balanceText], ["오늘 출금 가능 꿀머니", "미연동"]]),
         h("section", { className: "honey-atm-guide" }, [
           h("h2", {}, "우리은행 ATM 이용 방법"),
           h("ol", {}, [
@@ -387,7 +390,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
 
     function giftUsage() {
       return h("main", { className: "honey-scroll honey-usage-content" }, [
-        usageBalance([["내 꿀머니", "미연동"], ["선물할 수 있는 꿀머니", "미연동"]]),
+        usageBalance([["내 꿀머니", balanceText], ["선물할 수 있는 꿀머니", "미연동"]]),
         h("section", { className: "honey-gift-guide" }, [
           h("span", { "aria-hidden": true }, "🎁"),
           h("h2", {}, "꿀머니를 선물해 보세요"),
@@ -662,8 +665,12 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
             h("img", { className: "honey-mascot", src: new URL("./honey-mascot.png", import.meta.url).href, alt: "", "aria-hidden": true }),
             h("div", {}, [
               h("p", {}, [name ? name + "님의" : "고객님의", h("br", {}), "꿀단지는 달콤해지는 중"]),
-              h("strong", {}, "미연동"),
+              h("strong", { className: "honey-wallet-balance", "aria-live": "polite" }, balanceText),
             ]),
+          ]),
+          h("div", { className: "honey-wallet-status" }, [
+            h("button", { type: "button", "data-banking-available": true, className: "honey-wallet-refresh", disabled: honey.loading, onClick: () => void honey.refresh() }, "잔액 새로고침"),
+            honey.error && h("p", { role: "alert" }, honey.error),
           ]),
           h("div", { className: "honey-quick" }, [
             h("button", { type: "button", className: "honey-attention", onClick: openPointConversion }, [honeyIcon("points",true), "다른 포인트 전환"]),
@@ -672,7 +679,7 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
           h("button", { type: "button", ref: usageTrigger, className: "honey-tip", onClick: openUsage, "aria-haspopup": "dialog", "aria-expanded": usageOpen }, [h("b", {}, "Tip"), "꿀머니, 이렇게도 쓸 수 있어요", h("span", { "aria-hidden": true }, "›")]),
         ]),
         h("section", { className: "honey-section" }, [
-          h("div", { className: "honey-section-heading" }, [h("h2", {}, "우리, 꿀 따러가요"), action("꿀머니 적립/사용안내", "", "ⓘ 꿀머니 적립/사용안내")]),
+          h("div", { className: "honey-section-heading" }, [h("h2", {}, "WON데이 서비스 바로가기"), action("꿀머니 적립/사용안내", "", "ⓘ 꿀머니 적립/사용안내")]),
           h("div", { className: "honey-earn" }, [
             h("div", { className: "honey-earn-row honey-earn-row--wonday" }, [
               honeyIcon("insurance"),
@@ -680,14 +687,14 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
               h("button", {
                 type: "button", className: "honey-get", "aria-label": "WONDAY 보험 가입하기",
                 onClick: () => window.parent.postMessage({ type: "wonday:open-insurance" }, window.location.origin),
-              }, "Get 꿀"),
+              }, "바로가기"),
             ]),
             h("div", { className: "honey-earn-row" }, [
               honeyIcon("salary"),
               h("strong", {}, "우리은행 급여 계좌 등록하기"),
               h("button", { type: "button", className: "honey-get honey-get--salary", "aria-label": "우리은행 급여 계좌 등록하기",
                 onClick: () => window.parent.postMessage({ type: "wonday:register-salary-account" }, window.location.origin),
-              }, "Get 꿀"),
+              }, "바로가기"),
             ]),
             ...[["game", "게임 한 판, 꿀 한 스푼"],
             ["attendance", "출첵, 광고보고 꿀 받기"],

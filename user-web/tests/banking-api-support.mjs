@@ -11,7 +11,9 @@ export function installBankingFetch({ authenticated = true } = {}) {
   const api = installFetch();
   let member = authenticated ? BANK_CUSTOMER : null;
   let accounts = [BANK_ACCOUNT];
+  let honeyBalance = 0;
   api.always('GET', '/api/wonbank/auth/me', () => json(member ? 200 : 401, member ?? {}));
+  api.always('GET', '/api/wonbank/honey/balance', () => json(member ? 200 : 401, member ? { customerRef: member.customerRef, balance: honeyBalance } : {}));
   api.always('GET', '/api/wonbank/accounts', () => json(200, accounts));
   api.always('GET', '/api/wonbank/notifications/unread-count', () => json(200, { unreadCount: 0 }));
   api.always('GET', `/api/wonbank/accounts/${BANK_ACCOUNT.accountRef}/transactions?size=20`, () => json(200, { transactions: BANK_TRANSACTIONS, nextCursor: null, hasNext: false }));
@@ -23,5 +25,5 @@ export function installBankingFetch({ authenticated = true } = {}) {
     return empty(204);
   });
   api.always('POST', '/api/wonbank/auth/logout', () => { member = null; return empty(204); });
-  return { api, setMember(value) { member = value; }, setAccounts(value) { accounts = value; } };
+  return { api, setHoneyBalance(value) { honeyBalance = value; }, setMember(value) { member = value; }, setAccounts(value) { accounts = value; } };
 }

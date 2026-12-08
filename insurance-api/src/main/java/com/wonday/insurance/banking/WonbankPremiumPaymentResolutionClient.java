@@ -97,7 +97,7 @@ public class WonbankPremiumPaymentResolutionClient {
 			positiveLong(body, "installmentNumber"), requiredText(body, "transactionRef"),
 			requiredText(body, "sourceAccountRef"), requiredText(body, "insurerAccountRef"),
 			positiveLong(body, "amount"), requiredText(body, "currency"),
-			OffsetDateTime.parse(requiredText(body, "completedAt")));
+			OffsetDateTime.parse(requiredText(body, "completedAt")), PremiumPaymentAmounts.readHoney(body));
 	}
 
 	private void validateMatches(WonbankPremiumPaymentRequest request, String expectedSourceAccountRef,
@@ -110,7 +110,7 @@ public class WonbankPremiumPaymentResolutionClient {
 		if (response.status() == Status.PAID) {
 			WonbankPremiumPaymentResponse payment = response.payment();
 
-			if (payment == null || payment.amount() != request.amount() || !payment.sourceAccountRef()
+			if (payment == null || payment.amount() != request.amount() || payment.honeyAmount() != request.honeyAmount() || !payment.sourceAccountRef()
 				.equals(expectedSourceAccountRef)) {
 				throw invalidResponse();
 			}

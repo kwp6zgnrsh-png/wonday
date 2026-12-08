@@ -61,6 +61,9 @@ wonbank:
     code-hmac-key: ${WONBANK_ONE_WON_CODE_HMAC_KEY}
     source-account-ref: ${WONBANK_ONE_WON_SOURCE_ACCOUNT_REF:}
 
+  honey:
+    funding-account-ref: ${WONBANK_HONEY_FUNDING_ACCOUNT_REF:}
+
   insurer:
     operating-account-ref: ${WONBANK_INSURER_OPERATING_ACCOUNT_REF:}
 

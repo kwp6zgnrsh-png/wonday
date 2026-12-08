@@ -11,7 +11,11 @@ import org.jspecify.annotations.Nullable;
 public record WonbankPremiumTransactionResponse(String transactionRef, String transactionType, String businessReference,
 												String sourceAccountRef, String destinationAccountRef, long amount,
 												String currency, Status status, @Nullable String failureCode,
-												OffsetDateTime requestedAt, @Nullable OffsetDateTime completedAt) {
+												OffsetDateTime requestedAt, @Nullable OffsetDateTime completedAt, long honeyAmount) {
+
+	public WonbankPremiumTransactionResponse(String transactionRef, String transactionType, String businessReference, String sourceAccountRef, String destinationAccountRef, long amount, String currency, Status status, String failureCode, OffsetDateTime requestedAt, OffsetDateTime completedAt) {
+		this(transactionRef, transactionType, businessReference, sourceAccountRef, destinationAccountRef, amount, currency, status, failureCode, requestedAt, completedAt, 0L);
+	}
 
 	public enum Status {
 		REQUESTED, PROCESSING, SUCCEEDED, FAILED
@@ -22,6 +26,9 @@ public record WonbankPremiumTransactionResponse(String transactionRef, String tr
 	private static final LocalDateTime MYSQL_MAX = LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999_999_000);
 
 	public WonbankPremiumTransactionResponse {
+		if (honeyAmount < 0 || honeyAmount > amount) {
+			throw new IllegalArgumentException("수납 꿀머니 금액이 올바르지 않습니다.");
+		}
 		transactionRef = WonbankPremiumPaymentRequest.canonicalUuid(transactionRef);
 
 		sourceAccountRef = WonbankPremiumPaymentRequest.canonicalUuid(sourceAccountRef);

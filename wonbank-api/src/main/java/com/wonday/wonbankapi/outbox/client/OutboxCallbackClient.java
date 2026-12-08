@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.wonday.wonbankapi.idempotency.entity.IdempotencyRequest.ClientService;
 import com.wonday.wonbankapi.outbox.config.OutboxCallbackSettings;
 import com.wonday.wonbankapi.outbox.config.OutboxCallbackSettings.CallbackTarget;
 import com.wonday.wonbankapi.outbox.dto.ClaimedOutboxEvent;
@@ -80,7 +81,7 @@ public class OutboxCallbackClient {
 			throw new OutboxDeliveryException("INVALID_EVENT_PAYLOAD", "이벤트 본문을 해석할 수 없습니다.", exception);
 		}
 
-		if (body == null || body.schemaVersion() != 1 || !Objects.equals(body.eventRef(), claimed.eventRef())
+		if (body == null || !validSchema(body) || !Objects.equals(body.eventRef(), claimed.eventRef())
 			|| !OutboxEvent.TRANSACTION_SUCCEEDED.equals(body.eventType()) || !Objects.equals(body.eventType(),
 			claimed.eventType()) || body.status() != Status.SUCCEEDED || body.clientService() == null
 			|| body.transactionType() == null || body.amount() <= 0 || !"KRW".equals(body.currency())
@@ -106,6 +107,13 @@ public class OutboxCallbackClient {
 		}
 
 		return body;
+	}
+
+	private boolean validSchema(TransactionSucceededEvent body) {
+		return (body.schemaVersion() == 1 && body.honeyAmount() == 0)
+			|| (body.schemaVersion() == 2 && body.clientService() == ClientService.INSURANCE
+				&& body.transactionType() == TransactionType.PREMIUM
+				&& body.honeyAmount() > 0 && body.honeyAmount() <= body.amount());
 	}
 
 	private void send(ClaimedOutboxEvent claimed, CallbackTarget target) {

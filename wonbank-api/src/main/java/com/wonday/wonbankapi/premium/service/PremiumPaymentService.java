@@ -27,6 +27,8 @@ public class PremiumPaymentService {
 
 	public static final String OPERATION = "PREMIUM_PAYMENT";
 
+	private static final String FINGERPRINT_V4 = "wonbank:idempotency:premium-payment:v4";
+
 	private static final String FINGERPRINT_V3 = "wonbank:idempotency:premium-payment:v3";
 
 	private static final String FINGERPRINT_V2 = "wonbank:idempotency:premium-payment:v2";
@@ -60,11 +62,14 @@ public class PremiumPaymentService {
 	}
 
 	private String calculateFingerprint(PremiumPaymentRequest request) {
-		MessageDigest digest = createRequestDigest(request, FINGERPRINT_V3);
+		MessageDigest digest = createRequestDigest(request, request.honeyAmount() == 0 ? FINGERPRINT_V3 : FINGERPRINT_V4);
 
 		updateField(digest, Long.toString(request.attemptNumber()));
 		updateField(digest, Long.toString(request.amount()));
 		updateField(digest, "KRW");
+		if (request.honeyAmount() != 0) {
+			updateField(digest, Long.toString(request.honeyAmount()));
+		}
 
 		return finish(digest);
 	}
@@ -72,7 +77,7 @@ public class PremiumPaymentService {
 	// 과거 형식에는 시도 번호가 없으므로 최초 시도에만 대응한다.
 	private boolean matchesLegacyFingerprint(PremiumPaymentRequest request, String storedFingerprint,
 		String storedPayload) {
-		if (request.attemptNumber() != 1L) {
+		if (request.honeyAmount() != 0 || request.attemptNumber() != 1L) {
 			return false;
 		}
 

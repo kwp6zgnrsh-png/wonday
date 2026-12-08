@@ -59,7 +59,7 @@ public class PremiumPaymentControlService {
 			entityManager.refresh(control, LockModeType.PESSIMISTIC_WRITE);
 		} else {
 			control = PremiumPaymentControl.create(request.contractId(), request.installmentNumber(),
-				request.externalMemberId(), request.amount(), nowUtc());
+				request.externalMemberId(), request.amount(), nowUtc(), request.honeyAmount());
 
 			// 최초 INSERT의 유일성 제약으로 동시 생성을 직렬화한다.
 			// 생성 경합으로 실패하면 현재 트랜잭션을 롤백해야 한다.
@@ -67,7 +67,7 @@ public class PremiumPaymentControlService {
 		}
 
 		if (!control.getExternalMemberId().equals(request.externalMemberId())
-			|| control.getAmount() != request.amount()) {
+			|| control.getAmount() != request.amount() || control.getHoneyAmount() != request.honeyAmount()) {
 			throw conflict();
 		}
 

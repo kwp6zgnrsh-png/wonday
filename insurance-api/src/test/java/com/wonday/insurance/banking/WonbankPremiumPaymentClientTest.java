@@ -96,7 +96,9 @@ class WonbankPremiumPaymentClientTest {
 
 		JsonNode sent = objectMapper.readTree(body.getValue());
 
-		assertThat(sent.size()).isEqualTo(6);
+		assertThat(sent.size()).isEqualTo(7);
+		assertThat(sent.get("honeyAmount").isIntegralNumber()).isTrue();
+		assertThat(sent.get("honeyAmount").longValue()).isZero();
 		assertThat(sent.get("attemptNumber").isIntegralNumber()).isTrue();
 		assertThat(sent.get("attemptNumber").longValue()).isEqualTo(1L);
 		assertThat(sent.get("contractId").isIntegralNumber()).isTrue();

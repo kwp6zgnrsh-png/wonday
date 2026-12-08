@@ -86,7 +86,7 @@ public class InternalTransactionQueryService {
 		return new InternalTransactionResponse(transaction.getTransactionRef(), transaction.getTransactionType(),
 			transaction.getBusinessReference(), sourceAccountRef, destinationAccountRef, transaction.getAmount(),
 			transaction.getCurrency(), transaction.getStatus(), transaction.getFailureCode(),
-			toKoreaTime(transaction.getRequestedAt()), toKoreaTime(transaction.getCompletedAt()));
+			toKoreaTime(transaction.getRequestedAt()), toKoreaTime(transaction.getCompletedAt()), transaction.getHoneyAmount());
 	}
 
 	private void requireService(ServiceCode actual, ServiceCode expected) {

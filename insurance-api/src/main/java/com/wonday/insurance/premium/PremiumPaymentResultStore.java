@@ -45,7 +45,7 @@ class PremiumPaymentResultStore {
 
 		PremiumPaymentReceipt receipt = new PremiumPaymentReceipt(response.contractId(), response.installmentNumber(),
 			response.transactionRef(), response.sourceAccountRef(), response.insurerAccountRef(), response.amount(),
-			response.currency(), toUtc(response.completedAt()));
+			response.currency(), toUtc(response.completedAt()), response.honeyAmount());
 
 		return completeInternal(plan, receipt);
 	}
@@ -60,14 +60,14 @@ class PremiumPaymentResultStore {
 		String businessReference = "premium:" + request.contractId() + ":" + request.installmentNumber();
 
 		if (response.status() != WonbankPremiumTransactionResponse.Status.SUCCEEDED || !businessReference.equals(
-			response.businessReference()) || response.amount() != request.amount() || !plan.sourceAccountRef()
+			response.businessReference()) || response.amount() != request.amount() || response.honeyAmount() != request.honeyAmount() || !plan.sourceAccountRef()
 			.equals(response.sourceAccountRef()) || response.completedAt() == null) {
 			throw invalidResponse();
 		}
 
 		PremiumPaymentReceipt receipt = new PremiumPaymentReceipt(request.contractId(), request.installmentNumber(),
 			response.transactionRef(), response.sourceAccountRef(), response.destinationAccountRef(), response.amount(),
-			response.currency(), toUtc(response.completedAt()));
+			response.currency(), toUtc(response.completedAt()), response.honeyAmount());
 
 		return completeInternal(plan, receipt);
 	}
@@ -149,7 +149,7 @@ class PremiumPaymentResultStore {
 
 		PremiumPaymentReceipt receipt = new PremiumPaymentReceipt(response.contractId(), response.installmentNumber(),
 			response.transactionRef(), response.sourceAccountRef(), response.insurerAccountRef(), response.amount(),
-			response.currency(), toUtc(response.completedAt()));
+			response.currency(), toUtc(response.completedAt()), response.honeyAmount());
 
 		// 기존 청구의 금액·출금 계좌·성공 결과를 엔티티에서 대조한다.
 		bill.completeFromCallback(receipt, nowUtc());
@@ -224,7 +224,8 @@ class PremiumPaymentResultStore {
 		entityManager.refresh(bill, LockModeType.PESSIMISTIC_WRITE);
 
 		if (!Objects.equals(bill.getId(), plan.billId()) || bill.getPaymentAttemptNumber() != request.attemptNumber()
-			|| bill.getAmount() != request.amount() || !request.externalMemberId().equals(bill.getExternalMemberId())
+			|| bill.getHoneyAmount() != request.honeyAmount() || bill.getAmount() != request.amount()
+			|| !request.externalMemberId().equals(bill.getExternalMemberId())
 			|| !request.grantRef().equals(bill.getGrantRef()) || !plan.sourceAccountRef()
 			.equals(bill.getSourceAccountRef())) {
 			throw contextChanged();
@@ -298,7 +299,7 @@ class PremiumPaymentResultStore {
 		WonbankPremiumPaymentRequest request = plan.request();
 
 		if (response.contractId() != request.contractId() || response.installmentNumber() != request.installmentNumber()
-			|| response.amount() != request.amount() || !plan.sourceAccountRef().equals(response.sourceAccountRef())) {
+			|| response.amount() != request.amount() || response.honeyAmount() != request.honeyAmount() || !plan.sourceAccountRef().equals(response.sourceAccountRef())) {
 			throw invalidResponse();
 		}
 	}

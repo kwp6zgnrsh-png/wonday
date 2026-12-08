@@ -15,6 +15,11 @@ import com.wonday.wonbankapi.premium.api.PremiumPaymentApi;
 @RestControllerAdvice(assignableTypes = PremiumPaymentApi.class)
 public class PremiumPaymentErrorHandler {
 
+	@ExceptionHandler(PremiumPaymentBalanceException.class)
+	public ResponseEntity<ApiError> insufficientBalance(PremiumPaymentBalanceException exception) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(exception.code(), exception.getReason()));
+	}
+
 	@ExceptionHandler(ResponseStatusException.class)
 	public ResponseEntity<ApiError> expected(ResponseStatusException exception) {
 		String code = switch (exception.getStatusCode().value()) {

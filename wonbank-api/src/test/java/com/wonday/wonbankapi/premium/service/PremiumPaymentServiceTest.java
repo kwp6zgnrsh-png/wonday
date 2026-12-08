@@ -328,6 +328,34 @@ class PremiumPaymentServiceTest {
 		assertThatThrownBy(() -> service.pay(ServiceCode.INSURANCE, REQUEST)).isSameAs(failure);
 	}
 
+	@Test
+	@DisplayName("꿀머니 사용액을 바꾸면 같은 업무 키에도 서로 다른 지문이 생성된다")
+	void bindsHoneyAmountToFingerprint() {
+		returnStoredResponse();
+		for (long honey : new long[] {0L, 3_000L, 4_000L, 10_000L}) {
+			service.pay(ServiceCode.INSURANCE,
+				new PremiumPaymentRequest(123L, 1L, "42", GRANT_REF, 10_000L, 1L, honey));
+		}
+		ArgumentCaptor<String> fingerprints = ArgumentCaptor.forClass(String.class);
+		verify(idempotencyService, times(4)).execute(eq(ClientService.INSURANCE), eq("PREMIUM_PAYMENT"),
+			eq(BUSINESS_REFERENCE), fingerprints.capture(), any(), any());
+		assertThat(fingerprints.getAllValues()).doesNotHaveDuplicates();
+		assertThat(fingerprints.getAllValues().get(0)).isEqualTo(FINGERPRINT_V3_ATTEMPT_1);
+		// Python hashlib로 별도 계산한 v4 지문.
+		assertThat(fingerprints.getAllValues().get(1))
+			.isEqualTo("346998982c24f19e509e3d32de91c57be625e22a7c0668733f54c101c0b37bec");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {FINGERPRINT_V1, FINGERPRINT_V2, FINGERPRINT_V3_ATTEMPT_1})
+	@DisplayName("꿀머니 요청은 과거 현금 납부 응답을 재사용하지 않는다")
+	void neverMatchesCashLegacyForHoney(String storedFingerprint) {
+		BiPredicate<String, String> matcher = captureLegacyMatcher(
+			new PremiumPaymentRequest(123L, 1L, "42", GRANT_REF, 10_000L, 1L, 3_000L));
+		assertThat(matcher.test(storedFingerprint, STORED_PAYLOAD)).isFalse();
+		verifyNoInteractions(processor, objectMapper);
+	}
+
 	private BiPredicate<String, String> captureLegacyMatcher(PremiumPaymentRequest request) {
 		returnStoredResponse();
 

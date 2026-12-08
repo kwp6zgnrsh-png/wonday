@@ -70,7 +70,7 @@ public class WonbankPremiumPaymentClient {
 				positiveLong(body, "installmentNumber"), requiredText(body, "transactionRef"),
 				requiredText(body, "sourceAccountRef"), requiredText(body, "insurerAccountRef"),
 				positiveLong(body, "amount"), requiredText(body, "currency"),
-				OffsetDateTime.parse(requiredText(body, "completedAt")));
+				OffsetDateTime.parse(requiredText(body, "completedAt")), PremiumPaymentAmounts.readHoney(body));
 		} catch (DateTimeException | IllegalArgumentException exception) {
 			throw invalidResponse();
 		}
@@ -79,7 +79,7 @@ public class WonbankPremiumPaymentClient {
 	private void validateMatches(WonbankPremiumPaymentRequest request, String expectedSourceAccountRef,
 		WonbankPremiumPaymentResponse response) {
 		if (response.contractId() != request.contractId() || response.installmentNumber() != request.installmentNumber()
-			|| response.amount() != request.amount() || !response.sourceAccountRef().equals(expectedSourceAccountRef)) {
+			|| response.amount() != request.amount() || response.honeyAmount() != request.honeyAmount() || !response.sourceAccountRef().equals(expectedSourceAccountRef)) {
 			throw invalidResponse();
 		}
 	}
@@ -108,6 +108,15 @@ public class WonbankPremiumPaymentClient {
 
 		if (status == 400 && "INVALID_REQUEST".equals(code)) {
 			return failure(Reason.INVALID_REQUEST);
+		}
+
+		if (status == 409) {
+			switch (code) {
+				case "PREMIUM_PAYMENT_INSUFFICIENT_CASH" -> throw failure(Reason.INSUFFICIENT_CASH);
+				case "PREMIUM_PAYMENT_INSUFFICIENT_HONEY" -> throw failure(Reason.INSUFFICIENT_HONEY);
+				case "PREMIUM_PAYMENT_INSUFFICIENT_FUNDING" -> throw failure(Reason.INSUFFICIENT_FUNDING);
+				default -> { }
+			}
 		}
 
 		if (status == 409 && "PREMIUM_PAYMENT_CONFLICT".equals(code)) {

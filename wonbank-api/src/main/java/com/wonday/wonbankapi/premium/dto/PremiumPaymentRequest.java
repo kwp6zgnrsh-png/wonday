@@ -3,6 +3,7 @@ package com.wonday.wonbankapi.premium.dto;
 import java.util.UUID;
 
 import com.wonday.wonbankapi.funding.dto.deserializer.StrictLongDeserializer;
+import com.wonday.wonbankapi.premium.dto.deserializer.PremiumHoneyAmountDeserializer;
 import com.wonday.wonbankapi.premium.dto.deserializer.PremiumPaymentAttemptNumberDeserializer;
 
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -22,7 +23,10 @@ public record PremiumPaymentRequest(
 	long amount,
 
 	@JsonDeserialize(using = PremiumPaymentAttemptNumberDeserializer.class)
-	long attemptNumber
+	long attemptNumber,
+
+	@JsonDeserialize(using = PremiumHoneyAmountDeserializer.class)
+	long honeyAmount
 ) {
 
 	public PremiumPaymentRequest {
@@ -67,6 +71,10 @@ public record PremiumPaymentRequest(
 			);
 		}
 
+		if (honeyAmount < 0 || honeyAmount > amount) {
+			throw new IllegalArgumentException("사용 꿀머니는 0 이상 보험료 이하여야 합니다.");
+		}
+
 		if (attemptNumber <= 0) {
 			throw new IllegalArgumentException(
 				"출금 시도 번호는 양수여야 합니다."
@@ -90,6 +98,16 @@ public record PremiumPaymentRequest(
 			amount,
 			1L
 		);
+	}
+
+	// 기존 시도 번호 지정 호출은 현금 전액 납부다.
+	public PremiumPaymentRequest(long contractId, long installmentNumber, String externalMemberId,
+		String grantRef, long amount, long attemptNumber) {
+		this(contractId, installmentNumber, externalMemberId, grantRef, amount, attemptNumber, 0L);
+	}
+
+	public long cashAmount() {
+		return amount - honeyAmount;
 	}
 
 	public String businessReference() {

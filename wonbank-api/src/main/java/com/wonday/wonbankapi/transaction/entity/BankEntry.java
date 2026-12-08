@@ -55,6 +55,19 @@ public class BankEntry {
 		return create(transaction, false, recordedAt);
 	}
 
+	public static BankEntry honeyFundingDebit(BankTransaction transaction, LocalDateTime recordedAt) {
+		// 공통 성공 상태·시간 검증을 거친 뒤 정산 재원 출금으로 전환한다.
+		BankEntry entry = create(transaction, false, recordedAt);
+		if (transaction.getTransactionType() != TransactionType.PREMIUM || transaction.getHoneyAmount() <= 0
+			|| transaction.getHoneyFundingAccountId() == null) {
+			throw new IllegalArgumentException("꿀머니를 사용하는 보험료 거래가 필요합니다.");
+		}
+		entry.entryNo = 3;
+		entry.accountId = transaction.getHoneyFundingAccountId();
+		entry.amountSigned = -transaction.getHoneyAmount();
+		return entry;
+	}
+
 	private static BankEntry create(BankTransaction transaction, boolean debit, LocalDateTime recordedAt) {
 		Objects.requireNonNull(transaction, "거래가 필요합니다.");
 
@@ -101,7 +114,12 @@ public class BankEntry {
 
 		entry.currency = transaction.getCurrency();
 
-		entry.amountSigned = debit ? -transaction.getAmount() : transaction.getAmount();
+		long debitAmount = transaction.getTransactionType() == TransactionType.PREMIUM
+			? transaction.getCashAmount() : transaction.getAmount();
+		if (debit && debitAmount <= 0) {
+			throw new IllegalArgumentException("현금 출금액이 없는 거래는 고객 출금 원장을 생성하지 않습니다.");
+		}
+		entry.amountSigned = debit ? -debitAmount : transaction.getAmount();
 
 		entry.recordedAt = normalizedTime;
 

@@ -84,6 +84,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/banking/accounts").hasRole("WORKER")
 				.requestMatchers(HttpMethod.PUT, "/api/banking/accounts/{purpose}").hasRole("WORKER")
 				.requestMatchers(HttpMethod.DELETE, "/api/banking/accounts/{purpose}").hasRole("WORKER")
+				.requestMatchers(HttpMethod.GET, "/api/banking/honey/balance").hasRole("WORKER")
 				.requestMatchers(HttpMethod.GET, "/api/contracts/{contractId}/premium-bills").hasRole("WORKER")
 				.requestMatchers(HttpMethod.POST, "/api/contracts/{contractId}/premium-bills").hasRole("WORKER")
 				.requestMatchers(HttpMethod.POST, "/api/contracts/{contractId}/premium-payments/{installmentNumber}").hasRole("WORKER")

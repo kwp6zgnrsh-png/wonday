@@ -78,6 +78,12 @@ class PremiumBill {
 	@Column(name = "requested_at")
 	private LocalDateTime requestedAt;
 
+	// null은 아직 고객이 납부 구성을 선택하지 않은 청구다.
+	// 동의 교체로 READY로 돌아가도 최초 선택은 유지한다.
+	@Nullable
+	@Column(name = "honey_amount")
+	private Long selectedHoneyAmount;
+
 	@Column(name = "payment_attempt_number", nullable = false)
 	private long paymentAttemptNumber = 1L;
 
@@ -204,6 +210,29 @@ class PremiumBill {
 
 	void startPayment(String externalMemberId, String sourceAccountRef, String grantRef, String leaseToken,
 		LocalDateTime leaseUntilUtc, LocalDateTime nowUtc) {
+		startPayment(externalMemberId, sourceAccountRef, grantRef, leaseToken, leaseUntilUtc, nowUtc, getHoneyAmount());
+	}
+
+	long getHoneyAmount() {
+		return selectedHoneyAmount == null ? 0L : selectedHoneyAmount;
+	}
+
+	long getCashAmount() {
+		return amount - getHoneyAmount();
+	}
+
+	void validateHoneySelection(long honeyAmount) {
+		if (honeyAmount < 0 || honeyAmount > amount) {
+			throw new IllegalArgumentException("사용 꿀머니는 0 이상 보험료 이하여야 합니다.");
+		}
+		if (selectedHoneyAmount != null && selectedHoneyAmount.longValue() != honeyAmount) {
+			throw new IllegalStateException("이미 시작한 납부의 꿀머니 사용액은 변경할 수 없습니다.");
+		}
+	}
+
+	void startPayment(String externalMemberId, String sourceAccountRef, String grantRef, String leaseToken,
+		LocalDateTime leaseUntilUtc, LocalDateTime nowUtc, long honeyAmount) {
+		validateHoneySelection(honeyAmount);
 		LocalDateTime now = normalizeTime(nowUtc);
 
 		if (status != Status.READY) {
@@ -235,6 +264,7 @@ class PremiumBill {
 		}
 
 		// 검증이 모두 끝난 뒤 한 번에 상태를 변경한다.
+		this.selectedHoneyAmount = honeyAmount;
 		this.externalMemberId = memberId;
 		this.sourceAccountRef = accountRef;
 		this.grantRef = normalizedGrantRef;
@@ -437,7 +467,7 @@ class PremiumBill {
 
 	private void validateReceipt(PremiumPaymentReceipt receipt) {
 		if (receipt.contractId() != contractId || receipt.installmentNumber() != installmentNumber
-			|| receipt.amount() != amount || !receipt.currency().equals(currency) || !receipt.sourceAccountRef()
+			|| receipt.honeyAmount() != getHoneyAmount() || receipt.amount() != amount || !receipt.currency().equals(currency) || !receipt.sourceAccountRef()
 			.equals(sourceAccountRef)) {
 			throw new IllegalArgumentException("수납 완료 결과가 청구 요청과 일치하지 않습니다.");
 		}

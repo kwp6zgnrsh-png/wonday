@@ -7,9 +7,16 @@ import java.util.UUID;
 
 /* kwp6zgnrsh */
 record PremiumPaymentReceipt(long contractId, long installmentNumber, String transactionRef, String sourceAccountRef,
-							 String insurerAccountRef, long amount, String currency, LocalDateTime completedAtUtc) {
+							 String insurerAccountRef, long amount, String currency, LocalDateTime completedAtUtc, long honeyAmount) {
+
+	PremiumPaymentReceipt(long contractId, long installmentNumber, String transactionRef, String sourceAccountRef, String insurerAccountRef, long amount, String currency, LocalDateTime completedAtUtc) {
+		this(contractId, installmentNumber, transactionRef, sourceAccountRef, insurerAccountRef, amount, currency, completedAtUtc, 0L);
+	}
 
 	PremiumPaymentReceipt {
+		if (honeyAmount < 0 || honeyAmount > amount) {
+			throw new IllegalArgumentException("수납 꿀머니 금액이 올바르지 않습니다.");
+		}
 		if (contractId <= 0 || installmentNumber < 1 || installmentNumber > 12 || amount <= 0 || !"KRW".equals(
 			currency)) {
 			throw new IllegalArgumentException("올바른 보험료 수납 완료 정보가 필요합니다.");

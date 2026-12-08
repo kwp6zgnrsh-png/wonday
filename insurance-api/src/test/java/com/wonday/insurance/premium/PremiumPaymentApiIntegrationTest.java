@@ -177,6 +177,118 @@ class PremiumPaymentApiIntegrationTest extends WonbankEnabledIntegrationTestSupp
 			""", memberId, memberLinkId, ACCOUNT_REF, GRANT_REF, accepted, accepted);
 	}
 
+	@ParameterizedTest
+	@ValueSource(longs = {0L, 3_000L, 11_600L})
+	@DisplayName("꿀머니 선택을 수납 요청과 완료 응답에 반영하고 입력 생략 재요청에도 보존한다")
+	void paysSelectedHoney(long honey) throws Exception {
+		stubPostSuccess();
+		payWithSelection("{\"honeyAmount\":" + honey + "}").andExpect(status().isOk())
+			.andExpect(jsonPath("$.honeyAmount").value(honey))
+			.andExpect(jsonPath("$.cashAmount").value(11_600L - honey));
+		assertThat(row().get("honey_amount")).isEqualTo(honey);
+		pay(memberSession).andExpect(status().isOk()).andExpect(jsonPath("$.honeyAmount").value(honey));
+		long changed = honey == 0 ? 1L : 0L;
+		payWithSelection("{\"honeyAmount\":" + changed + "}").andExpect(status().isConflict());
+		verify(http, times(1)).post(eq(BANK_POST), anyString());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"{}", "null", "[]", "{\"honeyAmount\":null}", "{\"honeyAmount\":-1}",
+		"{\"honeyAmount\":11601}", "{\"honeyAmount\":1.0}", "{\"honeyAmount\":\"1\"}",
+		"{\"honeyAmount\":0,\"amount\":1}"})
+	@DisplayName("잘못된 선택 JSON은 출금 요청과 청구 변경 없이 거절한다")
+	void rejectsInvalidSelectionBody(String body) throws Exception {
+		Map<String, Object> before = row();
+		payWithSelection(body).andExpect(status().isBadRequest());
+		assertThat(row()).isEqualTo(before);
+		verify(http, never()).post(eq(BANK_POST), anyString());
+	}
+
+	@Test
+	@DisplayName("꿀머니 납부 응답이 유실되면 같은 사용액의 조회 결과로 완료한다")
+	void recoversHoneyAfterTimeout() throws Exception {
+		stubPostTimeout();
+		stubFound(3_000L);
+		payWithSelection("{\"honeyAmount\":3000}").andExpect(status().isOk())
+			.andExpect(jsonPath("$.honeyAmount").value(3000)).andExpect(jsonPath("$.cashAmount").value(8600));
+		assertThat(row().get("status")).isEqualTo("PAID");
+	}
+
+	@Test
+	@DisplayName("총액이 같아도 이전 현금 조회 결과로 꿀머니 납부를 완료하지 않는다")
+	void rejectsCashResultForHoneyAfterTimeout() throws Exception {
+		stubPostTimeout();
+		stubFound();
+		payWithSelection("{\"honeyAmount\":3000}").andExpect(status().isAccepted());
+		assertThat(row().get("status")).isEqualTo("CONFIRMING");
+		assertThat(row().get("honey_amount")).isEqualTo(3_000L);
+		assertThat(row().get("transaction_ref")).isNull();
+	}
+
+	@Test
+	@DisplayName("별도 은행 세션 없이 보험 회원의 연결로 잔액을 조회한다")
+	void readsHoneyBalanceFromOwnedConnection() throws Exception {
+		doAnswer(invocation -> {
+			assertOutsideTransaction();
+			var body = (tools.jackson.databind.node.ObjectNode) objectMapper.readTree(invocation.<String>getArgument(1));
+			assertThat(body.get("externalMemberId").asString()).isEqualTo(Long.toString(memberId));
+			assertThat(body.get("accountRef").asString()).isEqualTo(ACCOUNT_REF);
+			assertThat(body.get("scope").asString()).isEqualTo("PREMIUM_PAYMENT");
+			body.put("balance", 8000L);
+			return new WonbankHttpResponse(200, body.toString());
+		}).when(http).post(eq("/api/internal/honey/balance"), anyString());
+		mvc.perform(get("/api/banking/honey/balance").session(memberSession)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.balance").value(8000)).andExpect(header().string("Cache-Control", "no-store"));
+		mvc.perform(get("/api/banking/honey/balance")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/banking/honey/balance").session(adminSession)).andExpect(status().isForbidden());
+		mvc.perform(get("/api/banking/honey/balance").session(otherSession)).andExpect(status().isConflict());
+		verify(http, times(1)).post(eq("/api/internal/honey/balance"), anyString());
+	}
+
+	@Test
+	@DisplayName("조회 중 연결을 해제하면 이전 계좌의 잔액을 화면에 반환하지 않는다")
+	void discardsHoneyAfterConcurrentUnlink() throws Exception {
+		doAnswer(invocation -> {
+			jdbc.update("update wonbank_account_link set unlinked_at=? where member_id=? and purpose='PREMIUM_PAYMENT'", NOW, memberId);
+			var body = (tools.jackson.databind.node.ObjectNode) objectMapper.readTree(invocation.<String>getArgument(1));
+			body.put("balance", 8000L);
+			return new WonbankHttpResponse(200, body.toString());
+		}).when(http).post(eq("/api/internal/honey/balance"), anyString());
+		mvc.perform(get("/api/banking/honey/balance").session(memberSession)).andExpect(status().isConflict());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"CASH", "HONEY", "FUNDING"})
+	@DisplayName("잔액 부족 뒤 충전하면 같은 스냅샷으로 완료하며 동의 교체를 요구하지 않는다")
+	void retriesInsufficientBalanceWithoutResolvingGrant(String asset) throws Exception {
+		java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+		doAnswer(invocation -> calls.getAndIncrement() == 0
+			? new WonbankHttpResponse(409, "{\"code\":\"PREMIUM_PAYMENT_INSUFFICIENT_" + asset + "\"}")
+			: postSuccess(invocation.getArgument(1))).when(http).post(eq(BANK_POST), anyString());
+		stubMissing();
+		payWithSelection("{\"honeyAmount\":3000}").andExpect(status().isAccepted())
+			.andExpect(jsonPath("$.paymentErrorCode").value("WONBANK_PREMIUM_INSUFFICIENT_" + asset));
+		Map<String, Object> before = row();
+		assertThat(before.get("payment_attempt_number")).isEqualTo(1L);
+		assertThat(before.get("grant_ref")).isEqualTo(GRANT_REF);
+		assertThat(before.get("lease_token")).isNull();
+		assertThat(before.get("next_attempt_at")).isEqualTo(NOW.plusSeconds(30));
+		TestClocks.fix(clock, NOW.plusSeconds(31).toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(9));
+		pay(memberSession).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID"))
+			.andExpect(jsonPath("$.honeyAmount").value(3000)).andExpect(jsonPath("$.paymentErrorCode").isEmpty());
+		ArgumentCaptor<String> requests = ArgumentCaptor.forClass(String.class);
+		verify(http, times(2)).post(eq(BANK_POST), requests.capture());
+		assertThat(requests.getAllValues().get(0)).isEqualTo(requests.getAllValues().get(1));
+		assertThat(row().get("payment_attempt_number")).isEqualTo(1L);
+		assertThat(row().get("requested_at")).isEqualTo(before.get("requested_at"));
+		verify(http, never()).post(eq("/api/internal/premium-payments/resolve"), anyString());
+	}
+
+	private ResultActions payWithSelection(String body) throws Exception {
+		return mvc.perform(post(API, contractId, 1).session(memberSession).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(body));
+	}
+
 	@Test
 	@DisplayName("직접 납부 성공 시 트랜잭션 밖에서 원뱅킹을 호출하고 PAID를 저장한다")
 	void paysPremium() throws Exception {
@@ -438,7 +550,8 @@ class PremiumPaymentApiIntegrationTest extends WonbankEnabledIntegrationTestSupp
 		return new WonbankHttpResponse(200, objectMapper.writeValueAsString(
 			Map.of("contractId", contractId, "installmentNumber", 1L, "transactionRef", transactionRef,
 				"sourceAccountRef", ACCOUNT_REF, "insurerAccountRef", INSURER_REF, "amount", 11_600L, "currency", "KRW",
-				"completedAt", NOW.atOffset(ZoneOffset.UTC).toString())));
+				"completedAt", NOW.atOffset(ZoneOffset.UTC).toString(),
+				"honeyAmount", request.get("honeyAmount").longValue())));
 	}
 
 	private void stubPostTimeout() {
@@ -450,6 +563,10 @@ class PremiumPaymentApiIntegrationTest extends WonbankEnabledIntegrationTestSupp
 	}
 
 	private void stubFound() {
+		stubFound(0L);
+	}
+
+	private void stubFound(long honeyAmount) {
 		doAnswer(invocation -> {
 			assertOutsideTransaction();
 
@@ -460,6 +577,7 @@ class PremiumPaymentApiIntegrationTest extends WonbankEnabledIntegrationTestSupp
 			body.put("sourceAccountRef", ACCOUNT_REF);
 			body.put("destinationAccountRef", INSURER_REF);
 			body.put("amount", 11_600L);
+			body.put("honeyAmount", honeyAmount);
 			body.put("currency", "KRW");
 			body.put("status", "SUCCEEDED");
 			body.put("failureCode", null);

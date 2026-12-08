@@ -65,11 +65,19 @@ public class InsurerOperatingAccountService {
 	}
 
 	public InsurerOperatingAccountResponse create(InsurerOperatingAccountRequest request) {
+		return create(request, AccountType.INSURER_OPERATING);
+	}
+
+	public InsurerOperatingAccountResponse createRewardPool(InsurerOperatingAccountRequest request) {
+		return create(request, AccountType.REWARD_POOL);
+	}
+
+	private InsurerOperatingAccountResponse create(InsurerOperatingAccountRequest request, AccountType type) {
 		Objects.requireNonNull(request, "보험사 공용 계좌 생성 요청이 필요합니다.");
 
 		for (int attempt = 0; ; attempt++) {
 			try {
-				return Objects.requireNonNull(transaction.execute(status -> createInTransaction(request)));
+				return Objects.requireNonNull(transaction.execute(status -> createInTransaction(request, type)));
 			} catch (DataIntegrityViolationException exception) {
 				boolean retryable = hasConstraint(exception, "uq_bank_account_number");
 
@@ -82,7 +90,7 @@ public class InsurerOperatingAccountService {
 		}
 	}
 
-	private InsurerOperatingAccountResponse createInTransaction(InsurerOperatingAccountRequest request) {
+	private InsurerOperatingAccountResponse createInTransaction(InsurerOperatingAccountRequest request, AccountType type) {
 		BankCustomer owner = customers.findForProvisioningByCustomerRef(request.customerRef())
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "보험사 고객을 찾을 수 없습니다."));
 
@@ -91,7 +99,7 @@ public class InsurerOperatingAccountService {
 		}
 
 		List<BankAccount> existingAccounts = accounts.findByCustomerIdAndAccountTypeOrderByIdAsc(owner.getId(),
-			AccountType.INSURER_OPERATING);
+			type);
 
 		if (existingAccounts.size() > 1) {
 			throw new InsurerAccountConflictException("보험사 공용 계좌가 여러 개입니다. 기존 데이터를 확인해 주세요.");
@@ -110,9 +118,12 @@ public class InsurerOperatingAccountService {
 
 		String number = numberGenerator.generate(DepositType.CORPORATE_FREE_DEPOSIT);
 
-		BankAccount account = BankAccount.openInsurerOperatingAccount(owner, bankCode,
-			accountCrypto.encrypt(bankCode, number), accountCrypto.fingerprint(bankCode, number),
-			number.substring(number.length() - 4), nowUtc());
+		String ciphertext = accountCrypto.encrypt(bankCode, number);
+		String hmac = accountCrypto.fingerprint(bankCode, number);
+		String lastFour = number.substring(number.length() - 4);
+		BankAccount account = type == AccountType.REWARD_POOL
+			? BankAccount.openRewardPoolAccount(owner, bankCode, ciphertext, hmac, lastFour, nowUtc())
+			: BankAccount.openInsurerOperatingAccount(owner, bankCode, ciphertext, hmac, lastFour, nowUtc());
 
 		account = accounts.saveAndFlush(account);
 

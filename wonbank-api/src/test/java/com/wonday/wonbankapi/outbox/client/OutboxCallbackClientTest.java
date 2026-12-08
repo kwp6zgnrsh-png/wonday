@@ -128,6 +128,19 @@ class OutboxCallbackClientTest {
 		httpClient.close();
 	}
 
+	@Test
+	@DisplayName("꿀머니 보험료 v2 이벤트는 사용액을 유지해 보험 서버로 전송한다")
+	void sendsHoneyV2Event() {
+		ClaimedOutboxEvent original = claimed(ClientService.INSURANCE, TransactionType.PREMIUM);
+		ObjectNode body = (ObjectNode) objectMapper.readTree(original.payload());
+		body.put("schemaVersion", 2);
+		body.put("honeyAmount", 300L);
+		client.deliver(withPayload(original, body.toString()));
+		assertThat(received).hasSize(1);
+		assertThat(received.element().path()).isEqualTo("/insurance");
+		assertThat(objectMapper.readTree(received.element().body()).get("honeyAmount").asLong()).isEqualTo(300L);
+	}
+
 	@ParameterizedTest
 	@CsvSource({"FARM, SALARY, /farm, farm-callback-test-token",
 		"FARM, ONE_WON_VERIFICATION, /farm, farm-callback-test-token",

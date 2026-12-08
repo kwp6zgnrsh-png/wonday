@@ -7,6 +7,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,9 +27,19 @@ class PremiumPaymentApi {
 
 	@PostMapping("/{installmentNumber}")
 	ResponseEntity<PremiumBillView> pay(@AuthenticationPrincipal MemberPrincipal member,
-		@PathVariable("contractId") String contractId, @PathVariable("installmentNumber") String installmentNumber) {
-		PremiumBillView result = service.pay(member.memberId(), parseContractId(contractId),
-			parseInstallmentNumber(installmentNumber));
+		@PathVariable("contractId") String contractId, @PathVariable("installmentNumber") String installmentNumber,
+		@RequestBody(required = false) @Nullable JsonNode selection) {
+		long id = parseContractId(contractId);
+		int installment = parseInstallmentNumber(installmentNumber);
+		PremiumBillView result;
+		if (selection == null) {
+			result = service.pay(member.memberId(), id, installment);
+		} else {
+			JsonNode honey = selection.get("honeyAmount");
+			if (!selection.isObject() || selection.size() != 1 || honey == null || !honey.isIntegralNumber()
+				|| !honey.canConvertToLong() || honey.longValue() < 0) throw invalidRequest();
+			result = service.pay(member.memberId(), id, installment, honey.longValue());
+		}
 
 		HttpStatus status = switch (result.status()) {
 			case "PAID" -> HttpStatus.OK;

@@ -86,3 +86,13 @@ test('로그인 200 HTML은 성공으로 처리하지 않는다', async () => {
   await assert.rejects(api.loginBankCustomer({ loginId: 'bank-user', password: 'TestPass123!' }), /응답/);
   assert.equal(mock.calls.length, 2);
 });
+
+test('꿀머니는 로그인 고객의 안전한 정수 잔액만 반환한다', async () => {
+  for (const balance of [0, 20000, -1, 0.5, '20000', null, Number.MAX_SAFE_INTEGER + 1]) {
+    const f = installFetch(); f.on('GET', '/api/wonbank/honey/balance', json(200, { customerRef: BANK_CUSTOMER.customerRef, balance }));
+    if (balance === 0 || balance === 20000) assert.equal(await api.getBankHoneyBalance(BANK_CUSTOMER.customerRef), balance);
+    else await assert.rejects(api.getBankHoneyBalance(BANK_CUSTOMER.customerRef));
+  }
+  const f = installFetch(); f.on('GET', '/api/wonbank/honey/balance', json(200, { customerRef: '10000000-0000-4000-8000-000000000099', balance: 8000 }));
+  await assert.rejects(api.getBankHoneyBalance(BANK_CUSTOMER.customerRef), error => error.code === 'BANK_CUSTOMER_CHANGED');
+});

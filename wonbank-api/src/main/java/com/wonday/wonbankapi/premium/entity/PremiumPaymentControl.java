@@ -46,6 +46,9 @@ public class PremiumPaymentControl {
 	@Column(nullable = false, updatable = false)
 	private long amount;
 
+	@Column(name = "honey_amount", nullable = false, updatable = false)
+	private long honeyAmount;
+
 	@Column(name = "attempt_number", nullable = false)
 	private long attemptNumber;
 
@@ -67,6 +70,14 @@ public class PremiumPaymentControl {
 
 	public static PremiumPaymentControl create(long contractId, long installmentNumber, String externalMemberId,
 		long amount, LocalDateTime nowUtc) {
+		return create(contractId, installmentNumber, externalMemberId, amount, nowUtc, 0L);
+	}
+
+	public static PremiumPaymentControl create(long contractId, long installmentNumber, String externalMemberId,
+		long amount, LocalDateTime nowUtc, long honeyAmount) {
+		if (honeyAmount < 0 || honeyAmount > amount) {
+			throw new IllegalArgumentException("사용 꿀머니는 보험료 범위 안이어야 합니다.");
+		}
 		if (contractId <= 0 || installmentNumber <= 0) {
 			throw new IllegalArgumentException("보험 계약 ID와 납부 회차는 양수여야 합니다.");
 		}
@@ -85,6 +96,7 @@ public class PremiumPaymentControl {
 		control.installmentNumber = installmentNumber;
 		control.externalMemberId = externalMemberId;
 		control.amount = amount;
+		control.honeyAmount = honeyAmount;
 		control.attemptNumber = 1L;
 		control.createdAt = now;
 		control.updatedAt = now;

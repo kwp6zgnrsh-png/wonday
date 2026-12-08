@@ -13,7 +13,7 @@ after(() => vite.close());
 const { default: BankingScreen } = await vite.ssrLoadModule('/src/domains/banking/BankingScreen.tsx');
 
 test('banking mounts directly, preserves honey actions, and can reopen in global mode', async () => {
-  const bank = installBankingFetch();
+  const bank = installBankingFetch(); bank.setHoneyBalance(20000);
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
@@ -25,6 +25,10 @@ test('banking mounts directly, preserves honey actions, and can reopen in global
     await React.act(async () => { root.render(React.createElement(BankingScreen, { global: false, initialHoney: true, onPayPremium: () => paid++, onRegisterSalaryAccount: () => salary++, onInsurance: () => insurance++ })); await flush(10); });
     const shadow = container.firstElementChild.shadowRoot;
     assert.ok(shadow.querySelector('.honey-screen'));
+    assert.equal(shadow.querySelector('.honey-wallet-balance').textContent, '20,000 P');
+    bank.setHoneyBalance(17000);
+    await React.act(async () => { click(shadow.querySelector('.honey-wallet-refresh')); await flush(10); });
+    assert.equal(shadow.querySelector('.honey-wallet-balance').textContent, '17,000 P');
     assert.equal(shadow.querySelector('.honey-reference-pager>span').textContent,'1 / 2');
     assert.match(shadow.querySelector('.honey-reference-campaign-image').alt,/네이버페이/);
     await React.act(async()=>{click(shadow.querySelector('.honey-reference-controls [aria-label="다음 혜택"]'));await flush();});

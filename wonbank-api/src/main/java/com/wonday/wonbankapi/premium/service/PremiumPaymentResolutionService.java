@@ -112,7 +112,7 @@ public class PremiumPaymentResolutionService {
 	}
 
 	private PremiumPaymentResponse existingPayment(PremiumPaymentRequest request, BankTransaction transaction) {
-		if (transaction.getAmount() != request.amount() || !"KRW".equals(transaction.getCurrency())
+		if (transaction.getHoneyAmount() != request.honeyAmount() || transaction.getAmount() != request.amount() || !"KRW".equals(transaction.getCurrency())
 			|| transaction.getCompletedAt() == null) {
 			throw conflict("기존 성공 거래의 금액 또는 완료 정보가 다릅니다.");
 		}
@@ -157,7 +157,7 @@ public class PremiumPaymentResolutionService {
 		return new PremiumPaymentResponse(request.contractId(), request.installmentNumber(),
 			transaction.getTransactionRef(), sourceAccountRef, insurerAccountRef, transaction.getAmount(),
 			transaction.getCurrency(),
-			transaction.getCompletedAt().atOffset(ZoneOffset.UTC).withOffsetSameInstant(KOREA_OFFSET));
+			transaction.getCompletedAt().atOffset(ZoneOffset.UTC).withOffsetSameInstant(KOREA_OFFSET), transaction.getHoneyAmount());
 	}
 
 	private ResponseStatusException conflict(String message) {
