@@ -1,7 +1,9 @@
 import {test,expect} from '@playwright/test';
-import {RESPONSE} from '../insurance-consultation-fixtures.mjs';
+import {RESPONSE,POLICY_RESPONSE} from '../insurance-consultation-fixtures.mjs';
 
 for(const width of [320,390])test(`보험 홈 고정 상담 버튼·전체 대화·근거·원래 홈 복귀 (${width}px)`,async({page})=>{
+ test.setTimeout(90_000);
+ await page.emulateMedia({reducedMotion:'reduce'});
  await page.setViewportSize({width,height:844});
  const bodies=[],errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.route('https://fonts.googleapis.com/**',r=>r.abort());await page.route('https://fonts.gstatic.com/**',r=>r.abort());
@@ -11,7 +13,7 @@ for(const width of [320,390])test(`보험 홈 고정 상담 버튼·전체 대�
   if(!pathname.startsWith('/api/')){await route.continue();return;}
   if(pathname==='/api/insurance/consultation/messages'){
    bodies.push(route.request().postDataJSON());expect(route.request().headers()['x-csrf-token']).toBe('consultation-browser-fixture');
-   await route.fulfill({json:RESPONSE});return;
+   await route.fulfill({json:bodies.length>=3?POLICY_RESPONSE:RESPONSE});return;
   }
   const value=pathname==='/api/insurance/auth/me'?{id:701,name:'가상 상담 고객',role:'WORKER',nationalityType:'DOMESTIC'}:
     pathname==='/api/insurance/auth/csrf'?{headerName:'X-CSRF-TOKEN',token:'consultation-browser-fixture'}:
@@ -29,10 +31,10 @@ for(const width of [320,390])test(`보험 홈 고정 상담 버튼·전체 대�
  }
  for(const pos of positions){expect(pos.right).toBeCloseTo(positions[0].right,0);expect(pos.bottom).toBeCloseTo(positions[0].bottom,0);expect(pos.navClear).toBe(true);}
  const scroll=await screen.evaluate(el=>el.scrollTop);expect(scroll).toBeGreaterThan(0);
- await page.screenshot({path:test.info().outputPath('home-floating.png')});
+ await page.screenshot({animations:'disabled',path:test.info().outputPath('home-floating.png')});
  await fab.click();const dialog=page.getByRole('dialog',{name:'WON데이 AI 상담',exact:true});await expect(dialog).toBeVisible();
  await expect(dialog.getByText('AI 답변은 조회 내역에 대한 안내예요.',{exact:false})).toHaveCount(0);
- await page.screenshot({path:test.info().outputPath('consultation-welcome.png')});
+ await page.screenshot({animations:'disabled',path:test.info().outputPath('consultation-welcome.png')});
  const inputStyle=await dialog.locator('#consultation-question').evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,background:s.backgroundColor,resize:s.resize};});
  expect(inputStyle).toEqual({border:'0px',background:'rgba(0, 0, 0, 0)',resize:'none'});
  const composer=await dialog.locator('.consultation-composer').boundingBox();
@@ -47,9 +49,18 @@ for(const width of [320,390])test(`보험 홈 고정 상담 버튼·전체 대�
  await expect(dialog.locator('.consultation-evidence')).toContainText('지급 확인 중');await expect(dialog.locator('.consultation-evidence')).toContainText('50,000원');
  await dialog.locator('#consultation-question').fill('금액은 왜 이래?');await dialog.getByRole('button',{name:'질문 보내기',exact:true}).click();
  await expect(dialog.locator('.consultation-turn')).toHaveCount(2);expect(bodies[1].history).toEqual([{role:'USER',content:'왜 아직 입금되지 않았어?'},{role:'ASSISTANT',content:RESPONSE.answer}]);
- await page.screenshot({path:test.info().outputPath('consultation.png')});
+ await page.screenshot({animations:'disabled',path:test.info().outputPath('consultation.png')});
  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await dialog.locator('#consultation-question').fill('101번 약관 근거도 보여줘');await dialog.getByRole('button',{name:'질문 보내기',exact:true}).click();
+ await expect(dialog.locator('.consultation-turn')).toHaveCount(3);
+ await dialog.locator('.consultation-turn').last().locator('.consultation-evidence > summary').click();
+ await dialog.locator('.consultation-policy-clause > summary').click();
+ await expect(dialog.locator('.consultation-policy blockquote')).toContainText('기상취소와 기상 기준');
+ await expect(dialog.locator('.consultation-policy')).toContainText('가입 약관');
+ await expect(dialog.locator('.consultation-policy')).toContainText('버전 1');
+ await page.screenshot({animations:'disabled',path:test.info().outputPath('consultation-policy.png')});
+ expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(fab).toBeFocused();
  expect(await screen.evaluate(el=>el.scrollTop)).toBe(scroll);expect(await screen.evaluate(el=>el.inert)).toBe(false);
  await page.locator('.bottom-nav button').filter({hasText:'보험금 청구'}).click();await expect(fab).toHaveCount(0);

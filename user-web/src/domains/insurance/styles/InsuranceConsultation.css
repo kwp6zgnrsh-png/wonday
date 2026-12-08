@@ -234,3 +234,7 @@
 .insurance .insurance-consultation .consultation-prompt-arrow > svg { display: block; margin: 0; }
 
 .insurance .insurance-consultation .consultation-prompts button { font-size: var(--font-copy); font-weight: 600; }
+.insurance .insurance-consultation .consultation-policy-clause { margin-top: 12px; border-top: 1px solid #e1ebf3; }
+.insurance .insurance-consultation .consultation-policy-clause summary { padding-inline: 0; }
+.insurance .insurance-consultation .consultation-policy-clause blockquote { margin: 0; padding: 12px; border-radius: 10px; background: #f3f8fc; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-small); line-height: 1.8; }
+.insurance .insurance-consultation .consultation-policy-clause > p { margin-top: 8px; color: #58758c; font-size: var(--font-caption); }

@@ -104,3 +104,21 @@ tasks.register('migrateMemberIdentity', JavaExec) {
         args '--apply'
     }
 }
+
+
+// Explicit, paid real-model evaluation. Never attached to test/check/CI; every explicit run executes anew.
+tasks.register('consultationLiveEvaluation', Test) {
+    description = 'Runs opt-in synthetic consultation evaluation against the configured real model.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'com.wonday.insurance.consultation.ConsultationEvaluationTests' }
+    maxParallelForks = 1
+    outputs.upToDateWhen { false }
+    doFirst {
+        if (System.getenv('INSURANCE_CONSULTATION_LIVE_EVAL') != 'true') {
+            throw new GradleException('Explicit INSURANCE_CONSULTATION_LIVE_EVAL=true is required for paid synthetic evaluation.')
+        }
+    }
+}
