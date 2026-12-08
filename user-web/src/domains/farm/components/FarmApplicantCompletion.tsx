@@ -141,7 +141,7 @@ export default function FarmApplicantCompletion({ memberId, postingId, scheduleI
   if (assignmentId === null) return null;
   const zone = assignment?.agreedConditions.timeZone ?? entry?.request.timeZone ?? null;
   return <section ref={panelRef} tabIndex={-1} className="farm-applicant-completion" aria-label="개인별 근무 완료">
-    <h3>근무 완료</h3>
+    <h3>근무 완료</h3><p className="farm-stage-label">확정 근무의 완료 기록</p>
     {!actions.ready ? <><p role="status">로그인 상태를 확인한 뒤 근무를 완료하거나 결과를 확인해 주세요.</p>
       {actions.sessionError && <p role="alert">{actions.sessionError.message}</p>}
       <button type="button" className="secondary" onClick={actions.recheckSession}>로그인 상태 확인</button></> : <>

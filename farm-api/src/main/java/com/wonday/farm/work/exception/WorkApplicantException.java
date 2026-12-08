@@ -25,6 +25,9 @@ public class WorkApplicantException extends RuntimeException {
 	public static WorkApplicantException application() {
 		return new WorkApplicantException(HttpStatus.NOT_FOUND, "APPLICATION_NOT_FOUND", "해당 날짜의 현재 지원 내역을 찾을 수 없습니다.");
 	}
+	public static WorkApplicantException resume() {
+		return new WorkApplicantException(HttpStatus.FORBIDDEN, "RESUME_ACCESS_DENIED", "현재 이력서를 확인할 수 없는 지원 내역입니다.");
+	}
 	public static WorkApplicantException contact() {
 		return new WorkApplicantException(HttpStatus.FORBIDDEN, "CONTACT_ACCESS_DENIED", "현재 전체 연락처를 확인할 수 없는 지원 내역입니다.");
 	}

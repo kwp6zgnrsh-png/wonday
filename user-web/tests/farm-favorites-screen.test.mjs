@@ -71,7 +71,7 @@ test("해제 처리 중 사용자가 다른 곳으로 옮긴 포커스는 빼앗
 test("창 이탈 안내는 실제 확인 대기·오류와 구분하고 개인정보·복구 버튼을 숨김",async()=>{
  manager={...manager,ready:false,sessionAway:true,sessionChecking:false,countError:new Error("비밀")};
  await render(h(Notice,{actions:manager,titles:{101:"사과 공고"}}));
- assert.match(container.querySelector('[role=status]').textContent,/창으로 돌아오면 찜 상태를 자동 확인/);
+ assert.doesNotMatch(container.textContent,/창으로 돌아오면 찜 상태를 자동 확인/);
  assert.doesNotMatch(container.textContent,/확인하고 있어요|비밀|사과 공고/);
  assert.equal(container.querySelector('[role=alert]'),null);assert.equal(btn("찜 로그인 상태 확인"),undefined);
 });

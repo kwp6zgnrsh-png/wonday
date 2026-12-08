@@ -1,4 +1,6 @@
 server:
+  # Nginx의 HTTPS 전달 정보를 반영해 세션 쿠키의 Secure 속성을 결정한다.
+  forward-headers-strategy: native
   port: 8080
   servlet:
     session:
@@ -9,6 +11,12 @@ server:
         same-site: lax
 
 insurance:
+  consultation-agent:
+    enabled: ${INSURANCE_CONSULTATION_AGENT_ENABLED:false}
+    model: ${INSURANCE_CONSULTATION_AGENT_MODEL:gpt-5.4-mini}
+    max-model-calls: 4
+    max-tool-calls: 8
+    timeout-seconds: 15
   # 팀 합의: 공개 방문자가 입력 없이 실제 관리자 기능을 사용한다. 운영 데이터 접근 권한도 공개된다.
   admin-public:
     enabled: ${INSURANCE_ADMIN_PUBLIC_ENABLED:true}

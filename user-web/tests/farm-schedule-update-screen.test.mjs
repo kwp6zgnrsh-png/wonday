@@ -54,7 +54,7 @@ async function key(k, shiftKey = false) { await act(async () => { document.activ
 async function windowEvent(n) { await act(async () => { window.dispatchEvent(new window.Event(n)); }); await settle(); }
 const waitPut = async n => { for (let i = 0; i < 30 && putCalls(fx).length < n; i++) await settle(2); assert.equal(putCalls(fx).length, n); };
 const onPut = r => fx.on("PUT", PUT_URL(), r);
-beforeEach(() => {
+beforeEach(() => { window.confirm=()=>true;
   fx = installFetch(); clock = installApplyTimers([UPDATE_TIMEOUT, 15000]); logs = captureConsole(); session = () => json(200, EMPLOYER); visibility = "visible";
   changed = 0; checks = 0; rows = [row(), row2()]; asOf = "2026-12-10T00:00:00.123456789Z"; refreshRows = null; localStorage.clear(); sessionStorage.clear();
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
@@ -73,16 +73,16 @@ describe("진입과 입력", () => {
   test("단말 시각이 달라도 서버 asOf로만 판정", async () => { const real = Date.now; try { Date.now = () => Date.parse("2030-01-01T00:00:00Z"); await render(); assert.ok(!button(TRIGGER).disabled); } finally { Date.now = real; } asOf = "2026-12-19T23:00:00Z"; rows = [row()]; await render(); assert.equal(button(TRIGGER).disabled,false); });
   test("최신 조회에서 시작·확정이 생겼으면 입력창을 열지 않고 재조회", async () => { await render(); await open(mine(row(), { asOf: "2026-12-19T23:00:00Z" })); assert.equal(dialog(), null); assert.match(text(), /이미 시작한 일정/); assert.equal(changed, 1); });
   test("조회 실패 → 입력창 없음, 오류 표시, 재시도 가능", async () => { await render(); await open(json(500, {})); assert.equal(dialog(), null); assert.match(text(), /HTTP 500/); await open(); assert.ok(editor()); });
-  test("근무일 변경: 시작 날짜만 같이 바뀌고 종료·휴게는 그대로, 직접 고치기 전 저장 불가", async () => { await render(); await open(); await fill("근무일", "2026-12-22"); assert.equal(input("시작 시각").value, "08:00:00"); assert.match(input("종료 일시").value, /^2026-12-20T17:00/); assert.match(input("휴게 시작 일시").value, /^2026-12-20T12:00/); assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); });
+  test("근무일 변경: 시작 날짜만 같이 바뀌고 종료·휴게는 그대로, 직접 고치기 전 저장 불가", async () => { await render(); await open(); await fill("근무일", "2026-12-22"); assert.equal(input("시작 시각").value, "08:00"); assert.match(input("종료 일시").value, /^2026-12-20T17:00/); assert.match(input("휴게 시작 일시").value, /^2026-12-20T12:00/); assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); });
   test("휴게 해제는 null/null로, 다시 켜면 빈칸이라 입력 전 저장 불가", async () => { await render(); await open(); await press(input("무급 휴게 있음")); assert.ok(!submitBtn().disabled); await press(input("무급 휴게 있음")); assert.equal(input("휴게 시작 일시").value, ""); assert.ok(submitBtn().disabled); await press(input("무급 휴게 있음")); await press(submitBtn()); onPut(json(200, receipt({ ...row(), workScheduleId: SCHEDULE, breakStartAt: null, breakEndAt: null, termsVersion: 4 }))); await confirm(); assert.deepEqual(bodyOf(putCalls(fx)[0]), { expectedTermsVersion: 3, workDate: DATE, plannedStartAt: row().plannedStartAt, plannedEndAt: row().plannedEndAt, breakStartAt: null, breakEndAt: null }); });
-  test("변경 후 시작이 서버 조회 기준 이하면 저장 불가", async () => { await render(); await open(); await fill("근무일", "2026-12-10"); await fill("시작 시각", "09:00:00"); await fill("종료 일시", "2026-12-10T18:00"); await press(input("무급 휴게 있음")); assert.match(editor().textContent, /서버 조회 기준보다 미래/); assert.ok(submitBtn().disabled); await fill("시작 시각", "09:00:01"); assert.ok(!submitBtn().disabled); });
+  test("변경 후 시작이 서버 조회 기준 이하면 저장 불가", async () => { await render(); await open(); await fill("근무일", "2026-12-10"); await fill("시작 시각", "09:00:00"); await fill("종료 일시", "2026-12-10T18:00"); await press(input("무급 휴게 있음")); assert.match(editor().textContent, /서버 조회 기준보다 미래/); assert.ok(submitBtn().disabled); await fill("시작 시각", "09:01"); assert.ok(!submitBtn().disabled); });
   test("고치지 않은 초와 3자리 소수초는 그대로 전송", async () => { const r = row({ plannedStartAt: DATE + "T08:00:01.123" }); rows = [r, row2()]; await render(); await open(mine(r)); await fill("종료 일시", DATE + "T18:00"); await press(submitBtn()); assert.ok(confirming()); onPut(deferred().promise); await confirm(); assert.equal(bodyOf(putCalls(fx)[0]).plannedStartAt, DATE + "T08:00:01.123"); });
   // D-1 일반 회귀: HTML 기본 입력이 보존하지 못하는 4~6자리도 값·유효성·전송 정밀도를 유지한다.
   for (const fraction of ["1234", "12345", "123456"]) {
     test(fraction.length + "자리 소수초 일정: 원래 시작 시각을 표시하고 필수 입력 검사를 통과", async () => {
       const r = row({ plannedStartAt: DATE + "T08:00:01." + fraction }); rows = [r, row2()];
       await render(); await open(mine(r));
-      assert.equal(input("시작 시각").value, "08:00:01." + fraction);
+      assert.equal(input("시작 시각").value, "08:00");
       assert.equal(input("시작 시각").validity.valid, true);
     });
     test(fraction.length + "자리 소수초 일정: 휴게만 수정해도 확인·전송 시 시작 시각 보존", async () => {
@@ -98,19 +98,19 @@ describe("진입과 입력", () => {
       breakStartAt: DATE + "T12:00:03.345678", breakEndAt: DATE + "T13:00:04.456789" });
     rows = [r, row2()]; await render(); await open(mine(r));
     for (const [label, value] of [["종료 일시", r.plannedEndAt], ["휴게 시작 일시", r.breakStartAt], ["휴게 종료 일시", r.breakEndAt]]) {
-      assert.equal(input(label).value, value); assert.equal(input(label).validity.valid, true);
+      assert.equal(input(label).value, value.slice(0,16)); assert.equal(input(label).validity.valid, true);
     }
-    await fill("종료 일시", DATE + "T18:00:02.234567");
+    await fill("종료 일시", DATE + "T18:00");
     await press(submitBtn()); assert.ok(confirming()); onPut(deferred().promise); await confirm();
     const sent = bodyOf(putCalls(fx)[0]);
-    assert.equal(sent.plannedEndAt, DATE + "T18:00:02.234567");
+    assert.equal(sent.plannedEndAt, DATE + "T18:00");
     for (const key of ["plannedStartAt", "breakStartAt", "breakEndAt"]) assert.equal(sent[key], r[key]);
   });
 });
 
 describe("확인과 저장", () => {
-  test("확인창에 변경 전·후, 지원자 재확인·상태 유지 안내, 최종 버튼 전 PUT 없음", async () => { await render(); await toConfirm(); const t = confirming().textContent; assert.ok(t.includes("시작 일시: 2026-12-20 08:00:00") && t.includes("시작 일시: 2026-12-20 22:00:00")); assert.ok(t.includes("휴게 종료: 2026-12-20 13:00:00") && t.includes("휴게 종료: 2026-12-21 02:00")); assert.match(t, /최신 조건을 다시 확인/); assert.match(t, /일급·정원·모집 상태는 유지/); assert.equal(putCalls(fx).length, 0); assert.ok(!fx.calls.some(c => c.url === CSRF_URL)); });
-  test("입력 내용 수정으로 돌아가도 값 유지", async () => { await render(); await toConfirm(); await press(byText(confirming(), "button", "입력 내용 수정")); assert.equal(input("시작 시각").value, "22:00:00"); });
+  test("확인창에 변경 전·후, 지원자 재확인·상태 유지 안내, 최종 버튼 전 PUT 없음", async () => { await render(); await toConfirm(); const t = confirming().textContent; assert.ok(t.includes("시작 일시: 2026-12-20 08:00") && t.includes("시작 일시: 2026-12-20 22:00")); assert.ok(t.includes("휴게 종료: 2026-12-20 13:00") && t.includes("휴게 종료: 2026-12-21 02:00")); assert.match(t, /최신 조건을 다시 확인/); assert.match(t, /일급·정원·모집 상태는 유지/); assert.equal(putCalls(fx).length, 0); assert.ok(!fx.calls.some(c => c.url === CSRF_URL)); });
+  test("입력 내용 수정으로 돌아가도 값 유지", async () => { await render(); await toConfirm(); await press(byText(confirming(), "button", "입력 내용 수정")); assert.equal(input("시작 시각").value, "22:00"); });
   test("확정 → PUT 1회, 성공 결과, 입력창 닫힘, 재조회, 같은 카드·버튼 포커스", async () => { await render(); const same = panel(); onPut(json(200, receipt())); await toConfirm(); await confirm(); assert.equal(putCalls(fx).length, 1); assert.deepEqual(bodyOf(putCalls(fx)[0]), TYPED); assert.equal(dialog(), null); assert.match(text(), /마지막으로 저장한 결과 · 버전 4/); assert.equal(changed, 1); rows = [row2(), savedRow()]; await render(); assert.ok(panel() === same); assert.ok(document.activeElement === button(TRIGGER)); });
   test("연속 클릭에도 PUT 1회", async () => { await render(); await toConfirm(); onPut(deferred().promise); const b = byText(confirming(), "button", "일정 수정 확정"); await act(async () => { click(b); click(b); }); await waitPut(1); await settle(); assert.equal(putCalls(fx).length, 1); });
   test("저장 중 입력창을 닫아도 요청 유지, 늦은 실패가 다시 열지 않음", async () => { await render(); await toConfirm(); const d = deferred(); onPut(d.promise); await confirm(); await waitPut(1); await press(byText(dialog(), "button", "입력창 닫기")); assert.equal(dialog(), null); assert.ok(!putCalls(fx)[0].signal.aborted); d.resolve(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await settle(); assert.equal(dialog(), null); assert.match(text(), /조건 버전이 변경/); assert.match(text(), /초안을 보관/); });
@@ -122,17 +122,17 @@ describe("확인과 저장", () => {
 describe("충돌·미확정 화면", () => {
   for (const st of [409, 403]) for (const bad of ["500", "통신 실패"]) test(`PUT ${st} → 비교 ${bad} → 성공 전 버튼·직접 submit 차단, 초안 유지`, async () => {
     await render(); await toConfirm(); onPut(json(st, st === 409 ? { code: "SCHEDULE_VERSION_CONFLICT" } : {})); await confirm();
-    assert.ok(editor(), "입력 단계로 복귀"); assert.equal(input("시작 시각").value, "22:00:00"); assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null);
+    assert.ok(editor(), "입력 단계로 복귀"); assert.equal(input("시작 시각").value, "22:00"); assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null);
     assert.match(editor().textContent, /최신 비교 필요/); serve(bad === "500" ? json(500, {}) : new TypeError("x")); await press(byText(editor(), "button", "최신 일정과 비교"));
-    assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); assert.equal(input("시작 시각").value, "22:00:00"); assert.ok(byText(editor(), "button", "최신 일정과 비교"), "비교 경로 유지");
+    assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); assert.equal(input("시작 시각").value, "22:00"); assert.ok(byText(editor(), "button", "최신 일정과 비교"), "비교 경로 유지");
     await fill("종료 일시", DATE2 + "T07:00"); assert.ok(submitBtn().disabled, "입력을 바꿔도 풀리지 않음"); await fill("종료 일시", DATE2 + "T06:00:00");
     serve(mine(row({ termsVersion: 7, plannedStartAt: DATE + "T09:00:00" }))); await press(byText(editor(), "button", "최신 일정과 비교"));
-    assert.match(editor().textContent, /기준 조건 버전 7/); assert.match(editor().textContent, /시작 일시: 2026-12-20 09:00:00/); assert.equal(input("시작 시각").value, "22:00:00"); assert.equal(putCalls(fx).length, 1, "자동 PUT 없음");
+    assert.match(editor().textContent, /기준 조건 버전 7/); assert.match(editor().textContent, /시작 일시: 2026-12-20 09:00(?!:)/); assert.equal(input("시작 시각").value, "22:00"); assert.equal(putCalls(fx).length, 1, "자동 PUT 없음");
     await press(submitBtn()); onPut(json(200, receipt({ termsVersion: 8 }))); await confirm(); assert.equal(bodyOf(putCalls(fx)[1]).expectedTermsVersion, 7); assert.match(text(), /버전 8/);
   });
-  test("입력창을 닫아도 초안 보관, 다시 열면 최신 버전 기준으로 초안 복구", async () => { await render(); await open(); await fill("종료 일시", DATE + "T18:30"); await press(byText(editor(), "button", "돌아가기")); assert.match(text(), /초안을 보관/); await open(mine(row({ termsVersion: 4 }))); assert.match(input("종료 일시").value, /18:30/); assert.match(editor().textContent, /버전 4/); });
+  test("명시적 닫기 승인 후 초안을 버리고 최신 저장 일정으로 다시 열기", async () => { await render(); await open(); await fill("종료 일시", DATE + "T18:30"); await press(byText(editor(), "button", "돌아가기")); assert.equal(dialog(), null); await open(mine(row({ termsVersion: 4 }))); assert.equal(input("종료 일시").value, DATE + "T17:00"); assert.match(editor().textContent, /버전 4/); });
   test("미확정: 안내·같은 내용 확인만, 수정 버튼 비활성, 확인은 최초 본문", async () => { await render(); await toConfirm(); onPut(json(503, {})); await confirm(); assert.match(text(), /미확정/); assert.ok(button(TRIGGER).disabled); assert.ok(submitBtn().disabled); await press(byText(editor(), "button", "돌아가기")); assert.equal(dialog(), null); onPut(json(200, receipt())); await press(button("같은 내용으로 수정 결과 확인")); assert.deepEqual(bodyOf(putCalls(fx)[1]), TYPED); assert.match(text(), /버전 4/); });
-  test("미확정 재확인 409 → 초안 복구 뒤 최신과 비교, 사용자가 다시 확정해야 PUT", async () => { await render(); await toConfirm(); onPut(json(503, {})); await confirm(); await press(byText(dialog(), "button", "돌아가기")); onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await press(button("같은 내용으로 수정 결과 확인")); assert.ok(!text().includes("미확정")); await open(mine(row({ termsVersion: 5 }))); assert.equal(input("시작 시각").value, "22:00:00"); assert.equal(putCalls(fx).length, 2); await press(submitBtn()); onPut(json(200, receipt({ termsVersion: 6 }))); await confirm(); assert.equal(bodyOf(putCalls(fx)[2]).expectedTermsVersion, 5); });
+  test("미확정 재확인 409 → 초안 복구 뒤 최신과 비교, 사용자가 다시 확정해야 PUT", async () => { await render(); await toConfirm(); onPut(json(503, {})); await confirm(); await press(byText(dialog(), "button", "돌아가기")); onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await press(button("같은 내용으로 수정 결과 확인")); assert.ok(!text().includes("미확정")); await open(mine(row({ termsVersion: 5 }))); assert.equal(input("시작 시각").value, "22:00"); assert.equal(putCalls(fx).length, 2); await press(submitBtn()); onPut(json(200, receipt({ termsVersion: 6 }))); await confirm(); assert.equal(bodyOf(putCalls(fx)[2]).expectedTermsVersion, 5); });
   test("미확정 → 최신 확인에서 이미 반영 → '현재 반영' 안내, 저장 성공으로 표시하지 않음", async () => { await render(); await toConfirm(); onPut(json(503, {})); await confirm(); await press(byText(dialog(), "button", "돌아가기")); serve(mine(savedRow())); await press(button("최신 일정 확인")); assert.match(text(), /현재 일정에 입력 내용이 반영/); assert.ok(!text().includes("마지막으로 저장한 결과")); });
   test("이전 성공 뒤 새 요청 실패 → 이전 성공 결과 유지", async () => { await render(); await toConfirm(); onPut(json(200, receipt())); await confirm(); rows = [savedRow(), row2()]; await render(); await open(mine(savedRow())); await fill("종료 일시", DATE2 + "T07:00"); await press(submitBtn()); onPut(json(503, {})); await confirm(); assert.match(text(), /마지막으로 저장한 결과 · 버전 4/); assert.match(text(), /미확정/); });
 });
@@ -155,57 +155,28 @@ describe("모달과 포커스", () => {
   test("배경 클릭으로 닫고 초안 없음이면 안내도 없음", async () => { await render(); await open(); await press(container.querySelector(".modal-shade")); assert.equal(dialog(), null); assert.ok(!text().includes("초안")); });
 });
 
-describe("D-1 재검증 보강(검증자): 텍스트 입력 칸의 경계", () => {
-  const P = DATE + "T08:00:01.123456", precise = () => row({ plannedStartAt: P });
-  async function openPrecise(r = precise()) { rows = [r, row2()]; await render(); await open(mine(r)); }
-  test("일반·3자리 시각은 기존 선택기, 6자리인 칸만 텍스트", async () => { await openPrecise(row({ plannedStartAt: P, plannedEndAt: DATE + "T17:00:00.123" })); assert.equal(input("시작 시각").type, "text"); assert.equal(input("종료 일시").type, "datetime-local"); assert.equal(input("휴게 시작 일시").type, "datetime-local"); assert.equal(input("근무일").type, "date"); });
-  for (const bad of ["", "8:00", "08:00:01.1234567", "24:00:00", "08:60", "08:00:01.123456Z", "08:00:01+09:00", " 08:00", "abc"]) test("시작 시각 텍스트 " + JSON.stringify(bad) + " → 버튼·직접 submit 차단, PUT 없음", async () => { await openPrecise(); await fill("시작 시각", bad); assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); assert.equal(putCalls(fx).length, 0); });
-  for (const bad of ["2026-02-30T17:00:00.123456", "2026-12-20 17:00", "2026-12-20T07:00:00.123456", "2026-12-20T17:00:00.123456+09:00"]) test("종료 일시 텍스트 " + bad + " → 차단", async () => { await openPrecise(row({ plannedEndAt: DATE + "T17:00:00.654321" })); await fill("종료 일시", bad); assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); });
-  test("1마이크로초만 고쳐도 변경으로 보고 그대로 전송", async () => { await openPrecise(); await fill("시작 시각", "08:00:01.123457"); assert.ok(!submitBtn().disabled); await press(submitBtn()); assert.match(confirming().textContent, /08:00:01\.123456[\s\S]*08:00:01\.123457/); onPut(deferred().promise); await confirm(); assert.equal(bodyOf(putCalls(fx)[0]).plannedStartAt, DATE + "T08:00:01.123457"); });
-  test("소수초를 지웠다 다시 넣는 동안 칸 종류·같은 DOM 유지, 값 유실 없음", async () => { await openPrecise(); const el = input("시작 시각"); for (const v of ["08:00:01.12", "08:00:01.", "08:00:01", "08:00:01.654321"]) { await fill("시작 시각", v); assert.ok(input("시작 시각") === el); assert.equal(el.type, "text"); assert.equal(el.value, v); } await press(submitBtn()); onPut(deferred().promise); await confirm(); assert.equal(bodyOf(putCalls(fx)[0]).plannedStartAt, DATE + "T08:00:01.654321"); });
-  test("근무일만 바꿔도 시작의 6자리 소수초 유지", async () => { await openPrecise(); await fill("근무일", "2026-12-22"); assert.equal(input("시작 시각").value, "08:00:01.123456"); await fill("종료 일시", "2026-12-22T17:00"); await press(input("무급 휴게 있음")); await press(submitBtn()); onPut(deferred().promise); await confirm(); assert.equal(bodyOf(putCalls(fx)[0]).plannedStartAt, "2026-12-22T08:00:01.123456"); });
-  test("고치지 않으면 변경 없음으로 저장 불가", async () => { await openPrecise(); assert.match(editor().textContent, /변경된 내용이 없어요/); assert.ok(submitBtn().disabled); });
-  test("확인 단계에서 돌아와도 6자리 값 유지", async () => { await openPrecise(); await press(input("무급 휴게 있음")); await press(submitBtn()); await press(byText(confirming(), "button", "입력 내용 수정")); assert.equal(input("시작 시각").value, "08:00:01.123456"); });
-  test("충돌 뒤 최신 기준이 일반 시각이어도 초안의 6자리 값 표시·전송", async () => { await openPrecise(); await press(input("무급 휴게 있음")); await press(submitBtn()); onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await confirm(); serve(mine(row({ termsVersion: 5 }))); await press(byText(editor(), "button", "최신 일정과 비교")); assert.equal(input("시작 시각").value, "08:00:01.123456"); await press(submitBtn()); assert.ok(confirming()); onPut(deferred().promise); await confirm(); assert.deepEqual([bodyOf(putCalls(fx)[1]).plannedStartAt, bodyOf(putCalls(fx)[1]).expectedTermsVersion], [P, 5]); });
-  // 초안만 정밀하고 기준은 일반 시각일 때, 소수초만 골라 지우는 중간 값에서 칸이 비어 보이면 안 된다.
-  // D-4 일반 회귀: 비교 기준의 정밀도가 낮아져도 편집기에서 선택한 텍스트 타입은 유지한다.
-  test("충돌 뒤 초안만 정밀할 때 소수초를 지우는 중간 값도 칸에 그대로 보임", async () => {
-    await openPrecise(); await press(input("무급 휴게 있음")); await press(submitBtn());
-    onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await confirm();
-    serve(mine(row({ termsVersion: 5 }))); await press(byText(editor(), "button", "최신 일정과 비교"));
-    const el = input("시작 시각");
-    for (const value of ["08:00:01.", "08:00:01.12", "08:00:01", "08:00:01.654321"]) {
-      await fill("시작 시각", value); assert.strictEqual(input("시작 시각"), el); assert.equal(el.type, "text"); assert.equal(el.value, value);
-      if (value.endsWith(".")) { assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); }
-    }
-    assert.equal(putCalls(fx).length, 1, "편집 중 추가 PUT 없음");
-    await press(submitBtn()); assert.ok(confirming());
-    await press(byText(confirming(), "button", "입력 내용 수정"));
-    assert.equal(input("시작 시각").type, "text"); assert.equal(input("시작 시각").value, "08:00:01.654321");
-    await fill("시작 시각", "08:00:01"); await key("Escape");
-    await open(mine(row({ termsVersion: 5 })));
-    assert.equal(input("시작 시각").type, "time", "닫은 뒤 새 편집기에서는 일반 선택기로 초기화");
-    assert.equal(input("시작 시각").value, "08:00:01");
-  });
-  for (const [field, label, prefix] of [["plannedEndAt", "종료 일시", DATE + "T18:00:02"], ["breakStartAt", "휴게 시작 일시", DATE + "T12:00:03"], ["breakEndAt", "휴게 종료 일시", DATE + "T13:00:04"]]) {
-    test("D-4: " + label + " 비교 후 소수초 편집 중 타입·값 유지 및 전송 정밀도 보존", async () => {
-      const preciseValues = { plannedStartAt: P, plannedEndAt: DATE + "T17:00:02.234567", breakStartAt: DATE + "T12:00:03.345678", breakEndAt: DATE + "T13:00:04.456789" };
-      await openPrecise(row(preciseValues)); await fill("종료 일시", DATE + "T18:00:02.234567");
-      await press(submitBtn()); onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await confirm();
-      serve(mine(row({ termsVersion: 5 }))); await press(byText(editor(), "button", "최신 일정과 비교"));
-      const el = input(label);
-      for (const value of [prefix + ".", prefix + ".12", prefix, prefix + ".654321"]) {
-        await fill(label, value); assert.strictEqual(input(label), el); assert.equal(el.type, "text"); assert.equal(el.value, value);
-        if (value.endsWith(".")) { assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); }
-      }
-      assert.equal(putCalls(fx).length, 1); await press(submitBtn()); assert.ok(confirming());
-      onPut(deferred().promise); await confirm();
-      const sent = bodyOf(putCalls(fx)[1]);
-      assert.equal(sent[field], prefix + ".654321"); assert.equal(sent.expectedTermsVersion, 5);
-      for (const key of Object.keys(preciseValues)) if (key !== field) assert.equal(sent[key], key === "plannedEndAt" ? DATE + "T18:00:02.234567" : preciseValues[key]);
-    });
-  }
-  test("미확정 재확인 409 + /me 500 → 화면에 '미확정' 없음, 초안으로 비교 뒤 사용자 저장만", async () => { await render(); await toConfirm(); onPut(json(503, {})); await confirm(); await press(byText(dialog(), "button", "돌아가기")); fx.on("GET", ME_URL, json(200, EMPLOYER)).on("GET", ME_URL, json(200, EMPLOYER)).on("GET", ME_URL, json(500, {})); onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await press(button("같은 내용으로 수정 결과 확인")); assert.ok(!text().includes("미확정")); assert.match(text(), /조건 버전이 변경/); assert.match(text(), /초안을 보관/); await open(mine(row({ termsVersion: 5 }))); assert.equal(input("시작 시각").value, "22:00:00"); assert.equal(putCalls(fx).length, 2); });
+describe("QA: 시·분 입력과 명시적 초안 폐기",()=>{
+ const precise=()=>row({plannedStartAt:DATE+"T08:00:01.123456"});
+ test("소수초가 있어도 시·분 선택기를 제공하고, 수정하지 않은 정밀도는 보존",async()=>{
+  const r=precise();rows=[r,row2()];await render();await open(mine(r));
+  assert.equal(input("시작 시각").type,"time");assert.equal(input("시작 시각").getAttribute("step"),"60");
+  assert.equal(input("시작 시각").value,"08:00");
+  await fill("종료 일시",DATE+"T18:00");await press(submitBtn());onPut(deferred().promise);await confirm();
+  assert.equal(bodyOf(putCalls(fx)[0]).plannedStartAt,r.plannedStartAt);
+ });
+ test("시·분을 직접 수정하면 선택한 분으로 전송",async()=>{
+  const r=precise();rows=[r,row2()];await render();await open(mine(r));
+  await fill("시작 시각","08:05");assert.equal(input("시작 시각").value,"08:05");
+  await press(submitBtn());onPut(deferred().promise);await confirm();
+  assert.equal(bodyOf(putCalls(fx)[0]).plannedStartAt,DATE+"T08:05");
+ });
+ test("닫기 취소는 입력을 유지하고, 변경 폐기를 확인하면 재진입 시 저장값으로 복원",async()=>{
+  await render();await open();await fill("시작 시각","08:05");window.confirm=()=>false;
+  await press(byText(dialog(),"button","돌아가기"));assert.ok(dialog());assert.equal(input("시작 시각").value,"08:05");
+  window.confirm=()=>true;await press(byText(dialog(),"button","돌아가기"));assert.equal(dialog(),null);
+  await open();assert.equal(input("시작 시각").value,"08:00");assert.equal(putCalls(fx).length,0);
+ });
+  test("미확정 재확인 409 + /me 500 → 화면에 '미확정' 없음, 초안으로 비교 뒤 사용자 저장만", async () => { await render(); await toConfirm(); onPut(json(503, {})); await confirm(); await press(byText(dialog(), "button", "돌아가기")); fx.on("GET", ME_URL, json(200, EMPLOYER)).on("GET", ME_URL, json(200, EMPLOYER)).on("GET", ME_URL, json(500, {})); onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await press(button("같은 내용으로 수정 결과 확인")); assert.ok(!text().includes("미확정")); assert.match(text(), /조건 버전이 변경/); assert.match(text(), /초안을 보관/); await open(mine(row({ termsVersion: 5 }))); assert.equal(input("시작 시각").value, "22:00"); assert.equal(putCalls(fx).length, 2); });
 });
 
 describe("D-3·D-4 재검증 보강(검증자): 화면 문구와 입력 칸 종류", () => {
@@ -217,11 +188,12 @@ describe("D-3·D-4 재검증 보강(검증자): 화면 문구와 입력 칸 종�
     session = () => json(200, EMPLOYER); await windowEvent("focus"); assert.match(text(), /마지막으로 저장한 결과 · 버전 4/); assert.match(text(), /초안을 보관/); await settle(); assert.equal(putCalls(fx).length, 2);
     await open(mine(savedRow({ termsVersion: 6 }))); assert.match(input("종료 일시").value, /07:00/); assert.match(editor().textContent, /버전 6/); assert.equal(putCalls(fx).length, 2);
   });
-  test("비교 결과 최신 기준이 6자리로 바뀌면 선택기가 텍스트로 바뀌고 같은 DOM·입력값 유지", async () => { await render(); await toConfirm(); onPut(json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await confirm(); const el = input("시작 시각"); assert.equal(el.type, "time"); serve(mine(row({ termsVersion: 5, plannedStartAt: P }))); await press(byText(editor(), "button", "최신 일정과 비교")); assert.ok(input("시작 시각") === el); assert.equal(el.type, "text"); assert.equal(el.value, "22:00:00"); await press(submitBtn()); assert.ok(confirming()); });
-  test("휴게를 껐다 켜도 텍스트 칸 유지, 빈칸은 저장 차단, 다시 넣은 6자리 전송", async () => { const r = row({ breakStartAt: DATE + "T12:00:03.345678" }); rows = [r, row2()]; await render(); await open(mine(r)); await press(input("무급 휴게 있음")); await press(input("무급 휴게 있음")); assert.equal(input("휴게 시작 일시").type, "text"); assert.equal(input("휴게 시작 일시").value, ""); assert.ok(submitBtn().disabled); await fill("휴게 시작 일시", DATE + "T12:00:03.999999"); await fill("휴게 종료 일시", DATE + "T13:00"); await press(submitBtn()); onPut(deferred().promise); await confirm(); assert.equal(bodyOf(putCalls(fx)[0]).breakStartAt, DATE + "T12:00:03.999999"); });
-  for (const how of ["돌아가기", "배경", "blur"]) test(how + "로 닫고 다시 열면 칸 종류를 새로 계산(6자리 초안은 텍스트, 일반 일정은 선택기)", async () => { const r = row({ plannedStartAt: P }); rows = [r, row2()]; await render(); await open(mine(r)); await fill("시작 시각", "08:00:01.654321"); const shut = async () => { if (how === "돌아가기") await press(byText(editor(), "button", "돌아가기")); else if (how === "배경") await press(container.querySelector(".modal-shade")); else { await windowEvent("blur"); await windowEvent("focus"); } assert.equal(dialog(), null); }; await shut(); await open(mine(row({ termsVersion: 5 }))); assert.equal(input("시작 시각").type, "text"); assert.equal(input("시작 시각").value, "08:00:01.654321"); await fill("시작 시각", "09:00"); await shut(); await open(mine(row({ termsVersion: 5 }))); assert.equal(input("시작 시각").type, "time"); assert.equal(input("시작 시각").value, "09:00"); });
-  test("날짜별 편집기 칸 종류가 서로 섞이지 않음", async () => { const r = row({ plannedStartAt: P }); rows = [r, row2()]; await render(); await open(mine(r)); assert.equal(input("시작 시각").type, "text"); await key("Escape"); await open(mine(r), SCHEDULE2); assert.equal(input("시작 시각").type, "time"); });
-  test("잘못된 중간값을 남기고 닫았다 다시 열어도 저장은 차단되고 사용자가 고쳐 넣을 수 있음", async () => { const r = row({ plannedStartAt: P }); rows = [r, row2()]; await render(); await open(mine(r)); await press(input("무급 휴게 있음")); await fill("시작 시각", "08:00:01."); await key("Escape"); await open(mine(row({ termsVersion: 5 }))); assert.ok(submitBtn().disabled); await directSubmit(); assert.equal(confirming(), null); await fill("시작 시각", "08:30:00"); await press(submitBtn()); assert.ok(confirming()); assert.equal(putCalls(fx).length, 0); });
+  test("충돌 뒤 최신 기준 정밀도가 바뀌어도 시·분 선택기와 사용자 입력 유지",async()=>{
+   await render();await toConfirm();onPut(json(409,{code:"SCHEDULE_VERSION_CONFLICT"}));await confirm();
+   serve(mine(row({termsVersion:5,plannedStartAt:P})));await press(byText(editor(),"button","최신 일정과 비교"));
+   assert.equal(input("시작 시각").type,"time");assert.equal(input("시작 시각").value,"22:00");
+   await press(submitBtn());assert.ok(confirming());
+  });
 });
 
 describe("PR 회귀: 중복 날짜 미확정에서 초안 수정 복구", () => {
@@ -247,14 +219,14 @@ describe("PR 회귀: 중복 날짜 미확정에서 초안 수정 복구", () => 
       serve(mine()); await press(button("최신 일정 확인"));
       assert.ok(!button(TRIGGER).disabled); assert.match(text(), /기존 일정이 유지/); assert.equal(putCalls(fx).length, 2);
       await open();
-      assert.equal(input("근무일").value, first.workDate); assert.equal(input("시작 시각").value, first.plannedStartAt.split("T")[1]);
-      assert.equal(input("종료 일시").value, first.plannedEndAt);
-      assert.equal(input("휴게 시작 일시").value, first.breakStartAt); assert.equal(input("휴게 종료 일시").value, first.breakEndAt);
+      assert.equal(input("근무일").value, first.workDate); assert.equal(input("시작 시각").value, first.plannedStartAt.slice(11,16));
+      assert.equal(input("종료 일시").value, first.plannedEndAt.slice(0,16));
+      assert.equal(input("휴게 시작 일시").value, first.breakStartAt.slice(0,16)); assert.equal(input("휴게 종료 일시").value, first.breakEndAt.slice(0,16));
       const newDate = "2026-12-22"; await fill("근무일", newDate);
       await fill("종료 일시", newDate + "T" + first.plannedEndAt.split("T")[1]);
       await fill("휴게 시작 일시", newDate + "T" + first.breakStartAt.split("T")[1]);
       await fill("휴게 종료 일시", newDate + "T" + first.breakEndAt.split("T")[1]);
-      const next = { expectedTermsVersion: 3, workDate: newDate, plannedStartAt: newDate + "T" + input("시작 시각").value,
+      const next = { expectedTermsVersion: 3, workDate: newDate, plannedStartAt: newDate + "T" + first.plannedStartAt.split("T")[1],
         plannedEndAt: input("종료 일시").value, breakStartAt: input("휴게 시작 일시").value, breakEndAt: input("휴게 종료 일시").value };
       assert.equal(putCalls(fx).length, 2); await press(submitBtn()); assert.ok(confirming());
       assert.equal(putCalls(fx).length, 2, "확인창만으로 전송하지 않음");

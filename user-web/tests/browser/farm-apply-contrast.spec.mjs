@@ -27,7 +27,7 @@ for (const width of [390, 320]) test(`근무일 일반·선택 테두리가 초�
     await route.fulfill({json:value});
   });
   await page.goto('/');
-  await page.locator('.studio-links button').nth(1).click();
+  await page.locator('.studio-links').getByRole('button', { name: '도농인력중개플랫폼' }).click();
   await page.locator('.farm-home-job-row').first().click();
   await page.setViewportSize({width,height:844});
   const dates = page.locator('.farm-posting-apply-panel .farm-server-date');

@@ -94,7 +94,12 @@ export function useFarmResume(memberId:number|null,enabled:boolean){
   }finally{if(task.current===t)task.current=null;if(queued.current){queued.current=false;setRevision(n=>n+1);}}
  }
  function remember(draft:ResumeFields){if(memberId===null||!verified.current)return;const id=String(memberId),e=ledger.current[id]??empty();if(!e.saving&&!e.unresolved)publish(id,{...e,draft:{summary:draft.summary,experience:draft.experience,vehicleOwnership:draft.vehicleOwnership}});}
- return {ready,state:ready?records[String(memberId)]??empty():empty(),sessionError:view?.owner===owner?view.error:null,load,save,remember,cancel,
+ function discardDraft(){
+  if(memberId===null||!verified.current)return false;
+  const id=String(memberId),e=ledger.current[id];if(e?.saving||e?.unresolved)return false;
+  if(e)publish(id,{...e,draft:null});return true;
+ }
+ return {ready,state:ready?records[String(memberId)]??empty():empty(),sessionError:view?.owner===owner?view.error:null,load,save,remember,cancel,discardDraft,
   recheckSession:useCallback(()=>recheck.current?.(),[]),retry:()=>{const e=ledger.current[String(memberId)];return e?.request?save(e.request,true):Promise.resolve(null);}};
 }
 export type FarmResumeActions=ReturnType<typeof useFarmResume>;

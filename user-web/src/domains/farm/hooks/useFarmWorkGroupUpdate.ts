@@ -146,8 +146,14 @@ export function useFarmWorkGroupUpdate(memberId: number | null) {
       return null;
     } finally { if (tasks.current.get(key) === task) tasks.current.delete(key); }
   }
+  function discardDraft(postingId:number){
+    if(memberId===null||!writable())return false;
+    const key=workGroupUpdateKey(memberId,postingId),before=ledger.current[key];
+    if(before?.saving||before?.unresolved)return false;
+    if(before)publish(key,{...before,draft:null});return true;
+  }
   const states = ready ? Object.fromEntries(Object.entries(entries).filter(([key]) => key.startsWith(memberId + ":"))) : {};
-  return { states, ready, load, save, cancel, cancelRead, rememberDraft, restoreVerifiedSession, blockSession, recheckSession,
+  return { states, ready, load, save, discardDraft, cancel, cancelRead, rememberDraft, restoreVerifiedSession, blockSession, recheckSession,
     sessionError: view?.owner === owner ? view.error : null,
     busy: Object.entries(entries).some(([key, entry]) => key.startsWith(memberId + ":") && entry.saving),
     draftFor: (postingId: number) => memberId !== null && writable() ? ledger.current[workGroupUpdateKey(memberId, postingId)]?.draft ?? null : null };

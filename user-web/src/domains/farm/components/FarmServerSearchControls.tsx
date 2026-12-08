@@ -56,6 +56,14 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
     </div>
 
     </div>
+    <div className="farm-unified-search">
+      <label htmlFor="farm-unified-search-input">통합 검색</label>
+      <div className="farm-unified-search-row">
+        <input id="farm-unified-search-input" type="search" value={draft.q} placeholder="공고명, 작업 내용, 지역 검색"
+          disabled={sessionBlocked} onChange={event => { const q = event.currentTarget.value; setDraft(value => ({ ...value, q })); }} />
+        <button type="submit" className="primary" disabled={sessionBlocked}>검색</button>
+      </div>
+    </div>
     {options.loading && <p role="status">검색 선택지를 불러오고 있어요.</p>}
     {options.error && <><p role="alert">{options.error.message}</p><button type="button" className="secondary" onClick={options.error.sessionChanged ? onCheckSession : options.retry}>{options.error.sessionChanged ? "로그인 상태 확인" : "검색 선택지 다시 조회"}</button></>}
     <fieldset hidden={panel !== 0} disabled={!options.data}><legend>근무지역<button type="button" className="farm-search-section-reset" disabled={!draft.regions.length&&!province} onClick={()=>{setDraft(v=>({...v,regions:[]}));setProvince("");setDistrict("");}}>초기화</button></legend><div className="form-grid">
@@ -81,6 +89,8 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
        <FarmTimePicker label="종료 시간" value={draft.endTime} onChange={endTime=>setDraft(v=>({...v,endTime}))}/>
       </div>
     </fieldset>
+    <label className="farm-keyword">검색어<input type="search" name="q" value={draft.q} maxLength={200} placeholder="공고 제목·작업 내용·작업지 검색" disabled={sessionBlocked} onChange={event=>setDraft(value=>({...value,q:event.currentTarget.value}))}/></label>
+    <p className="fine">입력한 단어를 공고 제목·작업 내용·주소에서 검색해요. 여러 단어는 모두 포함된 공고를 찾아요.</p>
     <div className="farm-search-summary-toolbar">
       <h3 className="farm-search-summary-title">설정 조건 필터<button type="button" className="farm-search-section-reset" onClick={()=>{setProvince("");setDistrict("");setDay("");setConditionSummary(null);apply(emptyServerSearch);}}>초기화</button></h3>
     <div className="farm-search-condition-summary" aria-label="선택한 검색 조건">

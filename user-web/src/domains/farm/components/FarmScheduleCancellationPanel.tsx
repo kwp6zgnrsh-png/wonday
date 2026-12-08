@@ -193,13 +193,12 @@ export default function FarmScheduleCancellationPanel({ memberId, postingId, sch
         disabled={actions.busy || loading || sourceLoading} onClick={() => { void load(); }}>최신 모집 상태 확인</button>}
     </>}
     {confirmation && actions.ready && <div className="modal-shade" onClick={close}>
-      <section ref={dialog} className="sheet" role="dialog" tabIndex={-1} aria-modal="true" aria-label="날짜 모집 취소 확인" onClick={event => event.stopPropagation()}>
+      <section ref={dialog} className="sheet farm-schedule-cancellation-dialog" role="dialog" tabIndex={-1} aria-modal="true" aria-label="날짜 모집 취소 확인" onClick={event => event.stopPropagation()}>
         <h3>이 날짜의 모집을 취소할까요?</h3><p>{confirmation.posting.title}</p>
-        <p>근무일: {confirmation.schedule.workDate}</p>
+        <dl><dt>근무일</dt><dd>{confirmation.schedule.workDate}</dd><dt>지원 현황</dt><dd>지원자 {confirmation.schedule.applicantCount}명 / 지원 대기 {confirmation.schedule.pendingCount}명 / 확정 {confirmation.schedule.confirmedCount}명</dd></dl>
         <p>근무 {confirmation.schedule.plannedStartAt && confirmation.schedule.plannedEndAt
           ? timeRange(confirmation.schedule.plannedStartAt, confirmation.schedule.plannedEndAt, confirmation.schedule.workDate) : "시각 확인 필요"}
           {" (" + (confirmation.posting.timeZone ?? "시간대 확인 필요") + ")"}</p>
-        <p>지원자 {confirmation.schedule.applicantCount}명 · 지원 대기 {confirmation.schedule.pendingCount}명 · 확정 근무 {confirmation.schedule.confirmedCount}명</p>
         <p>이 날짜는 모집 취소 상태로 바뀌며 신규 지원을 받지 않습니다. 기존 지원 내역은 보존됩니다.</p>
         <p>현재 모집을 다시 여는 기능은 없습니다. 다른 날짜나 기존 근무를 함께 취소하지 않습니다.</p>
         <button type="button" className="secondary" onClick={close}>{entry?.phase === "submitting" ? "확인창 닫기" : "돌아가기"}</button>

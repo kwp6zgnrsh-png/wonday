@@ -72,6 +72,10 @@ export default defineConfig({
         target: insuranceApiTarget,
         rewrite: (path) => path.replace('/api/insurance/products', '/api/products'),
       },
+      '/api/insurance/consultation/': {
+        target: insuranceApiTarget,
+        rewrite: path => path.replace('/api/insurance/consultation/', '/api/consultation/'),
+      },
       '/api/insurance/auth/': {
         target: insuranceApiTarget,
         rewrite: (path) => path.replace('/api/insurance/auth/', '/api/auth/'),

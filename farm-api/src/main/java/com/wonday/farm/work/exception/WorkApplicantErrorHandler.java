@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = {WorkApplicantApi.class, PostingApplicantGroupApi.class})
+@RestControllerAdvice(assignableTypes = {WorkApplicantApi.class, PostingApplicantGroupApi.class, com.wonday.farm.work.api.WorkApplicantResumeApi.class})
 public class WorkApplicantErrorHandler {
 	@ExceptionHandler(WorkApplicantException.class)
 	ResponseEntity<Error> expected(WorkApplicantException exception) { return error(exception.status(), exception.code(), exception.getMessage()); }

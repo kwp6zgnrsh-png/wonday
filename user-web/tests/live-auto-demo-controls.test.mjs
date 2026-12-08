@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import {test,after} from "node:test";
+import {installDom,viteServer,click} from "./farm-login-support.mjs";
+installDom();
+const React=await import("react");
+const {createRoot}=await import("react-dom/client");
+const {act,createElement:h}=React;
+const vite=await viteServer();after(()=>vite.close());
+const {default:LiveAutoDemo}=await vite.ssrLoadModule("/src/app/demo/LiveAutoDemo.tsx");
+const {demoFrameReady}=await vite.ssrLoadModule("/src/app/demo/liveDemoDom.ts");
+
+test("next waits for the current frame listener, performs each paused action once, and pauses at the next step",async()=>{
+ const container=document.createElement("div");document.body.append(container);
+ const root=createRoot(container);let first=0,second=0;
+ const button=text=>[...container.querySelectorAll("button")].find(el=>el.textContent===text||el.getAttribute("aria-label")===text);
+ const settle=ms=>act(async()=>{await new Promise(resolve=>setTimeout(resolve,ms));});
+ try{
+  await act(async()=>root.render(h(LiveAutoDemo,{onClose:()=>{}})));
+  await act(async()=>click(button("일시정지")));
+  const frame=container.querySelector("iframe"),doc=frame.contentDocument;
+  doc.open();doc.write('<html><body><div class="studio-links"><button>도농인력중개플랫폼</button></div><nav class="bottom-nav"><button>공고 등록</button></nav></body></html>');doc.close();
+  doc.documentElement.dataset.autoDemoFrame="true";
+  for(const item of doc.querySelectorAll("button")){
+   item.getClientRects=()=>[{}];item.scrollIntoView=()=>{};
+  }
+  doc.querySelector(".studio-links button").onclick=()=>{first++;};
+  doc.querySelector(".bottom-nav button").onclick=()=>{second++;};
+  assert.equal(demoFrameReady(doc,0),false);
+  await act(async()=>click(button("다음 단계")));
+  await settle(200);
+  assert.equal(first,0,"no click before the iframe navigation listener is installed");
+  assert.match(container.querySelector('[role="status"] small').textContent,/^1 \/ /);
+  doc.documentElement.dataset.autoDemoReady="true";
+  assert.equal(demoFrameReady(doc,1),false,"previous-session documents are rejected");
+  for(let i=0;i<60&&!button("계속 재생");i++)await settle(25);
+  assert.equal(first,1);assert.equal(second,0);
+  assert.match(container.querySelector('[role="status"] small').textContent,/^2 \/ /);
+  assert.ok(button("계속 재생"));
+  await act(async()=>click(button("다음 단계")));
+  for(let i=0;i<60&&!button("계속 재생");i++)await settle(25);
+  assert.equal(first,1);assert.equal(second,1);
+  assert.match(container.querySelector('[role="status"] small').textContent,/^3 \/ /);
+  assert.ok(button("계속 재생"));
+ }finally{await act(async()=>root.unmount());container.remove();}
+});

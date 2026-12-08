@@ -1,3 +1,4 @@
+import {confirmFarmDiscard,useFarmBackAction} from "../hooks/useFarmBackAction";
 import {useEffect,useId,useLayoutEffect,useRef,useState} from "react";
 import {emptyResume,validResume} from "../api/farmResumeApi";
 import type {FarmResumeActions} from "../hooks/useFarmResume";
@@ -29,7 +30,7 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
   const pending=transition.current;
   if(pending){
    transition.current=null;
-   if(actions.ready&&document.visibilityState!=="hidden"&&pending.editing===editing&&
+   if(actions.ready&&!root.current?.closest("[hidden]")&&document.visibilityState!=="hidden"&&pending.editing===editing&&
     (document.activeElement===pending.button||document.activeElement===document.body)){
     const target=editing?root.current?.querySelector<HTMLTextAreaElement>("textarea:not(:disabled)"):editButton.current;
     (target??root.current)?.focus({preventScroll:true});
@@ -62,6 +63,14 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
  const draft=state.draft??state.current??emptyResume;
  const signature=JSON.stringify([state.readRevision,state.current?.version,state.current?.updatedAt,draft]);
  const saving=state.saving,locked=saving||state.unresolved;
+ function dismiss(){
+  const dirty=!!state.draft&&JSON.stringify([draft.summary,draft.experience,draft.vehicleOwnership])!==JSON.stringify([state.current?.summary??"",state.current?.experience??"",state.current?.vehicleOwnership??null]);
+  if(!locked&&!confirmFarmDiscard(dirty))return;
+  if(!locked)actions.discardDraft();
+  const button=document.activeElement instanceof HTMLButtonElement&&root.current?.contains(document.activeElement)?document.activeElement:null;
+  submission.current++;restore.current=null;transition.current=button?{button,editing:false}:null;onClose();
+ }
+ useFarmBackAction(editing?dismiss:null);
  return <section ref={root} tabIndex={-1} className="farm-server-resume" aria-label="본인 이력서">
   {!actions.ready?<><p role="status">{actions.sessionError?.message??"로그인 상태를 확인하고 있어요."}</p><button type="button" className="secondary" onClick={actions.recheckSession}>이력서 로그인 상태 확인</button></>:<>
    {state.loading&&<p role="status">최신 이력서를 확인하고 있어요.</p>}
@@ -94,7 +103,7 @@ export default function FarmServerResume({actions,editing,onEdit,onClose}:{actio
     {state.needsComparison&&<p role="alert">최신 이력서 조회에 성공한 뒤 작성 내용과 다시 비교해 주세요.</p>}
     <button type="submit" className="primary" disabled={locked||state.loading||state.needsComparison||!!state.readError||!state.current||confirmed!==signature||!validResume(draft)}>{saving?"이력서 저장 확인 중…":"이력서 저장"}</button>
     <button type="button" className="secondary" onClick={event=>{
-     submission.current++;restore.current=null;transition.current=document.activeElement===event.currentTarget?{button:event.currentTarget,editing:false}:null;actions.cancel();onClose();
+     void event;dismiss();
     }}>입력창 닫기</button>
    </form>}
    {state.unresolved&&<><p role="alert">저장 결과가 미확정이에요. 최초 내용으로 확인하거나 최신 기록과 비교해 주세요.</p><button type="button" className="secondary" disabled={saving||state.loading} onClick={e=>{void saveAndClose(()=>actions.retry(),document.activeElement===e.currentTarget?e.currentTarget:null);}}>같은 내용으로 저장 결과 확인</button></>}

@@ -4,7 +4,9 @@ import {CSRF,WORKER,byText,click,setInput,flush,installDom,installFetch,json,vit
 installDom();const React=await import("react"),{act,createElement:h}=React,{createRoot}=await import("react-dom/client");const vite=await viteServer();after(()=>vite.close());
 const {default:App}=await vite.ssrLoadModule("/src/app/App.tsx");const {agriworkName}=await vite.ssrLoadModule("/src/domains/farm/model/agriworkBrand.ts");
 const url="/api/farm/me/resume";let fx,root,container,current;
-async function settle(){await act(async()=>{await flush(30);});}async function press(el){assert.ok(el);await act(async()=>click(el));await settle();}
+async function settle(){await act(async()=>{await flush(30);});}
+// setImmediate 반복만으로는 App의 rAF 초점 복원 완료를 보장할 수 없다.
+async function waitForFocusFrame(){await act(async()=>{await new Promise(resolve=>window.requestAnimationFrame(()=>resolve()));});}async function press(el){assert.ok(el);await act(async()=>click(el));await settle();}
 const panel=()=>container.querySelector('[aria-label="본인 이력서"]');
 beforeEach(async()=>{
  localStorage.clear();sessionStorage.clear();localStorage.setItem("onday-farm-resume",JSON.stringify({summary:"기존 브라우저 자료",experience:"이관 금지"}));
@@ -66,7 +68,7 @@ for(const [n,r] of [["다른 회원",()=>json(200,{...WORKER,id:WORKER.id+1,name
 test("이력서 요청은 MY에서만, 브라우저 자료 원문 그대로",async()=>{const raw=localStorage.getItem("onday-farm-resume"),n=()=>fx.calls.filter(c=>c.url===url).length;const a=n();await nav("홈");assert.equal(n(),a);await saveTextFromMy();assert.equal(localStorage.getItem("onday-farm-resume"),raw);assert.doesNotMatch(container.textContent,/기존 브라우저 자료(?!는)|이관 금지/);});
 async function saveTextFromMy(){await nav("MY");await saveText("새 소개");}
 test("주소·저장소에 초안과 CSRF를 남기지 않음",async()=>{const snap=JSON.stringify([{...localStorage},{...sessionStorage}]);await saveText("비밀 소개");const now=JSON.stringify([{...localStorage},{...sessionStorage}]);assert.ok(!now.includes("비밀 소개")&&!now.includes(CSRF.token));assert.ok(!location.href.includes("비밀"));void snap;});
-test("[회귀 R-3] 키보드로 입력창을 닫아 버튼이 사라져도 초점이 body로 빠지지 않아야 함",async()=>{await edit();const b=byText(panel(),"button","입력창 닫기");b.focus();await press(b);assert.equal(b.isConnected,false);assert.equal(document.activeElement,byText(panel(),"button","이력서 수정"));});
+test("[회귀 R-3] 키보드로 입력창을 닫아 버튼이 사라져도 초점이 body로 빠지지 않아야 함",async()=>{await edit();const b=byText(panel(),"button","입력창 닫기");b.focus();await press(b);await waitForFocusFrame();assert.equal(b.isConnected,false);assert.ok(document.activeElement===container.querySelector('[data-profile-menu="resume"]'),"MY의 이력서 메뉴로 초점 복원");});
 test("[회귀 R-3] 키보드로 이력서 수정을 열어 버튼이 사라져도 초점이 body로 빠지지 않아야 함",async()=>{const b=byText(panel(),"button","이력서 수정");b.focus();await press(b);assert.equal(b.isConnected,false);assert.equal(document.activeElement,panel().querySelector("[name=summary]"));});
 test("[회귀 R-4] 서버 이력서 폼을 열 때 기존 화면 스크롤 복원",async()=>{
  const seen=[],old=window.HTMLElement.prototype.scrollTo;
@@ -84,7 +86,7 @@ test("[회귀 R-4] 서버 이력서 폼을 열 때 기존 화면 스크롤 복�
  }finally{window.HTMLElement.prototype.scrollTo=old;}
 });
 
-test("이력서 저장은 수정 버튼 초점을 복원하고 MY 지원 건수를 다시 조회하지 않음", async () => {
+test("이력서 저장은 보이는 MY 메뉴로 초점을 복원하고 지원 건수를 다시 조회하지 않음", async () => {
   const summaryUrl = "/api/farm/me/applications/summary";
   const summaryReads = () => fx.calls.filter(call => call.method === "GET" && call.url === summaryUrl).length;
   fx.always("GET", summaryUrl, () => json(200, { totalCount: 7 }));
@@ -101,9 +103,13 @@ test("이력서 저장은 수정 버튼 초점을 복원하고 MY 지원 건수�
   button.focus();
   await act(async () => button.form.requestSubmit(button));
   await settle();
+  await waitForFocusFrame();
   assert.equal(puts().length, 1);
   assert.equal(panel().querySelector("form"), null);
-  assert.equal(document.activeElement, byText(panel(), "button", "이력서 수정"));
+  const resumeMenu = container.querySelector('[data-profile-menu="resume"]');
+  assert.ok(resumeMenu, "MY 이력서 진입 메뉴가 존재해야 함");
+  assert.ok(!resumeMenu.closest("[hidden]"), "초점 대상 메뉴는 숨겨진 편집기 밖에 있어야 함");
+  assert.ok(document.activeElement === resumeMenu, "저장 후 보이는 MY 이력서 메뉴로 초점을 복원해야 함");
   assert.equal(summaryReads(), readsBeforeSave);
   assert.match(metric().textContent, /7/);
   await nav("홈");

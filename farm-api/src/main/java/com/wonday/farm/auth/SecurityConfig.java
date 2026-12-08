@@ -91,6 +91,8 @@ public class SecurityConfig {
 					.hasRole("WORKER")
 					.requestMatchers(HttpMethod.DELETE, "/api/me/favorites/*")
 					.hasRole("WORKER")
+					.requestMatchers(HttpMethod.GET, "/api/job-postings/*/schedules/*/applications/*/resume")
+					.hasRole("EMPLOYER")
 					.requestMatchers(HttpMethod.GET, "/api/me/resume")
 					.hasRole("WORKER")
 					.requestMatchers(HttpMethod.PUT, "/api/me/resume")

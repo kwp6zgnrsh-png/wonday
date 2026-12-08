@@ -349,6 +349,7 @@ describe("개발 프록시 vite.config.ts (설정값·rewrite 함수만)", () =>
       "/api/insurance/claims": ["/api/insurance/claims/2", "/api/claims/2"],
       "/api/insurance/contracts": ["/api/insurance/contracts/3", "/api/contracts/3"],
       "/api/insurance/products": ["/api/insurance/products", "/api/products"],
+      "/api/insurance/consultation/": ["/api/insurance/consultation/messages", "/api/consultation/messages"],
       "/api/insurance/auth/": ["/api/insurance/auth/login", "/api/auth/login"],
     };
     assert.deepEqual(Object.keys(proxy).sort(), ["/api/farm/", "/api/wonbank/", ...Object.keys(expected)].sort());
@@ -358,6 +359,10 @@ describe("개발 프록시 vite.config.ts (설정값·rewrite 함수만)", () =>
       assert.equal(proxy[key].target, "http://127.0.0.1:8080", key);
       assert.equal(proxy[key].rewrite(input), output, key);
     }
+    const consultation = proxy["/api/insurance/consultation/"];
+    assert.equal(consultation.rewrite("/api/insurance/consultation/status"), "/api/consultation/status");
+    assert.equal(consultation.rewrite("/api/insurance/consultation/messages?next=/api/insurance/consultation/"),
+      "/api/consultation/messages?next=/api/insurance/consultation/", "쿼리의 경로는 보존");
     assert.equal(typeof proxy["/api/insurance/contracts"].configure, "function");
     const handlers = {};
     proxy["/api/insurance/contracts"].configure({ on: (event, fn) => { handlers[event] = fn; } });
