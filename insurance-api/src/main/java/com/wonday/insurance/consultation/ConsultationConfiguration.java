@@ -19,6 +19,12 @@ class ConsultationConfiguration {
     @ConditionalOnMissingBean(name = "consultationChatModel")
     ChatModel consultationChatModel(ConsultationProperties properties, @Value("${OPENAI_API_KEY:}") String apiKey) {
         if (apiKey.isBlank()) throw new IllegalStateException("OPENAI_API_KEY is required when the consultation agent is enabled");
+        if (apiKey.startsWith("key_") || apiKey.startsWith("key-") || apiKey.startsWith("proj_")) {
+            throw new IllegalStateException("OPENAI_API_KEY must contain a secret API key, not a key or project identifier");
+        }
+        if (apiKey.contains("...") || apiKey.contains("\u2026") || apiKey.contains("*")) {
+            throw new IllegalStateException("OPENAI_API_KEY must contain a complete, unmasked secret API key");
+        }
         return OpenAiChatModel.builder().options(OpenAiChatOptions.builder()
             .apiKey(apiKey).model(properties.getModel()).reasoningEffort("none")
             .maxCompletionTokens(1500).parallelToolCalls(false).store(false)

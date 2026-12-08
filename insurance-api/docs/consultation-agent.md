@@ -12,6 +12,13 @@ INSURANCE_CONSULTATION_AGENT_MODEL=gpt-5.4-mini
 OPENAI_API_KEY=로컬에서만_실제값_설정
 ```
 
+루트 `.env`는 실행 위치가 보험 모듈이면 `../.env`, 저장소 루트면 `./.env`로 읽는다.
+`.env.example`은 예시 파일이며 실제 키는 Git에서 제외된 `.env`나 프로세스 환경변수에만 둔다.
+`OPENAI_API_KEY`에는 API Keys 목록의 키 ID나 프로젝트 ID가 아닌 발급 시 표시되는 **Secret key**를 넣는다.
+알려진 키/프로젝트 ID 형식과 `...`·줄임표·별표가 포함된 가려진 키는 모델 클라이언트 생성 전에 값이 포함되지 않은 설정 오류로 거부한다.
+전체 Secret key를 보관하지 않았다면 [OpenAI API Keys](https://platform.openai.com/api-keys)에서 새 키를 발급하고 생성 직후 안전하게 저장한다. 키 ID나 가려진 화면 표시로 전체 키를 복원하지 않는다.
+그 외 인증/권한·결제 가능 여부는 실제 API 연결 확인이 필요하며 형식 검사만으로 보장하지 않는다.
+
 키는 Git·PR·요청 DTO·프론트·로그에 넣지 않는다. 활성화했는데 키가 비어 있으면 설정 이름만 포함한 오류로 시작을 거부한다. 모델 이름을 바꾸면 해당 모델의 도구 호출과 API/옵션 호환성을 다시 확인한다. 현재 연동은 Chat Completions와 `reasoning_effort=none`이며 Responses 전용 모델로 이름만 교체하지 않는다.
 
 CI에는 실제 API 키를 넣지 않는다. 기본 비활성화 상태에서 모의 모델, 로컬 HTTP 프로토콜 서버, 격리된 테스트 DB로 검사한다. Spring TestContext에서는 테스트 전용 customizer가 환경변수보다 높은 우선순위로 실제 모델을 비활성화한다. 모의 ChatModel·로컬 HTTP 어댑터 검사는 별도 생성한 객체를 사용한다. 단위 검사에서 활성화 옵션을 주더라도 진짜 키와 OpenAI 네트워크를 사용하지 않는다.
