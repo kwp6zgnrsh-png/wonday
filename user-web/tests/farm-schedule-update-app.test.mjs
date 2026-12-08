@@ -86,7 +86,7 @@ describe("상세 연결", () => {
   test("충돌 → 비교 실패 → 성공 → 사용자 재확정", async () => {
     await toDetail(); await toConfirm(); fx.on("PUT", PUT_URL(), json(409, { code: "SCHEDULE_VERSION_CONFLICT" })); await confirm(); mine = () => json(500, {});
     await press(byText(dialog(), "button", "최신 일정과 비교")); assert.ok(byText(dialog(), "button", "변경 내용 확인").disabled); mine = () => json(200, mineOf(row({ termsVersion: 6 })));
-    await press(byText(dialog(), "button", "최신 일정과 비교")); assert.equal(input("시작 시각").value, "22:00:00"); assert.equal(putCalls(fx).length, 1);
+    await press(byText(dialog(), "button", "최신 일정과 비교")); assert.equal(input("시작 시각").value, "22:00"); assert.equal(putCalls(fx).length, 1);
     await press(byText(dialog(), "button", "변경 내용 확인")); fx.on("PUT", PUT_URL(), json(200, receipt({ termsVersion: 7 }))); await confirm(); assert.equal(bodyOf(putCalls(fx)[1]).expectedTermsVersion, 6);
   });
 });

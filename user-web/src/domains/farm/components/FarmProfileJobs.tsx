@@ -50,7 +50,7 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
           <button className="secondary" onClick={() => { setDraft(preferences); onPageChange("맞춤 설정"); }}>관심 조건 설정</button>
         </div>
       ))}
-      <section className="farm-profile-section farm-profile-editor-section" data-profile-editor="resume">
+      <section className="farm-profile-section farm-profile-editor-section" data-profile-editor="resume" hidden={page!=="이력서·경력"}>
       <h3>이력서·경력</h3>
       <div ref={resumeHost} className="farm-salary-card">
       {resumeContent ?? <>
@@ -82,7 +82,7 @@ export default function FarmProfileJobs({ page, onPageChange, saved, matched, jo
       </>}
       </div>
       </section>
-      <section className="farm-profile-section farm-profile-editor-section" data-profile-editor="preferences">
+      <section className="farm-profile-section farm-profile-editor-section" data-profile-editor="preferences" hidden={page!=="맞춤 설정"&&page!=="맞춤 일자리"}>
       <h3>맞춤 설정</h3>
       <div className="farm-salary-card">
       {preferencesContent ?? <>

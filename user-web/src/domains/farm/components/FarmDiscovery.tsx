@@ -19,6 +19,7 @@ export type FarmJob = {
   serverPosting?: true;
   matchingDates?: boolean;
   serverEmployerPosting?: true;
+  recentlyViewed?: boolean;
   applicantCount?: number;
   pendingCount?: number;
   scheduleSummary?: string;
@@ -58,16 +59,17 @@ export function FarmJobCard({ job, openDays, onOpen, favorite = false, onFavorit
   const fields = getFarmJobSearchFields(job);
   return (
     <article className="farm-job-item">
-    <button type="button" className="farm-job-card" onClick={onOpen}>
+    <button type="button" className={job.recentlyViewed?"farm-job-card farm-job-card-recent":"farm-job-card"} onClick={onOpen}>
       <FarmCropIcon crop={job.crop} />
       <span className="farm-job-copy">
         <span className="farm-job-type">{job.serverPosting ? job.crop + " · " + job.type : fields.group + " > " + fields.crop + " · " + fields.type}{job.demoPosting && " · 예시"}</span>
         <strong>{job.title}</strong>
         <span className="farm-job-place"><FarmIcon name="pin" />{job.place}</span>
         <span className="farm-job-schedule">{job.serverPosting ? "상세에서 확인" : job.start + "–" + job.end} · 하루 {job.count}명</span>
-        {job.serverPosting && !job.serverEmployerPosting && <span className="farm-job-dates">{job.matchingDates ? "검색 조건에 맞는 근무일: " : "모집 근무일: "}
+        {job.serverPosting && <span className="farm-job-dates">{job.matchingDates ? "검색 조건에 맞는 근무일: " : "모집 근무일: "}
           {job.dates.slice(0, 3).map(d => d.replaceAll("-", ".")).join(" · ")}{job.dates.length > 3 ? " 외 " + (job.dates.length - 3) + "일" : ""} · 전체 일정은 상세에서 확인</span>}
         <span className="farm-job-experience">경력 · {fields.experience || "조건 미기재"}</span>
+        {job.recentlyViewed&&<span className="farm-recent-label">방금 본 공고</span>}
         {job.serverEmployerPosting && <span className="farm-job-experience">지원자 {job.applicantCount}명 · 지원 대기 {job.pendingCount}명</span>}
         <span className="farm-job-meta">
           <span>{job.recruitmentLabel ?? (openDays > 0 ? `${openDays}일 모집` : job.serverEmployerPosting ? "모집 중인 날짜 없음" : "모집 마감")}</span>
@@ -306,6 +308,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
     else if (activeMetric === "이력서·경력") setProfilePanel("resume");
     else if (activeMetric === "맞춤 설정") setProfilePanel("preferences");
     else if (activeMetric === "찜한 일자리" || activeMetric === "맞춤 일자리") setProfilePanel("jobs");
+    else setProfilePanel(null);
   }
   return (
     <div className="farm-profile" data-profile-panel={employer ? undefined : profilePanel ?? "none"}>
@@ -358,7 +361,7 @@ export function FarmProfile({ displayName, employer, metrics, children, activeMe
           ["preferences", "맞춤 설정", "관심 조건 설정", "search"],
           ["insurance", "WONDAY 보험", "보험 서비스 보기", "shield"],
         ] as const).map(([key, label, description, icon]) => <button key={key} type="button"
-          aria-expanded={key === "insurance" ? undefined : profilePanel === key}
+          data-profile-menu={key} aria-expanded={key === "insurance" ? undefined : profilePanel === key}
           onClick={() => {
             if (key === "insurance") { onInsurance(); return; }
             setProfilePanel(key);

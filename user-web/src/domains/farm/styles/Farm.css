@@ -2311,3 +2311,20 @@
 
 .farm-date-applicant-heading h3 { flex: 1; }
 .farm-date-applicant-back { width: 32px; height: 36px; padding: 0; border: 0; background: transparent; color: #246847; font-size: 28px; }
+
+/* QA: 작업 단계, 읽던 공고, 확인창 정보의 시각적 구분 */
+.farm-ui .farm-job-card-recent { background:#f0f7f2; border-color:#74a088; }
+.farm-ui .farm-recent-label { display:block; color:#275f42; font-size:12px; font-weight:700; }
+.farm-ui .farm-job-dates { display:block; white-space:normal; line-height:1.6; }
+.farm-ui .farm-applicant-completion > button.primary { background:#245a93; border-color:#245a93; color:#fff; }
+.farm-ui .farm-applicant-completion > button.primary:disabled { opacity:.45; }
+.farm-ui .farm-stage-label { display:inline-block; padding:4px 10px; border-radius:8px; background:#e8f0fa; color:#244b79; font-weight:700; }
+.farm-ui .farm-schedule-cancellation-dialog { display:flex; flex-direction:column; align-items:stretch; gap:14px; }
+.farm-ui .farm-schedule-cancellation-dialog > :is(h3,p,dl,button) { margin:0; }
+.farm-ui .farm-schedule-cancellation-dialog dl { display:grid; grid-template-columns:76px 1fr; gap:8px 12px; }
+.farm-ui .farm-schedule-cancellation-dialog :is(dt,dd) { margin:0; line-height:1.6; }
+.farm-ui .farm-schedule-cancellation-dialog dd { overflow-wrap:anywhere; }
+.farm-ui .farm-profile-menu-grid > button:hover:not([aria-expanded="true"]) { background:#f6faf7; }
+.farm-ui .farm-applicant-resume dl { display:grid; gap:14px; }
+.farm-ui .farm-applicant-resume :is(p,dd) { white-space:pre-wrap; overflow-wrap:anywhere; }
+.farm-ui .farm-applicant-resume dd { margin:4px 0 0; }

@@ -1,3 +1,4 @@
+import {confirmFarmDiscard} from "../hooks/useFarmBackAction";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { farmEmployerModalOwners } from "../model/farmEmployerModalOwners";
 import { postingWorkGroups } from "../model/farmJobCreateModel";
@@ -31,6 +32,15 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
   const owner = useRef({}), panel = useRef<HTMLElement>(null), dialog = useRef<HTMLElement>(null), trigger = useRef<HTMLButtonElement | null>(null);
   useLayoutEffect(() => { actionsRef.current = actions; }, [actions]);
   function close() { editorEpoch.current++; sequence.current++; reading.current = false; setMode(null); setBase(null); setDraft(""); setCompared(false); }
+  const dismissRef=useRef<()=>void>(()=>{});
+  function dismiss(){
+    if(!entry?.saving&&!entry?.unresolved){
+      if(!confirmFarmDiscard(!!base&&draft!==(base.posting.workGroupId??"")))return;
+      actionsRef.current.discardDraft(postingId);
+    }
+    close();
+  }
+  useLayoutEffect(()=>{dismissRef.current=dismiss;});
   useEffect(() => {
     live.current = true; const token = owner.current;
     const invalidate = () => { sequence.current++; };
@@ -71,7 +81,7 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
     const focus = () => (fields()[0] ?? element).focus();
     const focusin = (event: FocusEvent) => { if (event.target instanceof Node && !element.contains(event.target)) focus(); };
     const keyboard = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); dismissRef.current(); }
       if (event.key === "Tab") {
         event.preventDefault(); const list = fields(), index = list.indexOf(document.activeElement as HTMLElement);
         if (list.length) list[(index + (event.shiftKey ? -1 : 1) + list.length) % list.length].focus(); else element.focus();
@@ -166,7 +176,7 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
       {(entry?.unresolved || entry?.needsComparison || entry?.error) && <button type="button" className="secondary" disabled={actions.busy || entry.loading} onClick={() => { void reload(); }}>최신 작업군 확인</button>}
       {entry?.draft !== null && entry?.draft !== undefined && !mode && <p className="fine">선택한 작업군 초안을 보관하고 있어요. 최신 공고와 비교한 뒤 다시 확인해 주세요.</p>}
     </>}
-    {mode && base && actions.ready && <div className="modal-shade" onClick={close}><section ref={dialog} tabIndex={-1} className="sheet" role="dialog" aria-modal="true"
+    {mode && base && actions.ready && <div className="modal-shade" onClick={dismiss}><section ref={dialog} tabIndex={-1} className="sheet" role="dialog" aria-modal="true"
       aria-label={mode === "editing" ? "공고 작업군 수정" : "작업군 변경 내용 확인"} onClick={event => event.stopPropagation()}>
       <h3>{mode === "editing" ? "공고 작업군 수정" : "이 공고의 작업군을 변경할까요?"}</h3>
       <p>{base.posting.title}</p>
@@ -191,7 +201,7 @@ export default function FarmWorkGroupUpdatePanel({ memberId, postingId, snapshot
       {entry?.error && <p role="alert">{entry.error.message}</p>}
       {entry?.notice && <p role="status">{entry.notice}</p>}
       {entry?.saving && <p role="status">저장 중이에요. 입력창을 닫아도 이미 보낸 요청은 유지돼요.</p>}
-      <button type="button" className="secondary" onClick={close}>{entry?.saving ? "입력창 닫기" : "돌아가기"}</button>
+      <button type="button" className="secondary" onClick={dismiss}>{entry?.saving ? "입력창 닫기" : "돌아가기"}</button>
     </section></div>}
   </section>;
 }

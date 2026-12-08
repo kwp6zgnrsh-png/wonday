@@ -81,6 +81,8 @@ export default function FarmServerSearchControls({ memberId, applied, onApply, o
        <FarmTimePicker label="종료 시간" value={draft.endTime} onChange={endTime=>setDraft(v=>({...v,endTime}))}/>
       </div>
     </fieldset>
+    <label className="farm-keyword">검색어<input type="search" name="q" value={draft.q} maxLength={200} placeholder="공고 제목·작업 내용·작업지 검색" disabled={sessionBlocked} onChange={event=>setDraft(value=>({...value,q:event.currentTarget.value}))}/></label>
+    <p className="fine">입력한 단어를 공고 제목·작업 내용·주소에서 검색해요. 여러 단어는 모두 포함된 공고를 찾아요.</p>
     <div className="farm-search-summary-toolbar">
       <h3 className="farm-search-summary-title">설정 조건 필터<button type="button" className="farm-search-section-reset" onClick={()=>{setProvince("");setDistrict("");setDay("");setConditionSummary(null);apply(emptyServerSearch);}}>초기화</button></h3>
     <div className="farm-search-condition-summary" aria-label="선택한 검색 조건">

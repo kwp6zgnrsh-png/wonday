@@ -1,3 +1,4 @@
+import {confirmFarmDiscard,useFarmBackAction} from "../hooks/useFarmBackAction";
 import FarmIcon from "./FarmIcon";
 import {groupFarmCrops} from "../model/farmCropGroups";
 import {useEffect,useId,useLayoutEffect,useRef,useState} from "react";
@@ -39,7 +40,7 @@ export function FarmPreferencesEditor({actions,memberId,editing,onEdit,onClose,o
   if(actions.sessionError?.sessionChanged){pendingFocus.current=null;return;}
   if(!actions.ready||editing&&(!hasCurrent||state.loading||!form.current))return;
   pendingFocus.current=null;
-  if(actions.ready&&document.visibilityState!=="hidden"&&(document.activeElement===button||document.activeElement===document.body))
+  if(actions.ready&&!root.current?.closest("[hidden]")&&document.visibilityState!=="hidden"&&(document.activeElement===button||document.activeElement===document.body))
    (editing?form.current?.querySelector<HTMLElement>("select:not(:disabled),input:not(:disabled)")??root.current:editButton.current)?.focus({preventScroll:true});
  },[editing,actions.ready,actions.sessionError?.sessionChanged,hasCurrent,state.loading]);
  // 첫 진입은 세션·저장 조건·선택지가 모두 반영된 뒤 제목에 맞춘다.
@@ -55,6 +56,14 @@ export function FarmPreferencesEditor({actions,memberId,editing,onEdit,onClose,o
  },[editing,actions.ready,hasCurrent,state.loading,options.loading]);
  const draft=state.draft??state.current??emptyPreferences,signature=JSON.stringify([state.readRevision,state.current?.version,draft]);
  const locked=state.saving||state.unresolved,blocked=!actions.ready||options.error?.sessionChanged;
+ function dismiss(){
+  const fields=(value:PreferencesFields)=>JSON.stringify([value.regions,value.cropCodes,value.workGroupIds]);
+  if(!locked&&!confirmFarmDiscard(!!state.draft&&fields(draft)!==fields(state.current??emptyPreferences)))return;
+  if(!locked)actions.discardDraft();
+  const button=document.activeElement instanceof HTMLButtonElement&&root.current?.contains(document.activeElement)?document.activeElement:null;
+  epoch.current++;pendingFocus.current=button;onClose();
+ }
+ useFarmBackAction(editing?dismiss:null);
  const districts=options.data?.districts??[],provinces=[...new Map(districts.map(d=>[d.provinceCode,d.provinceName])).entries()];
  const regionName=(code:string)=>code.length===2?(provinces.find(([id])=>id===code)?.[1]??code)+" 전체":districts.find(d=>d.code===code)?.name??code;
  const cropGroups=groupFarmCrops(options.data?.crops??[]).filter(group=>group.label.includes(cropQuery)||group.items.some(c=>c.name.includes(cropQuery)));
@@ -118,7 +127,7 @@ export function FarmPreferencesEditor({actions,memberId,editing,onEdit,onClose,o
     {state.needsComparison&&<p role="alert">최신 조회에 성공한 뒤 초안과 다시 비교해 주세요.</p>}
     <label className="farm-preferences-confirm"><input type="checkbox" checked={confirmed===signature} disabled={locked||state.loading||!!state.readError||state.needsComparison||!state.current} onChange={e=>setConfirmed(e.currentTarget.checked?signature:null)}/>최신 조건과 작성 내용을 확인했어요.</label>
     <button type="submit" className="primary" disabled={locked||state.loading||!!state.readError||state.needsComparison||!state.current||confirmed!==signature||!validPreferences(draft)}>관심 조건 저장</button>
-    <button type="button" className="secondary" onClick={e=>{epoch.current++;arm(e.currentTarget);actions.cancel();onClose();}}>입력창 닫기</button>
+    <button type="button" className="secondary" onClick={dismiss}>입력창 닫기</button>
    </form>}
    {state.unresolved&&<><p role="alert">저장 결과가 미확정이에요. 최초 내용으로 확인하거나 최신 기록과 비교해 주세요.</p><button type="button" className="secondary" disabled={state.saving||state.loading} onClick={()=>{void save(true);}}>같은 내용으로 저장 결과 확인</button></>}
   </>}

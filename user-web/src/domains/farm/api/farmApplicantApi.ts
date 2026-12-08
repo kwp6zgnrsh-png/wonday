@@ -80,8 +80,8 @@ async function read<T>(memberId: number, path: string, signal: AbortSignal | und
     let body: unknown = null; if (json) { try { body = await response.json(); } catch { if (response.status === 200) invalid(); } }
     if (response.status !== 200) {
       const code = obj(body) && str(body.code) && /^[A-Z_]+$/.test(body.code) ? body.code : null;
-      const session = response.status === 401 || response.status === 403 && code !== "CONTACT_ACCESS_DENIED";
-      throw new FarmApplicantError(session ? "고용주 로그인 상태를 확인해 주세요." : code === "CONTACT_ACCESS_DENIED" ? "현재 상태에서는 전체 연락처를 확인할 수 없어요. 상세를 새로 조회해 주세요." : code === "INVALID_CURSOR" ? "명단이 변경됐어요. 처음부터 다시 조회해 주세요." : response.status === 404 ? "이 공고·날짜의 지원 내역을 찾을 수 없어요. 목록을 새로 조회해 주세요." : "지원자 조회를 완료하지 못했어요. 다시 조회해 주세요.", response.status, code, session);
+      const session = response.status === 401 || response.status === 403 && !["CONTACT_ACCESS_DENIED","RESUME_ACCESS_DENIED"].includes(code??"");
+      throw new FarmApplicantError(session ? "고용주 로그인 상태를 확인해 주세요." : code === "RESUME_ACCESS_DENIED" ? "현재 상태에서는 이력서를 확인할 수 없어요. 상세를 새로 조회해 주세요." : code === "CONTACT_ACCESS_DENIED" ? "현재 상태에서는 전체 연락처를 확인할 수 없어요. 상세를 새로 조회해 주세요." : code === "INVALID_CURSOR" ? "명단이 변경됐어요. 처음부터 다시 조회해 주세요." : response.status === 404 ? "이 공고·날짜의 지원 내역을 찾을 수 없어요. 목록을 새로 조회해 주세요." : "지원자 조회를 완료하지 못했어요. 다시 조회해 주세요.", response.status, code, session);
     }
     if (!json) invalid(); const result = parse(body);
     await same(); if (controller.signal.aborted) throw new FarmApplicantError(); return result;

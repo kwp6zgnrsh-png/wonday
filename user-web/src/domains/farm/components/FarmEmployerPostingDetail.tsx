@@ -1,3 +1,5 @@
+import {useFarmBackAction} from "../hooks/useFarmBackAction";
+import {useFarmScrollMemory} from "../hooks/useFarmScrollMemory";
 import FarmPostingRegionPanel from "./FarmPostingRegionPanel";
 import FarmIcon from "./FarmIcon";
 import { useState } from "react";
@@ -56,6 +58,8 @@ export default function FarmEmployerPostingDetail({ query, postingId, memberId, 
 }) {
   const [selection, setSelection] = useState<{ postingId: number; scheduleId: number; workDate: string; title: string; applicationId?:number } | null>(()=>initialApplicant?{postingId,...initialApplicant}:null);
   const [grouped,setGrouped]=useState(false);
+  useFarmBackAction(selection?()=>setSelection(null):grouped?()=>setGrouped(false):null,10);
+  useFarmScrollMemory(`${memberId}:${postingId}`,selection?`date:${selection.scheduleId}:${selection.applicationId??"list"}`:grouped?"grouped":"posting");
   const [groupView,setGroupView]=useState<PostingApplicantView>({status:"ALL",limit:20,cursor:null});
   const posting = query.data?.jobPostings.find(x => x.jobPostingId === postingId);
   const actionSessionError = [

@@ -63,7 +63,7 @@ describe("편집기", () => {
     assert.equal(form().querySelector("fieldset").disabled, true); assert.equal(saveBtn().disabled, true); await press(btn("입력창 닫기")); assert.match(text(), /미확정/); await press(btn("맞춤 설정")); assert.equal(puts(fx).length, 1);
     fx.on("PUT", URL_, accept); await press(btn("같은 내용으로 저장 결과 확인")); assert.equal(puts(fx)[0].init.body, puts(fx)[1].init.body); assert.deepEqual(log, ["close", "saved"]);
   });
-  test("저장 중 닫으면 중단·미확정, 늦은 성공이 화면을 옮기지 않음", async () => { await draw(); await press(check()); const d = deferred(); fx.on("PUT", URL_, () => d.promise); await press(saveBtn()); await press(btn("입력창 닫기")); d.resolve(ok(saved(1, fields([], [], [])))); await settle(); assert.deepEqual(log, ["close"]); assert.match(text(), /미확정/); });
+  test("저장 중 닫아도 전송 요청을 유지하고 늦은 성공이 화면을 옮기지 않음", async () => { await draw(); await press(check()); const d = deferred(); fx.on("PUT", URL_, () => d.promise); await press(saveBtn()); const request=puts(fx)[0]; await press(btn("입력창 닫기")); assert.equal(request.init.signal?.aborted,false); d.resolve(ok(saved(1, fields([], [], [])))); await settle(); assert.deepEqual(log, ["close"]); assert.doesNotMatch(text(), /미확정/); assert.equal(puts(fx).length,1); });
   for (const [l, reply] of [["실패", () => json(500, {})], ["대기", () => deferred().promise]])
     test("선택지 조회 " + l + ": 지역·품목만 막히고 저장된 지역 빼기·작업군·저장은 가능", async () => {
       optionsReply = reply; stored = saved(1, fields(["41", "11"])); await draw(); assert.ok(sel()[0].matches(":disabled")); assert.ok(form().querySelector(".farm-crop-picker").closest("fieldset").matches(":disabled")); assert.ok(!sel()[2].matches(":disabled"));

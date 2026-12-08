@@ -58,7 +58,7 @@ const waitPut = async n => { for (let i = 0; i < 30 && putCalls(fx).length < n; 
 // 부모의 공고 재조회: 조회 중 표시 → 완료
 async function refreshStart() { loading = true; await render(); }
 async function refreshEnd(p = snap.posting, asOf = "2026-12-10T00:01:00Z") { loading = false; snap = snapshot(p, asOf); await render(); }
-beforeEach(() => {
+beforeEach(() => { window.confirm=()=>true;
   fx = installFetch(); clock = installApplyTimers([UPDATE_TIMEOUT, 15000]); logs = captureConsole(); session = () => json(200, EMPLOYER); visibility = "visible";
   changed = 0; snap = snapshot(); loading = false; extraBusy = false; onRefresh = null; localStorage.clear(); sessionStorage.clear();
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
@@ -115,7 +115,7 @@ describe("충돌·초안", () => {
     serve(mine(saved(TO2))); await press(byText(editor(), "button", "최신 공고와 비교")); assert.equal(select().value, TO); assert.ok(editor().textContent.includes(NAME(TO2))); assert.ok(!submit().disabled); assert.equal(putCalls(fx).length, 1);
     await press(submit()); assert.ok(confirming().textContent.includes("변경 전: " + NAME(TO2))); onPut(json(200, receipt({ schedules: receipt().schedules.map(x => x.changed ? { ...x, termsVersion: x.termsVersion + 1 } : x) }))); await confirm(); assert.deepEqual(bodyOf(putCalls(fx)[1]).expectedSchedules.map(x => x.termsVersion), [4, 2, 5]);
   });
-  test("선택 후 닫음 → 초안 안내, 다시 열면 초안 유지·최신 값 표시", async () => { await render(); await open(); await choose(TO); await press(byText(editor(), "button", "돌아가기")); assert.match(text(), /초안을 보관/); await open(mine(saved(TO2))); assert.equal(select().value, TO); assert.ok(editor().textContent.includes(NAME(TO2))); });
+  test("선택 후 닫기에서 변경 폐기를 확인하면 최신 저장값으로 재진입", async () => { await render(); await open(); await choose(TO); await press(byText(editor(), "button", "돌아가기")); assert.doesNotMatch(text(), /초안을 보관/); await open(mine(saved(TO2))); assert.equal(select().value, TO2); assert.ok(editor().textContent.includes(NAME(TO2))); });
   test("선택을 비우고 닫은 뒤 다시 열면 저장 불가 상태", async () => { await render(); await open(); await choose(""); await press(byText(editor(), "button", "돌아가기")); await open(); assert.ok(submit().disabled); });
   test("이전 성공 → 다른 작업군 실패 → 이전 성공 표시 유지", async () => { await render(); await toConfirm(); onPut(json(200, receipt())); await confirm(); await toConfirm(mine(saved()), TO2); onPut(json(409, { code: "WORK_ALREADY_STARTED" })); await confirm(); assert.match(text(), new RegExp("마지막으로 확인한 저장 결과작업군: " + NAME(TO).replace(/[()]/g, "\\$&"))); });
 });
