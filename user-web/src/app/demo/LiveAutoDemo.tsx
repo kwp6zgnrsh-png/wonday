@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { demoAppProgress, liveDemoSteps, previousDemoPlan } from "./liveDemoSteps";
 import type { DemoApp } from "./liveDemoSteps";
-import { queryDemoElements } from "./liveDemoDom";
+import { demoFrameReady, queryDemoElements } from "./liveDemoDom";
 import "./LiveAutoDemo.css";
 import { playbackDelay } from "./demoPlayback";
 
@@ -30,6 +30,7 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
   const playback=useRef({running:true,speed:2});
   useEffect(()=>{playback.current={running,speed};},[running,speed]);
   const performed=useRef<{index:number;session:number}|null>(null);
+  const nextRequested=useRef(false);
   useEffect(()=>{
     const previous=launch.current;const prior=document.body.style.overflow;document.body.style.overflow="hidden";
     const siblings=[...(root.current?.parentElement?.children??[])].filter(element=>element!==root.current) as HTMLElement[];
@@ -44,24 +45,29 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
     const controller=new AbortController(),signal=controller.signal;
     const restoring=restoreTarget!==null;
     const pace=restoring?30:1;
-    const delay=(ms:number,signal:AbortSignal)=>playbackDelay(ms,signal,()=>({running:playback.current.running,speed:restoring?1:playback.current.speed}));
+    const delay=(ms:number,signal:AbortSignal)=>playbackDelay(ms,signal,()=>({running:playback.current.running,speed:restoring?1:nextRequested.current?30:playback.current.speed}));
+    async function ready(){
+      for(let attempt=0;attempt<100;attempt++){
+        if(demoFrameReady(frame.current?.contentDocument,session))return;
+        await playbackDelay(100,signal,()=>({running:playback.current.running,speed:1}));
+      }
+      throw new Error("시연 화면이 아직 준비되지 않았어요. 다시 시도해 주세요.");
+    }
     async function run(){
       setPulse(false);
       if(entryPending){
-        for(let attempt=0;attempt<100;attempt++){
-          const doc=frame.current?.contentDocument;
-          if(doc&&new URL(doc.URL).searchParams.get("run")===String(session)&&doc.querySelector(".studio-links"))break;
-          await delay(100,signal);
-        }
+        await ready();
         frame.current?.contentWindow?.postMessage({type:"wonday-demo-navigate",destination:entryApp==="insurance"?"insurance":"banking"},location.origin);
         await delay(1000,signal);setEntryPending(false);return;
       }
-      const advance=()=>{if(restoreTarget===index){setRestoreTarget(null);setRunning(false);}else if(index>=steps.length-1){setDone(true);setRunning(false);}else setIndex(i=>i+1);};
+      const advance=()=>{const stop=nextRequested.current;nextRequested.current=false;if(restoreTarget===index){setRestoreTarget(null);setRunning(false);}else if(index>=steps.length-1){setDone(true);setRunning(false);}else{setIndex(i=>i+1);if(stop)setRunning(false);}};
       if(performed.current?.index===index&&performed.current.session===session){await delay(900/pace,signal);if(!signal.aborted)advance();return;}
       await delay(300/pace,signal);
+      await ready();
       if(step.role){
-        performed.current={index,session};
         await new Promise<void>((resolve,reject)=>{roleLoad.current=resolve;setRole(step.role!);signal.addEventListener("abort",()=>{roleLoad.current=null;reject(new DOMException("Aborted","AbortError"));},{once:true});});
+        await ready();
+        performed.current={index,session};
         await delay(700/pace,signal);
       } else if(step.destination||step.data){
         const win=frame.current?.contentWindow;if(!win)throw new Error("시연 화면을 불러오지 못했어요.");
@@ -95,7 +101,8 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
     void run().catch(problem=>{if(!signal.aborted){setError(problem instanceof Error?problem.message:"시연을 잠시 멈췄어요.");setRunning(false);}});
     return()=>controller.abort();
   },[index,retry,done,session,restoreTarget,entryApp,entryPending,step.role,step.selector,step.text,step.action,step.value,step.destination,step.data,step.title,steps.length]);
-  function restart(app=entryApp){setEntryApp(app);setEntryPending(app!=="farm");performed.current=null;setRestoreTarget(null);setRole(app==="farm"?"EMPLOYER":"WORKER");setSession(n=>n+1);setIndex(Math.max(0,liveDemoSteps("automatic").findIndex(item=>item.app===app)));setDone(false);setError("");setPulse(false);setRunning(true);}
+  function restart(app=entryApp){nextRequested.current=false;setEntryApp(app);setEntryPending(app!=="farm");performed.current=null;setRestoreTarget(null);setRole(app==="farm"?"EMPLOYER":"WORKER");setSession(n=>n+1);setIndex(Math.max(0,liveDemoSteps("automatic").findIndex(item=>item.app===app)));setDone(false);setError("");setPulse(false);setRunning(true);}
+  function next(){if(done||restoreTarget!==null||entryPending)return;nextRequested.current=true;playback.current={...playback.current,running:true};setRunning(true);if(error){setError("");setRetry(value=>value+1);}}
   function jumpToApp(app:DemoApp){restart(app);}
   function previous(){if(previousPlan.target===null||restoreTarget!==null||entryPending)return;restart(previousPlan.app);setRestoreTarget(previousPlan.target);}
   return <div ref={root} tabIndex={-1} className={"live-auto-demo"+(restoreTarget!==null?" is-restoring":"")} role="dialog" aria-modal="true" aria-label="기존 화면 자동 시연">
@@ -106,7 +113,7 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
         <strong>{app.label}</strong><span>{app.completed===app.total?"완료":app.active?"진행 중":app.completed?"이어서 진행 예정":"대기"}</span>
         <progress max={app.total} value={app.completed} aria-label={`${app.label} 완료 단계`} /><small>{app.completed} / {app.total}</small>
       </button>)}</div>
-      <div role="status"><small>{restoreTarget!==null?"선택한 장면 준비 중":done?"시연 완료":`${index+1} / ${steps.length}`}</small><div className="live-tour-step-heading"><h3>{done?"일자리부터 보상까지 확인했어요":step.title}</h3><div className="live-tour-step-arrows"><button type="button" aria-label="이전 단계" onClick={previous} disabled={previousPlan.target===null||restoreTarget!==null||entryPending}>‹</button><button type="button" aria-label="다음 단계" disabled={done||restoreTarget!==null} onClick={()=>{setError("");setIndex(i=>Math.min(i+1,steps.length-1));}}>›</button></div></div><p>{error||step.note||"현재 앱의 실제 메뉴와 입력 화면을 자동으로 진행합니다."}</p></div>
+      <div role="status"><small>{restoreTarget!==null?"선택한 장면 준비 중":done?"시연 완료":`${index+1} / ${steps.length}`}</small><div className="live-tour-step-heading"><h3>{done?"일자리부터 보상까지 확인했어요":step.title}</h3><div className="live-tour-step-arrows"><button type="button" aria-label="이전 단계" onClick={previous} disabled={previousPlan.target===null||restoreTarget!==null||entryPending}>‹</button><button type="button" aria-label="다음 단계" disabled={done||restoreTarget!==null||entryPending} onClick={next}>›</button></div></div><p>{error||step.note||"현재 앱의 실제 메뉴와 입력 화면을 자동으로 진행합니다."}</p></div>
       <progress max={steps.length} value={done?steps.length:index+1} aria-label="시연 진행률" />
       <div className="live-tour-buttons"><button type="button" onClick={()=>restart()}>처음부터</button><button type="button" disabled={restoreTarget!==null} className="live-tour-play" onClick={()=>{if(done)restart();else{if(error)setRetry(value=>value+1);setError("");setRunning(v=>!v);}}}>{done?"다시 재생":running?"일시정지":error?"다시 시도":"계속 재생"}</button></div>
       <p className="live-tour-note">실제 가입·납부·청구 없음 · 시연 내용은 종료하면 사라집니다.</p>
