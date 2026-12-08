@@ -64,6 +64,7 @@ export function liveDemoSteps(route:DemoRoute):LiveDemoStep[] {
     {title:"연결된 보험 상품 확인",selector:'.product-track',action:"view",note:"기존 보험 가입 경로로 연결됩니다. 앞에서 가입한 보험을 중복 가입하지 않습니다."},
     {title:"급여 계좌 등록 경로",destination:"banking"},
     {title:"우리은행 급여 계좌 등록하기",selector:'button[aria-label="우리은행 급여 계좌 등록하기"]'},
+    {title:"급여 수령 계좌 메뉴",selector:'[data-profile-menu="salary"]'},
     {title:"급여 계좌 등록 화면",selector:'.farm-salary-section',action:"view",note:"계좌 등록 화면을 확인합니다. 실제 계좌 정보 입력과 저장은 생략합니다."},
     {title:"WON뱅킹 보험 메뉴",destination:"banking"},
     {title:"보험 탭",selector:'.honey-tabs button',text:"보험"},

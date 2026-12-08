@@ -15,6 +15,10 @@ export function createDemoBackend(initialRole: DemoRole = "EMPLOYER", startApp =
     const path = url.pathname, method = init?.method ?? (input instanceof Request ? input.method : "GET");
     if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     const body = () => typeof init?.body === "string" ? JSON.parse(init.body) : {};
+    if (path === "/api/wonbank/auth/me") return json({ customerRef:"10000000-0000-4000-8000-000000001001",loginId:"wonday-demo",name:worker.name,phone:"01000000000",customerType:"INDIVIDUAL",nationalityType:"DOMESTIC",identityType:"RESIDENT_REGISTRATION_NUMBER" });
+    if (path === "/api/wonbank/accounts") return json([]);
+    if (path === "/api/wonbank/notifications/unread-count") return json({unreadCount:0});
+    if (path === "/api/wonbank/notifications") return json({notifications:[],nextCursor:null,hasNext:false});
     if (path.endsWith("/auth/me")) return json(path.includes("/insurance/") ? worker : state.role === "EMPLOYER" ? employer : worker);
     if (path.endsWith("/auth/csrf")) return json({ headerName: "X-CSRF-TOKEN", token: "isolated-demo-only" });
     if (path.endsWith("/auth/login") || path.endsWith("/auth/logout")) return empty();
@@ -48,8 +52,8 @@ export function createDemoBackend(initialRole: DemoRole = "EMPLOYER", startApp =
     if (path.endsWith("/applications/summary")) return json({ totalCount:state.applied||state.cancelled?1:0 });
     if (path === "/api/farm/me/applications") return json({ items:state.applied||state.cancelled?[{...data.application,applicationStatus:state.cancelled?"CANCELLED":"PENDING",displayStatus:state.cancelled?"CANCELLED":"PENDING",cancellationType:state.cancelled?"WORK_CANCELLED":null,assignmentId:state.cancelled?7001:null,cardSummary:{...data.application.cardSummary,source:state.cancelled?"AGREED":"LATEST",changeType:state.cancelled?"CANCELLED":null,reasonCode:state.cancelled?"WEATHER":null,weatherReasonCode:state.cancelled?"RAIN":null,effectiveAt:state.cancelled?now:null}}]:[],nextCursor:null,hasMore:false });
     if (path.endsWith("/insurance-status")) return json({ status:state.enrolled?"INSURED":"NOT_INSURED" });
-    if (path.endsWith("/salary-account")) return json({registered:false,version:0,bankCode:null,bankName:null,accountNumberMasked:null,accountHolderName:null,updatedAt:null});
-    if (path.endsWith("/resume")) return json({registered:false,version:0,summary:"",experience:"",vehicleOwnership:"NO",updatedAt:null});
+    if (path.endsWith("/salary-account")) return json({registered:false,version:0,bankCode:null,bankName:null,maskedAccountNumber:null,accountHolderName:null,updatedAt:null});
+    if (path.endsWith("/resume")) return json({registered:false,version:0,summary:"",experience:"",vehicleOwnership:null,updatedAt:null});
     if (path === "/api/insurance/products") return json([data.product]);
     if (path === `/api/insurance/products/${data.product.id}`) return json(data.productDetail);
     if (path === "/api/insurance/platform/link") {
@@ -80,6 +84,10 @@ export function installDemoEnvironment() {
   Object.defineProperty(window,"localStorage",{configurable:true,value:local});
   Object.defineProperty(window,"sessionStorage",{configurable:true,value:memoryStorage()});
   window.fetch = backend.fetch;
+  // Authenticated banking previews must not connect to the live notification stream.
+  window.EventSource = class extends EventTarget {
+    readonly readyState=0; close() {}
+  } as unknown as typeof EventSource;
   document.documentElement.dataset.autoDemoFrame="true";
   window.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();window.parent.postMessage({type:"wonday-demo-close"},location.origin);}});
   window.addEventListener("message",event=>{
