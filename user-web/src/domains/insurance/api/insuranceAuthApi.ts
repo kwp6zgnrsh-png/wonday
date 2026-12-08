@@ -139,12 +139,31 @@ export async function logoutInsurance(signal?: AbortSignal): Promise<void> {
   }, { method: "POST", headers }, signal);
 }
 
-export type InsuranceSignupRequest = { loginId: string; name: string; password: string; nationalityType: "DOMESTIC" | "FOREIGN"; platformConsentDraft?: import("../model/platformConsentDraft").PlatformConsentDraft };
+export type InsuranceSignupRequest = { loginId: string; name: string; password: string; nationalityType: "DOMESTIC" | "FOREIGN"; phone?: string; identityNumber?: string; platformConsentAccepted?: boolean; consentVersion?: string; platformConsentDraft?: import("../model/platformConsentDraft").PlatformConsentDraft };
 
 export async function signupInsurance(input: InsuranceSignupRequest, signal?: AbortSignal): Promise<void> {
+  if (input.phone !== undefined || input.identityNumber !== undefined) {
+    if (!/^[0-9]{10,11}$/.test(input.phone ?? '') || !/^[0-9]{13}$/.test(input.identityNumber ?? '')) {
+      throw new InsuranceAuthError("전화번호와 식별번호 13자리를 확인해 주세요.", 400);
+    }
+  }
   const headers = await getInsuranceCsrfHeaders(signal);
   await request("/signup", async response => {
-    if (response.status !== 201) throw failed(response.status, "signup");
+    if (response.status !== 201) {
+      let code = '';
+      try { const value: unknown = await response.json(); if (object(value) && typeof value.code === 'string') code = value.code; } catch { /* HTTP 상태는 유지한다. */ }
+      const messages: Record<string, string> = {
+        WORKER_IDENTITY_NOT_MATCHED: '인증정보가 다릅니다. 도농인력중개플랫폼에 등록된 본인정보를 확인해 주세요.',
+        WORKER_IDENTITY_AMBIGUOUS: '일치하는 도농 계정을 하나로 확인하지 못했어요. 등록 정보를 확인해 주세요.',
+        PLATFORM_LINK_CONFLICT: '이미 다른 보험 계정과 연결된 도농 계정이에요.',
+        CONSENT_VERSION_MISMATCH: '연동 약관이 변경됐어요. 새로고침 후 약관을 다시 확인해 주세요.',
+        FARM_SERVICE_UNAVAILABLE: '도농 서버에 연결하지 못했어요. 회원가입은 완료되지 않았으니 잠시 후 다시 시도해 주세요.',
+        FOREIGN_VERIFICATION_NOT_READY: '외국인 본인 확인 연결이 준비되지 않았어요. 관리자에게 문의해 주세요.',
+        INVALID_PLATFORM_RESPONSE: '도농 본인 확인 응답을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      };
+      if (Object.hasOwn(messages, code)) throw new InsuranceAuthError(messages[code], response.status);
+      throw failed(response.status, "signup");
+    }
     // 회원 생성과 로그인은 별개다. 가입 응답만으로 인증 상태를 만들지 않는다.
   }, { method: "POST", headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ ...input, loginId: input.loginId.trim(), name: input.name.trim() }) }, signal);

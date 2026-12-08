@@ -86,3 +86,22 @@ test("응답과 본문 읽기 시간 제한·취소 신호가 동작", async () 
   controller.abort(); await cancelled;
   assert.equal(timers.timers.size, 0);
 });
+
+test('회원가입은 전화번호·식별번호를 문자열로 보내며 불완전한 입력은 POST 전에 거절한다', async () => {
+  const input = { ...signup, phone: '01012345678', identityNumber: '0001011234567' };
+  csrf().on('POST', '/api/insurance/auth/signup', json(201, WORKER));
+  await api.signupInsurance(input);
+  assert.equal(JSON.parse(fx.calls.at(-1).init.body).identityNumber, '0001011234567');
+  assert.equal(JSON.parse(fx.calls.at(-1).init.body).phone, '01012345678');
+  const count = fx.calls.length;
+  for (const bad of [{ ...input, phone: undefined }, { ...input, identityNumber: undefined }, { ...input, identityNumber: '000101123456' }, { ...input, phone: '010-1234-5678' }])
+    await assert.rejects(api.signupInsurance(bad), error => error.status === 400);
+  assert.equal(fx.calls.length, count);
+});
+
+test('농업 본인정보 불일치와 연결 장애를 별도 메시지로 분류하고 원문은 숨긴다', async () => {
+  for (const [status, code, pattern] of [[404, 'WORKER_IDENTITY_NOT_MATCHED', /^인증정보가 다릅니다/], [503, 'FARM_SERVICE_UNAVAILABLE', /도농 서버에 연결하지 못/], [409, 'PLATFORM_LINK_CONFLICT', /다른 보험 계정/], [409, 'CONSENT_VERSION_MISMATCH', /약관이 변경/]]) {
+    csrf().on('POST', '/api/insurance/auth/signup', json(status, { code, message: 'private-identity-value' }));
+    await assert.rejects(api.signupInsurance(signup), error => error.status === status && pattern.test(error.message) && !error.message.includes('private-identity-value'));
+  }
+});

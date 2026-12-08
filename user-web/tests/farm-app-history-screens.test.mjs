@@ -35,6 +35,17 @@ const statusButton = text => byText(container, ".farm-work-status-filter button"
 const cards = () => $$(".farm-server-application-card");
 const apiUrls = () => fx.calls.filter(c => c.url.startsWith(BASE)).map(c => c.url);
 const nonGet = () => fx.calls.filter(c => c.method !== "GET");
+test('완료된 확정 근무 상세에 근로자 급여 수령 내역을 서버 금액으로 표시한다', async () => {
+  const completedAt = '2026-12-10T17:00:00+09:00';
+  fx.always('GET', LIST(), () => json(200, page([agreed(7, { displayStatus: 'COMPLETED', completedAt })])));
+  fx.always('GET', DETAIL(7), () => json(200, detail(7, { applicationStatus: 'SELECTED', displayStatus: 'COMPLETED', assignment: assignmentOf({ completedAt }) })));
+  fx.always('GET', '/api/farm/work-assignments/900/salary-payment', () => json(200, { paymentId: 1, workAssignmentId: 900,
+    amount: 105000, currency: 'KRW', status: 'PAID', workCompletedAt: completedAt, requestedAt: completedAt, paidAt: completedAt }));
+  await mount(); await press($('.farm-server-application-card button'));
+  const salary = $('[aria-label="급여 지급 내역"]'); assert.ok(salary); assert.match(salary.textContent, /급여 수령 내역/);
+  assert.match(salary.textContent, /105,000원/); assert.match(salary.textContent, /지급 완료/);
+  assert.equal(salary.querySelectorAll('button').length, 1); assert.equal(nonGet().length, 0);
+});
 async function selectLimit(value) {
   const select = $('[aria-label="조회 개수"]');
   await act(async () => { select.value = String(value); select.dispatchEvent(new window.Event("change", { bubbles: true })); });

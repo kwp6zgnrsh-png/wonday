@@ -52,7 +52,7 @@ const navigation: {
   {
     id: "payments",
     title: "지급 관리",
-    subtitle: "승인한 접수의 금액과 대상을 확인하고 모의 지급하세요.",
+    subtitle: "최종 승인한 접수의 보험금 지급 상태를 확인하세요.",
     icon: "check",
   },
   { id: "activity", title: "활동 로그", subtitle: "서비스의 처리 흐름과 오류를 실시간으로 확인하세요.", icon: "clock" },

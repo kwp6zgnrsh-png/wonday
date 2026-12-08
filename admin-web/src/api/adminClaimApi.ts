@@ -17,7 +17,14 @@ export type ClaimStation = { claimCaseId: number; stationId: number; provider: s
 export type ReviewDecision = { ready: boolean; blockedReason: string | null; assessmentId: number | null; targetIndex: "R1" | "R2" | null;
   score: number | null; payoutBandId: number | null; amount: number | null; ruleVersion: string | null; approved: boolean;
   scheduledAmount?: number | null; annualLimit?: number | null; annualRemaining?: number | null };
-export type ClaimDetail = { claim: ClaimSummary; contract: ClaimContract; intakeSource: ClaimSource; work: ClaimWork; weatherStation: ClaimStation | null; review?: ReviewDecision };
+// 접수별 최근 위험지수 계산 요청. 서버 자동 요청(automatic)과 관리자 재요청을 모두 포함한다.
+export type AssessmentRequestState = { requestId: string; status: string; targetIndex: "R1" | "R2" | null; assessmentId: number | null;
+  errorCode: string | null; requestedAt: string; completedAt: string | null; automatic: boolean;
+  // 계산 완료 요청의 워커 점수. 승인 가능 여부와 별개로 표시만 한다.
+  score: number | null };
+export type ClaimAssessment = { enabled: boolean; requestable: boolean; latest: AssessmentRequestState | null };
+export type ClaimDetail = { claim: ClaimSummary; contract: ClaimContract; intakeSource: ClaimSource; work: ClaimWork; weatherStation: ClaimStation | null; review?: ReviewDecision;
+  assessment?: ClaimAssessment };
 export type ClaimHistory = { id: number; action: string; fromStatus: string | null; toStatus: string; reason: string | null;
   actorId: number | null; assessmentId: number | null; createdAt: string };
 export type CursorPage<T> = { items: T[]; hasMore: boolean; nextBeforeId: number | null };
@@ -78,7 +85,21 @@ function detail(value: unknown, claimId: number): ClaimDetail {
          review.amount !== null && review.amount > review.annualRemaining)) throw invalid();
   }
   if (review && (review.ready || review.approved) && (!review.assessmentId || !review.targetIndex || review.score === null || !review.payoutBandId || !review.amount || !review.ruleVersion || review.ready && review.approved)) throw invalid();
-  return { claim, contract, intakeSource, work, weatherStation, ...(review ? {review} : {}) };
+  const assessment = value.assessment === undefined ? undefined : claimAssessment(value.assessment);
+  return { claim, contract, intakeSource, work, weatherStation, ...(review ? {review} : {}), ...(assessment ? {assessment} : {}) };
+}
+const uuid = (value: unknown) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+const code = (value: unknown) => typeof value === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(value);
+function claimAssessment(value: unknown): ClaimAssessment {
+  if (!object(value) || typeof value.enabled !== "boolean" || typeof value.requestable !== "boolean") throw invalid();
+  const latest = value.latest === null || value.latest === undefined ? null : pick<AssessmentRequestState>(value.latest, {
+    requestId: uuid, status: code, targetIndex: v => v === null || v === "R1" || v === "R2", assessmentId: nullable(id),
+    errorCode: nullable(code), requestedAt: time, completedAt: nullable(time), automatic: v => typeof v === "boolean",
+    score: v => v === null || v === undefined || typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 });
+  if (latest && latest.score === undefined) latest.score = null;
+  if (latest && latest.score !== null && latest.status !== "CALCULATED") throw invalid();
+  if (value.requestable && (!value.enabled || latest?.status === "REQUESTED")) throw invalid();
+  return { enabled: value.enabled, requestable: value.requestable, latest };
 }
 function history(value: unknown): ClaimHistory {
   return pick<ClaimHistory>(value, { id, action: text, fromStatus: nullable(text), toStatus: text, reason: nullable(string),

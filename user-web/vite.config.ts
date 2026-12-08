@@ -19,6 +19,7 @@ export default defineConfig({
         target: wonbankApiTarget,
         rewrite: path => path.replace(/^\/api\/wonbank(?=\/)/, '/api'),
       },
+      '/api/insurance/banking/': { target: insuranceApiTarget, rewrite: path => path.replace('/api/insurance/banking/', '/api/banking/') },
       '/api/insurance/member/': { target: insuranceApiTarget, rewrite: path => path.replace('/api/insurance/member/', '/api/member/') },
       '/api/farm/': {
         target: farmApiTarget,

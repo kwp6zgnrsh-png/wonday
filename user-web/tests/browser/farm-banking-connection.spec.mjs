@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test';
+import { WORKER, EMPLOYER } from '../farm-login-support.mjs';
+import { noBankLink, noVerification, noBankAccount, bankLink, bankAccount, bankVerification } from '../farm-banking-support.mjs';
+import { none } from '../farm-salary-support.mjs';
+import { mineBody } from '../farm-employer-support.mjs';
+for (const member of [WORKER, EMPLOYER]) for (const width of [320, 390]) test(`${member.role} MY의 농업 디자인 연결 상태 카드 (${width}px)`, async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await page.route('https://fonts.gstatic.com/**', route => route.abort());
+  let linked = false; const calls = [];
+  await page.route('http://127.0.0.1:5178/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.startsWith('/api/farm/me/banking/')) calls.push({ path, method: route.request().method() });
+    const reply = value => route.fulfill({ json: value });
+    if (path === '/api/farm/auth/me') return reply(member);
+    if (path.endsWith('/auth/me')) return route.fulfill({ status: 401, json: {} });
+    if (path.endsWith('/member-link')) return reply(linked ? bankLink() : noBankLink());
+    if (path.endsWith('/one-won-verifications/current')) return reply(linked ? bankVerification() : noVerification());
+    if (path === '/api/farm/me/banking/salary-account') return reply(linked ? bankAccount(member.role) : noBankAccount(member.role));
+    if (path === '/api/farm/me/salary-account') return reply(none());
+    if (path.endsWith('/job-postings/mine')) return reply(mineBody([]));
+    if (path.endsWith('/summary')) return reply({ unreadCount: 0, totalCount: 0 });
+    return reply({ items: [], nextCursor: null, hasNext: false });
+  });
+  await page.goto('/'); await page.locator('.studio-links button').nth(1).click();
+  await expect(page.locator('.bottom-nav')).toBeVisible(); expect(calls).toHaveLength(0);
+  await page.locator('.bottom-nav button').last().click();
+  const card = page.locator('.farm-banking-connection');
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: member.role === 'EMPLOYER' ? /급여 출금 계좌/ : /급여 수령 계좌/ }).click();
+  await expect(page.locator('.farm-profile')).toHaveCount(0);
+  await expect(page.locator('.farm-salary-section')).toHaveCount(0);
+  await expect(card).toContainText('나의 은행 연결'); await expect(card).toContainText('연결 필요');
+  await expect(card).toContainText(member.role === 'EMPLOYER' ? '급여 출금 계좌' : '급여 수령 계좌');
+  await expect(card).toContainText('진행 중인 인증 없음');
+  linked = true;
+  await card.getByRole('button', { name: '새로고침', exact: true }).click();
+  await expect(card.locator('.is-connected')).toHaveCount(2); await expect(card).toContainText('인증번호 입력 대기');
+  await page.setViewportSize({ width, height: 844 }); await card.scrollIntoViewIfNeeded();
+  await expect(card).toBeInViewport();
+  await expect(card.locator('.farm-banking-status-list')).toHaveCSS('display', 'block');
+  for (const badge of await card.locator('dd > span').all()) {
+    const box = await badge.boundingBox(); expect(box.width).toBeGreaterThan(40); expect(box.height).toBeLessThan(65);
+  }
+  const bounds = await card.evaluate(el => { const r = el.getBoundingClientRect(), p = el.closest('.phone').getBoundingClientRect(); return { left: r.left - p.left, right: p.right - r.right, overflow: el.scrollWidth > el.clientWidth }; });
+  expect(bounds.left).toBeGreaterThanOrEqual(12); expect(bounds.right).toBeGreaterThanOrEqual(12); expect(bounds.overflow).toBe(false);
+  await expect(card).not.toContainText('71000000');
+  expect(calls.every(call => call.method === 'GET')).toBe(true);
+  await page.screenshot({ path: `/tmp/wonday-farm-banking-${member.role.toLowerCase()}-${width}.png` });
+});

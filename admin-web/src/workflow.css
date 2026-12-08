@@ -720,3 +720,53 @@ td > small {
 @media (max-width: 1279px) {
   .weather-layout.with-detail { grid-template-columns: minmax(0, 1fr); }
 }
+/* 위험지수 재요청: 산정액 행 오른쪽 버튼과 계산 중 표시 */
+.amount-summary.with-action {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.amount-summary.with-action span:first-child {
+  grid-column: 1 / -1;
+}
+.assessment-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #b9cde0;
+  border-radius: 8px;
+  background: #fff;
+  color: #005e9e;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.assessment-retry:hover:not(:disabled) { background: #eef5fb; }
+.assessment-retry:disabled { cursor: progress; color: #526174; }
+.assessment-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #c9d7e5;
+  border-top-color: #005e9e;
+  border-radius: 50%;
+  animation: assessment-spin 0.8s linear infinite;
+}
+.assessment-loading strong {
+  color: transparent !important;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef2f6 25%, #dde6ef 50%, #eef2f6 75%);
+  background-size: 200% 100%;
+  animation: assessment-shimmer 1.2s ease-in-out infinite;
+}
+.assessment-loading strong small { color: transparent; }
+.assessment-progress {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: #435469;
+}
+@keyframes assessment-spin { to { transform: rotate(360deg); } }
+@keyframes assessment-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .assessment-spinner, .assessment-loading strong { animation: none; }
+}

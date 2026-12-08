@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { createServer } from "vite";
-const vite = await createServer({ server: { middlewareMode: true, ws: false } });
+import { createTestViteServer } from "./vite-test-server.mjs";
+const vite = await createTestViteServer();
 after(() => vite.close());
 const { employerJobs, pendingEmployerApplications, groupEmployerFarms } = await vite.ssrLoadModule("/src/domains/farm/model/farmEmployerJobs.ts");
 const jobs = [

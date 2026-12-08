@@ -71,9 +71,12 @@ test("MY는 브라우저 모의 계약 대신 서버 목록을 표시하고 빈 
   assert.match($(".insurance-contract-empty [role=status]").textContent, /서버에 등록된 보험 계약이 없어요/);
   assert.ok($(".insurance-contract-heading button[aria-label='내 계약 다시 조회']"));
   await press(".insurance-my-menu button", "MY 계좌");
-  assert.match($(".insurance-account-card").textContent, /계좌 등록 기능을 준비 중/);
-  assert.equal($(".insurance-account-card button"), null);
+  assert.ok($(".insurance-bank-connection"));
+  assert.ok($(".insurance-bank-connection [role=alert]"));
   assert.equal(fx.calls.some(call => call.url === "/api/insurance/member/account"), false);
+  assert.equal($(".insurance-my-menu"), null);
+  await act(async () => click($(".insurance-header-back"))); await settle();
+  assert.ok($(".insurance-my-menu"));
   assert.ok(!$(".insurance-contract-list").textContent.includes("옛 모의 가입"));
   fx.on("GET", "/api/insurance/contracts", json(200, [CONTRACT]));
   await act(async () => click($(".insurance-contract-heading button[aria-label='내 계약 다시 조회']"))); await settle();

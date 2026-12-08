@@ -38,9 +38,11 @@ async function requestEnrollment() {
 }
 async function fillSignup(form) {
   const type = async (name, value) => { await act(async () => setInput(form.querySelector('[name='+name+']'), value)); await settle(); };
-  await type("name", "가입자"); await type("memberPhone", "01012345678");
+  await type("name", "가입자"); await type("identityFront", "900101"); await type("identityBack", "1234567"); await type("memberPhone", "01012345678");
   await act(async () => click(byText(form, "button", "인증번호 요청"))); await settle();
-  await act(async () => setInput(form.querySelector('.demo-sms input[autocomplete=one-time-code]'), "123456")); await settle();
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 1100)); });
+  const smsCode = document.querySelector('.bank-signup-message-code').textContent;
+  await act(async () => setInput(form.querySelector('.demo-sms input[autocomplete=one-time-code]'), smsCode)); await settle();
   await act(async () => click(byText(form, "button", "인증 확인"))); await settle();
   await type("loginId", "signup-worker"); await type("password", "sample-password"); await type("confirmPassword", "sample-password");
 }
@@ -155,7 +157,10 @@ test("회원가입은 국적을 서버에 보내며 성공 후 자동 로그인�
   await act(async () => form.requestSubmit()); await settle();
   assert.equal($(".insurance-server-signup"), null);
   assert.equal($(".insurance-server-login"), null);
-  assert.equal(JSON.parse(fx.calls.find(c => c.url.endsWith("/signup")).init.body).nationalityType, "FOREIGN");
+  const signupBody = JSON.parse(fx.calls.find(c => c.url.endsWith("/signup")).init.body);
+  assert.equal(signupBody.nationalityType, "FOREIGN");
+  assert.equal(signupBody.identityNumber, "9001011234567");
+  assert.equal(signupBody.phone, "01012345678");
   assert.equal(fx.calls.filter(c => c.url.endsWith("/login")).length, 1);
 });
 

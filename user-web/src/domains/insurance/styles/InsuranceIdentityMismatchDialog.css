@@ -1,0 +1,8 @@
+.phone > .insurance-identity-mismatch-shade { position: absolute; inset: 0; z-index: 500; display: grid; place-items: center; padding: 22px; background: #182e465c; backdrop-filter: blur(4px); box-sizing: border-box; border-radius: inherit; }
+.insurance-identity-mismatch-dialog { width: 100%; max-width: 310px; box-sizing: border-box; padding: 26px 20px 20px; background: #fff; border: 1px solid #e4eaf0; border-radius: 22px; text-align: center; outline: 0; box-shadow: 0 16px 44px #17354b29; }
+.insurance-identity-mismatch-mark { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto 16px; border-radius: 50%; background: #fff0ee; color: #cb6558; font-size: 26px; font-weight: 700; }
+.insurance-identity-mismatch-dialog h3 { font-size: 19px; color: #243b4d; margin: 0 0 14px; }
+.insurance-identity-mismatch-dialog p { font-size: 13px; color: #768594; line-height: 1.8; margin: 10px 0; word-break: keep-all; }
+.insurance-identity-mismatch-dialog .insurance-identity-mismatch-note { font-size: 11px; color: #9aa4ae; }
+.studio.insurance .phone .insurance-identity-mismatch-dialog button { width: 100%; min-height: 44px; margin: 16px 0 0; padding: 12px; border: 0; border-radius: 12px; background: #087bc6; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.insurance-identity-mismatch-dialog button:focus-visible { outline: 2px solid #087bc6; outline-offset: 3px; }

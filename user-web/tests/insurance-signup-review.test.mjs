@@ -15,10 +15,11 @@ async function mount(node) { box = document.createElement("div"); document.body.
 afterEach(async () => { if (root) await act(async () => root.unmount()); box?.remove(); });
 async function type(name, value) { await act(async () => setInput(box.querySelector(`[name=${name}]`), value)); await settle(); }
 async function press(text) { const button = byText(box, "button", text); assert.ok(button, text); await act(async () => click(button)); await settle(); }
-async function phone() { await type("memberPhone", "01012345678"); await press("인증번호 요청"); await act(async () => setInput(box.querySelector('.demo-sms input[autocomplete=one-time-code]'), "123456")); await press("인증 확인"); }
+async function enterSmsCode() { await act(async () => { await new Promise(resolve => setTimeout(resolve, 1100)); }); const code = document.querySelector('.bank-signup-message-code').textContent; await act(async () => setInput(box.querySelector('.demo-sms input[autocomplete=one-time-code]'), code)); }
+async function phone() { await type("memberPhone", "01012345678"); await press("인증번호 요청"); await enterSmsCode(); await press("인증 확인"); }
 async function account() { const select = box.querySelector('[name=bankCode]'); await act(async () => { select.value = "020"; select.dispatchEvent(new window.Event("change", { bubbles: true })); }); await type("accountNumber", "1002123456789"); await type("accountHolderName", "김하루"); }
 async function verifyAccount() { await press("1원 인증 요청"); await type("accountDemoCode", "1234"); await press("인증 확인"); }
-async function completeSignup() { await type("name", "김하루"); await phone(); await type("loginId", "signup-worker"); await type("password", "Sample1234!"); await type("confirmPassword", "Sample1234!"); }
+async function completeSignup() { await type("name", "김하루"); await type("identityFront", "900101"); await type("identityBack", "1234567"); await phone(); await type("loginId", "signup-worker"); await type("password", "Sample1234!"); await type("confirmPassword", "Sample1234!"); }
 
 for (const action of ["번호 변경", "인증번호 재요청"]) test(`인증 완료 후 ${action}은 가입을 차단하고 재인증 후에만 허용`, async () => {
   let posted=0;
@@ -27,7 +28,7 @@ for (const action of ["번호 변경", "인증번호 재요청"]) test(`인증 �
   if(action==="번호 변경") await type("memberPhone","01022223333"); else await press("인증번호 재요청");
   await act(async()=>box.querySelector("form").requestSubmit()); assert.equal(posted,0); assert.match(box.textContent,/현재 전화번호/);
   if(action==="번호 변경") await press("인증번호 요청");
-  await act(async()=>setInput(box.querySelector('.demo-sms input[autocomplete=one-time-code]'),"123456")); await press("인증 확인");
+  await enterSmsCode(); await press("인증 확인");
   await act(async()=>box.querySelector("form").requestSubmit()); assert.equal(posted,1);
 });
 

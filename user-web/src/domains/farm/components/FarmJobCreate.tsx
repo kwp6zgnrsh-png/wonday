@@ -42,7 +42,6 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
     <h2>농작업 공고 등록</h2>
     <p>경기도 내 작업지와 날짜별 모집 조건을 입력해 주세요.</p>
     {error && <div className="farm-auth-error" role="alert"><p>{error.message}</p>{error.status !== null && <p>HTTP {error.status}</p>}</div>}
-    {localError && <p className="farm-auth-error" role="alert">{localError}</p>}
     {(creation.phase === "blocked" || error?.sessionChanged) && <button type="button" className="secondary" onClick={onCheckSession}>로그인 상태 확인</button>}
     {creation.phase === "unknown" && <section aria-label="미확정 등록 결과 확인">
       <button type="button" className="primary" onClick={onMyJobs}>내 공고에서 등록 결과 확인</button>
@@ -64,7 +63,16 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
     </section> : creation.phase === "blocked" || creation.phase === "unknown" && creation.error?.sessionChanged || optionsError?.sessionChanged ? null : <>
       {!options && !optionsError && <p role="status">서버의 품목을 불러오고 있어요.</p>}
       {optionsError && !optionsError.sessionChanged && <button type="button" className="secondary" onClick={() => setAttempt(n => n + 1)}>등록 선택지 다시 조회</button>}
-      <form key={formVersion} onSubmit={event => {
+      <form key={formVersion} onInvalidCapture={event => {
+        // HTML 필수 검증은 onSubmit보다 먼저 실행된다. 화면 밖 말풍선 대신 등록 버튼 옆에 안내한다.
+        event.preventDefault();
+        const first = Array.from(event.currentTarget.elements).find((element): element is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
+          (element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) && element.willValidate && !element.validity.valid);
+        const labels: Record<string, string> = { title: '공고 제목', cropCode: '품목', workGroupId: '작업군', description: '작업 내용',
+          provinceCode: '검색 시·도', districtCode: '검색 시·군·구', place: '작업장 상세 위치', wage: '일급', count: '모집 인원' };
+        setLocalError(first?.name === 'searchRegionConfirmed' ? '작업지 주소와 선택한 검색 지역을 확인한 뒤 확인란에 체크해 주세요.' :
+          `${labels[first?.name ?? ''] ?? '필수 입력 항목'}을 확인해 주세요.`);
+      }} onSubmit={event => {
         event.preventDefault();
         if (blocked || !options) return;
         try { const draft = postingDraft(new FormData(event.currentTarget), options); setLocalError(""); void creation.submit(draft); }
@@ -104,6 +112,7 @@ export default function FarmJobCreate({ memberId, creation, onCheckSession, onMy
             <label>일급 (원)<input name="wage" type="number" min="1" step="1" required defaultValue="120000" /></label>
             <label>하루 모집 인원<input name="count" type="number" min="1" step="1" required defaultValue="2" /></label>
           </div>
+          {localError && <p className="farm-auth-error" role="alert">{localError}</p>}
           <button type="submit" className="primary">{creation.phase === "submitting" ? "공고 등록 중…" : "공고 등록하기 ↗"}</button>
         </fieldset>
       </form>

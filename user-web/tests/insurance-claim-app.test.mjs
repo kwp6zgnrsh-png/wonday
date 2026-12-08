@@ -81,7 +81,7 @@ test("상세를 펼칠 때만 조회하고 접수 근거·약정·저장 관측�
   fx.on("GET", "/api/insurance/claims/501", json(200, CLAIM_DETAIL)); await select(501);
   const detail = $('[aria-label="보상 501 상세"]'); assert.ok(detail);
   for (const value of ["강풍으로 작업 취소", "경기 가평군 약정 농장", "노지 수확", "가평 관측소", "477802A001", "120,000원", "GMT+9", "1.25km"]) assert.ok(detail.textContent.includes(value), value);
-  assert.match(detail.textContent, /위험지수와 지급액.*확인 대기/); assert.ok(!detail.textContent.includes("기준값 60"));
+  assert.ok(!detail.textContent.includes("위험지수")); assert.ok(!detail.textContent.includes("기준값 60"));
   assert.ok(!detail.textContent.includes("완료금"), "약정 일급을 지급액으로 표시하지 않음");
   await select(501); assert.equal($('[aria-label="보상 501 상세"]'), null);
   fx.on("GET", "/api/insurance/claims/501", json(200, { ...CLAIM_DETAIL, intakeSource: { ...CLAIM_DETAIL.intakeSource, reasonDetail: "갱신된 사유" } }));

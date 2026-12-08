@@ -1,10 +1,11 @@
+import publishedConsent from "../../../../../insurance-api/src/main/resources/platform-consent/farm-platform-v1.json";
 import ConsentText from './ConsentText'
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import sections from "../model/platformConsentSections.json";
 import { platformDraftVersion } from "../model/platformConsentDraft";
 
-export function ConsentDocument({ onClose, host, onRead, onAgree, document: consentDocument, foreign = false, initialChoices = {}, onChoicesChange, mode = "consent" }: { mode?: "consent" | "read"; onClose: () => void; host: HTMLElement; onRead?: () => void; onAgree?: (choices: Record<string,boolean>) => void; document?: { title: string; text: string; version: string }; foreign?: boolean; initialChoices?: Record<string,boolean>; onChoicesChange?: (choices: Record<string,boolean>) => void }) {
+export function ConsentDocument({ onClose, host, onRead, onAgree, document: consentDocument, publishedDocument, foreign = false, initialChoices = {}, onChoicesChange, mode = "consent" }: { mode?: "consent" | "read"; onClose: () => void; host: HTMLElement; onRead?: () => void; onAgree?: (choices: Record<string,boolean>) => void; document?: { title: string; text: string; version: string }; foreign?: boolean; initialChoices?: Record<string,boolean>; onChoicesChange?: (choices: Record<string,boolean>) => void; publishedDocument?: { version: string; title: string; text: string } }) {
  const readOnly = mode === "read";
  const [zoom,setZoom]=useState(100);
  const [choices,setChoices]=useState<Record<string,boolean>>(initialChoices);
@@ -38,16 +39,16 @@ export function ConsentDocument({ onClose, host, onRead, onAgree, document: cons
    else if(!event.shiftKey&&document.activeElement===nodes[nodes.length-1]){event.preventDefault();nodes[0].focus();}
   }
  }}>
-  <header><div><small>{consentDocument?.version ?? "검토용 초안"}</small><h2>{consentDocument?.title ?? "도농인력중개플랫폼 연계 동의 약관"}</h2></div><button type="button" aria-label="동의서 닫기" onClick={requestClose}>×</button></header>
+  <header><div><small>{publishedDocument?.version ?? consentDocument?.version ?? "검토용 초안"}</small><h2>{consentDocument?.title ?? "도농인력중개플랫폼 연계 동의 약관"}</h2></div><button type="button" aria-label="동의서 닫기" onClick={requestClose}>×</button></header>
   <div className="consent-document-toolbar"><span>전체 문서</span><div><button type="button" aria-label="문서 축소" disabled={zoom===100} onClick={()=>setZoom(value=>value-10)}>−</button><output aria-live="polite">{zoom}%</output><button type="button" aria-label="문서 확대" disabled={zoom===150} onClick={()=>setZoom(value=>value+10)}>＋</button></div></div>
-  <div className="consent-document-scroll" tabIndex={0} aria-label="약관 전체 문서"><div className="consent-document-paper" style={{fontSize:14*zoom/100}}>{documentSections.map((section,index)=><article className="consent-document-section" data-consent-section={index} key={section.title}>
+  <div className="consent-document-scroll" tabIndex={0} aria-label="약관 전체 문서"><div className="consent-document-paper" style={{fontSize:14*zoom/100}}>{publishedDocument && <article className="consent-document-section"><h3>{publishedDocument.title}</h3><ConsentText text={publishedDocument.text}/></article>}{documentSections.map((section,index)=><article className="consent-document-section" data-consent-section={index} key={section.title}>
    {consentDocument ? <><ConsentText text={section.text}/>{!readOnly&&choiceBox(section.title,`${index}-0`)}</> : section.html.split(choicePattern).map((part,partIndex)=>partIndex%2 ? !readOnly&&choiceBox(part,`${index}-${(partIndex-1)/2}`) : <div key={partIndex} dangerouslySetInnerHTML={{__html:part}}/>)}
   </article>)}</div></div>
   <footer>{!readOnly&&sectionError&&<p role="alert">{sectionError}</p>}<button type="button" className="primary" onClick={finish}>{readOnly?"닫기":"동의하기"}</button></footer>
  </div>,host);
 }
 
-export default function PlatformPrivacyConsent({ foreign = false }: { foreign?: boolean }) {
+export default function PlatformPrivacyConsent({ foreign = false, linkOnSignup = false }: { foreign?: boolean; linkOnSignup?: boolean }) {
  const [enabled,setEnabled]=useState(false);
  const [confirmed,setConfirmed]=useState(false);
  const [open,setOpen]=useState(false);
@@ -59,7 +60,8 @@ export default function PlatformPrivacyConsent({ foreign = false }: { foreign?: 
    if(confirmed){setConfirmed(false);setEnabled(false);return;}
    setHost(anchor.current?.closest<HTMLElement>(".phone")??null);setOpen(true);
   }}/>도농인력중개플랫폼 연계 동의 약관</label>
-  {open&&host&&<ConsentDocument host={host} foreign={foreign} initialChoices={checks} onChoicesChange={next=>{setChecks(next);setConfirmed(false);setEnabled(false);}} onAgree={next=>{setChecks(next);setEnabled(true);setConfirmed(true);setOpen(false);}} onClose={()=>setOpen(false)}/>}
+  {open&&host&&<ConsentDocument host={host} publishedDocument={linkOnSignup ? publishedConsent : undefined} foreign={foreign} initialChoices={checks} onChoicesChange={next=>{setChecks(next);setConfirmed(false);setEnabled(false);}} onAgree={next=>{setChecks(next);setEnabled(true);setConfirmed(true);setOpen(false);}} onClose={()=>setOpen(false)}/>}
+  {linkOnSignup && <><input type="hidden" name="platformConsentAccepted" value={enabled && confirmed ? "true" : "false"}/><input type="hidden" name="platformConsentVersion" value={publishedConsent.version}/></>}
   <input type="hidden" name="platformConsentDraft" value={JSON.stringify({version:platformDraftVersion,enabled,items:enabled&&confirmed?checks:{}})}/>
  </section>;
 }

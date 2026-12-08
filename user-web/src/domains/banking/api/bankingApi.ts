@@ -24,6 +24,57 @@ export type BankTransactionPage = Readonly<{
   transactions: readonly BankTransaction[]; nextCursor: number | null; hasNext: boolean;
 }>;
 
+export type BankAccountGrant = Readonly<{
+  grantRef: string; linkId: number; accountRef: string; serviceCode: string; scope: string;
+  consentVersion: string; grantedAt: string; expiresAt: string | null; revokedAt: string | null;
+}>;
+function readGrant(value: unknown): BankAccountGrant {
+  if (!object(value) || !uuid(value.grantRef) || !Number.isSafeInteger(value.linkId) || Number(value.linkId) <= 0 ||
+      !uuid(value.accountRef) || !text(value.serviceCode) || !text(value.scope) || !text(value.consentVersion) ||
+      !instant(value.grantedAt) || !(value.expiresAt === null || instant(value.expiresAt)) ||
+      !(value.revokedAt === null || instant(value.revokedAt))) throw invalid();
+  return value as BankAccountGrant;
+}
+export function getBankAccountGrants(signal?: AbortSignal): Promise<readonly BankAccountGrant[]> {
+  return request('/account-grants', async response => {
+    const value = await json(response);
+    if (response.status !== 200 || !Array.isArray(value)) throw invalid();
+    return value.map(readGrant);
+  }, signal);
+}
+export async function createBankSalaryGrant(linkId: number, accountRef: string, scope: 'SALARY_PAYMENT' | 'SALARY_RECEIVE', signal?: AbortSignal): Promise<BankAccountGrant> {
+  if (!Number.isSafeInteger(linkId) || linkId <= 0 || !uuid(accountRef) || !['SALARY_PAYMENT', 'SALARY_RECEIVE'].includes(scope)) throw invalid();
+  const csrf = await getBankCsrf(signal);
+  return request('/account-grants', async response => {
+    if (response.status !== 201) throw invalid();
+    const grant = readGrant(await json(response));
+    if (grant.linkId !== linkId || grant.accountRef !== accountRef || grant.serviceCode !== 'FARM' || grant.scope !== scope ||
+        grant.consentVersion !== 'v1' || grant.revokedAt !== null || grant.expiresAt !== null) throw invalid();
+    return grant;
+  }, signal, { method: 'POST', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
+    body: JSON.stringify({ linkId, accountRef, scope, consentVersion: 'v1', expiresAt: null }) });
+}
+
+export async function createBankInsuranceGrant(linkId: number, accountRef: string, scope: 'PREMIUM_PAYMENT' | 'PAYOUT_RECEIVE', signal?: AbortSignal): Promise<BankAccountGrant> {
+  if (!Number.isSafeInteger(linkId) || linkId <= 0 || !uuid(accountRef) || !['PREMIUM_PAYMENT', 'PAYOUT_RECEIVE'].includes(scope)) throw invalid();
+  const csrf = await getBankCsrf(signal);
+  return request('/account-grants', async response => {
+    if (response.status !== 201) throw invalid();
+    const grant = readGrant(await json(response));
+    if (grant.linkId !== linkId || grant.accountRef !== accountRef || grant.serviceCode !== 'INSURANCE' || grant.scope !== scope ||
+        grant.consentVersion !== 'v1' || grant.revokedAt !== null || grant.expiresAt !== null) throw invalid();
+    return grant;
+  }, signal, { method: 'POST', headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
+    body: JSON.stringify({ linkId, accountRef, scope, consentVersion: 'v1', expiresAt: null }) });
+}
+export async function revokeBankAccountGrant(grantRef: string, signal?: AbortSignal): Promise<void> {
+  if (!uuid(grantRef)) throw invalid();
+  const csrf = await getBankCsrf(signal);
+  return request('/account-grants/' + encodeURIComponent(grantRef), async response => {
+    if (response.status !== 204) throw invalid();
+  }, signal, { method: 'DELETE', headers: { [csrf.headerName]: csrf.token } });
+}
+
 export class BankingApiError extends Error {
   readonly status: number | null;
   readonly code: string | null;

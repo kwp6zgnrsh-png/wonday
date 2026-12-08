@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { createServer } from "vite";
-const vite = await createServer({ server: { middlewareMode: true, ws: false } });
+import { createTestViteServer } from "./vite-test-server.mjs";
+const vite = await createTestViteServer();
 after(() => vite.close());
 const { scheduleWeek, shiftScheduleDate, groupScheduleApplicants } = await vite.ssrLoadModule("/src/domains/farm/model/farmApplicantSchedule.ts");
 test("weeks run Monday through Sunday across year and leap-day boundaries", () => {

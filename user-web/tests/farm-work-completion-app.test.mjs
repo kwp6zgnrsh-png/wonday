@@ -56,6 +56,17 @@ async function checkLogin() {
 }
 const completionPosts = () => completionCalls(fx).length;
 
+test('완료 확정 후 실제 지급 내역을 표시하고 지급 조회를 위해 완료 POST를 반복하지 않는다', async () => {
+  const salaryUrl = '/api/farm/work-assignments/7001/salary-payment';
+  fx.always('GET', salaryUrl, () => json(200, { paymentId: 1, workAssignmentId: 7001, amount: 150000, currency: 'KRW', status: 'PAID',
+    workCompletedAt: COMPLETED_AT, requestedAt: '2026-12-20T08:00:01Z', paidAt: '2026-12-20T08:00:02Z' }));
+  fx.on('POST', COMPLETION_URL(), () => { detailBody = () => completedDetail(); return json(200, receiptBody()); });
+  await toApplicant(); assert.equal(fx.calls.some(c => c.url === salaryUrl), false);
+  await completeNow();
+  const salary = $('[aria-label="급여 지급 내역"]'); assert.ok(salary); assert.match(salary.textContent, /지급 완료/); assert.match(salary.textContent, /150,000원/);
+  await press(byText(salary, 'button', '새로고침')); assert.equal(completionPosts(), 1);
+});
+
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
   fx = installFetch(); clock = installApplyTimers([COMPLETION_TIMEOUT, 15000]); member = EMPLOYER; meMode = "member"; meGate = null; detailBody = () => selectedDetail();

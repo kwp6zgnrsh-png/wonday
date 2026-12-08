@@ -1,7 +1,6 @@
 import Icon from "./Icon";
 import type { CollectionJob, Page } from "../demo/types";
 import type { ReviewCase } from "../demo/workflow";
-import { money } from "../lib/presentation";
 import { stations } from "../demo/stations";
 
 export default function ManagementSummary({ page, cases, jobs, navigate }: {
@@ -17,7 +16,8 @@ export default function ManagementSummary({ page, cases, jobs, navigate }: {
     customers: ["전체 고객", `${new Set(cases.map((item) => item.claim.memberId)).size}명`],
     contracts: ["가입 계약", `${new Set(cases.map((item) => item.claim.contractId)).size}건`],
     claims: ["보상 접수", `${cases.length}건`],
-    payments: ["모의 지급 누계", money(paid.reduce((sum, item) => sum + (item.assessment?.amount ?? 0), 0))],
+    // 지급 누계 집계 API가 없으므로 불러온 목록의 금액을 전체 누계처럼 합산하지 않는다.
+    payments: ["지급 완료 접수 (조회 범위)", `${paid.length}건`],
     weather: ["수집 작업", `${jobs.length}건`],
     stations: ["등록 관측소", `${stations.length}개`],
     dashboard: ["", ""],

@@ -112,6 +112,8 @@ describe("서버 회원 연결", () => {
     const salaryCalls = () => fx.calls.filter(c => c.url === "/api/farm/me/salary-account").length;
     // 홈의 독립적인 초기 세션 확인 1회를 더하고 기존 역할·조회 격리 단언은 유지한다.
     const HOME_SESSION_CHECKS = 1;
+    // MY 공통 은행 연결 카드는 고용주·근로자 모두 조회 전후 같은 회원·역할을 확인한다.
+    const BANKING_SESSION_CHECKS = 0; // 은행 연결 조회는 계좌 메뉴로 화면을 열었을 때만 시작한다.
     // 2026-12-03 서버 찜: 근로자 찜 건수 조회도 전후 /me 2회를 확인한다. 공고가 0건이라 상태 조회는 없다.
     const favoriteCalls = () => fx.calls.filter(c => c.url.startsWith("/api/farm/me/favorites")).length;
     await mount(); await openFarm();
@@ -126,7 +128,7 @@ describe("서버 회원 연결", () => {
     assert.deepEqual([...new Set(fx.calls.filter(c => c.url.startsWith("/api/farm/me/favorites")).map(c => c.method + " " + c.url))], ["GET /api/farm/me/favorites/summary"]);
     const workerAuthCalls = fx.auth().length;
     assert.equal(resumeCalls(), 1, "근로자 MY에서 본인 이력서 조회 1회");
-    assert.equal(workerAuthCalls, 3 + RESUME_SESSION_CHECKS + HOME_SESSION_CHECKS + (workerHistoryCalls + salaryCalls() + resumeCalls() + workerFavoriteCalls) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
+    assert.equal(workerAuthCalls, 3 + RESUME_SESSION_CHECKS + HOME_SESSION_CHECKS + BANKING_SESSION_CHECKS + (workerHistoryCalls + salaryCalls() + resumeCalls() + workerFavoriteCalls) * 2, "근로자 구간에는 개인별 취소·조기 종료 /me 확인 없음");
     await unmount();
     current = EMPLOYER;
     await mount(); await openFarm(); await openMy();
@@ -136,14 +138,14 @@ describe("서버 회원 연결", () => {
     const mineCalls = fx.calls.filter(c => c.url === MINE).length;
     assert.ok(mineCalls >= 1, "고용주 재마운트 후 본인 공고 조회");
     assert.equal(resumeCalls(), 1, "고용주는 이력서 조회 없음");
-    assert.equal(salaryCalls(), 1, "근로자 MY에서만 계좌 조회 1회, 고용주는 조회 없음");
+    assert.equal(salaryCalls(), 0, "MY에서는 기존 계좌번호 저장 API를 호출하지 않는다");
     const EMPLOYER_CANCELLATION_MOUNT_CHECKS = 1;
     const EMPLOYER_EARLY_END_MOUNT_CHECKS = 1;
     assert.deepEqual(
       fx.auth(),
       Array(
         4 +
-        RESUME_SESSION_CHECKS + HOME_SESSION_CHECKS +
+        RESUME_SESSION_CHECKS + HOME_SESSION_CHECKS + BANKING_SESSION_CHECKS * 2 +
         (workerHistoryCalls + salaryCalls() + resumeCalls() + workerFavoriteCalls + mineCalls) * 2 +
         EMPLOYER_CANCELLATION_MOUNT_CHECKS +
         EMPLOYER_EARLY_END_MOUNT_CHECKS
@@ -169,7 +171,9 @@ describe("서버 회원 연결", () => {
     const text = $(".farm-profile").textContent;
     assert.ok(!text.includes("역할키예금주"), "역할 키 계좌 미표시");
     assert.ok(!text.includes("회원키예금주") && !text.includes("5566"), "체험 회원 ID 키 계좌 미표시");
-    assert.ok(text.includes("서버예금주") && text.includes("**********7777"), "서버 회원 계좌 표시");
+    assert.ok(!text.includes("서버예금주") && !text.includes("**********7777"), "기존 계좌 저장 화면도 MY에서 제거");
+    assert.ok(byText(container, '.farm-profile-menu-grid button', '급여 수령 계좌'), '계좌 연결 화면 진입 메뉴');
+    assert.ok(!fx.calls.some(c => c.url === '/api/farm/me/salary-account'), '기존 계좌 저장 API 조회 없음');
     assert.equal(localStorage.getItem("wonday-demo-salary-accounts"), demo, "체험 저장값 변경 없음");
     assert.ok(!fx.calls.some(c => c.method === "PUT" || c.method === "DELETE"), "이관 쓰기 없음");
   });

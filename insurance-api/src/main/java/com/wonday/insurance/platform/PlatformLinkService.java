@@ -38,6 +38,14 @@ public class PlatformLinkService {
 		links.saveAndFlush(new PlatformLink(memberId, workerId, consentVersion, now));
 	}
 
+    public void requirePublishedConsentVersion(String version) {
+        requireConsentVersion(version);
+        if (PlatformConsentDocument.forVersion(version) == null) {
+            throw new PlatformVerificationException(HttpStatus.CONFLICT, "CONSENT_VERSION_MISMATCH",
+                "Published linking consent is unavailable");
+        }
+    }
+
 	public void requireConsentVersion(String consentVersion) {
 		if (!properties.consentVersion().equals(consentVersion)) {
 			throw new PlatformVerificationException(HttpStatus.CONFLICT, "CONSENT_VERSION_MISMATCH",

@@ -613,50 +613,7 @@
 }
 
 /* 회원가입 화면 안에서만 표시하는 모의 문자 알림 */
-.bank-signup-sms-notification {
-  position: fixed;
-  inset: 12px 12px auto;
-  z-index: 80;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 12px;
-  color: #24282c;
-  animation: bank-signup-message-arrive .4s cubic-bezier(.2, .8, .2, 1) both;
-}
-.bank-signup-message-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(#51ec61, #12c634);
-}
-.bank-signup-message-icon svg { width: 29px; height: 29px; }
-.bank-signup-message-copy { flex: 1; min-width: 0; font-size: 12px; line-height: 1.35; }
-.bank-signup-message-copy > div { display: flex; justify-content: space-between; color: #858176; font-size: 11px; }
-.bank-signup-message-copy strong { display: block; font-size: 14px; }
-.bank-signup-message-copy p { margin: 2px 0; }
-.bank-signup-message-code { font-variant-numeric: tabular-nums; letter-spacing: 1px; }
-.bank-signup-message-copy small { color: #767c85; font-size: 11px; }
-.bank-signup-sms-notification > button { flex: 0 0 24px; padding: 3px; border: 0; background: transparent; color: #767c85; }
-.bank-signup-sms-notification > button svg { display: block; width: 18px; height: 18px; }
-@keyframes bank-signup-message-arrive {
-  from { opacity: 0; transform: translateY(calc(-100% - 20px)); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.bank-signup-sms-notification.is-leaving {
-  animation: bank-signup-message-leave .35s ease-in both;
-  pointer-events: none;
-}
-@keyframes bank-signup-message-leave {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(calc(-100% - 20px)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bank-signup-sms-notification,
-  .bank-signup-sms-notification.is-leaving { animation: none; }
-}
+
 
 .bank-signup-form { display: flex; flex-direction: column; padding-bottom: 20px; }
 .bank-signup-form .field { display: flex; flex-direction: column; gap: 10px; }
