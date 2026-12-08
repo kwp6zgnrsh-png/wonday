@@ -144,8 +144,13 @@ export function useFarmScheduleUpdate(memberId: number | null) {
       return null;
     } finally { if (tasks.current.get(key) === task) tasks.current.delete(key); }
   }
+  function discardDraft(key:string){
+    if(!writable()||!key.startsWith(`${memberId}:`))return false;
+    const before=ledger.current[key];if(before?.saving||before?.unresolved)return false;
+    if(before)publish(key,{...before,draft:null});return true;
+  }
   const states: Record<string, Entry> = ready ? Object.fromEntries(Object.entries(entries).filter(([key]) => key.startsWith(`${memberId}:`))) : {};
-  return { states, ready, load, save, rememberDraft, cancel, restoreVerifiedSession, blockSession,
+  return { states, ready, load, save, discardDraft, rememberDraft, cancel, restoreVerifiedSession, blockSession,
     sessionError: view?.owner === owner ? view.error : null,
     busy: Object.entries(entries).some(([key, entry]) => memberId !== null && key.startsWith(`${memberId}:`) && entry.saving),
     errorFor: (key: string) => ledger.current[key]?.error ?? null,

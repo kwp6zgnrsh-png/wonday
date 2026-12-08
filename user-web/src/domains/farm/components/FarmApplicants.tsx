@@ -1,3 +1,5 @@
+import FarmApplicantResume from "./FarmApplicantResume";
+import {useFarmBackAction} from "../hooks/useFarmBackAction";
 import FarmIcon from "./FarmIcon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FarmApplicantError, getApplicantContact, getApplicantDetail, getApplicants } from "../api/farmApplicantApi";
@@ -28,6 +30,7 @@ type Scope={memberId:number;postingId:number;scheduleId:number;onCheckSession:()
 export default function FarmApplicants({memberId,postingId,scheduleId,workDate,onBack,onCheckSession,selectionActions,changeReasonActions,onSelectionChanged,earlyEndActions,completionActions,workCancellationActions,initialApplicationId,backLabel,onRefresh}:Scope&{workDate:string;onRefresh?:()=>void;initialApplicationId?:number;backLabel?:string;onBack:()=>void;selectionActions?:FarmSelection;changeReasonActions?:FarmChangeReason;onSelectionChanged?:()=>void;earlyEndActions?:FarmEarlyEnd;completionActions?:FarmWorkCompletion;workCancellationActions?:FarmWorkCancellation}){
  const [status,setStatus]=useState<ApplicantFilter>("ALL"),[limit,setLimit]=useState(20),[cursor,setCursor]=useState<string|null>(null);
  const [selected,setSelected]=useState<number|null>(initialApplicationId??null),[blocked,setBlocked]=useState<FarmApplicantError|null>(null);
+ useFarmBackAction(selected!==null?()=>{if(initialApplicationId!==undefined)onBack();else setSelected(null);}:null,20);
  const read=useCallback((signal:AbortSignal)=>getApplicants(memberId,postingId,scheduleId,status,limit,cursor,signal),[memberId,postingId,scheduleId,status,limit,cursor]);
  const query=useApplicantResource(read);
  const session=blocked??(query.error?.sessionChanged?query.error:null);
@@ -83,6 +86,7 @@ function ApplicantDetailView({memberId,postingId,scheduleId,applicationId,onChec
   {a&&<article key="detail-information" className="farm-applicant-detail" aria-label="지원자 상세">
   <h3>{a.name||"이름 미등록"}</h3><p>{a.notSelectedReasonCode==="WORKER_WITHDRAWN"?"지원 취소":labels[a.status]??"상태 확인 필요"} · {a.applicationRound}회차 · 지원 번호 {a.applicationId}</p>
   <p>연락처: {a.maskedPhone??(a.phoneState==="NOT_REGISTERED"?"미등록":"형식 확인 필요")}</p><p>지원일시: {applied(a)}</p>
+  {a.canViewContact?<FarmApplicantResume memberId={memberId} postingId={postingId} scheduleId={scheduleId} applicationId={applicationId} workerId={a.workerId} onCheckSession={onCheckSession} onSessionBlocked={onSessionBlocked}/>:<section aria-label="지원자 이력서"><h4>이력서·경력</h4><p>현재 지원 상태에서는 이력서를 조회할 수 없어요.</p></section>}
   <p role="status">{confirmation(a)}</p><p>지원 당시 조건 버전 {a.appliedTermsVersion??"미확인"} · 최신 버전 {a.latestTermsVersion}</p>
   {a.conditionConfirmation.acknowledgedAt&&<p>{a.conditionConfirmation.acknowledgedTermsVersion===a.latestTermsVersion?"최신 조건 확인일시":a.conditionConfirmation.acknowledgedTermsVersion!==null?"버전 "+a.conditionConfirmation.acknowledgedTermsVersion+" 조건 확인일시":"과거 조건 확인일시 (버전 미확인)"}: {at(a.conditionConfirmation.acknowledgedAt)}</p>}
   {a.notSelectedReasonCode&&<p>미선정 사유: {reasons[a.notSelectedReasonCode]??"사유 정보 확인 필요"}</p>}

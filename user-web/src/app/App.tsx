@@ -1,3 +1,4 @@
+import {useFarmScrollMemory} from "../domains/farm/hooks/useFarmScrollMemory";
 import {useFarmNotifications} from "../domains/farm/hooks/useFarmNotifications";
 import FarmServerHomeJobs from "../domains/farm/components/FarmServerHomeJobs";
 import FarmNotifications from "../domains/farm/components/FarmNotifications";
@@ -471,6 +472,8 @@ function App() {
   const toastTimer = useRef<number | undefined>(undefined);
   const farmDatesRef = useRef<HTMLElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
+  const [lastEmployerPosting,setLastEmployerPosting]=useState<{memberId:number;postingId:number}|null>(null);
+  useFarmScrollMemory(`${app}:${farmMember?.id??"guest"}:${farmMember?.role??"guest"}`,JSON.stringify([tab,detail?.id,work?.id]));
   const [tabScrollRequest, setTabScrollRequest] = useState(0);
   useEffect(() => {
     if (tabScrollRequest) screenRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -647,7 +650,7 @@ function App() {
         : guideTitle === "보험 로그인" ? "로그인하면 계약 조회, 보험료 납입, 청구를 이용할 수 있어요."
         : insuranceScreenDescriptions[tab === "홈" ? tab : guideTitle] ?? "현재 화면에서 보험 서비스 정보를 확인하세요.";
   const employerId = farmMemberId;
-  const ownedJobs = employerPostingQuery.data?.jobPostings.map(posting => employerPostingCard(posting, employerId)) ?? [];
+  const ownedJobs = employerPostingQuery.data?.jobPostings.map(posting => ({...employerPostingCard(posting, employerId),recentlyViewed:lastEmployerPosting?.memberId===farmMember?.id&&lastEmployerPosting?.postingId===posting.jobPostingId})) ?? [];
   const listedJobs = isEmployer ? ownedJobs : farmPostingQuery.items.map(item => ({ ...postingCard(item),
     matchingDates: !!(effectiveServerSearch.dates.length || effectiveServerSearch.startTime || effectiveServerSearch.endTime) }));
   const farmFavoriteActions = useFarmFavorites(app === "farm" && farmLogin && farmMember?.role === "WORKER" && !farmAuth.operation ? farmMember.id : null,
@@ -674,14 +677,36 @@ function App() {
   }
 
   function goFarmBack() {
+    const backEvent=new Event("farm:back",{cancelable:true});
+    window.dispatchEvent(backEvent);
+    if(backEvent.defaultPrevented)return;
     if (!farmLogin && tab === "회원가입") return nav("홈");
     if (!farmLogin) return open("home");
     if (work) return setWork(null);
     if (detail) { setDetail(null); setSelected([]); return; }
-    if (tab === "마이페이지" && !farmProfileReturnToSource.current && ["맞춤 설정", "이력서·경력"].includes(farmProfilePage)) {
+    if (tab === "마이페이지" && !farmProfileReturnToSource.current && ["맞춤 설정", "이력서·경력", "급여 수령 계좌"].includes(farmProfilePage)) {
       setFarmProfilePage("지원한 일자리");
       return;
     }
+    restoreFarmScreen();
+  }
+
+  function closeFarmProfileEditor(menu: "resume" | "preferences") {
+    const active=document.activeElement;
+    const restoreFocus=active instanceof HTMLButtonElement&&!!active.closest(".farm-server-resume,.farm-server-preferences,.farm-header");
+    const fromAnotherTab=farmProfileReturnToSource.current;
+    if(fromAnotherTab)restoreFarmScreen();
+    else setFarmProfilePage("지원한 일자리");
+    requestAnimationFrame(()=>{
+      if(!fromAnotherTab)screenRef.current?.scrollTo({top:0,behavior:"instant"});
+      // 다른 곳으로 옮긴 초점은 빼앗지 않고, 숨겨진 편집기 대신 보이는 진입점으로 복원한다.
+      if(!restoreFocus||document.visibilityState==="hidden"||(document.activeElement!==active&&document.activeElement!==document.body))return;
+      const selector=fromAnotherTab?'[aria-label="서버 맞춤 일자리"] > button.secondary':`[data-profile-menu="${menu}"]`;
+      screenRef.current?.querySelector<HTMLButtonElement>(selector)?.focus({preventScroll:true});
+    });
+  }
+
+  function restoreFarmScreen() {
     farmProfileReturnToSource.current = false;
     const previous = farmScreenHistory.current.pop();
     if (!previous) {
@@ -707,6 +732,7 @@ function App() {
   }
   function openFarmJob(job: Job) {
     setNotificationTarget(null);
+    if(isEmployer&&farmMember)setLastEmployerPosting({memberId:farmMember.id,postingId:job.id});
     setDetail(isEmployer ? job : { ...job, serverPosting: true });
     setSelected([]);
   }
@@ -1199,7 +1225,7 @@ function App() {
                         onBack={()=>nav("이력서 알림")} onCheckSession={()=>{void farmAuth.refresh();}}/>
                     ) : <><button type="button" className="text-button" onClick={()=>{nav("홈");setModal("알림");}}>← 알림으로</button><FarmApplicationHistory key={farmMember.id+":notification:"+notificationTarget.item.notificationId} memberId={farmMember.id} initialApplicationId={notificationTarget.item.applicationId} withdrawalActions={farmWithdrawal} onWithdrawalChanged={applicationCountQuery.refresh} confirmationActions={farmConfirmation} changeReasonActions={farmChangeReason} onCheckSession={()=>{void farmAuth.refresh();}} onOpenPosting={openFarmJob}/></>) : detail ? (isEmployer && farmMember ? (
                       <FarmEmployerPostingDetail key={farmMember.id + ":" + detail.id} query={employerPostingQuery} memberId={farmMember.id} postingId={detail.id} selectionActions={farmSelection} recruitmentCloseActions={farmRecruitmentClose} earlyEndActions={farmEarlyEnd} scheduleUpdateActions={farmScheduleUpdate} workGroupUpdateActions={farmWorkGroupUpdate} scheduleCancellationActions={farmScheduleCancellation} postingRegionActions={farmPostingRegion} completionActions={farmWorkCompletion} workCancellationActions={farmWorkCancellation} workCancelAllActions={farmWorkCancelAll} changeReasonActions={farmChangeReason}
-                        onBack={() => { setDetail(null); nav("내 공고"); }} onCheckSession={() => { void farmAuth.refresh(); }} />
+                        onBack={() => { setDetail(null); }} onCheckSession={() => { void farmAuth.refresh(); }} />
                     ) : !isEmployer && farmMember && detail.serverPosting ? (
                       <FarmPostingDetail key={farmMember.id + ":" + detail.id} memberId={farmMember.id} postingId={detail.id}
                         favorite={farmFavorites.includes(detail.id)} onFavoriteChange={() => toggleFarmFavorite(detail)}
@@ -1441,7 +1467,7 @@ function App() {
                             logoutPending={farmAuth.operation === "logout"}
                             onLogout={() => { void handleFarmLogout(); }}>
                             {!isEmployer && <FarmProfileJobs page={farmProfilePage} onPageChange={setFarmProfilePage}
-                              preferencesContent={<FarmPreferencesEditor key={farmMember.id} memberId={farmMember.id} actions={farmPreferenceActions} editing={farmProfilePage==="맞춤 설정"} onEdit={()=>setFarmProfilePage("맞춤 설정")} onClose={()=>setFarmProfilePage("맞춤 일자리")} onSaved={()=>setFarmProfilePage(current=>current==="맞춤 설정"?"맞춤 일자리":current)} onCheckSession={()=>{void farmAuth.refresh();}}/>}
+                              preferencesContent={<FarmPreferencesEditor key={farmMember.id} memberId={farmMember.id} actions={farmPreferenceActions} editing={farmProfilePage==="맞춤 설정"} onEdit={()=>setFarmProfilePage("맞춤 설정")} onClose={()=>closeFarmProfileEditor("preferences")} onSaved={()=>setFarmProfilePage(current=>current==="맞춤 설정"?"맞춤 일자리":current)} onCheckSession={()=>{void farmAuth.refresh();}}/>}
                               saved={<FarmServerFavorites actions={farmFavoriteActions} onOpen={openFarmJob} onBrowse={() => openFarmList()} />}
                               matched={isEmployer ? (matchedFarmJobs.length ? matchedFarmJobs.map(farmJobCard) : null) : <FarmMatchedJobs actions={farmPreferenceActions} query={matchedQuery} onSettings={()=>openFarmProfile("맞춤 설정")} onOpen={openFarmJob} onCheckSession={()=>{void farmAuth.refresh();}} favoriteIds={farmFavorites} onToggleFavorite={toggleFarmFavorite}/>}
                               jobs={listedJobs} preferences={farmPreferences}
@@ -1451,7 +1477,7 @@ function App() {
                                 notify("관심 조건을 저장했어요.");
                               }}
                               resume={{summary:"",experience:""}} onSaveResume={() => {}}
-                              resumeContent={<FarmServerResume actions={farmResumeActions} editing={farmProfilePage === "이력서·경력"} onEdit={()=>setFarmProfilePage("이력서·경력")} onClose={()=>setFarmProfilePage("지원한 일자리")}/>}
+                              resumeContent={<FarmServerResume actions={farmResumeActions} editing={farmProfilePage === "이력서·경력"} onEdit={()=>setFarmProfilePage("이력서·경력")} onClose={()=>closeFarmProfileEditor("resume")}/>}
                               onBrowse={() => openFarmList()} />}
                           </FarmProfile>
                         </>)}

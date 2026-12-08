@@ -130,7 +130,7 @@ test("늦은 이전 지역 목록 응답은 현재 지역 결과에 반영하지
   late.resolve(json(200, page([99]))); await settle(); assert.deepEqual(cards(), ["[가상] 공고 8"]);
 });
 test("blur: 일반 공고 유지·찜 잠금, focus 뒤 같은 근로자 자동 확인·복구", async () => {
-  const before=cards();await fire("blur"); assert.deepEqual(cards(), before); assert.match(text(), /창으로 돌아오면 로그인 상태를 자동 확인/);
+  const before=cards();await fire("blur"); assert.deepEqual(cards(), before); assert.doesNotMatch(text(), /창으로 돌아오면 로그인 상태를 자동 확인/);
   assert.ok([...container.querySelectorAll(".farm-job-list-actions button")].every(b=>b.disabled));
   assert.equal(btn("로그인 상태 확인"),undefined,"창 이탈은 오류나 수동 확인 단계가 아님");
   const me = fx.calls.filter(c => c.url === ME).length; await fire("focus"); assert.ok(fx.calls.filter(c => c.url === ME).length > me, "복귀 재확인");

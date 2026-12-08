@@ -58,7 +58,7 @@ export default function FarmApplicantSelection({memberId,postingId,scheduleId,ap
      <><button type="button" className="primary" disabled={busy||!!reason} onClick={()=>{if(actions.prepareNew(request))setConfirmation(Object.freeze({...request}));}}>최신 조건으로 다시 선정</button>{reason&&<p className="fine">{reason}</p>}</>}
  </section>;
  return <section className="farm-applicant-selection" aria-label="지원자 선정">
-   <h3>지원자 선정</h3>
+   <h3>지원자 선정</h3><p className="farm-stage-label">{applicant.status==="PENDING"?"지원 대기":"선정 상태 확인"}</p>
    {state?.result&&<div role="status" className="farm-query-notice"><p>{state.result.httpStatus===201?"선정을 완료했어요.":"기존 확정 결과를 확인했어요."}</p>
      <p>확정 번호 {state.result.assignmentId} · 처리 당시 상태 {statusNames[state.result.workStatus]}</p>
      <p>확정일시: {time(state.result.confirmedAt)} · 약정 버전 {state.result.agreedTermsVersion??"기록 확인 불가"}</p>

@@ -1,3 +1,4 @@
+import {confirmFarmDiscard} from "../hooks/useFarmBackAction";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { farmEmployerModalOwners } from "../model/farmEmployerModalOwners";
 import type { FarmScheduleUpdate } from "../hooks/useFarmScheduleUpdate";
@@ -6,15 +7,7 @@ import { prepareScheduleUpdate, sameSchedule, scheduleDraft, scheduleHasStarted,
 import type { ScheduleSnapshot, ScheduleUpdateBody, ScheduleValues } from "../model/farmScheduleUpdateModel";
 
 const labels = { workDate: "근무일", plannedStartAt: "시작 일시", plannedEndAt: "종료 일시", breakStartAt: "휴게 시작", breakEndAt: "휴게 종료" };
-const at = (value: string | null) => value ? value.replace("T", " ") : "없음";
-// 기본 선택기는 유지하고 밀리초보다 정밀한 값은 텍스트로 편집한다.
-// 한번 텍스트로 표시한 칸은 같은 편집기에서 비교·삭제·확인 왕복 중에도 타입을 유지한다.
-const preciseTime = (value: string | null, original: string | null) => [value, original].some(time => /\.\d{4,6}$/.test(time ?? ""));
-const timeFields = ["plannedStartAt", "plannedEndAt", "breakStartAt", "breakEndAt"] as const;
-type TextInputs = Partial<Record<typeof timeFields[number], boolean>>;
-function precisionInputs(values: ScheduleValues, original: Readonly<Record<typeof timeFields[number], string | null>>, previous: TextInputs = {}): TextInputs {
-  return Object.fromEntries(timeFields.map(field => [field, !!previous[field] || preciseTime(values[field], original[field])]));
-}
+const at = (value: string | null) => value ? value.includes("T") ? value.slice(0,16).replace("T", " ") : value : "없음";
 function Summary({ title, value }: { title: string; value: ScheduleValues }) {
   return <section className="farm-schedule-update-summary" aria-label={title}><h4>{title}</h4>
     {scheduleFields.map(field => <p key={field}>{labels[field]}: {at(value[field])}</p>)}
@@ -26,12 +19,20 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
 }) {
   const key = scheduleUpdateKey(memberId, postingId, scheduleId), entry = actions.states[key];
   const [base, setBase] = useState<ScheduleSnapshot | null>(null), [draft, setDraft] = useState<ScheduleUpdateBody | null>(null);
-  const [textInputs, setTextInputs] = useState<TextInputs>({});
   const [mode, setMode] = useState<"editing" | "confirming" | null>(null), [compared, setCompared] = useState(false), [localError, setLocalError] = useState<string | null>(null);
   const actionsRef = useRef(actions), live = useRef(false), reading = useRef(false), writing = useRef(false), sequence = useRef(0), owner = useRef({});
   const panel = useRef<HTMLElement>(null), dialog = useRef<HTMLElement>(null), trigger = useRef<HTMLButtonElement | null>(null);
   useLayoutEffect(() => { actionsRef.current = actions; }, [actions]);
-  function close() { sequence.current++; reading.current = false; setMode(null); setBase(null); setDraft(null); setTextInputs({}); setLocalError(null); }
+  function close() { sequence.current++; reading.current = false; setMode(null); setBase(null); setDraft(null); setLocalError(null); }
+  const dismissRef=useRef<()=>void>(()=>{});
+  function dismiss(){
+    if(!entry?.saving&&!entry?.unresolved){
+      if(!confirmFarmDiscard(!!(draft&&base&&!sameSchedule(base.schedule,draft))))return;
+      actionsRef.current.discardDraft(key);
+    }
+    close();
+  }
+  useLayoutEffect(()=>{dismissRef.current=dismiss;});
   useEffect(() => {
     live.current = true;
     const token = owner.current;
@@ -63,7 +64,7 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
     const focus = () => (fields()[0] ?? element).focus();
     const focusin = (event: FocusEvent) => { if (event.target instanceof Node && !element.contains(event.target)) focus(); };
     const keyboard = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); dismissRef.current(); }
       if (event.key === "Tab") { event.preventDefault(); const list = fields(), index = list.indexOf(document.activeElement as HTMLElement);
         if (list.length) list[(index + (event.shiftKey ? -1 : 1) + list.length) % list.length].focus(); else element.focus(); }
     };
@@ -104,7 +105,6 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
       if (nextDraft) {
         const values = nextDraft;
         setDraft(values);
-        setTextInputs(previous => precisionInputs(values, current.schedule, open ? {} : previous));
       }
       setBase(current); setCompared(true); if (open) setMode("editing");
     } finally { if (sequence.current === attempt) reading.current = false; }
@@ -117,7 +117,6 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
   function edit(patch: Partial<ScheduleUpdateBody>) {
     if (!draft || entry?.saving || entry?.loading || entry?.unresolved) return;
     const next = { ...draft, ...patch }; setDraft(next);
-    if (base) setTextInputs(previous => precisionInputs(next, base.schedule, previous));
     setLocalError(null); actions.rememberDraft(postingId, scheduleId, next);
   }
   let prepared: ScheduleUpdateBody | null = null, invalid: string | null = null;
@@ -166,7 +165,7 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
       {(entry?.unresolved || entry?.needsComparison || entry?.error) && <button type="button" className="secondary" disabled={actions.busy || entry?.loading} onClick={() => { void reload(); }}>최신 일정 확인</button>}
       {entry?.draft && !mode && <p className="fine">작성한 초안을 보관하고 있어요. 최신 일정 확인 후 수정창에서 비교할 수 있어요.</p>}
     </>}
-    {mode && base && draft && actions.ready && <div className="modal-shade" onClick={close}><section ref={dialog} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={mode === "editing" ? "날짜·근무시간·휴게 수정" : "일정 변경 내용 확인"} onClick={event => event.stopPropagation()}>
+    {mode && base && draft && actions.ready && <div className="modal-shade" onClick={dismiss}><section ref={dialog} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={mode === "editing" ? "날짜·근무시간·휴게 수정" : "일정 변경 내용 확인"} onClick={event => event.stopPropagation()}>
       <h3>{mode === "editing" ? "날짜·근무시간·휴게 수정" : "변경 내용을 확인해 주세요"}</h3>
       <p>작업지 시간대: {base.timeZone} · 기준 조건 버전 {base.schedule.termsVersion}</p>
       <p className="fine">일정 ID {scheduleId}의 조건만 바꿔요. 일급·정원·모집 상태는 유지하며 마감된 모집을 자동 재개하지 않아요.</p>
@@ -175,16 +174,16 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
         <fieldset className="farm-schedule-update-fields" disabled={entry?.saving || entry?.loading || entry?.unresolved}>
           <label>근무일<input type="date" required value={draft.workDate} onChange={event => edit({ workDate: event.target.value,
             plannedStartAt: event.target.value + "T" + (draft.plannedStartAt.split("T")[1] ?? "") })} /></label>
-          <label>시작 시각<input type={textInputs.plannedStartAt ? "text" : "time"} required step="0.000001" placeholder="08:00:00.123456" value={draft.plannedStartAt.split("T")[1] ?? ""} onChange={event => edit({ plannedStartAt: draft.workDate + "T" + event.target.value })} /></label>
-          <label>종료 일시<input type={textInputs.plannedEndAt ? "text" : "datetime-local"} required step="0.000001" placeholder="YYYY-MM-DDTHH:mm:ss.ffffff" value={draft.plannedEndAt} onChange={event => edit({ plannedEndAt: event.target.value })} /></label>
+          <label>시작 시각<input type="time" required step="60" placeholder="08:00" value={draft.plannedStartAt.slice(11,16)} onChange={event => edit({ plannedStartAt: draft.workDate + "T" + event.target.value })} /></label>
+          <label>종료 일시<input type="datetime-local" required step="60" placeholder="YYYY-MM-DDTHH:mm" value={draft.plannedEndAt.slice(0,16)} onChange={event => edit({ plannedEndAt: event.target.value })} /></label>
           <label><input type="checkbox" checked={draft.breakStartAt !== null || draft.breakEndAt !== null} onChange={event => edit(event.target.checked ? { breakStartAt: "", breakEndAt: "" } : { breakStartAt: null, breakEndAt: null })} />무급 휴게 있음</label>
           {(draft.breakStartAt !== null || draft.breakEndAt !== null) && <>
-            <label>휴게 시작 일시<input type={textInputs.breakStartAt ? "text" : "datetime-local"} required step="0.000001" placeholder="YYYY-MM-DDTHH:mm:ss.ffffff" value={draft.breakStartAt ?? ""} onChange={event => edit({ breakStartAt: event.target.value })} /></label>
-            <label>휴게 종료 일시<input type={textInputs.breakEndAt ? "text" : "datetime-local"} required step="0.000001" placeholder="YYYY-MM-DDTHH:mm:ss.ffffff" value={draft.breakEndAt ?? ""} onChange={event => edit({ breakEndAt: event.target.value })} /></label>
+            <label>휴게 시작 일시<input type="datetime-local" required step="60" placeholder="YYYY-MM-DDTHH:mm" value={draft.breakStartAt?.slice(0,16) ?? ""} onChange={event => edit({ breakStartAt: event.target.value })} /></label>
+            <label>휴게 종료 일시<input type="datetime-local" required step="60" placeholder="YYYY-MM-DDTHH:mm" value={draft.breakEndAt?.slice(0,16) ?? ""} onChange={event => edit({ breakEndAt: event.target.value })} /></label>
           </>}
         </fieldset>
         <p className="fine">자정을 넘는 근무·휴게는 종료 날짜도 입력해 주세요. 근무일을 바꾸면 종료·휴게 날짜도 직접 확인해 주세요.</p>
-        <p className="fine">소수초 4~6자리가 있는 시각은 원래 값을 보존하는 텍스트 입력으로 표시해요. 시각은 HH:mm:ss.ffffff, 날짜·일시는 YYYY-MM-DDTHH:mm:ss.ffffff 형식이며 소수초는 생략할 수 있어요.</p>
+        <p className="fine">시간은 시·분 단위로 입력해요. 직접 바꾸지 않은 시각의 기존 정밀도는 유지합니다.</p>
         {invalid && <p role="alert">{invalid}</p>}
         {!dirty && prepared && <p className="fine">변경된 내용이 없어요.</p>}
         {(entry?.needsComparison || !compared) && <button type="button" className="secondary" disabled={actions.busy || entry?.loading} onClick={() => { void reload(); }}>최신 일정과 비교</button>}
@@ -197,7 +196,7 @@ export default function FarmScheduleUpdatePanel({ memberId, postingId, scheduleI
         <button type="button" className="primary" disabled={!allowed} onClick={() => { void save(); }}>일정 수정 확정</button>
       </>}
       {entry?.saving && <p role="status">저장 중이에요. 입력창을 닫아도 이미 보낸 요청은 취소되지 않아요.</p>}
-      <button type="button" className="secondary" onClick={close}>{entry?.saving ? "입력창 닫기" : "돌아가기"}</button>
+      <button type="button" className="secondary" onClick={dismiss}>{entry?.saving ? "입력창 닫기" : "돌아가기"}</button>
     </section></div>}
   </section>;
 }
