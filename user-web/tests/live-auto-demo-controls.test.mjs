@@ -59,3 +59,26 @@ test("next waits for the current frame listener, performs each paused action onc
   assert.ok(button("계속 재생"));
  }finally{await act(async()=>root.unmount());container.remove();}
 });
+
+test("previous restores inside the same iframe without navigating its source",async()=>{
+ const container=document.createElement("div");document.body.append(container);const root=createRoot(container);
+ const settle=ms=>act(async()=>{await new Promise(resolve=>setTimeout(resolve,ms));});
+ const button=label=>container.querySelector(`button[aria-label="${label}"]`);
+ try{
+  await act(async()=>root.render(h(LiveAutoDemo,{onClose:()=>{}})));
+  await act(async()=>click([...container.querySelectorAll('button')].find(b=>b.textContent==='일시정지')));
+  const frame=container.querySelector('iframe'),source=frame.getAttribute('src'),doc=frame.contentDocument;
+  doc.open();doc.write('<html><body><div class="studio-links"><button>도농인력중개플랫폼</button></div></body></html>');doc.close();
+  doc.documentElement.dataset.autoDemoFrame='true';doc.documentElement.dataset.autoDemoReady='true';
+  const target=doc.querySelector('button');target.getClientRects=()=>[{}];target.scrollIntoView=()=>{};
+  await act(async()=>click(button('다음 단계')));
+  for(let i=0;i<80&&button('이전 단계').disabled;i++)await settle(25);
+  assert.equal(button('이전 단계').disabled,false);
+  const messages=[];frame.contentWindow.postMessage=message=>messages.push(message);
+  await act(async()=>click(button('이전 단계')));
+  assert.equal(container.querySelector('iframe'),frame);
+  assert.equal(frame.getAttribute('src'),source);
+  assert.deepEqual(messages[0],{type:'wonday-demo-reset',run:1,role:'EMPLOYER',startApp:'farm',resetBackend:true});
+  assert.equal(doc.documentElement.dataset.autoDemoReady,undefined);
+ }finally{await act(async()=>root.unmount());container.remove();}
+});

@@ -20,13 +20,13 @@ function enter(element:HTMLElement,value:string) {
 export default function LiveAutoDemo({onClose,onNavigate}:{onClose:()=>void;onNavigate?:(destination:DemoDestination)=>void}) {
   const frame=useRef<HTMLIFrameElement>(null), root=useRef<HTMLDivElement>(null), launch=useRef(document.activeElement as HTMLElement|null);
   const [index,setIndex]=useState(0),[running,setRunning]=useState(true),[speed,setSpeed]=useState(2);
-  const [session,setSession]=useState(0),[role,setRole]=useState("EMPLOYER"),[error,setError]=useState(""),[done,setDone]=useState(false);
+  const [session,setSession]=useState(0),[error,setError]=useState(""),[done,setDone]=useState(false);
   const [cursor,setCursor]=useState({x:-100,y:-100}),[pulse,setPulse]=useState(false);
   const [restoreTarget,setRestoreTarget]=useState<number|null>(null);
   const [entryApp,setEntryApp]=useState<DemoApp>("farm"),[entryPending,setEntryPending]=useState(false);
   const steps=liveDemoSteps("automatic"),step=steps[index];
   const previousPlan=previousDemoPlan(steps,index);
-  const roleLoad=useRef<(()=>void)|null>(null);
+  const frameSource=useRef(`${location.pathname}?autoDemoFrame=1&demoRole=EMPLOYER&demoStart=farm&run=0`);
   const [retry,setRetry]=useState(0);
   const playback=useRef({running:true,speed:2});
   useEffect(()=>{playback.current={running,speed};},[running,speed]);
@@ -75,7 +75,9 @@ export default function LiveAutoDemo({onClose,onNavigate}:{onClose:()=>void;onNa
       await delay(300/pace,signal);
       await ready();
       if(step.role){
-        await new Promise<void>((resolve,reject)=>{roleLoad.current=resolve;setRole(step.role!);signal.addEventListener("abort",()=>{roleLoad.current=null;reject(new DOMException("Aborted","AbortError"));},{once:true});});
+        const doc=frame.current?.contentDocument;
+        if(doc)delete doc.documentElement.dataset.autoDemoReady;
+        frame.current?.contentWindow?.postMessage({type:"wonday-demo-reset",run:session,role:step.role,startApp:entryApp,resetBackend:false},location.origin);
         await ready();
         performed.current={index,session};
         await delay(700/pace,signal);
@@ -111,12 +113,12 @@ export default function LiveAutoDemo({onClose,onNavigate}:{onClose:()=>void;onNa
     void run().catch(problem=>{if(!signal.aborted){setError(problem instanceof Error?problem.message:"시연을 잠시 멈췄어요.");setRunning(false);}});
     return()=>controller.abort();
   },[index,retry,done,session,restoreTarget,entryApp,entryPending,step.role,step.selector,step.text,step.action,step.value,step.destination,step.data,step.title,steps.length]);
-  function restart(app=entryApp){nextRequested.current=false;setEntryApp(app);setEntryPending(app!=="farm");performed.current=null;setRestoreTarget(null);setRole(app==="farm"?"EMPLOYER":"WORKER");setSession(n=>n+1);setIndex(Math.max(0,liveDemoSteps("automatic").findIndex(item=>item.app===app)));setDone(false);setError("");setPulse(false);setRunning(true);}
+  function restart(app=entryApp){nextRequested.current=false;setEntryApp(app);setEntryPending(app!=="farm");performed.current=null;setRestoreTarget(null);const nextSession=session+1;const doc=frame.current?.contentDocument;if(doc)delete doc.documentElement.dataset.autoDemoReady;frame.current?.contentWindow?.postMessage({type:"wonday-demo-reset",run:nextSession,role:app==="farm"?"EMPLOYER":"WORKER",startApp:app,resetBackend:true},location.origin);setSession(nextSession);setIndex(Math.max(0,liveDemoSteps("automatic").findIndex(item=>item.app===app)));setDone(false);setError("");setPulse(false);setRunning(true);}
   function next(){if(done||restoreTarget!==null||entryPending)return;nextRequested.current=true;playback.current={...playback.current,running:true};setRunning(true);if(error){setError("");setRetry(value=>value+1);}}
   function jumpToApp(app:DemoApp){restart(app);}
   function previous(){if(previousPlan.target===null||restoreTarget!==null||entryPending)return;restart(previousPlan.app);setRestoreTarget(previousPlan.target);}
   return <div ref={root} tabIndex={-1} className={"live-auto-demo"+(restoreTarget!==null?" is-restoring":"")} role="dialog" aria-modal="true" aria-label="기존 화면 자동 시연">
-    <iframe ref={frame} title="WON데이 기존 화면 시연" src={`${location.pathname}?autoDemoFrame=1&demoRole=${role}&demoStart=${entryApp}&run=${session}`} onLoad={()=>{roleLoad.current?.();roleLoad.current=null;}} />
+    <iframe ref={frame} title="WON데이 기존 화면 시연" src={frameSource.current} />
     <section className="live-tour-controls" aria-label="자동 시연 제어">
       <div className="live-tour-stage">
       <header><div className="live-tour-header-actions"><select aria-label="시연 재생 속도" value={speed} onChange={e=>setSpeed(Number(e.currentTarget.value))}><option value={1}>1배</option><option value={2}>2배</option><option value={3}>3배</option></select><button type="button" aria-label="자동 시연 종료" onClick={onClose}>×</button></div></header>
