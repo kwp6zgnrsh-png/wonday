@@ -665,11 +665,11 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
             h("img", { className: "honey-mascot", src: new URL("./honey-mascot.png", import.meta.url).href, alt: "", "aria-hidden": true }),
             h("div", {}, [
               h("p", {}, [name ? name + "님의" : "고객님의", h("br", {}), "꿀단지는 달콤해지는 중"]),
-              h("strong", { className: "honey-wallet-balance", "aria-live": "polite" }, balanceText),
+              h("div", { className: "honey-wallet-heading" }, [h("strong", { className: "honey-wallet-balance", "aria-live": "polite" }, balanceText), h("button", { type: "button", "data-banking-available": true, className: "honey-wallet-refresh", "aria-label": "잔액 새로고침", title: "잔액 새로고침", disabled: honey.loading, onClick: () => void honey.refresh() }, h("svg", { viewBox: "0 0 24 24", width: 18, height: 18, fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true }, [h("path", { d: "M20 7v5h-5M4 17v-5h5" }), h("path", { d: "M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17" })]))]),
             ]),
           ]),
           h("div", { className: "honey-wallet-status" }, [
-            h("button", { type: "button", "data-banking-available": true, className: "honey-wallet-refresh", disabled: honey.loading, onClick: () => void honey.refresh() }, "잔액 새로고침"),
+
             honey.error && h("p", { role: "alert" }, honey.error),
           ]),
           h("div", { className: "honey-quick" }, [
@@ -687,14 +687,14 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
               h("button", {
                 type: "button", className: "honey-get", "aria-label": "WONDAY 보험 가입하기",
                 onClick: () => window.parent.postMessage({ type: "wonday:open-insurance" }, window.location.origin),
-              }, "바로가기"),
+              }, "Get 꿀"),
             ]),
             h("div", { className: "honey-earn-row" }, [
               honeyIcon("salary"),
               h("strong", {}, "우리은행 급여 계좌 등록하기"),
               h("button", { type: "button", className: "honey-get honey-get--salary", "aria-label": "우리은행 급여 계좌 등록하기",
                 onClick: () => window.parent.postMessage({ type: "wonday:register-salary-account" }, window.location.origin),
-              }, "바로가기"),
+              }, "Get 꿀"),
             ]),
             ...[["game", "게임 한 판, 꿀 한 스푼"],
             ["attendance", "출첵, 광고보고 꿀 받기"],

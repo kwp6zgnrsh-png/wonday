@@ -71,3 +71,15 @@
 .live-tour-stage > header { justify-content: flex-end; margin: 0 0 10px; }
 .live-tour-step-arrows button { display: flex; align-items: center; justify-content: center; padding: 0; }
 .live-tour-step-arrows button svg { display: block; flex: 0 0 auto; }
+
+.live-tour-controls .live-tour-play { display: grid; place-items: center; width: 36px; height: 34px; padding: 0; }
+.live-tour-controls .live-tour-play svg { display: block; }
+.live-tour-controls .live-tour-header-actions select { width: 68px; min-width: 68px; }
+
+.live-tour-controls .live-tour-header-actions select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0;
+  text-align: center;
+  text-align-last: center;
+}

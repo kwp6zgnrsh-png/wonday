@@ -93,11 +93,11 @@ function memoryStorage(): Storage {
 export function installDemoEnvironment() {
   if (window.parent === window) throw new Error("자동 시연은 전용 프레임에서만 실행됩니다.");
   const role = new URLSearchParams(location.search).get("demoRole") === "WORKER" ? "WORKER" : "EMPLOYER";
-  const backend = createDemoBackend(role, new URLSearchParams(location.search).get("demoStart") ?? "farm");
+  let backend = createDemoBackend(role, new URLSearchParams(location.search).get("demoStart") ?? "farm");
   const local=createDemoStorage();
   Object.defineProperty(window,"localStorage",{configurable:true,value:local});
   Object.defineProperty(window,"sessionStorage",{configurable:true,value:memoryStorage()});
-  window.fetch = backend.fetch;
+  window.fetch = (input, init) => backend.fetch(input, init);
   // Authenticated banking previews must not connect to the live notification stream.
   window.EventSource = class extends EventTarget {
     readonly readyState=0; close() {}
@@ -112,6 +112,13 @@ export function installDemoEnvironment() {
     if(event.data.action==="paid")backend.state.paid=true;
     if(event.data.action==="manual")backend.state.manual=true;
   });
+  return (role: DemoRole, startApp: string, resetBackend: boolean) => {
+    if (resetBackend) {
+      backend = createDemoBackend(role, startApp);
+      Object.defineProperty(window,"localStorage",{configurable:true,value:createDemoStorage()});
+      sessionStorage.clear();
+    } else backend.state.role = role;
+  };
 }
 export function createDemoStorage():Storage {
   const local=memoryStorage();
