@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.wonday.insurance.member.MemberEnrollmentService;
 import com.wonday.insurance.platform.FarmPlatformClient.VerifiedWorker;
+import com.wonday.insurance.platform.WorkerIdentity;
 import com.wonday.insurance.platform.PlatformLinkService;
 import com.wonday.insurance.premium.PremiumBillEnrollmentService;
 import com.wonday.insurance.product.ProductEnrollmentCatalog;
@@ -33,8 +34,13 @@ class ContractWriter {
 
 	@Transactional
 	public long create(long memberId, ContractEnrollmentRequest request, VerifiedWorker worker) {
+		return create(memberId, request, request.identity(), worker);
+	}
+
+	@Transactional
+	public long create(long memberId, ContractEnrollmentRequest request, WorkerIdentity identity, VerifiedWorker worker) {
 		// 동일 회원의 동시 가입을 직렬화하고 연락처·동의 연결·계약을 한 번에 저장한다.
-		members.lockWorkerAndSaveContact(memberId, request.identity(), worker.phone());
+		members.lockWorkerAndSaveContact(memberId, identity, worker.phone());
 		LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
 		AvailableProduct product = products.requireAvailable(request.productVersionId(), now);
 		if (contracts.hasCurrentContract(memberId, product.productId(), now)) {

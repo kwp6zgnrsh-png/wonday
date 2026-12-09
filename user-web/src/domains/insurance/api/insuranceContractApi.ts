@@ -6,7 +6,9 @@ export type InsuranceContract = Readonly<{
   acceptedAt: string; coverageFrom: string; coverageTo: string; status: string; termsText: string;
 }>;
 export type ContractEnrollmentInput = {
-  productVersionId: number; termsAccepted: boolean; platformConsentAccepted: boolean; consentVersion: string; identity: PlatformLinkInput["identity"];
+  productVersionId: number; termsAccepted: boolean; platformConsentAccepted: boolean; consentVersion: string;
+  // 생략하면 서버가 회원가입 때 저장한 본인정보로 농업 근로자를 확인한다.
+  identity?: PlatformLinkInput["identity"];
 };
 export class InsuranceContractError extends Error {
   readonly status: number | null;
@@ -33,7 +35,8 @@ function parseContract(value: unknown): InsuranceContract {
 }
 const errorMessages: Record<string, string> = {
   CONSENT_VERSION_MISMATCH: "농업 정보 동의 버전이 변경됐어요. 최신 내용을 확인하고 다시 동의해 주세요.",
-  WORKER_IDENTITY_NOT_MATCHED: "농업 플랫폼에 등록한 본인정보와 일치하지 않아요. 입력 정보를 확인해 주세요.",
+  WORKER_IDENTITY_NOT_MATCHED: "회원가입 때 입력한 본인정보가 농업 플랫폼에 등록한 정보와 일치하지 않아요.",
+  IDENTITY_REQUIRED: "회원가입 때 저장된 본인정보가 없어 가입할 수 없어요. 농업 계정 연동에서 본인 확인을 먼저 해 주세요.",
   WORKER_IDENTITY_AMBIGUOUS: "농업 근로자 계정을 하나로 확인할 수 없어요. 등록 정보를 확인해 주세요.",
   NATIONALITY_TYPE_MISMATCH: "보험 회원의 내·외국인 구분과 입력 정보가 달라요.",
   FOREIGN_VERIFICATION_NOT_READY: "외국인 본인 확인 연결이 아직 준비되지 않았어요.",
@@ -85,11 +88,17 @@ export function getInsuranceContracts(signal?: AbortSignal): Promise<InsuranceCo
 }
 export async function enrollInsuranceContract(input: ContractEnrollmentInput, signal?: AbortSignal): Promise<InsuranceContract> {
   const { identity } = input;
-  const name = identity.name.trim(); const phone = identity.phone.replace(/[\s-]/g, ""); const identityNumber = identity.identityNumber.replace(/[\s-]/g, "");
-  const controls = Array.from(name).some(character => { const code = character.codePointAt(0)!; return code < 32 || code >= 127 && code <= 159; });
-  if (!positiveId(input.productVersionId) || input.termsAccepted !== true || input.platformConsentAccepted !== true || !text(input.consentVersion) || input.consentVersion.length > 64 || !name || name.length > 100 || controls ||
-      !/^\d{10,11}$/.test(phone) || !/^\d{13}$/.test(identityNumber) || !["DOMESTIC", "FOREIGN"].includes(identity.nationalityType)) {
+  if (!positiveId(input.productVersionId) || input.termsAccepted !== true || input.platformConsentAccepted !== true || !text(input.consentVersion) || input.consentVersion.length > 64) {
     throw new InsuranceContractError("약관 동의와 본인 확인 정보의 입력 형식을 확인해 주세요.", 400);
+  }
+  let checkedIdentity: { name: string; phone: string; identityNumber: string; nationalityType: string } | undefined;
+  if (identity) {
+    const name = identity.name.trim(); const phone = identity.phone.replace(/[\s-]/g, ""); const identityNumber = identity.identityNumber.replace(/[\s-]/g, "");
+    const controls = Array.from(name).some(character => { const code = character.codePointAt(0)!; return code < 32 || code >= 127 && code <= 159; });
+    if (!name || name.length > 100 || controls || !/^\d{10,11}$/.test(phone) || !/^\d{13}$/.test(identityNumber) || !["DOMESTIC", "FOREIGN"].includes(identity.nationalityType)) {
+      throw new InsuranceContractError("약관 동의와 본인 확인 정보의 입력 형식을 확인해 주세요.", 400);
+    }
+    checkedIdentity = { name, phone, identityNumber, nationalityType: identity.nationalityType };
   }
   let headers: Record<string, string>;
   try { headers = await getInsuranceCsrfHeaders(signal); }
@@ -103,6 +112,6 @@ export async function enrollInsuranceContract(input: ContractEnrollmentInput, si
     return contract;
   }, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({
     productVersionId: input.productVersionId, termsAccepted: true, platformConsentAccepted: true, consentVersion: input.consentVersion,
-    identity: { name, phone, identityNumber, nationalityType: identity.nationalityType },
+    ...(checkedIdentity ? { identity: checkedIdentity } : {}),
   }) }, signal);
 }

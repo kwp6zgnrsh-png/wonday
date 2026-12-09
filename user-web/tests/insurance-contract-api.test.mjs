@@ -22,6 +22,14 @@ test("가입은 CSRF → 계약 POST, 정확한 동의·버전·내외국인 문
   assert.equal(fx.calls.length, 4); assert.equal(timers.timers.size, 0);
 });
 
+test("본인정보를 생략하면 identity 없이 보내고 서버가 저장된 본인정보로 확인한다", async () => {
+  const { identity: _identity, ...withoutIdentity } = ENROLLMENT;
+  csrf().on("POST", "/api/insurance/contracts", json(201, CONTRACT));
+  assert.deepEqual(await api.enrollInsuranceContract(withoutIdentity), CONTRACT);
+  const body = JSON.parse(fx.calls.at(-1).init.body);
+  assert.deepEqual(body, withoutIdentity); assert.equal("identity" in body, false);
+});
+
 test("약관·농업 동의 누락, 잘못된 버전·본인정보는 요청 전 차단", async () => {
   const cases = [{ ...ENROLLMENT, termsAccepted: false }, { ...ENROLLMENT, platformConsentAccepted: false }, { ...ENROLLMENT, productVersionId: 0 },
     ...[undefined, null, "", " ", "a".repeat(65)].map(consentVersion => ({ ...ENROLLMENT, consentVersion })),
