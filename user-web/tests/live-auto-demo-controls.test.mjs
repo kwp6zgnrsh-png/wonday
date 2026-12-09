@@ -66,7 +66,7 @@ test("previous reuses the completed scene immediately without resetting the ifra
  const button=label=>container.querySelector(`button[aria-label="${label}"]`);
  try{
   await act(async()=>root.render(h(LiveAutoDemo,{onClose:()=>{}})));
-  await act(async()=>click([...container.querySelectorAll('button')].find(b=>b.textContent==='일시정지')));
+  await act(async()=>click([...container.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='일시정지')));
   const frame=container.querySelector('iframe'),source=frame.getAttribute('src'),doc=frame.contentDocument;
   doc.open();doc.write('<html><body><div class="studio-links"><button>도농인력중개플랫폼</button></div></body></html>');doc.close();
   doc.documentElement.dataset.autoDemoFrame='true';doc.documentElement.dataset.autoDemoReady='true';
@@ -81,6 +81,6 @@ test("previous reuses the completed scene immediately without resetting the ifra
   assert.deepEqual(messages,[], 'already completed scene needs neither replay nor reset');
   assert.equal(doc.documentElement.dataset.autoDemoReady,'true');
   assert.equal(button('이전 단계').disabled,true);
-  assert.ok([...container.querySelectorAll('button')].some(b=>b.textContent==='계속 재생'));
+  assert.ok([...container.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='계속 재생'));
  }finally{await act(async()=>root.unmount());container.remove();}
 });
