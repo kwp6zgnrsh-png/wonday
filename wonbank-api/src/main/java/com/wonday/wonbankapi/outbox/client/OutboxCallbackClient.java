@@ -84,7 +84,8 @@ public class OutboxCallbackClient {
 		if (body == null || !validSchema(body) || !Objects.equals(body.eventRef(), claimed.eventRef())
 			|| !OutboxEvent.TRANSACTION_SUCCEEDED.equals(body.eventType()) || !Objects.equals(body.eventType(),
 			claimed.eventType()) || body.status() != Status.SUCCEEDED || body.clientService() == null
-			|| body.transactionType() == null || body.amount() <= 0 || !"KRW".equals(body.currency())
+			|| body.transactionType() == null || body.amount() <= 0 || !("KRW".equals(body.currency()) || ("USD".equals(body.currency()) && body.clientService() == ClientService.WONBANK
+                && (body.transactionType() == TransactionType.TRANSFER || body.transactionType() == TransactionType.FX_EXCHANGE)))
 			|| body.transactionRef() == null || body.transactionRef().isBlank() || body.businessReference() == null
 			|| body.businessReference().isBlank() || body.occurredAt() == null || body.completedAt() == null) {
 			throw invalidPayload();
@@ -92,7 +93,7 @@ public class OutboxCallbackClient {
 
 		boolean allowed = switch (body.clientService()) {
 			case WONBANK -> body.transactionType() == TransactionType.TRANSFER
-				|| body.transactionType() == TransactionType.MOCK_FUNDING;
+				|| body.transactionType() == TransactionType.MOCK_FUNDING || body.transactionType() == TransactionType.FX_EXCHANGE;
 
 			case FARM -> body.transactionType() == TransactionType.SALARY
 				|| body.transactionType() == TransactionType.ONE_WON_VERIFICATION;

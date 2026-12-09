@@ -123,8 +123,8 @@ test('server session opens the banking home with backend data', async () => {
 });
 
 for (const language of ['English', '한국어']) {
-  test(`global registration keeps SMS verification and loading separate in ${language}`, async () => {
-    const bank = installBankingFetch({ authenticated: false });
+  test(`global login preserves jobs and history in ${language}`, async () => {
+    installBankingFetch({ authenticated: false });
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
@@ -145,36 +145,17 @@ for (const language of ['English', '한국어']) {
         assert.equal(shadow.querySelector('.global-welcome-subtitle br')?.previousSibling.textContent, 'Start a convenient financial');
         assert.equal(shadow.querySelector('.global-login span br')?.previousSibling.textContent, 'You are already a member');
       }
-      await press(shadow.querySelector('.global-auto-preview button'));
-      for (let step = 0; step < 5 && !shadow.querySelector('.global-demo-sms'); step++) {
-        await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 1100)); await flush(10); });
-      }
-      const sms = shadow.querySelector('.global-demo-sms');
-      assert.ok(sms, 'auto-fill must stop at SMS verification in both languages');
-      assert.equal(shadow.querySelector('.global-home'), null);
-      const [request, verify] = sms.querySelectorAll('button');
-      let scrolled = false;
-      sms.scrollIntoView = options => { scrolled = options.block === 'end'; };
-      await press(request);
-      const input = sms.querySelector('input');
-      assert.equal(input.hidden, false);
-      assert.equal(verify.hidden, false);
-      assert.equal(shadow.activeElement, input);
-      assert.equal(scrolled, true);
-      input.value = '000000';
-      await press(verify);
-      assert.equal(shadow.querySelector('.global-verification-loading'), null);
-      bank.setMember(BANK_CUSTOMER);
-      input.value = '123456';
-      await press(verify);
-      assert.ok(shadow.querySelector('.global-verification-loading .won-splash-symbol'));
-      assert.equal(shadow.querySelector('.global-verification-spinner'), null);
-      assert.equal(shadow.querySelector('.global-demo-sms'), null);
-      assert.equal(shadow.querySelector('.global-checks'), null);
-      assert.equal(shadow.querySelector('.global-footer'), null);
-      await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 2500)); await flush(10); });
+      assert.equal(shadow.querySelector('.global-auto-preview'), null);
+      await press(shadow.querySelector('.global-login button'));
+      await press(shadow.querySelector('.bank-login-other'));
+      await press([...shadow.querySelectorAll('.bank-login-method')].at(-1));
+      await React.act(async () => {
+        setInput(shadow.querySelector('[name=loginId]'), BANK_CREDENTIALS.loginId);
+        setInput(shadow.querySelector('[name=password]'), BANK_CREDENTIALS.password);
+        await flush();
+      });
+      await press(shadow.querySelector('.bank-login-submit'));
       assert.ok(shadow.querySelector('.global-home'));
-      assert.equal(shadow.querySelector('.global-verification-loading'), null);
       await press(shadow.querySelector('.global-bottom-menu-invite'));
       await press(shadow.querySelector('.global-job-info-link'));
       assert.equal(shadow.querySelector('.won-job-example-note'), null);

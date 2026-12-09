@@ -55,6 +55,9 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, Long> 
 
 	Optional<FundingTarget> findFundingTargetByAccountRef(String accountRef);
 
+    @Query("select a.accountNumberCiphertext from BankAccount a where a.accountRef = :ref and a.customerId = :owner and a.currency = 'USD'")
+    Optional<String> findUsdCiphertext(@Param("ref") String ref, @Param("owner") Long owner);
+
 	interface FundingTarget {
 
 		Long getId();

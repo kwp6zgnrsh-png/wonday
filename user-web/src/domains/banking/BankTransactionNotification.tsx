@@ -1,3 +1,4 @@
+import { formatMinorMoney } from './fxModel';
 import { useEffect, useState } from 'react';
 import { BankNotificationConnection } from './BankNotificationConnection';
 import type { DepositBanner } from './BankNotificationConnection';
@@ -16,7 +17,7 @@ export function BankTransactionBanner({ banner, closing }: { banner: DepositBann
     <img src={wonIcon} alt="" />
     <div className="bank-transaction-notification-copy">
       <div className="bank-transaction-notification-heading"><strong>우리WON뱅킹 입출금알림</strong><span>지금</span></div>
-      <p>[{notification.amountSigned > 0 ? '입금' : '출금'}] {Math.abs(notification.amountSigned).toLocaleString('ko-KR')}원{depositorName ? ` · ${depositorName}` : ''}</p>
+      <p>[{notification.amountSigned > 0 ? '입금' : '출금'}] {formatMinorMoney(notification.amountSigned, notification.currency)}{depositorName ? ` · ${depositorName}` : ''}</p>
       <p className="bank-transaction-notification-meta">{maskedAccountNumber ?? '원뱅킹 계좌'} · {recorded}</p>
     </div>
   </aside>;

@@ -5,6 +5,7 @@ export type BankingSession = Readonly<{
   status: 'loading' | 'authenticated' | 'anonymous' | 'error';
   customer: BankCustomer | null;
   accounts: readonly BankAccount[];
+  usdAccounts?: readonly BankAccount[];
   account: BankAccount | null;
   accountsReady: boolean;
   accountsRefreshing: boolean;

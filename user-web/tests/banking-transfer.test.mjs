@@ -125,7 +125,8 @@ test('계좌·금액·임의 비밀번호·최종 확인 뒤에만 요청하고 
     await React.act(async () => { response.resolve(json(200, postResult(sent))); await flush(30); });
     assert.ok(v.shadow.querySelector('.transfer-complete')); assert.equal(store.readPendingTransfer(BANK_CUSTOMER.customerRef), null);
     await press(button(v, '이체확인증 보기 ›'));
-    assert.match(v.shadow.querySelector('[aria-label=이체확인증]').textContent, /42000000/);
+    assert.doesNotMatch(v.shadow.querySelector('[aria-label=이체확인증]').textContent, /42000000|거래 참조값/);
+    assert.match(v.shadow.querySelector('[aria-label=이체확인증]').textContent, /25,000/);
     await press(v.shadow.querySelector('[aria-label="이체확인증 닫기"]'));
     await press(button(v, '확인'));
     assert.match(v.shadow.querySelector('.bank-balance-history').textContent, /72,531/);

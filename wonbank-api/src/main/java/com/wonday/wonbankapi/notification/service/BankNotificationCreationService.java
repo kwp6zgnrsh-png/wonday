@@ -121,7 +121,7 @@ public class BankNotificationCreationService {
 
 		validateEntry(ledger.get(0), transaction, 1, transaction.getSourceAccountId(), -transaction.getAmount());
 
-		validateEntry(ledger.get(1), transaction, 2, transaction.getDestinationAccountId(), transaction.getAmount());
+		validateEntry(ledger.get(1), transaction, 2, transaction.getDestinationAccountId(), transaction.getCreditAmount());
 	}
 
 	private void validateEntry(BankEntry entry, BankTransaction transaction, int expectedEntryNo,
@@ -129,7 +129,8 @@ public class BankNotificationCreationService {
 		if (entry.getId() == null || entry.getId() <= 0 || expectedAccountId == null || !Objects.equals(
 			entry.getTransactionId(), transaction.getId()) || entry.getEntryNo() != expectedEntryNo || !Objects.equals(
 			entry.getAccountId(), expectedAccountId) || entry.getAmountSigned() != expectedAmount || !Objects.equals(
-			entry.getCurrency(), transaction.getCurrency())) {
+			entry.getCurrency(), transaction.getTransactionType() == TransactionType.FX_EXCHANGE && expectedEntryNo == 2
+                ? transaction.getCreditCurrency() : transaction.getCurrency())) {
 			throw new IllegalStateException("원장의 거래·순번·계좌·금액·통화가 일치하지 않습니다.");
 		}
 	}

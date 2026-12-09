@@ -64,7 +64,8 @@ for (const width of [320, 390]) test(`사진 순서의 이체 화면·임의 비
   expect(Object.keys(fixture.writes[0]).sort()).toEqual(['transferRef', 'sourceAccountRef', 'destinationBankCode', 'destinationAccountNumber', 'amount'].sort());
   await page.screenshot({ path: `/tmp/wonday-transfer-complete-${width}.png` });
   await page.getByRole('button', { name: '이체확인증 보기' }).click();
-  await expect(page.getByRole('dialog', { name: '이체확인증', exact: true })).toContainText('42000000');
+  await expect(page.getByRole('dialog', { name: '이체확인증', exact: true })).not.toContainText('42000000');
+  await expect(page.getByRole('dialog', { name: '이체확인증', exact: true })).toContainText('25,000');
   await page.getByLabel('이체확인증 닫기', { exact: true }).click();
   await page.getByRole('button', { name: '확인', exact: true }).click();
   await expect(page.locator('.bank-balance-history strong')).toHaveText('72,531 원');

@@ -1,3 +1,4 @@
+import { formatMinorMoney } from './fxModel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BankingApiError, getBankNotifications, readBankNotification } from './api/bankingApi';
 import type { BankNotification } from './api/bankingApi';
@@ -11,6 +12,7 @@ export default function BankNotificationCenter({ onClose, onTransaction, english
 }) {
   const bank = useBankingSession();
   const { expire } = bank;
+  const allAccounts = [...bank.accounts, ...(bank.usdAccounts ?? [])];
   const { count, error: countError, refresh: refreshCount } = useBankNotificationCount();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState<{ rows: readonly BankNotification[]; cursor: number | null; hasNext: boolean; loading: boolean; error: string }>({ rows: [], cursor: null, hasNext: false, loading: true, error: '' });
@@ -46,7 +48,7 @@ export default function BankNotificationCenter({ onClose, onTransaction, english
   useEffect(() => () => { readPending.current?.abort(); }, []);
   const open = async (row: BankNotification) => {
     if (readPending.current) return;
-    if (!bank.accounts.some(account => account.accountRef === row.accountRef)) {
+    if (!allAccounts.some(account => account.accountRef === row.accountRef)) {
       setReadError(text('이 계좌의 정보를 확인하지 못했어요. 홈에서 계좌 정보를 새로고침해 주세요.', 'Refresh your accounts from home before opening this transaction.')); return;
     }
     const controller = new AbortController(); readPending.current = controller; setReading(row.notificationRef); setReadError('');
@@ -55,7 +57,7 @@ export default function BankNotificationCenter({ onClose, onTransaction, english
       if (controller.signal.aborted) return;
       setPage(previous => ({ ...previous, rows: previous.rows.map(item => item.notificationRef === row.notificationRef ? { ...item, readAt: read.readAt } : item) }));
       signalBankNotifications();
-      bank.selectAccount(row.accountRef);
+      if (row.currency === 'KRW') bank.selectAccount(row.accountRef);
       onTransaction({ ...row, readAt: read.readAt });
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -72,9 +74,9 @@ export default function BankNotificationCenter({ onClose, onTransaction, english
       <button aria-pressed={unreadOnly} disabled={!!reading} onClick={() => setUnreadOnly(true)}>{text('안 읽음', 'Unread')}</button></div>
     <div className="bank-notification-list" aria-busy={page.loading || !!reading}>
       {page.rows.map(row => <button key={row.notificationRef} className={row.readAt ? 'is-read' : 'is-unread'} disabled={!!reading}
-        onClick={() => void open(row)} aria-label={`${row.amountSigned > 0 ? text('입금', 'Deposit') : text('출금', 'Withdrawal')} ${Math.abs(row.amountSigned).toLocaleString(english ? 'en-US' : 'ko-KR')}${text('원', ' KRW')}, ${row.readAt ? text('읽음', 'Read') : text('안 읽음', 'Unread')}`}>
-        <img src={wonIcon} alt="" /><div><div className="bank-notification-row-heading"><strong>{row.amountSigned > 0 ? text('입금', 'Deposit') : text('출금', 'Withdrawal')} <b>{Math.abs(row.amountSigned).toLocaleString(english ? 'en-US' : 'ko-KR')}{text('원', ' KRW')}</b></strong>{!row.readAt && <i aria-label={text('안 읽음', 'Unread')} />}</div>
-          <p>{bank.accounts.find(account => account.accountRef === row.accountRef)?.maskedAccountNumber ?? text('원뱅킹 계좌', 'WON account')}</p>
+        onClick={() => void open(row)} aria-label={`${row.amountSigned > 0 ? text('입금', 'Deposit') : text('출금', 'Withdrawal')} ${formatMinorMoney(row.amountSigned, row.currency, english)}, ${row.readAt ? text('읽음', 'Read') : text('안 읽음', 'Unread')}`}>
+        <img src={wonIcon} alt="" /><div><div className="bank-notification-row-heading"><strong>{row.amountSigned > 0 ? text('입금', 'Deposit') : text('출금', 'Withdrawal')} <b>{formatMinorMoney(row.amountSigned, row.currency, english)}</b></strong>{!row.readAt && <i aria-label={text('안 읽음', 'Unread')} />}</div>
+          <p>{allAccounts.find(account => account.accountRef === row.accountRef)?.maskedAccountNumber ?? text('원뱅킹 계좌', 'WON account')}</p>
           <time dateTime={row.recordedAt}>{new Intl.DateTimeFormat(english ? 'en-GB' : 'ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(row.recordedAt))}</time>
           {reading === row.notificationRef && <small>{text('거래내역으로 이동 중…', 'Opening transaction…')}</small>}</div><span aria-hidden="true">›</span>
       </button>)}

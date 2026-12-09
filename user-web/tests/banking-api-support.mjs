@@ -14,6 +14,7 @@ export function installBankingFetch({ authenticated = true } = {}) {
   let honeyBalance = 0;
   api.always('GET', '/api/wonbank/auth/me', () => json(member ? 200 : 401, member ?? {}));
   api.always('GET', '/api/wonbank/honey/balance', () => json(member ? 200 : 401, member ? { customerRef: member.customerRef, balance: honeyBalance } : {}));
+  api.always('GET', '/api/wonbank/exchange-rates', () => json(200, BANK_EXCHANGE_RATES));
   api.always('GET', '/api/wonbank/accounts', () => json(200, accounts));
   api.always('GET', '/api/wonbank/notifications/unread-count', () => json(200, { unreadCount: 0 }));
   api.always('GET', `/api/wonbank/accounts/${BANK_ACCOUNT.accountRef}/transactions?size=20`, () => json(200, { transactions: BANK_TRANSACTIONS, nextCursor: null, hasNext: false }));
@@ -27,3 +28,5 @@ export function installBankingFetch({ authenticated = true } = {}) {
   api.always('POST', '/api/wonbank/auth/logout', () => { member = null; return empty(204); });
   return { api, setHoneyBalance(value) { honeyBalance = value; }, setMember(value) { member = value; }, setAccounts(value) { accounts = value; } };
 }
+
+export const BANK_EXCHANGE_RATES = { baseCurrency: 'KRW', source: 'Frankfurter', rates: [ { currency: 'USD', krwPerUnit: 1320.5, asOf: '2026-12-09' }, { currency: 'IDR', krwPerUnit: 0.08, asOf: '2026-12-09' }, { currency: 'PHP', krwPerUnit: 23, asOf: '2026-12-09' } ] };
