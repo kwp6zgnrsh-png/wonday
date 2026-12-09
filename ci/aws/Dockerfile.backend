@@ -1,0 +1,13 @@
+FROM eclipse-temurin@sha256:66219c4020fdaa5f12fcd3e5c20c9e377fe9b581dec383cfb1436d89f572935c AS builder
+WORKDIR /src
+COPY . .
+RUN sh ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1024m -XX:MaxMetaspaceSize=384m" bootJar \
+    && find build/libs -name '*.jar' ! -name '*-plain.jar' -exec cp {} /app.jar \;
+FROM eclipse-temurin@sha256:aefbdc418c9bc16e06e91394d74dfd3bb2084a59b9e6c0f4e2a87beff5d5cc0e
+ARG SOURCE_COMMIT
+LABEL org.opencontainers.image.source="https://github.com/kwp6zgnrsh-png/wonday"
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
+COPY --from=builder /app.jar /app/app.jar
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65.0 -XX:InitialRAMPercentage=15.0"
+USER 10001:10001
+ENTRYPOINT ["java","-jar","/app/app.jar"]

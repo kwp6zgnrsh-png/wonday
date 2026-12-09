@@ -1,0 +1,12 @@
+**/.git
+**/.env
+**/.env.*
+**/*.env
+**/*.pem
+**/*.p12
+**/*.key
+**/node_modules
+**/build
+**/dist
+**/.gradle
+**/__pycache__

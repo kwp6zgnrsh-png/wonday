@@ -1,0 +1,80 @@
+name: Wonday AWS deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Full main commit SHA (first deployment uses the running version)
+        required: true
+        default: '4974c01a2c897d3490bcf97f52cdcd437e33e2b0'
+  workflow_run:
+    workflows: ['WON데이 CI/CD']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wonday-aws-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.repository == 'kwp6zgnrsh-png/wonday' &&
+      github.ref == 'refs/heads/main' &&
+      vars.WONDAY_AWS_DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (vars.WONDAY_AWS_AUTO_DEPLOY == 'true' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate source and CI gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_SOURCE: ${{ inputs.source_commit }}
+          EVENT: ${{ github.event_name }}
+          RUN_SOURCE: ${{ github.event.workflow_run.head_sha }}
+        run: python3 ci/aws/validate_source.py
+      - name: Assume AWS role through OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.WONDAY_AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          role-session-name: wonday-${{ github.run_id }}
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+      - name: Build and push immutable images
+        env:
+          ECR_REGISTRY: ${{ vars.WONDAY_ECR_REGISTRY }}
+          DEPLOY_BUCKET: ${{ vars.WONDAY_DEPLOY_BUCKET }}
+          DEPLOY_PHASE: build
+        run: python3 ci/aws/pipeline.py
+      - name: Refresh temporary AWS identity before rolling deployment
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.WONDAY_AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          role-session-name: wonday-deploy-${{ github.run_id }}
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          role-duration-seconds: 3600
+      - name: Deploy one server at a time and verify HTTPS
+        env:
+          ECR_REGISTRY: ${{ vars.WONDAY_ECR_REGISTRY }}
+          DEPLOY_BUCKET: ${{ vars.WONDAY_DEPLOY_BUCKET }}
+          DEPLOY_PHASE: deploy
+        run: python3 ci/aws/pipeline.py
