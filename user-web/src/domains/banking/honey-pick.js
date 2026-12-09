@@ -687,14 +687,14 @@ function createHoneyPick(element, { useEffect, useRef, useState }) {
               h("button", {
                 type: "button", className: "honey-get", "aria-label": "WONDAY 보험 가입하기",
                 onClick: () => window.parent.postMessage({ type: "wonday:open-insurance" }, window.location.origin),
-              }, "바로가기"),
+              }, "Get 꿀"),
             ]),
             h("div", { className: "honey-earn-row" }, [
               honeyIcon("salary"),
               h("strong", {}, "우리은행 급여 계좌 등록하기"),
               h("button", { type: "button", className: "honey-get honey-get--salary", "aria-label": "우리은행 급여 계좌 등록하기",
                 onClick: () => window.parent.postMessage({ type: "wonday:register-salary-account" }, window.location.origin),
-              }, "바로가기"),
+              }, "Get 꿀"),
             ]),
             ...[["game", "게임 한 판, 꿀 한 스푼"],
             ["attendance", "출첵, 광고보고 꿀 받기"],
