@@ -41,7 +41,6 @@ export default function InsuranceEnrollment({ productId, onCreated, onBrowseProd
     event.preventDefault();
     if (enrollment.busy || reviewRequired || consentMismatch || sessionError || query.status !== "ready" || !query.data.link.linked) return;
     const form = event.currentTarget; const values = new FormData(form);
-    // 본인정보는 다시 입력받지 않는다. 서버가 회원가입 때 저장한 본인정보로 농업 근로자를 다시 확인한다.
     const input = { productVersionId: query.data.product.product.productVersionId, consentVersion: query.data.link.requiredConsentVersion,
       termsAccepted: termsAccepted && values.get("termsAccepted") === "on", platformConsentAccepted: values.get("platformConsentAccepted") === "on" };
     const contract = await enrollment.submit(input);

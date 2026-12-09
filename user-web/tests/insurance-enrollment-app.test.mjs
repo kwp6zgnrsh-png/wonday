@@ -34,8 +34,6 @@ async function finalStep() {
 }
 async function fill(terms = true, platform = true, viewedTerms = []) {
   const form = $(".insurance-enrollment-form"); assert.ok(form);
-  // 본인정보는 다시 입력받지 않는다. 서버가 회원가입 때 저장한 본인정보로 확인한다.
-  for (const name of ["identityName", "identityPhone", "identityNumber"]) assert.equal(form.querySelector(`[name=${name}]`), null);
   if (terms) {
     const item = form.querySelector(".weather-terms-item input");
     if (!item.checked) {
@@ -122,20 +120,19 @@ test("최종 재조회가 단기 상품을 반환하면 연간 안내·가입 �
 for (const nationalityType of ["DOMESTIC", "FOREIGN"]) {
   test(`${nationalityType} 실제 가입 성공은 서버 계약과 보장 기간으로 표시하고 로컬 모의 계약을 만들지 않음`, async () => {
     fx.on("GET", "/api/insurance/auth/me", json(200, { ...WORKER, nationalityType })); await mount(); await finalStep();
-    const form = await fill();
+    const form = await fill(); assert.equal(form.querySelector('[name=identityNumber]'), null);
     assert.match($(".insurance-enrollment").textContent, /한국 시간 기준 1년/);
-    assert.ok(!form.textContent.includes("외국인등록번호") && !form.textContent.includes("주민등록번호"));
+    assert.equal(form.querySelector('[name=identityPhone]'), null);
     const reply = deferred(); csrf().on("POST", "/api/insurance/contracts", reply.promise);
     fx.always("GET", "/api/insurance/contracts", () => json(200, [CONTRACT]));
-    await submit(form);
+    await submit(form); assert.equal(form.querySelector('[name=identityNumber]'), null);
     assert.equal(form.querySelector("fieldset").disabled, true);
     reply.resolve(json(201, CONTRACT)); await settle();
     assert.ok(container.textContent.includes("보험 가입이 완료됐어요"));
     assert.match($(".insurance-contract-list").textContent, /2027.*11.*30/);
     assert.ok($(".insurance-contract-list").textContent.includes("GMT+9"));
     assert.ok(!container.textContent.includes("모의 가입이 완료"));
-    const { identity: _identity, ...withoutIdentity } = ENROLLMENT;
-    assert.deepEqual(JSON.parse(posts()[0].init.body), withoutIdentity, "본인정보 없이 가입 요청");
+    assert.deepEqual(JSON.parse(posts()[0].init.body), Object.fromEntries(Object.entries(ENROLLMENT).filter(([key]) => key !== "identity")));
     const stored = JSON.stringify({ ...localStorage, ...sessionStorage });
     for (const value of [ENROLLMENT.identity.identityNumber, ENROLLMENT.identity.phone, CSRF.token]) assert.ok(!stored.includes(value));
     assert.equal(localStorage.getItem("onday-policies-v2"), null);
@@ -165,7 +162,7 @@ test("동시 제출은 하나만 전송하고 확정된 입력 오류는 재입�
     form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); await flush();
   }); await settle(); assert.equal(posts().length, 1);
   reply.resolve(json(404, { code: "WORKER_IDENTITY_NOT_MATCHED", message: ENROLLMENT.identity.identityNumber })); await settle();
-  assert.ok($(".insurance-enrollment-form"));
+  assert.ok($(".insurance-enrollment-form")); assert.equal(form.querySelector('[name=identityNumber]'), null);
   assert.equal(form.querySelector('[name=termsAccepted]').checked, false); assert.equal(form.querySelector('[name=platformConsentAccepted]').checked, false);
   assert.ok(!$(".insurance-enrollment").textContent.includes(ENROLLMENT.identity.identityNumber));
   csrf().on("POST", "/api/insurance/contracts", json(201, CONTRACT)); await submit();

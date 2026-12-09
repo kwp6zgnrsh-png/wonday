@@ -17,28 +17,19 @@ public class MemberEnrollmentService {
 	private final IdentityCipher cipher;
 
 	@Transactional(readOnly = true)
+	public WorkerIdentity readEnrollmentIdentity(long memberId) {
+		var member = members.findById(memberId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Member does not exist"));
+		if (member.getRole() != MemberRole.WORKER) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Worker account required");
+		if (member.getIdentityType() == null || member.getIdentityNumberCiphertext() == null || member.getPhone() == null)
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Platform identity verification required");
+		return new WorkerIdentity(member.getName(), member.getPhone(), member.getNationalityType(), cipher.decrypt(memberId, member.getIdentityType(), member.getIdentityNumberCiphertext()));
+	}
+
+	@Transactional(readOnly = true)
 	public void requireMatchingNationality(long memberId, NationalityType nationality) {
 		var profile = members.findEnrollmentProfile(memberId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Member does not exist"));
 		requireMatchingNationality(profile.getRole(), profile.getNationalityType(), nationality);
-	}
-
-	// 가입 화면에서 본인정보를 다시 받지 않을 때, 회원가입 때 저장한 이름·전화번호·식별번호로 확인 요청을 만든다.
-	// 복호화한 번호는 이 요청 안에서만 쓰고 로그·응답에 남기지 않는다.
-	@Transactional(readOnly = true)
-	public WorkerIdentity storedIdentity(long memberId) {
-		Member member = members.findById(memberId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Member does not exist"));
-		if (member.getRole() != MemberRole.WORKER) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Worker account required");
-		}
-		if (member.getNationalityType() == null || member.getIdentityType() == null
-			|| member.getPhone() == null || member.getIdentityNumberCiphertext() == null) {
-			throw new PlatformVerificationException(HttpStatus.BAD_REQUEST,
-				"IDENTITY_REQUIRED", "Stored worker identity is not available");
-		}
-		String number = cipher.decrypt(memberId, member.getIdentityType(), member.getIdentityNumberCiphertext());
-		return new WorkerIdentity(member.getName(), member.getPhone(), member.getNationalityType(), number);
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)

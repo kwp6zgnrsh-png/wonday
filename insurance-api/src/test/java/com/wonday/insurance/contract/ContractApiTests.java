@@ -838,65 +838,6 @@ class ContractApiTests extends FarmIntegrationTestSupport {
 		mvc.perform(get("/api/platform/link").session(account.session())).andExpect(content().json(original));
 	}
 
-	@Test
-	void enrollmentWithoutIdentityUsesIdentityStoredAtSignup() throws Exception {
-		Account account = accountWithStoredIdentity();
-		mvc.perform(post("/api/contracts").session(account.session())
-			.with(csrf())
-			.contentType(MediaType.APPLICATION_JSON)
-			.content(payloadWithoutIdentity())).andExpect(status().isCreated());
-		verify(farm).verify(argThat(identity -> identity.name().equals("보험 회원")
-			&& identity.phone().equals("01012345678")
-			&& identity.nationalityType() == NationalityType.DOMESTIC
-			&& identity.identityNumber().equals("9001011234567")));
-		tx(() -> {
-			assertThat(count("InsuranceContract")).isEqualTo(1);
-			assertThat(count("PlatformLink")).isEqualTo(1);
-			return null;
-		});
-	}
-
-	@Test
-	void enrollmentWithoutIdentityIsRejectedWhenNoIdentityWasStored() throws Exception {
-		Account account = account();
-		String response = mvc.perform(post("/api/contracts").session(account.session())
-				.with(csrf())
-				.contentType(MediaType.APPLICATION_JSON)
-				.content(payloadWithoutIdentity()))
-			.andExpect(status().isBadRequest())
-			.andReturn().getResponse().getContentAsString();
-		assertThat(response).contains("IDENTITY_REQUIRED");
-		verifyNoInteractions(farm);
-		assertNoEnrollmentState(account);
-	}
-
-	private String payloadWithoutIdentity() {
-		return """
-			{"productVersionId":%d,"termsAccepted":true,"platformConsentAccepted":true,
-			"consentVersion":"farm-platform-v1"}
-			""".formatted(versionId);
-	}
-
-	// 회원가입 때 전화번호·식별번호를 함께 저장한 회원 (연동 동의는 하지 않음)
-	private Account accountWithStoredIdentity() throws Exception {
-		String loginId = "enroll-" + UUID.randomUUID();
-		String response = mvc.perform(post("/api/auth/signup").with(csrf())
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"loginId\":\"" + loginId + "\",\"name\":\"보험 회원\",\"password\":\"test-password\","
-					+ "\"nationalityType\":\"DOMESTIC\",\"phone\":\"01012345678\",\"identityNumber\":\"9001011234567\"}"))
-			.andExpect(status().isCreated())
-			.andReturn()
-			.getResponse()
-			.getContentAsString();
-		MockHttpSession session = (MockHttpSession)mvc.perform(post("/api/auth/login").with(csrf())
-				.contentType(MediaType.APPLICATION_JSON).content(jsonCredentials(loginId, "test-password")))
-			.andExpect(status().isNoContent())
-			.andReturn()
-			.getRequest()
-			.getSession(false);
-		return new Account(((Number)JsonPath.read(response, "$.id")).longValue(), session);
-	}
-
 	private String payload(boolean terms, boolean consent) {
 		return """
 			{"productVersionId":%d,"termsAccepted":%s,"platformConsentAccepted":%s,

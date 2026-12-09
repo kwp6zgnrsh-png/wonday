@@ -592,6 +592,14 @@ function App() {
   }
 
 
+  function openShortcut(destination: string, userInitiated: boolean) {
+    if (document.documentElement.dataset.autoDemoFrame && userInitiated) {
+      window.parent.postMessage({ type: "wonday-demo-exit", destination }, location.origin);
+      return;
+    }
+    setAutoDemoOpen(false);
+    open(destination);
+  }
   function open(a: string) {
     if(a!=="banking")setBankingHoneyEntry(false);
     farmScreenHistory.current = [];
@@ -961,7 +969,7 @@ function App() {
   });
   return (
     <FarmFavoriteContext.Provider value={farmFavoriteActions}><div className={app === "insurance" ? "studio insurance" : app === "farm" ? "studio farm-ui" : app === "banking" || app === "global" ? "studio banking-background" : "studio"}>
-      {autoDemoOpen && <AutoDemo onClose={closeAutoDemo} />}
+      {autoDemoOpen && <AutoDemo onClose={closeAutoDemo} onNavigate={destination => { setAutoDemoOpen(false); open(destination); }} />}
       <aside className="studio-side">
         <a
           className="wordmark"
@@ -996,30 +1004,30 @@ function App() {
           </p>
           </>}
           <div className="studio-links">
-            <button className={app === "home" ? "active" : ""} onClick={() => open("home")}><FarmIcon name="grid" />홈 화면<span aria-hidden="true">↗</span></button>
+            <button className={app === "home" ? "active" : ""} onClick={event => openShortcut("home", event.isTrusted)}><FarmIcon name="grid" />홈 화면<span aria-hidden="true">↗</span></button>
             <button className={"studio-demo-launch" + (autoDemoOpen ? " active" : "")} aria-haspopup="dialog" onClick={() => setAutoDemoOpen(true)}><FarmIcon name="arrow" />자동 시연<span aria-hidden="true">▶</span></button>
             <button
               className={app === "farm" ? "active" : ""}
-              onClick={() => open("farm")}
+              onClick={event => openShortcut("farm", event.isTrusted)}
             >
               <img className="agriwork-shortcut-symbol" src={agriworkSymbol} width={34} height={34} alt="" />
               <strong className="agriwork-shortcut-name">{agriworkName}</strong><span aria-hidden="true">↗</span>
             </button>
             <button
               className={app === "insurance" ? "active" : ""}
-              onClick={() => open("insurance")}
+              onClick={event => openShortcut("insurance", event.isTrusted)}
             >
               <img className="agriwork-shortcut-symbol" src={wooriSymbol} alt="" /> WON데이 보험 <span>↗</span>
             </button>
-            <button className={app === "banking" ? "active" : ""} onClick={() => open("banking")}><img className="woori-sidebar-app-icon" src={wonBankingIcon} alt="" />우리WON뱅킹<span aria-hidden="true">↗</span></button>
-            <button className={app === "global" ? "active" : ""} onClick={() => open("global")}><img className="woori-sidebar-app-icon" src={wonGlobalIcon} alt="" />우리WON글로벌<span aria-hidden="true">↗</span></button>
+            <button className={app === "banking" ? "active" : ""} onClick={event => openShortcut("banking", event.isTrusted)}><img className="woori-sidebar-app-icon" src={wonBankingIcon} alt="" />우리WON뱅킹<span aria-hidden="true">↗</span></button>
+            <button className={app === "global" ? "active" : ""} onClick={event => openShortcut("global", event.isTrusted)}><img className="woori-sidebar-app-icon" src={wonGlobalIcon} alt="" />우리WON글로벌<span aria-hidden="true">↗</span></button>
           </div>
         </div>
       </aside>
       <main className={"phone " + (app === "home" ? "launcher" : app === "banking" || app === "global" ? "won-phone" : isEnrolling ? "enrolling" : "") + (largeText ? app === "insurance" ? " insurance-large-text" : app === "farm" ? " farm-large-text" : "" : "")}>
         <BankTransactionNotification />
         <div className="status-bar" role="group" aria-label="기기 상태 미리보기">
-          <b className="status-time">9:41</b>
+          <b className="status-time">1:27</b>
           <span className="island" aria-hidden="true" />
           <span className="status-indicators" role="img" aria-label="신호 양호, Wi-Fi 연결, 배터리 80%">
             <svg className="status-signal" viewBox="0 0 20 14" fill="currentColor" aria-hidden="true">

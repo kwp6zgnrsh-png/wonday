@@ -91,7 +91,12 @@ for(const [route,startApp] of [["automatic","farm"],["manual","farm"],["automati
    assert.equal(requests.filter(r=>r.method==="POST"&&r.url==="/api/insurance/contracts/9001/premium-payments/1").length,1);
   }
   assert.equal(backend.state.paid,true);
-  assert.match(container.querySelector('.insurance-claim-list .claim-card, .insurance-claim-list .claim-row, .insurance-claim-list article')?.textContent??"",/지급 완료|지급완료/);
+  assert.equal(backend.state.notificationRead,true,"deposit notification is marked read");
+  const receipt=queryDemoElements(document,'.transfer-detail-receipt')[0];
+  assert.ok(receipt,"notification opens deposit details");
+  assert.match(receipt.textContent,/WONDAY 보험금/);
+  assert.match(receipt.textContent,/28,460/);
+  assert.equal(requests.filter(r=>r.method==="POST"&&r.url.includes('/notifications/')&&r.url.endsWith('/read')).length,1);
  }finally{await act(async()=>root.unmount());container.remove();globalThis.fetch=previousFetch;localStorage.clear();}
 });
 

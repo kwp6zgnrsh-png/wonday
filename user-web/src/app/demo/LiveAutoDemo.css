@@ -29,3 +29,45 @@
 .live-tour-header-actions { display:flex; align-items:center; gap:8px; }.live-tour-header-actions select { text-align:center; text-align-last:center; }.live-tour-buttons { justify-content:center; align-items:center; }
 
 .live-tour-controls button.live-tour-app { padding:12px 8px; border-radius:12px; background:#f0f5ec; text-align:center; }.live-tour-controls button.live-tour-app[aria-current=step] { background:#246847; color:white; border-color:#246847; }.live-tour-app:disabled { cursor:wait; }.live-tour-step-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }.live-tour-step-heading h3 { margin:6px 0 8px; }.live-tour-step-arrows { display:flex; align-items:center; gap:6px; flex-shrink:0; }.live-tour-step-arrows button { display:grid; place-items:center; width:30px; height:30px; padding:0; font-size:25px; line-height:1; }.live-tour-step-arrows button:disabled { opacity:.35; }
+
+.live-tour-controls > header { justify-content:flex-end; margin-bottom:10px; }
+.live-tour-stage { padding:16px; margin-bottom:16px; border:1px solid #dce8d8; border-radius:15px; background:#f1f7ed; }
+.live-tour-stage [role=status] > small { display:inline-block; padding:3px 8px; border-radius:6px; background:#e1edda; color:#42654c; font-weight:650; }
+.live-tour-stage .live-tour-step-heading h3 { flex:1; min-width:0; margin:12px 0; padding-left:12px; border-left:4px solid #246847; color:#173f2a; font-size:27px; font-weight:800; line-height:1.35; letter-spacing:-.04em; word-break:keep-all; }
+.live-tour-stage .live-tour-buttons { margin-top:4px; }
+.live-tour-controls .live-tour-apps { margin-bottom:0; }
+@media(max-width:800px) { .live-tour-stage { padding:10px; margin-bottom:8px; }.live-tour-stage .live-tour-step-heading h3 { margin:6px 0; padding-left:8px; font-size:20px; border-left-width:3px; }.live-tour-controls > header { margin-bottom:6px; }.live-auto-demo iframe { height:calc(100% - 260px); margin-top:260px; } }
+
+/* Blue presentation controls and connected app milestones. */
+.live-tour-controls { border-color:#c5d9ed; background:#fbfdfff7; color:#173f65; box-shadow:0 16px 50px #224d7b20; }
+.live-tour-controls button,.live-tour-header-actions select { border-color:#c5d9ed; color:#245780; }
+.live-tour-stage { background:#f0f6fd; border-color:#d4e4f3; }
+.live-tour-stage [role=status] > small { background:#dfeefc; color:#37688e; }
+.live-tour-stage .live-tour-step-heading h3 { color:#123e67; border-left-color:#1677c8; }
+.live-tour-controls p { color:#5b7790; }
+.live-tour-controls .live-tour-play { background:#126eb6; border-color:#126eb6; color:#fff; }
+.live-tour-controls progress { accent-color:#1677c8; overflow:hidden; background:#dae6f2; }
+.live-tour-controls progress::-webkit-progress-bar { background:#dae6f2; border-radius:6px; }
+.live-tour-controls progress::-webkit-progress-value { background:#1677c8; border-radius:6px; }
+.live-tour-controls progress::-moz-progress-bar { background:#1677c8; border-radius:6px; }
+.live-tour-controls .live-tour-apps { position:relative; gap:0; padding:8px 0 0; isolation:isolate; }
+.live-tour-apps::before { content:""; position:absolute; top:28px; left:16.666%; right:16.666%; height:3px; background:#bbd4eb; z-index:-1; }
+.live-tour-controls button.live-tour-app,.live-tour-controls button.live-tour-app[aria-current=step] { display:flex; flex-direction:column; align-items:center; gap:0; padding:0 3px 6px; border:0; border-radius:10px; background:transparent; color:#527491; }
+.live-tour-apps .live-tour-app-marker { display:grid; place-items:center; width:40px; height:40px; box-sizing:border-box; margin:0 0 10px; border:2px solid #a8c6e0; border-radius:50%; background:#fbfdff; color:#7090ac; font-size:15px; font-weight:750; line-height:1; }
+.live-tour-apps .is-complete .live-tour-app-marker { background:#1677c8; border-color:#1677c8; color:#fff; }
+.live-tour-apps [aria-current=step] .live-tour-app-marker { background:#126eb6; border-color:#126eb6; color:#fff; box-shadow:0 0 0 5px #dcecfb; }
+.live-tour-apps .live-tour-app strong { color:#315a7e; font-size:12px; }
+.live-tour-apps .live-tour-app span:not(.live-tour-app-marker),.live-tour-apps .live-tour-app small { color:#6b879e; font-size:10px; margin-top:5px; }
+.live-tour-apps .live-tour-app[aria-current=step] strong { color:#075d9e; font-weight:800; }
+.live-tour-apps .live-tour-app[aria-current=step] span:not(.live-tour-app-marker) { color:#126eb6; font-weight:700; }
+@media(max-width:800px) { .live-tour-apps .live-tour-app-marker { width:30px; height:30px; margin-bottom:6px; font-size:12px; }.live-tour-apps::before { top:23px; }.live-tour-apps .live-tour-app strong { font-size:10px; }.live-tour-apps .live-tour-app span:not(.live-tour-app-marker) { display:none; }.live-tour-apps .live-tour-app small { font-size:9px; margin-top:3px; } }
+.live-tour-apps:has(> .live-tour-app:first-child.is-complete)::before { background:linear-gradient(to right,#1677c8 50%,#bbd4eb 50%); }
+.live-tour-apps:has(> .live-tour-app:nth-child(2).is-complete)::before { background:#1677c8; }
+
+.live-tour-header-actions { align-items:center; gap:8px; }
+.live-tour-controls .live-tour-header-actions select { box-sizing:border-box; width:54px; min-width:54px; height:30px; min-height:30px; padding:0 5px; border-radius:8px; font-size:11px; line-height:1; }
+.live-tour-controls .live-tour-header-actions button { display:grid; place-items:center; box-sizing:border-box; width:30px; height:30px; min-height:30px; padding:0; border-radius:8px; font-size:13px; line-height:1; }
+
+.live-tour-stage > header { justify-content: flex-end; margin: 0 0 10px; }
+.live-tour-step-arrows button { display: flex; align-items: center; justify-content: center; padding: 0; }
+.live-tour-step-arrows button svg { display: block; flex: 0 0 auto; }

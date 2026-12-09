@@ -31,15 +31,17 @@ class ContractService {
 
 	// 원격 본인 확인은 DB 쓰기 트랜잭션 전에 끝내 외부 응답을 기다리는 동안 회원 잠금을 잡지 않는다.
 	ContractView enroll(long memberId, ContractEnrollmentRequest request) {
+		if (request.identity() == null) {
+			request = new ContractEnrollmentRequest(request.productVersionId(), request.termsAccepted(),
+				request.platformConsentAccepted(), request.consentVersion(), members.readEnrollmentIdentity(memberId));
+		}
 		links.requireConsentVersion(request.consentVersion());
 		products.requireAvailable(request.productVersionId(), now());
-		// 가입 화면이 본인정보를 보내지 않으면 회원가입 때 저장한 본인정보로 다시 확인한다.
-		var identity = request.identity() != null ? request.identity() : members.storedIdentity(memberId);
-		members.requireMatchingNationality(memberId, identity.nationalityType());
-		var worker = farm.verify(identity);
+		members.requireMatchingNationality(memberId, request.identity().nationalityType());
+		var worker = farm.verify(request.identity());
 		long id;
 		try {
-			id = writer.create(memberId, request, identity, worker);
+			id = writer.create(memberId, request, worker);
 		} catch (DataIntegrityViolationException exception) {
 			if (exception.getCause() instanceof ConstraintViolationException violation
 				&& violation.getConstraintName() != null
