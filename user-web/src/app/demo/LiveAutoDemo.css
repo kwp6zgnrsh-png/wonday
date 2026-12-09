@@ -83,3 +83,11 @@
   text-align: center;
   text-align-last: center;
 }
+
+.live-tour-speed { position: relative; display: inline-grid; place-items: center; flex: 0 0 68px; width: 68px; height: 30px; box-sizing: border-box; border: 1px solid #c5d9ed; border-radius: 8px; background: #fff; color: #245780; }
+.live-tour-speed-value { display: block; width: 100%; text-align: center; font-size: 11px; line-height: 1; pointer-events: none; }
+.live-tour-speed-chevron { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.live-tour-controls .live-tour-header-actions .live-tour-speed select { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; opacity: 0; cursor: pointer; }
+.live-tour-speed:focus-within { outline: 2px solid #126eb6; outline-offset: 3px; }
+
+.live-tour-speed-value { transform: translateX(-3px); }

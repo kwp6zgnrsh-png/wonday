@@ -14,6 +14,10 @@ test("only the current same-origin demo frame can exit to a supported app",async
  const destinations=[];
  try{
   await act(async()=>root.render(h(LiveAutoDemo,{onClose:()=>{},onNavigate:destination=>destinations.push(destination)})));
+  const speed=container.querySelector('select[aria-label="시연 재생 속도"]');
+  assert.equal(container.querySelector('.live-tour-speed-value').textContent,'2배속');
+  await act(async()=>{speed.value='3';speed.dispatchEvent(new window.Event('change',{bubbles:true}));});
+  assert.equal(container.querySelector('.live-tour-speed-value').textContent,'3배속');
   const frame=container.querySelector("iframe");
   const send=(origin,source,destination)=>act(async()=>window.dispatchEvent(new window.MessageEvent("message",{origin,source,data:{type:"wonday-demo-exit",destination}})));
   await send("https://untrusted.example",frame.contentWindow,"insurance");
