@@ -75,3 +75,11 @@
 .live-tour-controls .live-tour-play { display: grid; place-items: center; width: 36px; height: 34px; padding: 0; }
 .live-tour-controls .live-tour-play svg { display: block; }
 .live-tour-controls .live-tour-header-actions select { width: 68px; min-width: 68px; }
+
+.live-tour-controls .live-tour-header-actions select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0;
+  text-align: center;
+  text-align-last: center;
+}
