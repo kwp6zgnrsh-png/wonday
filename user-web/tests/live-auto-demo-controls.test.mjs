@@ -9,6 +9,22 @@ const vite=await viteServer();after(()=>vite.close());
 const {default:LiveAutoDemo}=await vite.ssrLoadModule("/src/app/demo/LiveAutoDemo.tsx");
 const {demoFrameReady}=await vite.ssrLoadModule("/src/app/demo/liveDemoDom.ts");
 
+test("only the current same-origin demo frame can exit to a supported app",async()=>{
+ const container=document.createElement("div");document.body.append(container);const root=createRoot(container);
+ const destinations=[];
+ try{
+  await act(async()=>root.render(h(LiveAutoDemo,{onClose:()=>{},onNavigate:destination=>destinations.push(destination)})));
+  const frame=container.querySelector("iframe");
+  const send=(origin,source,destination)=>act(async()=>window.dispatchEvent(new window.MessageEvent("message",{origin,source,data:{type:"wonday-demo-exit",destination}})));
+  await send("https://untrusted.example",frame.contentWindow,"insurance");
+  await send(location.origin,window,"insurance");
+  await send(location.origin,frame.contentWindow,"unsupported");
+  assert.deepEqual(destinations,[]);
+  for(const app of ["home","farm","insurance","banking","global"])await send(location.origin,frame.contentWindow,app);
+  assert.deepEqual(destinations,["home","farm","insurance","banking","global"]);
+ }finally{await act(async()=>root.unmount());container.remove();}
+});
+
 test("next waits for the current frame listener, performs each paused action once, and pauses at the next step",async()=>{
  const container=document.createElement("div");document.body.append(container);
  const root=createRoot(container);let first=0,second=0;

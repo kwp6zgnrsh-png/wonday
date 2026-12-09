@@ -12,7 +12,7 @@ import WeatherTermsConsent from "./WeatherTermsConsent";
 import { ConsentDocument } from "./PlatformPrivacyConsent";
 import { productIntroduction } from "../model/insuranceProductCopy";
 
-export default function InsuranceEnrollment({ productId, member, onCreated, onBrowseProducts, onLink, onSessionCheck, onSessionExpired }: {
+export default function InsuranceEnrollment({ productId, onCreated, onBrowseProducts, onLink, onSessionCheck, onSessionExpired }: {
   productId: number; member: InsuranceSessionMember; onCreated: (contract: InsuranceContract) => void;
   onBrowseProducts: () => void; onLink: () => void; onSessionCheck: () => void; onSessionExpired?: () => void;
 }) {
@@ -29,7 +29,6 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
   function refresh() { productQuery.refresh(); linkQuery.refresh(); }
   const enrollment = useInsuranceContractEnrollment(onSessionExpired);
   const active = useRef(false);
-  const [nationality, setNationality] = useState(member.nationalityType ?? "DOMESTIC");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsRevision, setTermsRevision] = useState(0);
   const [consentHost, setConsentHost] = useState<HTMLElement | null>(null);
@@ -43,11 +42,7 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
     if (enrollment.busy || reviewRequired || consentMismatch || sessionError || query.status !== "ready" || !query.data.link.linked) return;
     const form = event.currentTarget; const values = new FormData(form);
     const input = { productVersionId: query.data.product.product.productVersionId, consentVersion: query.data.link.requiredConsentVersion,
-      termsAccepted: termsAccepted && values.get("termsAccepted") === "on", platformConsentAccepted: values.get("platformConsentAccepted") === "on",
-      identity: { name: String(values.get("identityName") ?? ""), phone: String(values.get("identityPhone") ?? ""),
-        identityNumber: String(values.get("identityNumber") ?? ""), nationalityType: member.nationalityType ?? nationality } };
-    // 가입 API는 본인정보를 다시 검증한다. 이전 연동의 등록번호를 보관·자동 입력하지 않는다.
-    const number = form.elements.namedItem("identityNumber"); if (number instanceof HTMLInputElement) number.value = "";
+      termsAccepted: termsAccepted && values.get("termsAccepted") === "on", platformConsentAccepted: values.get("platformConsentAccepted") === "on" };
     const contract = await enrollment.submit(input);
     if (!active.current) return;
     if (contract) onCreated(contract);
@@ -87,12 +82,6 @@ export default function InsuranceEnrollment({ productId, member, onCreated, onBr
       <button className="secondary" onClick={onBrowseProducts}>상품 목록에서 다시 확인</button>
     </> : <form className="insurance-enrollment-form" method="post" onSubmit={submit} aria-busy={enrollment.busy}>
       <fieldset disabled={enrollment.busy || sessionError}>
-        <h4>농업 플랫폼에 등록한 본인정보 재확인</h4>
-        <label>이름<input name="identityName" defaultValue={member.name} required maxLength={100} autoComplete="name" /></label>
-        <label>내·외국인 구분{member.nationalityType ? <input className="insurance-nationality-value" value={nationality === "FOREIGN" ? "외국인" : "내국인"} readOnly /> :
-          <select name="nationalityType" value={nationality} onChange={event => setNationality(event.target.value === "FOREIGN" ? "FOREIGN" : "DOMESTIC")}><option value="DOMESTIC">내국인</option><option value="FOREIGN">외국인</option></select>}</label>
-        <label>전화번호<input name="identityPhone" type="tel" required maxLength={20} autoComplete="tel" /></label>
-        <label>{nationality === "FOREIGN" ? "외국인등록번호" : "주민등록번호"}<input name="identityNumber" type="password" inputMode="numeric" autoComplete="off" required maxLength={14} /></label>
         <WeatherTermsConsent key={`${product.productVersionId}:${detail.termsText}:${termsRevision}`} serverTerms={detail.termsText} onAccepted={setTermsAccepted} />
         <div className="enrollment-platform-consent">
           <label className="check-row"><input name="platformConsentAccepted" type="checkbox" required /><span>가입 확인을 위한 농업 근로자 정보 조회·연동에 동의합니다.</span></label>

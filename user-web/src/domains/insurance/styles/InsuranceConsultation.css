@@ -238,3 +238,227 @@
 .insurance .insurance-consultation .consultation-policy-clause summary { padding-inline: 0; }
 .insurance .insurance-consultation .consultation-policy-clause blockquote { margin: 0; padding: 12px; border-radius: 10px; background: #f3f8fc; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-small); line-height: 1.8; }
 .insurance .insurance-consultation .consultation-policy-clause > p { margin-top: 8px; color: #58758c; font-size: var(--font-caption); }
+
+/* A compact welcome strip with a white icon tile and soft orbital detail. */
+.insurance .insurance-consultation .consultation-welcome {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: 28px;
+  padding-bottom: 28px;
+  background: radial-gradient(ellipse at 100% 0%, #78a8ff66, transparent 65%), linear-gradient(115deg, #3475df, #2258bd);
+}
+.insurance .insurance-consultation .consultation-welcome::before,
+.insurance .insurance-consultation .consultation-welcome::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 160px;
+  height: 160px;
+  border: 1px solid #ffffff24;
+  border-radius: 50%;
+  right: -65px;
+  top: -90px;
+  pointer-events: none;
+}
+.insurance .insurance-consultation .consultation-welcome::after { width: 220px; height: 220px; right: -95px; top: -120px; }
+.insurance .insurance-consultation .consultation-welcome-icon {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border: 1px solid #fff;
+  border-radius: 16px;
+  background: #fff;
+  color: #2c6cdb;
+  box-shadow: 0 6px 18px #123f9326;
+}
+.insurance .insurance-consultation .consultation-welcome-copy { min-width: 0; }
+.insurance .insurance-consultation .consultation-welcome h3 { font-size: calc(19px * var(--font-scale)); line-height: 1.45; letter-spacing: -.6px; }
+.insurance .insurance-consultation .consultation-welcome p { margin-top: 8px; color: #e5efff; font-size: calc(12px * var(--font-scale)); line-height: 1.75; }
+.insurance .insurance-consultation .consultation-input-row { background: #fff; border-color: #c7daf7; box-shadow: 0 4px 16px #3269ba0a; }
+@media (max-width: 360px) {
+  .insurance .insurance-consultation .consultation-welcome { gap: 10px; }
+  .insurance .insurance-consultation .consultation-welcome h3 { font-size: calc(17px * var(--font-scale)); }
+}
+
+/* Let the blue welcome area dissolve into the conversation background. */
+.insurance .insurance-consultation .consultation-welcome {
+  min-height: 186px;
+  padding: 28px 20px 42px;
+  gap: 0;
+  border: 0;
+  box-shadow: none;
+  background: linear-gradient(180deg, #c5ddff 0%, #dfecff 48%, #edf5ff 78%, #f3f8ff00 100%);
+  align-items: center;
+}
+.insurance .insurance-consultation .consultation-welcome::before,
+.insurance .insurance-consultation .consultation-welcome::after { display: none; }
+.insurance .insurance-consultation .consultation-welcome-copy { flex: 1; position: relative; z-index: 1; padding-right: 108px; }
+.insurance .insurance-consultation .consultation-welcome h3 { color: #173e79; font-size: calc(20px * var(--font-scale)); }
+.insurance .insurance-consultation .consultation-welcome p { color: #49668e; }
+.insurance .insurance-consultation .consultation-welcome-mascot {
+  position: absolute;
+  right: 8px;
+  top: 16px;
+  width: 122px;
+  height: 154px;
+  object-fit: contain;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+@media (max-width: 360px) {
+  .insurance .insurance-consultation .consultation-welcome-copy { padding-right: 96px; }
+  .insurance .insurance-consultation .consultation-welcome-mascot { width: 108px; right: 2px; }
+  .insurance .insurance-consultation .consultation-welcome h3 { font-size: calc(18px * var(--font-scale)); }
+}
+
+.insurance .insurance-consultation .consultation-welcome-copy { text-align: center; }
+.insurance .insurance-consultation .consultation-notice { text-align: center; }
+.insurance .insurance-consultation .consultation-notice + .consultation-retry { display: block; margin-inline: auto; }
+.insurance .insurance-consultation .consultation-input-row {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: #a9c9fb;
+  background: linear-gradient(115deg, #f8fbff 0%, #e6f0ff 48%, #eef0ff 100%);
+  box-shadow: 0 4px 20px #528cf321, inset 0 1px 0 #fff;
+}
+.insurance .insurance-consultation .consultation-input-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, #ffffffb8 48%, transparent 66%);
+  transform: translateX(-110%);
+  animation: consultation-input-shimmer 5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes consultation-input-shimmer {
+  0%, 35% { transform: translateX(-110%); }
+  75%, 100% { transform: translateX(110%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insurance .insurance-consultation .consultation-input-row::before { animation: none; transform: none; opacity: .4; }
+}
+
+.insurance .insurance-consultation .consultation-welcome {
+  background: linear-gradient(180deg, #f0f7ff 0%, #dceaff 35%, #accdf9 70%, #75a7ed 100%);
+}
+
+/* A deeper blue welcome area with a curved edge into the conversation. */
+.insurance .insurance-consultation .consultation-welcome {
+  background: linear-gradient(180deg, #3574d8 0%, #5d94e6 48%, #a9cbfa 100%);
+  border-radius: 0 0 28px 28px;
+  border-bottom: 1px solid #82afe9;
+  box-shadow: 0 8px 18px -12px #245cb870;
+  margin-bottom: 28px;
+}
+.insurance .insurance-consultation .consultation-welcome h3 { color: #fff; text-shadow: 0 1px 2px #20519c24; }
+.insurance .insurance-consultation .consultation-welcome p { color: #f5f9ff; }
+
+.studio.insurance .phone .insurance-consultation #consultation-question,
+.studio.insurance .phone .insurance-consultation #consultation-question:focus {
+  text-align: center;
+}
+.insurance .insurance-consultation .consultation-send {
+  color: #fff;
+  background: linear-gradient(145deg, #63a3ff, #2866d0);
+  border: 1px solid #4787e6;
+  box-shadow: inset 0 1px 1px #ffffff80, 0 3px 7px #316bd638;
+}
+.insurance .insurance-consultation .consultation-send:disabled {
+  color: #286bd2;
+  background: linear-gradient(145deg, #f7fbff, #cee1ff);
+  border: 1px solid #b9d2f6;
+  box-shadow: inset 0 1px 1px #fff, 0 3px 7px #316bd626;
+  opacity: 1;
+}
+.insurance .insurance-consultation .consultation-send:not(:disabled) {
+  color: #155bcc;
+  background: linear-gradient(145deg, #fff, #b9d5ff);
+}
+
+.insurance .insurance-consultation .consultation-welcome-mascot {
+  transform-origin: 50% 75%;
+  animation: consultation-welcome-float 4s ease-in-out infinite;
+  filter: drop-shadow(0 7px 5px #285ca51a);
+}
+@keyframes consultation-welcome-float {
+  0%, 100% { transform: scaleX(-1) translateY(0) rotate(-2deg); }
+  50% { transform: scaleX(-1) translateY(-7px) rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insurance .insurance-consultation .consultation-welcome-mascot {
+    animation: none;
+    transform: scaleX(-1);
+  }
+}
+
+.insurance .insurance-consultation .consultation-send,
+.insurance .insurance-consultation .consultation-send:not(:disabled),
+.insurance .insurance-consultation .consultation-send:disabled {
+  color: #fff;
+  background: linear-gradient(145deg, #589cff, #2463cc);
+  border: 1px solid #3678d9;
+  box-shadow: inset 0 1px 1px #ffffff70, 0 3px 7px #316bd638;
+}
+
+.insurance .insurance-consultation .consultation-welcome {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+.insurance .insurance-consultation .consultation-welcome-mascot {
+  top: 50%;
+  margin-top: -77px;
+}
+
+.insurance .insurance-consultation .consultation-welcome p {
+  font-size: calc(14px * var(--font-scale));
+  line-height: 1.75;
+}
+
+.insurance .insurance-consultation .consultation-welcome-copy {
+  text-align: left;
+}
+
+.insurance .insurance-consultation .consultation-welcome p {
+  line-height: 1.5;
+}
+
+.insurance .insurance-consultation .consultation-welcome {
+  border-bottom-color: transparent;
+  box-shadow: 0 9px 18px -13px #4277ba30;
+  background: linear-gradient(180deg, #3574d8 0%, #5d94e6 48%, #a9cbfa 88%, #bed8fa 100%);
+}
+
+.insurance .insurance-consultation .consultation-welcome {
+  border: 0;
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 16px), transparent 100%);
+}
+
+.insurance .insurance-consultation .consultation-welcome {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  background: linear-gradient(180deg, #3574d8 0%, #4b85dd 24%, #70a0e8 49%, #a3c3f2 72%, #d4e5fa 90%, #edf5ff 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 85%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 85%, transparent 100%);
+}
+
+.insurance .insurance-consultation .consultation-welcome {
+  background: linear-gradient(180deg, #3574d8 0%, #4b85dd 40%, #70a0e8 66%, #a3c3f2 83%, #d4e5fa 95%, #edf5ff 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 93%, transparent 100%);
+}
+
+.insurance .insurance-consultation .consultation-welcome {
+  background: linear-gradient(90deg, #3574d8 0%, #518ae0 36%, #8db6ef 70%, #dceaff 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}

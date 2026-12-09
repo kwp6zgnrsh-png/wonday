@@ -6,7 +6,7 @@ export type InsuranceContract = Readonly<{
   acceptedAt: string; coverageFrom: string; coverageTo: string; status: string; termsText: string;
 }>;
 export type ContractEnrollmentInput = {
-  productVersionId: number; termsAccepted: boolean; platformConsentAccepted: boolean; consentVersion: string; identity: PlatformLinkInput["identity"];
+  productVersionId: number; termsAccepted: boolean; platformConsentAccepted: boolean; consentVersion: string; identity?: PlatformLinkInput["identity"];
 };
 export class InsuranceContractError extends Error {
   readonly status: number | null;
@@ -85,10 +85,10 @@ export function getInsuranceContracts(signal?: AbortSignal): Promise<InsuranceCo
 }
 export async function enrollInsuranceContract(input: ContractEnrollmentInput, signal?: AbortSignal): Promise<InsuranceContract> {
   const { identity } = input;
-  const name = identity.name.trim(); const phone = identity.phone.replace(/[\s-]/g, ""); const identityNumber = identity.identityNumber.replace(/[\s-]/g, "");
+  const name = identity?.name.trim() ?? ""; const phone = identity?.phone.replace(/[\s-]/g, "") ?? ""; const identityNumber = identity?.identityNumber.replace(/[\s-]/g, "") ?? "";
   const controls = Array.from(name).some(character => { const code = character.codePointAt(0)!; return code < 32 || code >= 127 && code <= 159; });
-  if (!positiveId(input.productVersionId) || input.termsAccepted !== true || input.platformConsentAccepted !== true || !text(input.consentVersion) || input.consentVersion.length > 64 || !name || name.length > 100 || controls ||
-      !/^\d{10,11}$/.test(phone) || !/^\d{13}$/.test(identityNumber) || !["DOMESTIC", "FOREIGN"].includes(identity.nationalityType)) {
+  if (!positiveId(input.productVersionId) || input.termsAccepted !== true || input.platformConsentAccepted !== true || !text(input.consentVersion) || input.consentVersion.length > 64 || (identity && (!name || name.length > 100 || controls ||
+      !/^\d{10,11}$/.test(phone) || !/^\d{13}$/.test(identityNumber) || !["DOMESTIC", "FOREIGN"].includes(identity.nationalityType)))) {
     throw new InsuranceContractError("약관 동의와 본인 확인 정보의 입력 형식을 확인해 주세요.", 400);
   }
   let headers: Record<string, string>;
@@ -103,6 +103,6 @@ export async function enrollInsuranceContract(input: ContractEnrollmentInput, si
     return contract;
   }, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({
     productVersionId: input.productVersionId, termsAccepted: true, platformConsentAccepted: true, consentVersion: input.consentVersion,
-    identity: { name, phone, identityNumber, nationalityType: identity.nationalityType },
+    ...(identity ? { identity: { name, phone, identityNumber, nationalityType: identity.nationalityType } } : {}),
   }) }, signal);
 }

@@ -31,6 +31,10 @@ class ContractService {
 
 	// 원격 본인 확인은 DB 쓰기 트랜잭션 전에 끝내 외부 응답을 기다리는 동안 회원 잠금을 잡지 않는다.
 	ContractView enroll(long memberId, ContractEnrollmentRequest request) {
+		if (request.identity() == null) {
+			request = new ContractEnrollmentRequest(request.productVersionId(), request.termsAccepted(),
+				request.platformConsentAccepted(), request.consentVersion(), members.readEnrollmentIdentity(memberId));
+		}
 		links.requireConsentVersion(request.consentVersion());
 		products.requireAvailable(request.productVersionId(), now());
 		members.requireMatchingNationality(memberId, request.identity().nationalityType());

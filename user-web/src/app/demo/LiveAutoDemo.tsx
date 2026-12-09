@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { demoAppProgress, liveDemoSteps, previousDemoPlan } from "./liveDemoSteps";
 import type { DemoApp } from "./liveDemoSteps";
-import { demoFrameReady, queryDemoElements } from "./liveDemoDom";
+import { demoFrameReady, isDemoDestination, queryDemoElements } from "./liveDemoDom";
+import type { DemoDestination } from "./liveDemoDom";
 import "./LiveAutoDemo.css";
 import { playbackDelay } from "./demoPlayback";
 
@@ -16,7 +17,7 @@ function enter(element:HTMLElement,value:string) {
   element.dispatchEvent(new win.Event("input",{bubbles:true}));
   element.dispatchEvent(new win.Event("change",{bubbles:true}));
 }
-export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
+export default function LiveAutoDemo({onClose,onNavigate}:{onClose:()=>void;onNavigate?:(destination:DemoDestination)=>void}) {
   const frame=useRef<HTMLIFrameElement>(null), root=useRef<HTMLDivElement>(null), launch=useRef(document.activeElement as HTMLElement|null);
   const [index,setIndex]=useState(0),[running,setRunning]=useState(true),[speed,setSpeed]=useState(2);
   const [session,setSession]=useState(0),[role,setRole]=useState("EMPLOYER"),[error,setError]=useState(""),[done,setDone]=useState(false);
@@ -31,12 +32,20 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
   useEffect(()=>{playback.current={running,speed};},[running,speed]);
   const performed=useRef<{index:number;session:number}|null>(null);
   const nextRequested=useRef(false);
+  const navigate=useRef(onNavigate);
+  useEffect(()=>{navigate.current=onNavigate;},[onNavigate]);
   useEffect(()=>{
     const previous=launch.current;const prior=document.body.style.overflow;document.body.style.overflow="hidden";
     const siblings=[...(root.current?.parentElement?.children??[])].filter(element=>element!==root.current) as HTMLElement[];
     const inert=siblings.map(element=>element.inert);siblings.forEach(element=>{element.inert=true;});
     const key=(event:KeyboardEvent)=>{if(event.key==="Escape")onClose();};window.addEventListener("keydown",key);root.current?.focus();
-    const receive=(event:MessageEvent)=>{if(event.origin===location.origin&&event.source===frame.current?.contentWindow&&event.data?.type==="wonday-demo-close")onClose();};
+    const receive=(event:MessageEvent)=>{
+      if(event.origin!==location.origin||event.source!==frame.current?.contentWindow)return;
+      if(event.data?.type==="wonday-demo-close")onClose();
+      if(event.data?.type==="wonday-demo-exit"&&isDemoDestination(event.data.destination)){
+        if(navigate.current)navigate.current(event.data.destination);else onClose();
+      }
+    };
     window.addEventListener("message",receive);
     return()=>{siblings.forEach((element,i)=>{element.inert=inert[i];});document.body.style.overflow=prior;window.removeEventListener("keydown",key);window.removeEventListener("message",receive);previous?.focus();};
   },[onClose]);
@@ -45,7 +54,7 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
     const controller=new AbortController(),signal=controller.signal;
     const restoring=restoreTarget!==null;
     const pace=restoring?30:1;
-    const delay=(ms:number,signal:AbortSignal)=>playbackDelay(ms,signal,()=>({running:playback.current.running,speed:restoring?1:nextRequested.current?30:playback.current.speed}));
+    const delay=(ms:number,signal:AbortSignal)=>playbackDelay(restoring?0:ms,signal,()=>({running:playback.current.running,speed:nextRequested.current?30:playback.current.speed}));
     async function ready(){
       for(let attempt=0;attempt<100;attempt++){
         if(demoFrameReady(frame.current?.contentDocument,session))return;
@@ -61,6 +70,7 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
         await delay(1000,signal);setEntryPending(false);return;
       }
       const advance=()=>{const stop=nextRequested.current;nextRequested.current=false;if(restoreTarget===index){setRestoreTarget(null);setRunning(false);}else if(index>=steps.length-1){setDone(true);setRunning(false);}else{setIndex(i=>i+1);if(stop)setRunning(false);}};
+      if(restoring && index!==restoreTarget && !step.destination && !step.data && !step.role && (step.action==="view" || step.action==="scroll")){advance();return;}
       if(performed.current?.index===index&&performed.current.session===session){await delay(900/pace,signal);if(!signal.aborted)advance();return;}
       await delay(300/pace,signal);
       await ready();
@@ -82,7 +92,7 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
           const current=doc&&new URL(doc.URL).searchParams.get("run")===String(session)&&doc.documentElement.dataset.autoDemoFrame;
           target=current&&doc&&step.selector?find(doc,step.selector,step.text):undefined;
           if(target)break;
-          await delay(100,signal);
+          await playbackDelay(restoring?25:100,signal,()=>({running:playback.current.running,speed:1}));
         }
         if(!target)throw new Error(`‘${step.title}’의 기존 화면 요소를 찾지 못했어요. 화면을 확인한 뒤 다시 시도해 주세요.`);
         target.scrollIntoView({block:"center",inline:"nearest",behavior:!restoring&&step.action==="scroll"?"smooth":"instant"});
@@ -108,15 +118,16 @@ export default function LiveAutoDemo({onClose}:{onClose:()=>void}) {
   return <div ref={root} tabIndex={-1} className={"live-auto-demo"+(restoreTarget!==null?" is-restoring":"")} role="dialog" aria-modal="true" aria-label="기존 화면 자동 시연">
     <iframe ref={frame} title="WON데이 기존 화면 시연" src={`${location.pathname}?autoDemoFrame=1&demoRole=${role}&demoStart=${entryApp}&run=${session}`} onLoad={()=>{roleLoad.current?.();roleLoad.current=null;}} />
     <section className="live-tour-controls" aria-label="자동 시연 제어">
-      <header><strong>자동 시연 <span>기존 화면 · 시연 데이터</span></strong><div className="live-tour-header-actions"><select aria-label="시연 재생 속도" value={speed} onChange={e=>setSpeed(Number(e.currentTarget.value))}><option value={1}>1배</option><option value={2}>2배</option><option value={3}>3배</option></select><button type="button" onClick={onClose}>종료 ×</button></div></header>
-      <div className="live-tour-apps" aria-label="앱별 시연 진행 상황">{demoAppProgress(steps,index,done).map(app=><button type="button" key={app.id} className="live-tour-app" aria-current={app.active?"step":undefined} aria-label={`${app.label} 시연으로 이동`} disabled={restoreTarget!==null} onClick={()=>jumpToApp(app.id)}>
-        <strong>{app.label}</strong><span>{app.completed===app.total?"완료":app.active?"진행 중":app.completed?"이어서 진행 예정":"대기"}</span>
-        <progress max={app.total} value={app.completed} aria-label={`${app.label} 완료 단계`} /><small>{app.completed} / {app.total}</small>
-      </button>)}</div>
-      <div role="status"><small>{restoreTarget!==null?"선택한 장면 준비 중":done?"시연 완료":`${index+1} / ${steps.length}`}</small><div className="live-tour-step-heading"><h3>{done?"일자리부터 보상까지 확인했어요":step.title}</h3><div className="live-tour-step-arrows"><button type="button" aria-label="이전 단계" onClick={previous} disabled={previousPlan.target===null||restoreTarget!==null||entryPending}>‹</button><button type="button" aria-label="다음 단계" disabled={done||restoreTarget!==null||entryPending} onClick={next}>›</button></div></div><p>{error||step.note||"현재 앱의 실제 메뉴와 입력 화면을 자동으로 진행합니다."}</p></div>
+      <div className="live-tour-stage">
+      <header><div className="live-tour-header-actions"><select aria-label="시연 재생 속도" value={speed} onChange={e=>setSpeed(Number(e.currentTarget.value))}><option value={1}>1배</option><option value={2}>2배</option><option value={3}>3배</option></select><button type="button" aria-label="자동 시연 종료" onClick={onClose}>×</button></div></header>
+      <div role="status"><small>{restoreTarget!==null?"선택한 장면 준비 중":done?"시연 완료":`${index+1} / ${steps.length}`}</small><div className="live-tour-step-heading"><h3>{done?"일자리부터 보상까지 확인했어요":step.title}</h3><div className="live-tour-step-arrows"><button type="button" aria-label="이전 단계" onClick={previous} disabled={previousPlan.target===null||restoreTarget!==null||entryPending}><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M11 3 4 8l7 5Z" fill="currentColor" /></svg></button><button type="button" aria-label="다음 단계" disabled={done||restoreTarget!==null||entryPending} onClick={next}><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m5 3 7 5-7 5Z" fill="currentColor" /></svg></button></div></div><p>{error||step.note||"현재 앱의 실제 메뉴와 입력 화면을 자동으로 진행합니다."}</p></div>
       <progress max={steps.length} value={done?steps.length:index+1} aria-label="시연 진행률" />
       <div className="live-tour-buttons"><button type="button" onClick={()=>restart()}>처음부터</button><button type="button" disabled={restoreTarget!==null} className="live-tour-play" onClick={()=>{if(done)restart();else{if(error)setRetry(value=>value+1);setError("");setRunning(v=>!v);}}}>{done?"다시 재생":running?"일시정지":error?"다시 시도":"계속 재생"}</button></div>
-      <p className="live-tour-note">실제 가입·납부·청구 없음 · 시연 내용은 종료하면 사라집니다.</p>
+      </div>
+      <div className="live-tour-apps" aria-label="앱별 시연 진행 상황">{demoAppProgress(steps,index,done).map((app,position)=><button type="button" key={app.id} className={"live-tour-app"+(app.completed===app.total?" is-complete":"")} aria-current={app.active?"step":undefined} aria-label={`${app.label} 시연으로 이동`} disabled={restoreTarget!==null} onClick={()=>jumpToApp(app.id)}>
+        <span className="live-tour-app-marker" aria-hidden="true">{app.completed===app.total?"✓":position+1}</span><strong>{app.label}</strong><span>{app.completed===app.total?"완료":app.active?"진행 중":app.completed?"이어서 진행 예정":"대기"}</span>
+        <small>{app.completed} / {app.total}</small>
+      </button>)}</div>
     </section>
     {!done&&restoreTarget===null&&<div className={`live-tour-cursor ${pulse?"is-clicking":""}`} aria-hidden="true" style={{transform:`translate(${cursor.x}px,${cursor.y}px)`,transitionDuration:`${550/speed}ms`}}><img src="/cursors/blue-circle.svg?v=2" alt=""/><i/></div>}
   </div>;
