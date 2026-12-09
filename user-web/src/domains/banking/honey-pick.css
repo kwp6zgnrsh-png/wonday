@@ -423,3 +423,9 @@
 .honey-wallet-status .honey-wallet-refresh { border: 1px solid #c4dcec; border-radius: 999px; padding: 7px 12px; background: #ffffffb8; color: #195d94; font-size: 12px; }
 .honey-wallet-refresh:disabled { opacity: .55; }
 .honey-wallet-status p { margin: 0; color: #a14343; font-size: 12px; line-height: 1.5; }
+
+.honey-wallet-heading { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.honey-balance .honey-wallet-heading strong { margin-top: 0; }
+.honey-wallet-heading .honey-wallet-refresh { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0; border: 1px solid #c4dcec; border-radius: 50%; background: #ffffffba; color: #195d94; }
+.honey-wallet-refresh svg { display: block; }
+.honey-wallet-refresh:focus-visible { outline: 2px solid #126eb6; outline-offset: 3px; }
