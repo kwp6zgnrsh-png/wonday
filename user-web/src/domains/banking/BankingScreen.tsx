@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { mountBanking } from './runtime.js';
+import globalIntegrationStyles from './GlobalIntegration.css?inline';
 import bankingStyles from './banking.css?inline';
 import smsStyles from './FrontendSmsNotification.css?inline';
 import jobsStyles from './global-jobs.css?inline';
@@ -25,7 +26,7 @@ export default function BankingScreen(props: Props) {
   useEffect(() => {
     const shadow = host.current!.shadowRoot ?? host.current!.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
-    style.textContent = `${bankingStyles}\n${smsStyles}\n${jobsStyles}\n${honeyStyles}\n${historyStyles}\n${notificationGlass}\n${notificationCenterStyles}\n:host{display:block;height:100%;min-height:0;isolation:isolate;contain:layout paint;container:banking / size}.banking-document{height:100%;margin:0}#root{height:100%;min-height:0}`;
+    style.textContent = `${bankingStyles}\n${globalIntegrationStyles}\n${smsStyles}\n${jobsStyles}\n${honeyStyles}\n${historyStyles}\n${notificationGlass}\n${notificationCenterStyles}\n:host{display:block;height:100%;min-height:0;isolation:isolate;contain:layout paint;container:banking / size}.banking-document{height:100%;margin:0}#root{height:100%;min-height:0}`;
     const body = document.createElement('div');
     body.className = 'banking-document';
     const root = document.createElement('div');

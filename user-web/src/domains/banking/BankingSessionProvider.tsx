@@ -42,7 +42,7 @@ export default function BankingSessionProvider({ children }: { children: ReactNo
       if (controller.signal.aborted || generation.current !== version) return;
       activeCustomer.current = customer.customerRef;
       setState({ status: 'authenticated', customer, accounts, accountsReady: true, accountsRefreshing: false, error: '' });
-      setAccountRef(previous => accounts.some(account => account.accountRef === previous) ? previous : accounts[0]?.accountRef ?? '');
+      setAccountRef(previous => accounts.some(account => account.accountRef === previous && account.currency === 'KRW') ? previous : accounts.find(account => account.currency === 'KRW')?.accountRef ?? '');
     } catch (error) {
       if (controller.signal.aborted || generation.current !== version) return;
       const unauthorized = error instanceof BankingApiError && error.status === 401;
@@ -71,7 +71,7 @@ export default function BankingSessionProvider({ children }: { children: ReactNo
           if (!current()) return;
           if (customer.customerRef !== customerRef) { expire(); return; }
           setState(previous => ({ ...previous, accounts, accountsReady: true, error: '' }));
-          setAccountRef(previous => accounts.some(account => account.accountRef === previous) ? previous : accounts[0]?.accountRef ?? '');
+          setAccountRef(previous => accounts.some(account => account.accountRef === previous && account.currency === 'KRW') ? previous : accounts.find(account => account.currency === 'KRW')?.accountRef ?? '');
         } catch (error) {
           if (!current()) return;
           if (error instanceof BankingApiError && (error.status === 401 || error.status === 403)) { expire(); return; }
@@ -158,7 +158,7 @@ export default function BankingSessionProvider({ children }: { children: ReactNo
     return () => { window.removeEventListener(bankTransactionEvent, changed); window.removeEventListener('focus', visible); document.removeEventListener('visibilitychange', visible); };
   }, [refreshAccounts]);
 
-  return <BankingSessionContext.Provider value={{ ...state, account: state.accounts.find(account => account.accountRef === accountRef) ?? null,
+  return <BankingSessionContext.Provider value={{ ...state, accounts: state.accounts.filter(account => account.currency === 'KRW'), usdAccounts: state.accounts.filter(account => account.currency === 'USD'), account: state.accounts.find(account => account.accountRef === accountRef && account.currency === 'KRW') ?? null,
     refresh, refreshAccounts, login, logout, selectAccount: setAccountRef, expire }}>
     {children}
     {state.error && <p className="banking-session-error" role="alert">{state.error}</p>}

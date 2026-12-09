@@ -1,0 +1,107 @@
+.global-signup { position: relative; }
+.global-signup-content { padding-bottom: 30px; }
+.global-signup h1 { overflow-wrap: anywhere; }
+.global-nationality { border: 0; padding: 0; margin: 18px 0; display: flex; gap: 24px; }
+.global-nationality legend { margin-bottom: 12px; color: #5e6e7c; }
+.global-nationality label, .global-signup-terms label { display: flex; align-items: center; gap: 8px; }
+.global-nationality input, .global-signup-terms input { accent-color: #1685d7; width: 19px; height: 19px; flex-shrink: 0; }
+.global-signup .bank-signup-form { max-width: 100%; }
+.global-signup .bank-signup-form h1 { white-space: normal; font-size: 25px; }
+.global-signup .bank-signup-form .field { display: grid; gap: 10px; margin: 22px 0; }
+.global-signup .bank-signup-form input { width: 100%; min-height: 48px; border-radius: 12px; padding: 12px 14px; }
+.global-signup .bank-signup-form .primary { width: 100%; background: #1685d7; color: white; padding: 16px; border-radius: 24px; margin: 12px 0; }
+.global-signup .bank-signup-form small { font-size: 12px; line-height: 1.6; }
+.global-signup-terms > div { margin: 22px 0; padding: 18px; background: #f5f9fd; border-radius: 16px; }
+.global-signup-terms p { margin: 12px 0 0; font-size: 13px; line-height: 1.7; color: #5e6e7c; }
+.global-sms-input { display: flex; align-items: center; border: 1px solid #c4ddf2; border-radius: 12px; padding-right: 14px; color: #0878d1; }
+.global-registration .global-sms-input input { border: 0; background: transparent; min-width: 0; flex: 1; }
+.global-rate-card { background: white; }
+.global-rate-card .global-rates { flex-wrap: wrap; gap: 10px; }
+.global-rate-card .global-rates > span { white-space: nowrap; font-size: 12px; }
+.global-rate-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 20px 15px; font-size: 11px; color: #667c92; }
+.global-rate-meta button { color: #0878d1; padding: 6px; }
+.global-rate-error { padding: 16px 20px; color: #a64343; font-size: 13px; }
+.global-signup .bank-signup-sms-notification { z-index: 20; }
+.global-registration .global-sms-input input:focus { outline: 0; box-shadow: none; }
+.global-sms-input:focus-within { border-color: #1685d7; outline: 2px solid #1685d726; outline-offset: 1px; }
+.global-usd-entry { width: calc(100% - 40px); margin: 6px 20px 20px; padding: 18px; border: 1px solid #cfe0f7; background: linear-gradient(120deg,#fff,#eaf4ff); border-radius: 20px; display: flex; align-items: center; gap: 13px; text-align: left; }
+.global-usd-entry > span { width: 44px; height: 44px; border-radius: 15px; background: #0b7fe0; color: #fff; display: grid; place-items: center; font-size: 27px; font-weight: 700; }
+.global-usd-entry div { flex: 1; min-width: 0; }
+.global-usd-entry strong, .global-usd-entry small { display: block; }
+.global-usd-entry strong { color: #173d69; font-size: 16px; }
+.global-usd-entry small { color: #66809c; font-size: 11px; margin-top: 5px; line-height: 1.5; }
+.global-usd-entry > b { color: #167cd8; font-size: 26px; }
+.global-usd { background: #fff; height: 100%; min-height: 0; display: flex; flex-direction: column; color: #243e58; }
+.global-usd button { cursor: pointer; }
+.global-usd button:disabled { cursor: default; opacity: .45; }
+.global-usd button:focus-visible, .global-usd input:focus-visible, .global-usd select:focus-visible { outline: 3px solid #95c6ff; outline-offset: 2px; }
+.global-usd-header { height: 60px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-bottom: 1px solid #edf2f8; }
+.global-usd-header > button { font-size: 32px; padding: 6px 10px 6px 0; }
+.global-usd-header > strong { font-size: 15px; flex: 1; }
+.global-usd-header > span { font-size: 11px; background: #edf5ff; padding: 6px 10px; border-radius: 20px; color: #0878d1; }
+.global-usd-content { flex: 1; min-height: 0; overflow: auto; padding: 24px 20px 30px; }
+.global-usd-content h1 { font-size: 25px; line-height: 1.4; letter-spacing: -.7px; margin: 0 0 16px; outline: none; overflow-wrap: anywhere; }
+.global-usd-content p { line-height: 1.7; font-size: 13px; }
+.global-usd-intro > span { color: #1882df; font-size: 11px; letter-spacing: 1px; font-weight: 750; }
+.global-usd-intro h1 { margin-top: 12px; }
+.global-usd-intro p { color: #7b8b9c; margin-bottom: 24px; }
+.global-usd-account { background: linear-gradient(135deg,#eff7ff,#fff); padding: 22px; border: 1px solid #dceafb; border-radius: 23px; box-shadow: 0 8px 28px #2674bf0a; }
+.global-usd-account > div { display: flex; gap: 12px; align-items: center; }
+.global-usd-account img { width: 42px; height: 42px; border-radius: 13px; }
+.global-usd-account strong, .global-usd-account small { display: block; }
+.global-usd-account strong { font-size: 16px; }
+.global-usd-account small { font-size: 11px; color: #7b8b9c; margin-top: 7px; }
+.global-usd-account h2 { margin: 26px 0 15px; font-size: clamp(22px,7cqw,30px); overflow-wrap: anywhere; }
+.global-usd-account > button { color: #0878d1; font-size: 12px; padding: 8px 0; }
+.global-usd-empty { text-align: center; background: #f5f9ff; padding: 28px 20px; border: 1px solid #dceafb; border-radius: 23px; }
+.global-usd-empty > span { display: inline-grid; place-items: center; width: 65px; height: 65px; border-radius: 21px; font-size: 40px; color: #1486e8; background: #e1efff; }
+.global-usd-empty h2 { font-size: 20px; line-height: 1.5; margin: 20px 0 12px; }
+.global-usd-empty p { color: #7b8b9c; margin-bottom: 22px; }
+.global-usd-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 30px; }
+.global-usd-actions button { padding: 19px 10px; background: #edf5ff; border-radius: 18px; font-size: 14px; color: #176ac2; font-weight: 650; }
+.global-usd-actions span { display: block; margin-bottom: 10px; font-size: 28px; }
+.global-usd-primary, .global-usd-secondary { display: block; width: 100%; padding: 15px 14px; min-height: 49px; border-radius: 24px; font-size: 15px; font-weight: 650; text-align: center; }
+.global-usd-primary { background: linear-gradient(105deg,#08a9df,#2c7fea); color: #fff; }
+.global-usd-primary:not(:disabled):hover { filter: brightness(.91); }
+.global-usd-secondary { color: #0878d1; background: #edf5ff; }
+.global-usd-text { width: 100%; padding: 10px; color: #6e8297; font-size: 13px; }
+.global-usd-footer { flex-shrink: 0; padding: 14px 20px max(18px,env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #edf2f8; display: grid; gap: 10px; }
+.global-usd-history > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.global-usd-history h2 { font-size: 18px; }
+.global-usd-history > header button { font-size: 12px; color: #0878d1; }
+.global-usd-history article { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0; border-bottom: 1px solid #edf2f8; }
+.global-usd-history article strong { font-size: 14px; }
+.global-usd-history article small { display: block; font-size: 10px; color: #8795a6; margin-top: 7px; }
+.global-usd-history article b { font-size: 14px; white-space: nowrap; }
+.global-usd-history .is-credit { color: #1685e9; }
+.global-usd-history > p { margin: 24px 0; color: #8795a6; text-align: center; }
+.global-usd-content > label { display: grid; gap: 10px; margin: 24px 0; font-size: 13px; color: #64798e; }
+.global-usd-content input:not([type=checkbox]), .global-usd-content select { width: 100%; min-height: 52px; padding: 14px; border: 1px solid #d3e2f3; border-radius: 13px; background: #f6faff; color: #1b436b; font-size: 16px; }
+.global-usd-direction { display: flex; gap: 10px; margin: 25px 0; }
+.global-usd-direction button { flex: 1; padding: 13px 8px; border: 1px solid #e0e8f3; border-radius: 13px; font-size: 13px; }
+.global-usd-direction button[aria-pressed=true] { background: #edf5ff; border-color: #4498e9; color: #0878d1; }
+.global-usd-source { display: grid; gap: 8px; background: #f5f9fe; padding: 18px; border-radius: 15px; margin: 24px 0; }
+.global-usd-source span, .global-usd-source small { font-size: 12px; color: #7b8b9c; }
+.global-usd-source strong { font-size: 16px; }
+.global-usd-content .global-usd-note { color: #8493a5; font-size: 12px; margin: 20px 0; }
+.global-usd-content .global-usd-error, .global-usd-field-error { color: #ac4747; background: #fff3f1; padding: 13px; border-radius: 12px; font-size: 12px; }
+.global-usd-content dl { background: #f6f9fd; border-radius: 18px; padding: 20px; margin: 26px 0; display: grid; gap: 20px; }
+.global-usd-content dl > div { display: flex; gap: 12px; justify-content: space-between; font-size: 12px; }
+.global-usd-content dt { color: #8293a5; }
+.global-usd-content dd { text-align: right; margin: 0; overflow-wrap: anywhere; }
+.global-usd-conversion { display: grid; gap: 20px; justify-items: center; padding: 24px 0; }
+.global-usd-conversion > strong { font-size: clamp(23px,7cqw,31px); overflow-wrap: anywhere; }
+.global-usd-conversion > strong:last-of-type { color: #1486e8; }
+.global-usd-conversion > span { color: #96b2cc; font-size: 27px; }
+.global-usd-success { display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%; color: #fff; background: #2587e6; font-size: 40px; margin: 35px auto; }
+.global-usd-success + h1 { text-align: center; }
+.global-usd-product { text-align: center; background: #edf6ff; padding: 28px 20px; border-radius: 20px; margin: 26px 0; }
+.global-usd-product > span { font-size: 45px; color: #1685e9; }
+.global-usd-product h2 { margin: 15px 0; font-size: 24px; }
+.global-usd-product p { color: #71869c; }
+.global-usd-content details { padding: 18px 0; }
+.global-usd-content summary { font-size: 15px; font-weight: 650; cursor: pointer; }
+.global-usd-content details p { color: #71869c; margin-top: 14px; }
+.global-usd-content .global-usd-consent { display: flex; align-items: flex-start; gap: 12px; color: #294f73; line-height: 1.7; }
+.global-usd-consent input { width: 20px; height: 20px; margin-top: 2px; accent-color: #1486e8; flex-shrink: 0; }
+.global-usd-number { color: #176ac2; overflow-wrap: anywhere; font-size: 15px; }

@@ -27,7 +27,7 @@ import lombok.NoArgsConstructor;
 public class BankTransaction {
 
 	public enum TransactionType {
-		TRANSFER, SALARY, PREMIUM, CLAIM_PAYOUT, REWARD, REFUND, ONE_WON_VERIFICATION, MOCK_FUNDING
+		TRANSFER, SALARY, PREMIUM, CLAIM_PAYOUT, REWARD, REFUND, ONE_WON_VERIFICATION, MOCK_FUNDING, FX_EXCHANGE
 	}
 
 	public enum Status {
@@ -66,6 +66,46 @@ public class BankTransaction {
 
 	@Column(nullable = false)
 	private long amount;
+
+    @Column(name = "destination_currency", nullable = false, length = 3, columnDefinition = "char(3)")
+    private String destinationCurrency = "KRW";
+
+    @Column(name = "destination_amount")
+    private Long destinationAmount;
+
+    @Column(name = "exchange_quote_ref", length = 36, columnDefinition = "char(36)")
+    private String exchangeQuoteRef;
+
+    public String getCreditCurrency() { return transactionType == TransactionType.FX_EXCHANGE ? destinationCurrency : currency; }
+    public long getCreditAmount() { return transactionType == TransactionType.FX_EXCHANGE ? Objects.requireNonNull(destinationAmount) : amount; }
+
+    public static BankTransaction requestUsdTransfer(String ref, Long source, Long destination, long cents,
+        String name, LocalDateTime now) {
+        BankTransaction tx = requestTransfer(ref, source, destination, cents, name, now);
+        tx.businessReference = "fx:transfer:" + ref;
+        tx.currency = "USD";
+        tx.destinationCurrency = "USD";
+        return tx;
+    }
+
+    public static BankTransaction requestExchange(String ref, String quoteRef, Long source, Long destination,
+        String sourceCurrency, long debit, String targetCurrency, long credit, LocalDateTime now) {
+        if (!("KRW".equals(sourceCurrency) && "USD".equals(targetCurrency)
+            || "USD".equals(sourceCurrency) && "KRW".equals(targetCurrency)) || credit <= 0) {
+            throw new IllegalArgumentException("KRW와 USD 간 환전만 지원합니다.");
+        }
+        String quote = UUID.fromString(quoteRef).toString();
+        if (!quote.equals(quoteRef)) throw new IllegalArgumentException("환율 견적 참조값이 올바르지 않습니다.");
+        BankTransaction tx = requestTransfer(ref, source, destination, debit, "원뱅킹 환전", now);
+        tx.businessReference = "fx:exchange:" + ref;
+        tx.transactionType = TransactionType.FX_EXCHANGE;
+        tx.currency = sourceCurrency;
+        tx.destinationCurrency = targetCurrency;
+        tx.destinationAmount = credit;
+        tx.exchangeQuoteRef = quote;
+        return tx;
+    }
+
 
 	@Column(name = "honey_amount", nullable = false)
 	private long honeyAmount;

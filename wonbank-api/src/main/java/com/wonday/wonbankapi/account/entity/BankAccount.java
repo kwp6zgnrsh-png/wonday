@@ -111,6 +111,18 @@ public class BankAccount {
 		return account;
 	}
 
+    /** USD balances use cents; existing KRW accounts continue to use whole won. */
+    public static BankAccount openUsdAccount(BankCustomer owner, String bankCode, String ciphertext,
+        String hmac, String lastFour, LocalDateTime nowUtc) {
+        if (owner == null || owner.getId() == null || owner.getCustomerType() != BankCustomer.CustomerType.INDIVIDUAL
+            || owner.getStatus() != BankCustomer.CustomerStatus.ACTIVE || owner.getNationalityType() != BankCustomer.NationalityType.FOREIGN) {
+            throw new IllegalArgumentException("활성 외국인 개인 회원만 USD 계좌를 개설할 수 있습니다.");
+        }
+        BankAccount account = openCustomerAccount(owner.getId(), bankCode, ciphertext, hmac, lastFour, nowUtc);
+        account.currency = "USD";
+        return account;
+    }
+
 	public void credit(long amount) {
 		validateAmount(amount);
 		requireActive();

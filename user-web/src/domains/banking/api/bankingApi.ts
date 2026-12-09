@@ -8,6 +8,7 @@ export type BankCustomer = Readonly<{
   customerType: string; nationalityType: string | null; identityType: string | null;
 }>;
 export type BankLoginCredentials = Readonly<{ loginId: string; password: string }>;
+// Balances are integer minor units: KRW won, USD cents.
 export type BankAccount = Readonly<{
   accountRef: string; bankCode: string; maskedAccountNumber: string;
   accountType: string; currency: string; balance: number; status: string;
@@ -86,6 +87,7 @@ export class BankingApiError extends Error {
   }
 }
 
+const request = bankingRequest;
 const base = '/api/wonbank';
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -95,7 +97,7 @@ const text = (value: unknown): value is string => typeof value === 'string' && v
 const invalid = () => new BankingApiError('원뱅킹 응답을 확인할 수 없어요. 다시 시도해 주세요.');
 
 // 시간 제한은 응답 본문을 모두 읽을 때까지 유지한다. 인증 정보는 저장소에 기록하지 않는다.
-async function request<T>(path: string, read: (response: Response) => Promise<T>,
+export async function bankingRequest<T>(path: string, read: (response: Response) => Promise<T>,
   signal?: AbortSignal, init: RequestInit = {}): Promise<T> {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -108,6 +110,12 @@ async function request<T>(path: string, read: (response: Response) => Promise<T>
       headers: { Accept: 'application/json', ...init.headers }, signal: controller.signal,
     });
     if (!response.ok) {
+      if (path.startsWith('/fx/')) {
+        const error: unknown = await json(response).catch(() => null);
+        throw new BankingApiError(object(error) && typeof error.message === 'string' ? error.message : 'USD 거래 결과를 확인하지 못했어요.', response.status,
+          object(error) && typeof error.code === 'string' ? error.code : null);
+      }
+
       if (/^\/transfers(?:\/|$)/.test(path)) {
         const error: unknown = await json(response).catch(() => null);
         const code = object(error) && typeof error.code === 'string' ? error.code : null;
@@ -193,7 +201,7 @@ export function getBankNotifications(cursor: number | null = null, signal?: Abor
       (value.hasNext && (value.nextCursor === null || value.nextCursor === cursor)) ||
       !value.notifications.every(row => object(row) && uuid(row.notificationRef) && uuid(row.accountRef) &&
         uuid(row.transactionRef) && text(row.transactionType) && Number.isSafeInteger(row.amountSigned) &&
-        row.amountSigned !== 0 && row.currency === 'KRW' && instant(row.recordedAt) && instant(row.createdAt) &&
+        row.amountSigned !== 0 && (row.currency === 'KRW' || row.currency === 'USD') && instant(row.recordedAt) && instant(row.createdAt) &&
         (row.readAt === null || instant(row.readAt)))) throw invalid();
     if (new Set(value.notifications.map(row => row.notificationRef)).size !== value.notifications.length) throw invalid();
     return value as BankNotificationPage;
@@ -257,7 +265,7 @@ export function getBankTransactions(accountRef: string, cursor: number | null, s
   }, signal);
 }
 
-function getBankCsrf(signal?: AbortSignal): Promise<{ headerName: string; token: string }> {
+export function getBankCsrf(signal?: AbortSignal): Promise<{ headerName: string; token: string }> {
   return request('/auth/csrf', async response => {
     const csrf = await json(response);
     if (!object(csrf) || csrf.headerName !== 'X-CSRF-TOKEN' || !text(csrf.token)) throw invalid();
@@ -355,5 +363,25 @@ export async function getBankHoneyBalance(expectedCustomerRef: string, signal?: 
         !Number.isSafeInteger(value.balance) || Number(value.balance) < 0) throw invalid();
     if (value.customerRef !== expectedCustomerRef) throw new BankingApiError('원뱅킹 로그인 계정이 변경됐어요. 다시 확인해 주세요.', 409, 'BANK_CUSTOMER_CHANGED');
     return Number(value.balance);
+  }, signal);
+}
+
+export type BankExchangeRates = Readonly<{
+  baseCurrency: 'KRW'; source: string;
+  rates: readonly Readonly<{ currency: 'USD' | 'IDR' | 'PHP'; krwPerUnit: number; asOf: string }>[];
+}>;
+export function getBankExchangeRates(signal?: AbortSignal): Promise<BankExchangeRates> {
+  return request('/exchange-rates', async response => {
+    if (response.status !== 200) throw invalid();
+    const value: unknown = await json(response);
+    if (!object(value) || value.baseCurrency !== 'KRW' || value.source !== 'Frankfurter' || !Array.isArray(value.rates) || value.rates.length !== 3) throw invalid();
+    const currencies = new Set<string>();
+    for (const rate of value.rates) {
+      if (!object(rate) || typeof rate.currency !== 'string' || !['USD', 'IDR', 'PHP'].includes(rate.currency) || currencies.has(rate.currency) ||
+          typeof rate.krwPerUnit !== 'number' || !Number.isFinite(rate.krwPerUnit) || rate.krwPerUnit <= 0 ||
+          typeof rate.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(rate.asOf) || !Number.isFinite(Date.parse(rate.asOf))) throw invalid();
+      currencies.add(rate.currency);
+    }
+    return value as BankExchangeRates;
   }, signal);
 }

@@ -10,7 +10,7 @@ import { bankTransactionEvent } from './bankSessionEvents';
 import wooriSymbol from '../../shared/assets/woori-financial-symbol.ico';
 
 const typeNames: Record<string, [string, string]> = {
-  TRANSFER: ['이체', 'Transfer'], SALARY: ['급여', 'Salary'], PREMIUM: ['보험료', 'Premium'],
+  FX_EXCHANGE: ['환전', 'Currency exchange'], TRANSFER: ['이체', 'Transfer'], SALARY: ['급여', 'Salary'], PREMIUM: ['보험료', 'Premium'],
   CLAIM_PAYOUT: ['보험금', 'Insurance payout'], REWARD: ['리워드', 'Reward'], REFUND: ['환급', 'Refund'],
   ONE_WON_VERIFICATION: ['1원 인증', 'Account verification'], MOCK_FUNDING: ['모의 자금 공급', 'Simulation funding'],
 };

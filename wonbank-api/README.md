@@ -1129,3 +1129,28 @@ Testcontainers가 테스트 JVM당 MySQL 8.4 컨테이너 하나를 기동하고
 
 통합 테스트의 회원 연결·동의·초기 잔액은 전용 DB의 테스트 데이터다.
 실제 농업·보험 서버의 연동 완료, 배포 설정 또는 테스트 실행 결과를 이 문서만으로 보증하지 않는다.
+
+## WON Global USD 계좌와 환전
+
+외국인(`FOREIGN`)인 활성 개인 회원은 USD 고객 계좌를 추가할 수 있다. 미해지 USD 계좌는 회원당 하나이며, 기존 원화 계좌는 유지된다. 원뱅킹 내부의 KRW↔USD 환전과 USD 계좌 간 이체를 지원한다.
+
+- 금액은 DB와 기존 계좌·원장 조회 API에서 **정수 최소 단위**로 다룬다. KRW `balance=1000`은 1,000원, USD `balance=1000`은 10.00달러다. 기존 원화 금액을 재계산하거나 변경하지 않는다.
+- `/api/fx` 요청·응답의 금액은 통화의 표시 단위에 맞는 문자열이다. 예: 원화 `"13000"`, 달러 `"10.00"`. USD는 소수점 두 자리까지만 허용한다.
+- 환전은 Frankfurter 조회 결과로 서버가 발급한 견적을 사용한다. 적용 환율·기준일·출금액·입금액을 저장하며, 견적은 2분간 유효하고 한 번만 사용할 수 있다. 입금액은 USD 0.01달러 또는 KRW 1원 단위로 내림 처리한다. 현재 별도 수수료는 없다.
+- 두 계좌를 ID 오름차순으로 잠근 뒤 현재 잔액과 상태를 재검증한다. 출금·입금·견적 사용·거래·통화별 원장·outbox·멱등성 결과가 하나의 DB 트랜잭션으로 반영된다.
+- 입출금 알림은 기존 알림함과 SSE를 사용한다. USD 알림의 정수 금액도 센트 단위다. 외부 농업·보험 콜백은 기존 원화 계약을 유지하고, WONBANK의 USD·환전 이벤트는 내부에서 처리한다.
+
+모든 API는 원뱅킹 고객 세션이 필요하고 POST에는 CSRF 헤더가 필요하다. 계좌 개설·환전·이체의 `requestRef`는 UUID이며, 응답 유실 시 새로운 키를 만들지 않고 기존 결과를 조회한다.
+
+| API | 용도 |
+| --- | --- |
+| `POST /api/fx/accounts` | `{ "requestRef": "UUID" }`로 USD 계좌 개설 또는 기존 미해지 계좌 반환 |
+| `GET /api/fx/accounts/{accountRef}/number` | 본인 USD 계좌번호 조회. `Cache-Control: no-store` |
+| `POST /api/fx/quotes` | `{ "sourceAccountRef": "UUID", "destinationAccountRef": "UUID", "amount": "13000" }`로 본인 계좌 간 환전 견적 발급 |
+| `POST /api/fx/exchanges` | `{ "requestRef": "UUID", "quoteRef": "UUID" }`로 견적의 환전 실행 |
+| `POST /api/fx/transfers` | `{ "requestRef": "UUID", "sourceAccountRef": "UUID", "destinationAccountNumber": "숫자 13자리", "amount": "12.34" }`로 USD 이체 |
+| `GET /api/fx/operations/{requestRef}?kind=OPEN\|EXCHANGE\|TRANSFER` | 본인이 제출한 완료 결과 복구 조회 |
+
+계좌번호는 기존 암호화 저장을 사용한다. 개설 멱등성 응답에는 마스킹 계좌번호만 보관하며, 원문은 본인 계좌번호 조회 API로 확인한다.
+
+적용 시 원뱅킹 서버를 재시작하면 Flyway `V16__add_usd_accounts_and_exchange.sql`이 실행된다. 기존 V1~V15 마이그레이션은 수정하지 않는다. 글로벌 프론트의 `나의 달러 계좌 / My USD account`에서 이용할 수 있다.

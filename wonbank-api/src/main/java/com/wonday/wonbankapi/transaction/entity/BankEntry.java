@@ -83,7 +83,8 @@ public class BankEntry {
 			throw new IllegalArgumentException("거래 금액은 0보다 커야 합니다.");
 		}
 
-		if (!"KRW".equals(transaction.getCurrency())) {
+		if (!"KRW".equals(transaction.getCurrency()) && !("USD".equals(transaction.getCurrency())
+            && (transaction.getTransactionType() == TransactionType.TRANSFER || transaction.getTransactionType() == TransactionType.FX_EXCHANGE))) {
 			throw new IllegalArgumentException("지원하지 않는 거래 통화입니다.");
 		}
 
@@ -112,14 +113,14 @@ public class BankEntry {
 
 		entry.accountId = debit ? transaction.getSourceAccountId() : transaction.getDestinationAccountId();
 
-		entry.currency = transaction.getCurrency();
+		entry.currency = debit ? transaction.getCurrency() : transaction.getCreditCurrency();
 
 		long debitAmount = transaction.getTransactionType() == TransactionType.PREMIUM
 			? transaction.getCashAmount() : transaction.getAmount();
 		if (debit && debitAmount <= 0) {
 			throw new IllegalArgumentException("현금 출금액이 없는 거래는 고객 출금 원장을 생성하지 않습니다.");
 		}
-		entry.amountSigned = debit ? -debitAmount : transaction.getAmount();
+		entry.amountSigned = debit ? -debitAmount : transaction.getCreditAmount();
 
 		entry.recordedAt = normalizedTime;
 

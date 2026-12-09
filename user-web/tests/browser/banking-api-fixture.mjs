@@ -1,4 +1,4 @@
-import { BANK_CUSTOMER, BANK_ACCOUNT, BANK_TRANSACTIONS, BANK_CREDENTIALS } from '../banking-api-support.mjs';
+import { BANK_CUSTOMER, BANK_ACCOUNT, BANK_TRANSACTIONS, BANK_CREDENTIALS, BANK_EXCHANGE_RATES } from '../banking-api-support.mjs';
 
 // 실제 서버 없이 화면만 검증한다. 프로덕션 코드에는 테스트용 로그인 우회가 없다.
 export async function mockBankingBackend(page, { session = 'resume' } = {}) {
@@ -13,6 +13,7 @@ export async function mockBankingBackend(page, { session = 'resume' } = {}) {
       return reply(authenticated ? 200 : 401, authenticated ? BANK_CUSTOMER : {});
     }
     if (path === '/api/wonbank/honey/balance') return reply(200, { customerRef: BANK_CUSTOMER.customerRef, balance: 20000 });
+    if (path === '/api/wonbank/exchange-rates') return reply(200, BANK_EXCHANGE_RATES);
     if (path === '/api/wonbank/accounts') return reply(200, [BANK_ACCOUNT]);
     if (path === '/api/wonbank/notifications/unread-count') return reply(200, { unreadCount: 0 });
     if (path.endsWith('/transactions')) return reply(200, { transactions: BANK_TRANSACTIONS, nextCursor: null, hasNext: false });

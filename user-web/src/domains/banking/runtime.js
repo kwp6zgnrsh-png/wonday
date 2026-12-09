@@ -9,6 +9,9 @@ import BankAccountPanelContent from "./BankAccountPanelContent";
 import WonLoginSplash from "./WonLoginSplash";
 import BankLogin from "./BankLogin";
 import BankSignup from "./BankSignup";
+import GlobalUsdBanking from "./GlobalUsdBanking";
+import GlobalSignup from "./GlobalSignup";
+import GlobalExchangeRates from "./GlobalExchangeRates";
 import AccountOpeningFlow from "./AccountOpeningFlow";
 import BankAccountEmptyCard from "./BankAccountEmptyCard";
 import BankTransferFlow from "./BankTransferFlow";
@@ -431,9 +434,13 @@ export function mountBanking(document, window) {
         onBack: () => setHoneyOpen(false)
       })
     });
+    if (notificationTarget?.currency === 'USD') return (0, x.jsx)(GlobalUsdBanking, {
+      accountRef: notificationTarget.accountRef,
+      onClose: () => { setNotificationTarget(null); setNotificationsOpen(true); }
+    });
     if (notificationsOpen) return (0, x.jsx)(BankNotificationCenter, {
       onClose: () => setNotificationsOpen(false),
-      onTransaction: row => { setNotificationTarget(row); setNotificationsOpen(false); S(true); }
+      onTransaction: row => { setNotificationTarget(row); setNotificationsOpen(false); if (row.currency !== "USD") S(true); }
     }, bank.customer?.customerRef);
     if (transferOpen) return (0, x.jsx)(BankTransferFlow, {
       onClose: refresh => { setTransferOpen(false); if (refresh) void bank.refresh(); }
@@ -2382,6 +2389,8 @@ export function mountBanking(document, window) {
     onLanguageChange
   }) {
     const bank = useBankingSession();
+    const [fxView, setFxView] = (0, y.useState)(null);
+    const [transferOpen, setTransferOpen] = (0, y.useState)(false);
     const [notificationsOpen, setNotificationsOpen] = (0, y.useState)(false);
     const [notificationTarget, setNotificationTarget] = (0, y.useState)(null);
     let [n, r] = (0, y.useState)(!1),
@@ -2395,6 +2404,8 @@ export function mountBanking(document, window) {
       label = text => korean ? globalKoreanLabels[text] ?? text : text,
       groups = korean ? globalKoreanServices : globalEnglishServices,
       d = e => {
+        if ([`USD Transfer`, `KRW/USD Exchange`, `Currency Exchange Wallet`, `환율계산기`].includes(e)) { setFxView(e === `USD Transfer` ? 'transfer' : 'exchange'); return; }
+        if ([`Transfer`, `International Transfer`, `Global Quick Transfer`, `Immediate / Scheduled Transfer`, `즉시/예약이체`].includes(e)) { setTransferOpen(true); return; }
         if (e === `Notifications` || e === `알림`) { setNotificationsOpen(true); return; }
         if (isGlobalJobs(e)) {
           setShowJobs(!0);
@@ -2414,9 +2425,14 @@ export function mountBanking(document, window) {
         country: korean ? "kr" : "us"
       }), korean ? "KO" : "EN"]
     });
+    if (fxView || notificationTarget?.currency === 'USD') return (0, x.jsx)(GlobalUsdBanking, {
+      english: !korean, initialView: fxView ?? 'home', accountRef: notificationTarget?.currency === 'USD' ? notificationTarget.accountRef : undefined,
+      onClose: () => { setFxView(null); if (notificationTarget?.currency === 'USD') { setNotificationTarget(null); setNotificationsOpen(true); } }
+    });
+    if (transferOpen) return (0, x.jsx)(BankTransferFlow, { english: !korean, onClose: refresh => { setTransferOpen(false); if (refresh) void bank.refreshAccounts(); } });
     if (notificationsOpen) return (0, x.jsx)(BankNotificationCenter, {
       english: !korean, onClose: () => setNotificationsOpen(false),
-      onTransaction: row => { setNotificationTarget(row); setNotificationsOpen(false); u(true); }
+      onTransaction: row => { setNotificationTarget(row); setNotificationsOpen(false); if (row.currency !== "USD") u(true); }
     }, bank.customer?.customerRef);
     return showJobs ? (0, x.jsx)(GlobalJobsScreen, {
       korean,
@@ -2544,40 +2560,25 @@ export function mountBanking(document, window) {
             }), (0, x.jsxs)(`button`, {
               className: `global-transfer-banner`,
               onClick: () => d(`International Transfer`),
-              children: [label(`Easy and fast, International Transfer `), (0, x.jsx)(`b`, {
+              children: [korean ? `빠르고 간편한 원화 이체 ` : `Easy and fast, KRW transfer `, (0, x.jsx)(`b`, {
                 children: `›`
               })]
             })]
-          }), (0, x.jsxs)(`div`, {
-            className: `global-rates`,
-            "aria-label": label(`Sample exchange rates`),
-            children: [(0, x.jsxs)(`span`, {
-              children: [(0, x.jsx)(ge, {
-                country: `us`
-              }), ` USD `, (0, x.jsx)(`b`, {
-                children: `—`
-              })]
-            }), (0, x.jsxs)(`span`, {
-              children: [(0, x.jsx)(ge, {
-                country: `id`
-              }), ` IDR `, (0, x.jsx)(`b`, {
-                children: `—`
-              })]
-            }), (0, x.jsxs)(`span`, {
-              children: [(0, x.jsx)(ge, {
-                country: `ph`
-              }), ` PHP `, (0, x.jsx)(`b`, {
-                children: `—`
-              })]
-            })]
+          }), (0, x.jsx)(GlobalExchangeRates, { english: !korean }),
+          bank.customer?.nationalityType === 'FOREIGN' && (0, x.jsxs)('button', {
+            className: 'global-usd-entry', onClick: () => setFxView('home'),
+            children: [(0, x.jsx)('span', { 'aria-hidden': true, children: '$' }), (0, x.jsxs)('div', {
+              children: [(0, x.jsx)('strong', { children: korean ? '나의 달러 계좌' : 'My USD account' }),
+                (0, x.jsx)('small', { children: korean ? 'USD 계좌 개설 · 환전 · 달러 이체' : 'Open an account · Exchange · Send USD' })]
+            }), (0, x.jsx)('b', { 'aria-hidden': true, children: '›' })]
           }), (0, x.jsx)(`div`, {
             className: `global-home-tiles`,
-            children: [`Global Quick Transfer`, `International Transfer`, `Mobile MoneyGram`, `Currency Converter`].map((e, t) => (0, x.jsxs)(`button`, {
+            children: [`Transfer History`, `International Transfer`, `USD Transfer`, `KRW/USD Exchange`].map((e, t) => (0, x.jsxs)(`button`, {
               onClick: () => d(e),
               children: [(0, x.jsx)(he, {
                 index: t
               }), (0, x.jsx)(`strong`, {
-                children: label(e)
+                children: [`International Transfer`, `Global Quick Transfer`].includes(e) ? (korean ? `원화 이체` : `KRW Transfer`) : e === `USD Transfer` ? (korean ? `달러 이체` : e) : e === `KRW/USD Exchange` ? (korean ? `원화·달러 환전` : e) : label(e)
               })]
             }, e))
           }), (0, x.jsxs)(`button`, {
@@ -2741,528 +2742,45 @@ export function mountBanking(document, window) {
     be = [[`Hello`, `English`], [`안녕하세요`, `한국어`], [`您好`, `中文`], [`こんにちは`, `日本語`], [`Xin chào`, `Tiếng Việt`], [`Сайн уу`, `Монгол`], [`Halo`, `Indonesia`], [`สวัสดีค่ะ`, `ไทย`], [`Kamusta`, `Filipino`], [`Здравствуйте`, `Русский`], [`नमस्कार`, `नेपाली भाषा`], [`Salom`, `O‘zbek tili`]],
     xe = [`MO Verification Terms of Service`, `Consent to Collection and Use of Personal Information for MO Verification`],
     k = [`Consent to the Service Terms and Conditions`, `Consent to the Collection and Use of Personal information`, `Consent to the Processing of Unique Identification Information`, `Identification Service`];
-  const globalRegistrationKorean = {
-    "Enter your identity details.": "본인인증 정보를 입력해 주세요.",
-    "Enter the first six digits and one digit after the hyphen.": "앞 6자리와 하이픈 뒤 첫 1자리를 입력해 주세요.",
-    "MO Verification Terms of Service": "MO인증 서비스 이용약관",
-    "Consent to Collection and Use of Personal Information for MO Verification": "MO인증 개인정보 수집·이용 동의",
-    "Consent to the Service Terms and Conditions": "서비스 이용약관 동의",
-    "Consent to the Collection and Use of Personal information": "개인정보 수집·이용 동의",
-    "Consent to the Processing of Unique Identification Information": "고유식별정보 처리 동의",
-    "Identification Service": "본인확인 서비스",
-    "[Required] Agree to All": "[필수] 전체 동의",
-    "[Required] ": "[필수] ",
-    "Agree to all": "전체 동의",
-    "Identity verification": "본인인증",
-    "Agree to the Terms and Conditions": "약관 동의",
-    "Back": "뒤로",
-    "Close": "닫기",
-    "Auto preview · 1 second per screen": "자동 체험 중 · 화면마다 1초",
-    "Try registration with sample details": "예시 정보로 가입을 체험해 보세요",
-    "Pause": "일시 정지",
-    "Auto-fill & continue": "자동 입력하고 계속하기",
-    "UI preview · Sample terms": "화면 체험 · 예시 약관",
-    "Article 1 (Purpose)": "제1조 (목적)",
-    "Article 2 (Definitions)": "제2조 (용어의 정의)",
-    "These sample terms explain the identity verification preview. Information entered in this experience is not sent to a verification provider. No real identity verification is performed.": "본인인증 체험 화면에 대한 예시 약관입니다. 입력 정보는 인증기관에 전달되지 않으며, 실제 본인인증은 이루어지지 않습니다.",
-    "Use sample information to explore the registration screens. Your name, mobile number and registration details remain in this screen only and are not saved or transmitted.": "예시 정보로 등록 화면을 체험해 주세요. 입력한 이름, 휴대전화번호, 등록번호는 저장되거나 전송되지 않습니다.",
-    "Please send the verification code entered to verify your identity.": "본인 확인을 위해 인증 문자를 보내 주세요.",
-    "Send verification message": "인증 문자 보내기",
-    "• Please note that depending on your mobile plan, you may be charged for sending a text message.": "• 통신 요금제에 따라 문자 발송 비용이 발생할 수 있습니다.",
-    "Full name": "이름",
-    "Mobile Phone Number": "휴대전화번호",
-    "Alien registration number / Resident Registration Number": "외국인등록번호 / 주민등록번호",
-    "6-digit date of birth": "생년월일 6자리",
-    "First digit after the hyphen": "하이픈 뒤 첫 번째 숫자",
-    "Preview only. Use sample details; no information is submitted.": "체험 화면입니다. 예시 정보를 사용해 주세요. 입력 정보는 전송되지 않습니다.",
-    "Please agree to the required items for mobile identity verification.": "휴대전화 본인인증을 위한 필수 약관에 동의해 주세요.",
-    "Registration complete": "가입 완료",
-    "Login ›": "바로 로그인 ›",
-    "Send message": "문자 보내기",
-    "Next": "다음",
-    "Confirm": "확인",
-    "Verification message preview": "인증 문자 미리보기",
-    "New Message": "새 메시지",
-    "Close message": "메시지 닫기",
-    "To: ": "받는 사람: ",
-    "Woori Bank · Preview": "우리은행 · 미리보기",
-    "[Woori Bank] Verification message": "[우리은행] 인증 문자",
-    "Message preview only. No SMS will be sent.": "미리보기입니다. 실제 문자 메시지는 발송되지 않습니다.",
-    "Send · Continue": "보내고 계속하기"
-  };
   function GlobalRegistration() {
     const bank = useBankingSession();
-    const [loginOpen, setLoginOpen] = (0, y.useState)(false);
-    let [e, t] = (0, y.useState)(0),
-      [n, r] = (0, y.useState)(`English`),
-      [i, a] = (0, y.useState)(``),
-      [o, s] = (0, y.useState)(``),
-      [c, l] = (0, y.useState)(``),
-      [u, d] = (0, y.useState)(``),
-      [f, p] = (0, y.useState)([!1, !1]),
-      [m, h] = (0, y.useState)([!1, !1, !1, !1]),
-      [g, _] = (0, y.useState)(null),
-      [v, b] = (0, y.useState)(0),
-      [S, ee] = (0, y.useState)(`NICE`),
-      [te, C] = (0, y.useState)(!1),
-      w = Boolean(bank.customer),
-      [ne, E] = (0, y.useState)(!1),
-      re = (0, y.useRef)(null),
-      D = n === `한국어`,
-      localize = text => D ? globalRegistrationKorean[text] ?? text : text;
-    const registrationSuffix = (0, y.useRef)(null);
-    const mobileComplete = /^01\d{8,9}$/.test(o);
-    const registrationNumberComplete = c.length === 6 && u.length === 1;
-    const nameComplete = Boolean(i.trim());
-    const registrationReady = nameComplete && registrationNumberComplete && mobileComplete;
-    (0, y.useEffect)(() => {
-      if (ne && e === 6 && m.every(Boolean)) {
-        re.current?.closest(".global-registration")?.querySelector(".global-footer .global-primary")?.click();
-      }
-    }, [ne, e, m]);
-    function pasteRegistrationNumber(event) {
-      const digits = event.clipboardData.getData("text").replace(/\D/g, "");
-      if (digits.length <= 6) return;
-      event.preventDefault();
-      l(digits.slice(0, 6));
-      d(digits[6]);
-      registrationSuffix.current?.focus();
-    }
-    (0, y.useEffect)(() => {
-      if (!ne || w || g || e < 3 || e > 6) return;
-      let n = [],
-        r = (e, t) => {
-          n.push(() => t(``));
-          for (let r = 1; r <= e.length; r++) n.push(() => t(e.slice(0, r)));
-        };
-      if (e === 3 && !te) n.push(() => p([!1, !1]), () => p([!0, !1]), () => p([!0, !0]));else if (e === 5) r(`Alex Kim`, a), r(`950101`, l), r(`5`, d), r(`01000000000`, s);else if (e === 6) {
-        n.push(() => h([!1, !1, !1, !1]));
-        for (let e = 0; e < 4; e++) n.push(() => h([0, 1, 2, 3].map(t => t <= e)));
-      }
-      let i = n.map((e, t) => window.setTimeout(e, 100 + t / Math.max(1, n.length) * 650)),
-        o = window.setTimeout(() => {
-          if (e === 3 && !te) C(!0);
-          else if (te) { C(!1); t(5); }
-          else if (e === 6) {
-            return;
-          } else t(e => e + 1);
-        }, 1e3);
-      return () => {
-        i.forEach(window.clearTimeout), window.clearTimeout(o);
-      };
-    }, [ne, e, te, g, w]), (0, y.useEffect)(() => {
-      re.current?.scrollTo(0, 0);
-    }, [e, g, v, S]), (0, y.useEffect)(() => {
-      if (e !== 7) return;
-      let timer = window.setTimeout(() => { t(2); void bank.refresh(); }, 2400);
-      return () => window.clearTimeout(timer);
-    }, [e]);
-    let ie = () => t(e => e + 1),
-      ae = (e, t) => {
-        _(e), b(t), ee(`NICE`);
-      };
-    if (bank.status === "loading") return (0, x.jsx)(WonLoginSplash, {});
-    if (w) return (0, x.jsx)(GlobalHome, {
-      name: bank.customer.name,
-      language: D ? `한국어` : `English`,
-      onLanguageChange: r,
-      onLogout: () => {
-        E(!1); setLoginOpen(false); void bank.logout(); t(2);
-      }
+    const [stage, setStage] = y.useState(0);
+    const [language, setLanguage] = y.useState('English');
+    const [loginOpen, setLoginOpen] = y.useState(false);
+    const [loginView, setLoginView] = y.useState('certificate');
+    const korean = language === '한국어';
+    if (bank.status === 'loading') return x.jsx(WonLoginSplash, {});
+    if (bank.customer) return x.jsx(GlobalHome, {
+      name: bank.customer.name, language, onLanguageChange: setLanguage,
+      onLogout: () => { setLoginOpen(false); setLoginView('certificate'); setStage(2); void bank.logout(); }
     });
-    if (loginOpen) return (0, x.jsx)(BankLogin, { english: !D, onBack: () => setLoginOpen(false) });
-    if (e === 7) return (0, x.jsx)(`section`, {
-      className: `won-login-splash global-verification-loading`,
-      role: `status`,
-      "aria-label": D ? `인증 완료, 홈으로 이동 중` : `Verified, opening your home screen`,
-      "aria-live": `polite`,
-      "aria-busy": true,
-      dangerouslySetInnerHTML: { __html: wonSplashMarkup }
+    if (loginOpen) return x.jsx(BankLogin, { english: !korean, initialView: loginView, onBack: () => setLoginOpen(false) });
+    if (stage >= 3) return x.jsx(GlobalSignup, {
+      english: !korean, onClose: () => setStage(2),
+      onLogin: () => { setStage(2); setLoginView('id'); setLoginOpen(true); }
     });
-    let oe = g === `mo` ? xe.map(localize) : k.map(localize),
-      se = e => {
-        let t = e === `mo` ? xe.map(localize) : k.map(localize),
-          n = e === `mo` ? f : m,
-          r = e === `mo` ? p : h;
-        return (0, x.jsxs)(`div`, {
-          className: `global-checks`,
-          children: [(0, x.jsxs)(`label`, {
-            className: `global-agree-all`,
-            children: [(0, x.jsx)(`input`, {
-              type: `checkbox`,
-              checked: n.every(Boolean),
-              onChange: e => r(t.map(() => e.target.checked))
-            }), (0, x.jsx)(`i`, {
-              className: `global-check-mark`,
-              "aria-hidden": `true`
-            }), (0, x.jsx)(`span`, {
-              children: e === `mo` ? localize(`[Required] Agree to All`) : localize(`Agree to all`)
-            })]
-          }), t.map((t, i) => (0, x.jsxs)(`div`, {
-            className: `global-check-row`,
-            children: [(0, x.jsxs)(`label`, {
-              children: [(0, x.jsx)(`input`, {
-                type: `checkbox`,
-                checked: n[i],
-                onChange: e => r(n.map((t, n) => n === i ? e.target.checked : t))
-              }), (0, x.jsx)(`i`, {
-                className: `global-check-mark`,
-                "aria-hidden": `true`
-              }), (0, x.jsx)(`span`, {
-                children: t
-              })]
-            }), (0, x.jsx)(`button`, {
-              "aria-label": D ? `${t} 자세히 보기` : `Read ${t}`,
-              onClick: () => ae(e, i),
-              children: `›`
-            })]
-          }, t))]
-        });
-      },
-      O = e === 0 ? `앱 접근 권한 안내` : e === 1 ? `시작하기` : e === 2 ? D ? `시작하기` : `Start` : localize(`Identity verification`);
-    return g && (O = localize(`Agree to the Terms and Conditions`)), (0, x.jsxs)(`div`, {
-      className: `global-registration`,
-      lang: e < 2 || D ? `ko` : `en`,
-      children: [(0, x.jsxs)(`header`, {
-        className: `global-header`,
-        children: [e > 1 && !g && (0, x.jsx)(`button`, {
-          className: `global-back`,
-          "aria-label": localize(`Back`),
-          onClick: () => t(e === 5 ? 3 : e - 1),
-          children: `‹`
-        }), (0, x.jsx)(`span`, {
-          children: O
-        }), (g || e > 2) && (0, x.jsx)(`button`, {
-          className: `global-close`,
-          "aria-label": localize(`Close`),
-          onClick: () => g ? _(null) : t(2),
-          children: `×`
-        })]
-      }), g && (0, x.jsxs)(x.Fragment, {
-        children: [(0, x.jsxs)(`div`, {
-          className: `global-term-caption`,
-          children: [(0, x.jsxs)(`span`, {
-            children: [localize(`[Required] `), oe[v]]
-          }), (0, x.jsxs)(`b`, {
-            children: [v + 1, ` `, (0, x.jsxs)(`em`, {
-              children: [`/ `, oe.length]
-            })]
-          })]
-        }), g === `mobile` && (0, x.jsx)(`div`, {
-          className: `global-provider`,
-          children: [`NICE`, `KCB`].map(e => (0, x.jsx)(`button`, {
-            className: S === e ? `active` : ``,
-            onClick: () => ee(e),
-            children: e
-          }, e))
-        })]
-      }), !g && e >= 2 && e < 7 && (0, x.jsxs)(`div`, {
-        className: `global-auto-preview`,
-        children: [(0, x.jsx)(`span`, {
-          children: ne ? localize(`Auto preview · 1 second per screen`) : localize(`Try registration with sample details`)
-        }), (0, x.jsx)(`button`, {
-          type: `button`,
-          "aria-pressed": ne,
-          onClick: () => {
-            E(e => !e), e === 2 && t(3);
-          },
-          children: ne ? localize(`Pause`) : localize(`Auto-fill & continue`)
-        })]
-      }), (0, x.jsx)(`div`, {
-        className: `global-content`,
-        ref: re,
-        children: g ? (0, x.jsxs)(`article`, {
-          className: `global-terms ${S === `KCB` ? `serif` : ``}`,
-          children: [(0, x.jsx)(`small`, {
-            children: localize(`UI preview · Sample terms`)
-          }), (0, x.jsx)(`h1`, {
-            children: g === `mo` ? v === 0 ? `MO인증 서비스 이용약관` : `MO인증 개인정보 수집·이용 동의` : v === 0 ? D ? `${S} 본인확인 서비스 이용약관` : `Terms and Conditions of Identity Verification Service of ${S}` : oe[v]
-          }), (0, x.jsx)(`h2`, {
-            children: g === `mo` ? `제1조 (목적)` : localize(`Article 1 (Purpose)`)
-          }), (0, x.jsx)(`p`, {
-            children: g === `mo` ? `휴대전화 소지 확인 및 인증 절차의 화면 구성을 확인하기 위한 체험용 약관입니다. 실제 약관 동의나 문자 발송은 이루어지지 않습니다.` : localize(`These sample terms explain the identity verification preview. Information entered in this experience is not sent to a verification provider. No real identity verification is performed.`)
-          }), (0, x.jsx)(`h2`, {
-            children: g === `mo` ? `제2조 (이용 안내)` : localize(`Article 2 (Definitions)`)
-          }), (0, x.jsx)(`p`, {
-            children: g === `mo` ? `체험 화면에서는 가상 정보만 사용해 주세요. 입력한 전화번호와 등록번호는 서버에 전송하거나 저장하지 않습니다.` : localize(`Use sample information to explore the registration screens. Your name, mobile number and registration details remain in this screen only and are not saved or transmitted.`)
-          }), (0, x.jsxs)(`div`, {
-            className: `global-term-paging`,
-            children: [(0, x.jsx)(`button`, {
-              disabled: v === 0,
-              onClick: () => b(v - 1),
-              children: `‹`
-            }), (0, x.jsx)(`button`, {
-              disabled: v === oe.length - 1,
-              onClick: () => b(v + 1),
-              children: `›`
-            })]
-          })]
-        }) : (0, x.jsxs)(x.Fragment, {
-          children: [e === 0 && (0, x.jsxs)(x.Fragment, {
-            children: [(0, x.jsx)(`h1`, {
-              children: `선택 권한`
-            }), (0, x.jsx)(`div`, {
-              className: `global-permissions`,
-              children: [[`camera`, `카메라`, `신분증 촬영, 서류제출 등에 사용`], [`photo`, `사진`, `이체확인증 저장 등에 사용`], [`location`, `위치`, `가까운 영업점 찾기 등에 사용`]].map(([e, t, n]) => (0, x.jsxs)(`div`, {
-                children: [(0, x.jsx)(GlobalPermissionIcon, { kind: e }), (0, x.jsxs)(`div`, {
-                  children: [(0, x.jsx)(`strong`, {
-                    children: t
-                  }), (0, x.jsx)(`p`, {
-                    children: n
-                  })]
-                })]
-              }, e))
-            })]
-          }), e === 1 && (0, x.jsxs)(x.Fragment, {
-            children: [(0, x.jsx)(`h1`, {
-              children: `언어를 선택해 주세요`
-            }), (0, x.jsx)(`p`, {
-              className: `global-subtitle`,
-              children: `Please select a language`
-            }), (0, x.jsx)(`div`, {
-              className: `global-languages`,
-              children: be.map(([e, t]) => (0, x.jsxs)(`button`, {
-                disabled: t !== "English" && t !== "한국어",
-                onClick: () => {
-                  r(t), ie();
-                },
-                children: [(0, x.jsx)(`span`, {
-                  children: e
-                }), ` `, t]
-              }, t))
-            })]
-          }), e === 2 && (0, x.jsxs)(x.Fragment, {
-            children: [(0, x.jsx)(`h1`, {
-              children: D ? `만나서 반가워요.` : `Nice to meet you.`
-            }), (0, x.jsx)(`p`, {
-              className: `global-subtitle global-welcome-subtitle`,
-              children: D ? `우리WON글로벌과 편리한 금융생활을 시작하세요.` : [`Start a convenient financial`, (0, x.jsx)(`br`, {}, "intro-break"), `life with Woori WON Global.`]
-            }), (0, x.jsx)(`div`, {
-              className: `global-welcome-art`,
-              "aria-hidden": `true`,
-              children: [[`coin`, `bank`, `transfer`, `globe`], [`globe`, `won`, `plane`, `coin`]].map((e, t) => (0, x.jsx)(`div`, {
-                className: `global-icon-row global-icon-row-${t}`,
-                children: (0, x.jsx)(`div`, {
-                  className: `global-icon-track`,
-                  children: [0, 1].map(t => (0, x.jsx)(`div`, {
-                    className: `global-icon-set`,
-                    children: e.map((e, t) => (0, x.jsx)(`span`, {
-                      children: (0, x.jsx)(fe, {
-                        kind: e
-                      })
-                    }, t))
-                  }, t))
-                })
-              }, t))
-            })]
-          }), e === 3 && (0, x.jsxs)(x.Fragment, {
-            children: [(0, x.jsx)(`h1`, {
-              children: localize(`Please send the verification code entered to verify your identity.`)
-            }), (0, x.jsxs)(`div`, {
-              className: `global-message-art`,
-              "aria-hidden": `true`,
-              children: [(0, x.jsxs)(`div`, {
-                className: `global-art-phone`,
-                children: [(0, x.jsx)(`i`, {}), (0, x.jsx)(`small`, {
-                  children: localize(`Send verification message`)
-                }), (0, x.jsxs)(`div`, {
-                  children: [(0, x.jsx)(`img`, {
-                    src: ye,
-                    alt: ``
-                  }), (0, x.jsxs)(`span`, {
-                    children: [`━━━━`, (0, x.jsx)(`br`, {}), `━━━`]
-                  })]
-                })]
-              }), (0, x.jsx)(`b`, {
-                children: (0, x.jsx)(`svg`, {
-                  viewBox: `0 0 32 32`,
-                  fill: `none`,
-                  stroke: `currentColor`,
-                  strokeWidth: `3.6`,
-                  strokeLinecap: `round`,
-                  strokeLinejoin: `round`,
-                  children: (0, x.jsx)(`path`, {
-                    d: `M6 16h20M18 8l8 8-8 8`
-                  })
-                })
-              })]
-            }), se(`mo`), (0, x.jsx)(`p`, {
-              className: `global-note`,
-              children: localize(`• Please note that depending on your mobile plan, you may be charged for sending a text message.`)
-            })]
-          }), e === 5 && (0, x.jsxs)(x.Fragment, {
-            children: [(0, x.jsx)(`h1`, {
-              children: localize(`Enter your identity details.`)
-            }), (0, x.jsxs)(`label`, {
-              className: `global-field`,
-              children: [localize(`Full name`), (0, x.jsx)(`input`, {
-                value: i,
-                onChange: e => a(e.target.value),
-                autoComplete: `off`
-              })]
-            }), nameComplete && (0, x.jsxs)(`div`, {
-              className: `global-field`,
-              children: [(0, x.jsx)(`span`, {
-                children: localize(`Alien registration number / Resident Registration Number`)
-              }), (0, x.jsxs)(`div`, {
-                className: `global-registration-number`,
-                onPaste: pasteRegistrationNumber,
-                children: [(0, x.jsx)(`input`, {
-                  "aria-label": localize(`6-digit date of birth`),
-                  inputMode: `numeric`,
-                  autoComplete: `off`,
-                  maxLength: 6,
-                  value: c,
-                  onChange: event => {
-                    const digits = event.target.value.replace(/\D/g, ``).slice(0, 6);
-                    l(digits);
-                    if (c.length < 6 && digits.length === 6) registrationSuffix.current?.focus();
-                  },
-                  placeholder: localize(`6-digit date of birth`),
-                  "aria-describedby": "global-registration-hint"
-                }), (0, x.jsx)(`span`, {
-                  children: `−`
-                }), (0, x.jsxs)("div", {
-                  className: "global-registration-suffix",
-                  children: [(0, x.jsx)(`input`, {
-                    "aria-label": localize(`First digit after the hyphen`),
-                    inputMode: `numeric`,
-                    type: `password`,
-                    maxLength: 1,
-                    value: u,
-                    ref: registrationSuffix,
-                    placeholder: "0",
-                    "aria-describedby": "global-registration-hint",
-                    onChange: e => d(e.target.value.replace(/\D/g, ``).slice(0, 1))
-                  }), (0, x.jsx)(`span`, {
-                    className: `global-mask`,
-                    "aria-hidden": true,
-                    children: `******`
-                  })]
-                })]
-              }), (0, x.jsx)(`small`, {
-                className: "global-registration-hint",
-                id: "global-registration-hint",
-                children: localize("Enter the first six digits and one digit after the hyphen.")
-              })]
-            }), nameComplete && registrationNumberComplete && (0, x.jsxs)(`label`, {
-              className: `global-field`,
-              children: [localize(`Mobile Phone Number`), (0, x.jsx)(`input`, {
-                type: `tel`,
-                inputMode: `tel`,
-                autoComplete: `off`,
-                value: o,
-                onChange: e => s(e.target.value.replace(/\D/g, ``).slice(0, 11)),
-                placeholder: `01000000000`
-              })]
-            }), (0, x.jsx)(`small`, {
-              className: `global-demo-note`,
-              children: localize(`Preview only. Use sample details; no information is submitted.`)
-            })]
-          }), e === 6 && (0, x.jsxs)(x.Fragment, {
-            children: [(0, x.jsx)(`h1`, {
-              "data-mobile-identity-consent": true,
-              children: localize(`Please agree to the required items for mobile identity verification.`)
-            }), se(`mobile`)]
-          }), e === 7 && (0, x.jsxs)(`div`, {
-            className: `global-complete`,
-            children: [(0, x.jsx)(`span`, {
-              children: `✓`
-            }), (0, x.jsx)(`h1`, {
-              children: localize(`Registration complete`)
-            }), (0, x.jsxs)(`p`, {
-              children: [D ? `${i}님, 환영합니다.` : [`Welcome, `, i, `.`], (0, x.jsx)(`br`, {}), D ? `홈 화면으로 이동합니다…` : `Opening your home screen…`]
-            })]
-          })]
-        })
-      }), (0, x.jsx)(`footer`, {
-        className: `global-footer`,
-        children: g ? (0, x.jsx)(`button`, {
-          className: `global-primary`,
-          onClick: () => {
-            g === `mo` ? p([!0, !0]) : h([!0, !0, !0, !0]), _(null);
-          },
-          children: localize(`Agree to all`)
-        }) : (0, x.jsxs)(x.Fragment, {
-          children: [e === 0 && (0, x.jsxs)(x.Fragment, {
-            children: [(0, x.jsx)(`p`, {
-              children: `선택 권한은 필요한 시점에 허용을 요청하며, 허용하지 않으셔도 앱을 사용할 수 있습니다.`
-            }), (0, x.jsx)(`button`, {
-              className: `global-primary`,
-              onClick: ie,
-              children: `확인`
-            })]
-          }), e === 2 && (0, x.jsxs)(x.Fragment, {
-            children: [(0, x.jsx)(`button`, {
-              className: `global-primary`,
-              onClick: ie,
-              children: D ? `시작하기` : `Start`
-            }), (0, x.jsxs)(`div`, {
-              className: `global-login`,
-              children: [(0, x.jsx)(`span`, {
-                children: D ? `이미 가입하셨나요?` : [`You are already a member`, (0, x.jsx)(`br`, {}, "login-break"), `of Woori WON Global.`]
-              }), (0, x.jsx)(`button`, {
-                onClick: () => setLoginOpen(true),
-                children: n === `한국어` ? `바로 로그인 ›` : `Log in ›`
-              })]
-            }), ![`English`, `한국어`].includes(n) && (0, x.jsxs)(`small`, {
-              className: `global-demo-note`,
-              children: [n, ` selected · English preview`]
-            })]
-          }), e === 3 && (0, x.jsx)(`button`, {
-            className: `global-primary`,
-            disabled: !f.every(Boolean),
-            onClick: () => C(!0),
-            children: localize(`Send message`)
-          }), e === 5 && (0, x.jsx)(`button`, {
-            className: `global-primary`,
-            disabled: !registrationReady,
-            onClick: ie,
-            children: localize(`Next`)
-          }), e === 6 && (0, x.jsx)(`button`, {
-            className: `global-primary`,
-            disabled: !m.every(Boolean),
-            onClick: ie,
-            children: localize(`Confirm`)
-          })]
-        })
-      }), te && (0, x.jsx)(`div`, {
-        className: `global-message-backdrop`,
-        children: (0, x.jsxs)(`section`, {
-          className: `global-message-sheet`,
-          role: `dialog`,
-          "aria-modal": `true`,
-          "aria-label": localize(`Verification message preview`),
-          children: [(0, x.jsxs)(`header`, {
-            children: [(0, x.jsx)(`strong`, {
-              children: localize(`New Message`)
-            }), (0, x.jsx)(`button`, {
-              "aria-label": localize(`Close message`),
-              onClick: () => C(!1),
-              children: `×`
-            })]
-          }), (0, x.jsxs)(`p`, {
-            className: `global-message-to`,
-            children: [localize(`To: `), (0, x.jsx)(`span`, {
-              children: localize(`Woori Bank · Preview`)
-            })]
-          }), (0, x.jsxs)(`div`, {
-            className: `global-sms-bubble`,
-            children: [localize(`[Woori Bank] Verification message`), (0, x.jsx)(`br`, {}), `WON GLOBAL DEMO`]
-          }), (0, x.jsx)(`p`, {
-            className: `global-demo-note`,
-            children: localize(`Message preview only. No SMS will be sent.`)
-          }), (0, x.jsx)(`button`, {
-            className: `global-primary`,
-            onClick: () => {
-              C(!1);
-              t(5);
-            },
-            children: localize(`Send · Continue`)
-          })]
-        })
-      })]
-    });
+    return x.jsxs('div', { className: 'global-registration', lang: stage < 2 || korean ? 'ko' : 'en', children: [
+      x.jsxs('header', { className: 'global-header', children: [
+        stage === 2 && x.jsx('button', { className: 'global-back', 'aria-label': korean ? '뒤로' : 'Back', onClick: () => setStage(1), children: '‹' }),
+        x.jsx('span', { children: stage === 0 ? '앱 접근 권한 안내' : stage === 1 || korean ? '시작하기' : 'Start' })
+      ] }),
+      x.jsxs('div', { className: 'global-content', children: [
+        stage === 0 && x.jsxs(x.Fragment, { children: [x.jsx('h1', { children: '선택 권한' }),
+          x.jsx('div', { className: 'global-permissions', children: [ ['camera', '카메라', '신분증 촬영, 서류제출 등에 사용'], ['photo', '사진', '이체확인증 저장 등에 사용'], ['location', '위치', '가까운 영업점 찾기 등에 사용'] ].map(([kind, title, description]) => x.jsxs('div', { children: [x.jsx(GlobalPermissionIcon, { kind }), x.jsxs('div', { children: [x.jsx('strong', { children: title }), x.jsx('p', { children: description })] })] }, kind)) })
+        ] }),
+        stage === 1 && x.jsxs(x.Fragment, { children: [x.jsx('h1', { children: '언어를 선택해 주세요' }), x.jsx('p', { className: 'global-subtitle', children: 'Please select a language' }),
+          x.jsx('div', { className: 'global-languages', children: be.map(([greeting, name]) => x.jsxs('button', { disabled: name !== 'English' && name !== '한국어', onClick: () => { setLanguage(name); setStage(2); }, children: [x.jsx('span', { children: greeting }), ' ', name] }, name)) })
+        ] }),
+        stage === 2 && x.jsxs(x.Fragment, { children: [x.jsx('h1', { children: korean ? '만나서 반가워요.' : 'Nice to meet you.' }),
+          x.jsx('p', { className: 'global-subtitle global-welcome-subtitle', children: korean ? '우리WON글로벌과 편리한 금융생활을 시작하세요.' : ['Start a convenient financial', x.jsx('br', {}, 'intro-break'), 'life with Woori WON Global.'] }),
+          x.jsx('div', { className: 'global-welcome-art', 'aria-hidden': true, children: [['coin', 'bank', 'transfer', 'globe'], ['globe', 'won', 'plane', 'coin']].map((icons, row) => x.jsx('div', { className: `global-icon-row global-icon-row-${row}`, children: x.jsx('div', { className: 'global-icon-track', children: [0, 1].map(copy => x.jsx('div', { className: 'global-icon-set', children: icons.map((kind, index) => x.jsx('span', { children: x.jsx(fe, { kind }) }, index)) }, copy)) }) }, row)) })
+        ] })
+      ] }),
+      x.jsx('footer', { className: 'global-footer', children: stage === 0 ? x.jsxs(x.Fragment, { children: [x.jsx('p', { children: '선택 권한은 필요한 시점에 허용을 요청하며, 허용하지 않으셔도 앱을 사용할 수 있습니다.' }), x.jsx('button', { className: 'global-primary', onClick: () => setStage(1), children: '확인' })] }) : stage === 2 ? x.jsxs(x.Fragment, { children: [
+        x.jsx('button', { className: 'global-primary', onClick: () => setStage(3), children: korean ? '시작하기' : 'Start' }),
+        x.jsxs('div', { className: 'global-login', children: [x.jsx('span', { children: korean ? '이미 가입하셨나요?' : ['You are already a member', x.jsx('br', {}, 'login-break'), 'of Woori WON Global.'] }), x.jsx('button', { onClick: () => { setLoginView('certificate'); setLoginOpen(true); }, children: korean ? '바로 로그인 ›' : 'Log in ›' })] })
+      ] }) : null })
+    ] });
   }
   const isGlobalMode = new URLSearchParams(window.location.search).get("mode") === "global";
   const stopUnavailableActions = installUnavailableBankingActions(document.getElementById(`root`));
@@ -3272,65 +2790,5 @@ export function mountBanking(document, window) {
       children: isGlobalMode ? (0, x.jsx)(GlobalRegistration, {}) : (0, x.jsx)(BankingOnboarding, {})
     })
   }));
-  let globalSmsAllowed = false;
-  document.addEventListener('click', event => {
-    const button = event.target.closest('.global-footer .global-primary');
-    const root = button?.closest('.global-registration');
-    if (!root || globalSmsAllowed || !root.querySelector('.global-checks') || !root.querySelector('[data-mobile-identity-consent]')) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (root.querySelector('.global-demo-sms')) return;
-    const box = document.createElement('fieldset');
-    box.className = 'demo-sms global-demo-sms';
-    const legend = document.createElement('legend');
-    legend.textContent = 'SMS 체험 인증 / SMS verification preview';
-    const request = document.createElement('button');
-    request.type = 'button';
-    request.textContent = '인증번호 요청 / Request code';
-    const note = document.createElement('p');
-    const input = document.createElement('input');
-    input.placeholder = '6자리 인증번호 / 6-digit code';
-    input.inputMode = 'numeric';
-    input.maxLength = 6;
-    input.hidden = true;
-    const verify = document.createElement('button');
-    verify.type = 'button';
-    verify.textContent = '인증 확인 / Verify';
-    verify.hidden = true;
-    let expires = 0;
-    request.onclick = () => {
-      expires = Date.now() + 180000;
-      note.textContent = '체험번호 / Demo code 123456 · 3분 / 3 minutes';
-      input.hidden = false;
-      verify.hidden = false;
-      input.value = '';
-      input.focus({ preventScroll: true });
-      box.scrollIntoView({ block: 'end', behavior: 'smooth' });
-    };
-    verify.onclick = () => {
-      if (Date.now() > expires) {
-        note.textContent = '인증번호를 다시 요청해 주세요 / Request a new code';
-        return;
-      }
-      if (input.value !== '123456') {
-        note.textContent = '123456을 입력해 주세요 / Enter 123456';
-        return;
-      }
-      globalSmsAllowed = true;
-      button.click();
-      globalSmsAllowed = false;
-    };
-    box.append(legend, request, note, input, verify);
-    root.querySelector('.global-content').append(box);
-    box.scrollIntoView({
-      block: 'center'
-    });
-  }, true);
-  document.addEventListener('click', event => {
-    if (event.target.closest('.global-transfer-banner, .global-home-tiles > button')) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  }, true);
   return () => { stopUnavailableActions(); bankingRoot.unmount(); };
 }

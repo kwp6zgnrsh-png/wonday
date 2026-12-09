@@ -96,3 +96,19 @@ test('꿀머니는 로그인 고객의 안전한 정수 잔액만 반환한다',
   const f = installFetch(); f.on('GET', '/api/wonbank/honey/balance', json(200, { customerRef: '10000000-0000-4000-8000-000000000099', balance: 8000 }));
   await assert.rejects(api.getBankHoneyBalance(BANK_CUSTOMER.customerRef), error => error.code === 'BANK_CUSTOMER_CHANGED');
 });
+
+test('참고 환율은 원뱅킹 API에서 읽고 누락·중복·0·음수·잘못된 기준 통화를 거절한다', async () => {
+  const { BANK_EXCHANGE_RATES } = await import('./banking-api-support.mjs');
+  const mock = installFetch();
+  mock.on('GET', '/api/wonbank/exchange-rates', json(200, BANK_EXCHANGE_RATES));
+  assert.deepEqual(await api.getBankExchangeRates(), BANK_EXCHANGE_RATES);
+  for (const data of [
+    { ...BANK_EXCHANGE_RATES, baseCurrency: 'USD' },
+    { ...BANK_EXCHANGE_RATES, rates: BANK_EXCHANGE_RATES.rates.slice(0, 2) },
+    { ...BANK_EXCHANGE_RATES, rates: [BANK_EXCHANGE_RATES.rates[0], BANK_EXCHANGE_RATES.rates[0], BANK_EXCHANGE_RATES.rates[2]] },
+    ...[0, -1, '1320'].map(krwPerUnit => ({ ...BANK_EXCHANGE_RATES, rates: [{ ...BANK_EXCHANGE_RATES.rates[0], krwPerUnit }, ...BANK_EXCHANGE_RATES.rates.slice(1)] })),
+  ]) {
+    mock.on('GET', '/api/wonbank/exchange-rates', json(200, data));
+    await assert.rejects(api.getBankExchangeRates(), /응답/);
+  }
+});
