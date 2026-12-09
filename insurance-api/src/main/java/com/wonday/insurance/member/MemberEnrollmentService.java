@@ -17,6 +17,15 @@ public class MemberEnrollmentService {
 	private final IdentityCipher cipher;
 
 	@Transactional(readOnly = true)
+	public WorkerIdentity readEnrollmentIdentity(long memberId) {
+		var member = members.findById(memberId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Member does not exist"));
+		if (member.getRole() != MemberRole.WORKER) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Worker account required");
+		if (member.getIdentityType() == null || member.getIdentityNumberCiphertext() == null || member.getPhone() == null)
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Platform identity verification required");
+		return new WorkerIdentity(member.getName(), member.getPhone(), member.getNationalityType(), cipher.decrypt(memberId, member.getIdentityType(), member.getIdentityNumberCiphertext()));
+	}
+
+	@Transactional(readOnly = true)
 	public void requireMatchingNationality(long memberId, NationalityType nationality) {
 		var profile = members.findEnrollmentProfile(memberId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Member does not exist"));

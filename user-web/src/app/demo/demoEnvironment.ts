@@ -2,13 +2,18 @@ import fixtures from "./demoFixtures.json";
 
 export type DemoRole = "EMPLOYER" | "WORKER";
 export function createDemoBackend(initialRole: DemoRole = "EMPLOYER", startApp = "farm") {
-  const state = { role: initialRole, applied: startApp !== "farm", enrolled: startApp === "banking", cancelled: false, paid: false, premiumPaid: false, manual: false, created: initialRole === "WORKER", linked: true };
+  const state = { role: initialRole, applied: startApp !== "farm", enrolled: startApp === "banking", cancelled: false, paid: false, notificationRead: false, premiumPaid: false, manual: false, created: initialRole === "WORKER", linked: true };
   const now = new Date().toISOString();
   const next = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
   const data = JSON.parse(JSON.stringify(fixtures).replaceAll("2026-12-20", next)) as typeof fixtures;
   const worker = { id: 1001, name: "김하루", role: "WORKER", nationalityType: "DOMESTIC" };
   const employer = { id: 2002, name: "초록농장", role: "EMPLOYER", nationalityType: "DOMESTIC" };
   const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
+  const accountRef = "20000000-0000-4000-8000-000000001001";
+  const transactionRef = "30000000-0000-4000-8000-000000001001";
+  const notificationRef = "40000000-0000-4000-8000-000000001001";
+  const depositAmount = data.productDetail.payoutRules.amounts[0];
+  const deposit = () => ({entryId:1,transactionRef,transactionType:"INSURANCE_PAYOUT",amountSigned:depositAmount,currency:"KRW",depositorName:"WONDAY 보험금",recordedAt:now});
   const empty = () => new Response(null, { status: 204 });
   const fetch: typeof globalThis.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "http://demo.local");
@@ -16,9 +21,11 @@ export function createDemoBackend(initialRole: DemoRole = "EMPLOYER", startApp =
     if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     const body = () => typeof init?.body === "string" ? JSON.parse(init.body) : {};
     if (path === "/api/wonbank/auth/me") return json({ customerRef:"10000000-0000-4000-8000-000000001001",loginId:"wonday-demo",name:worker.name,phone:"01000000000",customerType:"INDIVIDUAL",nationalityType:"DOMESTIC",identityType:"RESIDENT_REGISTRATION_NUMBER" });
-    if (path === "/api/wonbank/accounts") return json([]);
-    if (path === "/api/wonbank/notifications/unread-count") return json({unreadCount:0});
-    if (path === "/api/wonbank/notifications") return json({notifications:[],nextCursor:null,hasNext:false});
+    if (path === "/api/wonbank/accounts") return json(state.paid ? [{accountRef,bankCode:"020",maskedAccountNumber:"1002-***-001001",accountType:"DEMAND_DEPOSIT",currency:"KRW",balance:depositAmount,status:"ACTIVE"}] : []);
+    if (path === "/api/wonbank/notifications/unread-count") return json({unreadCount:state.paid && !state.notificationRead ? 1 : 0});
+    if (path === "/api/wonbank/notifications") return json({notifications:state.paid && !(url.searchParams.get("unreadOnly")==="true" && state.notificationRead) ? [{notificationRef,accountRef,transactionRef,transactionType:"INSURANCE_PAYOUT",amountSigned:depositAmount,currency:"KRW",recordedAt:now,createdAt:now,readAt:state.notificationRead?now:null}] : [],nextCursor:null,hasNext:false});
+    if (path === "/api/wonbank/notifications/"+notificationRef+"/read" && method === "POST" && state.paid) { state.notificationRead=true; return json({notificationRef,readAt:now}); }
+    if (path === "/api/wonbank/accounts/"+accountRef+"/transactions") return json({transactions:state.paid?[deposit()]:[],nextCursor:null,hasNext:false});
     if (path.endsWith("/auth/me")) return json(path.includes("/insurance/") ? worker : state.role === "EMPLOYER" ? employer : worker);
     if (path.endsWith("/auth/csrf")) return json({ headerName: "X-CSRF-TOKEN", token: "isolated-demo-only" });
     if (path.endsWith("/auth/login") || path.endsWith("/auth/logout")) return empty();

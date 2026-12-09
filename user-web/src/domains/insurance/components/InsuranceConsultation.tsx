@@ -5,6 +5,7 @@ import type { ConsultationEvidence, ConsultationResponse, ConsultationTurn } fro
 import type { InsuranceAuthController } from "../hooks/useInsuranceAuth";
 import { InsuranceLogin } from "./InsuranceAuth";
 import consultationMascot from "../assets/consultation-mascot.png";
+import consultationPhoneMascot from "../assets/consultation-phone-mascot.png";
 import "../styles/InsuranceConsultation.css";
 
 function ChatIcon() {
@@ -134,7 +135,7 @@ function ConsultationConversation({ onSessionExpired, onCheckSession }: { onSess
   function submit(event: FormEvent) { event.preventDefault(); void send(draft); }
   return <>
     <div className="consultation-log" ref={log} tabIndex={-1} role="log" aria-label="AI 상담 대화" aria-live="polite" aria-relevant="additions">
-      <div className="consultation-welcome"><span className="consultation-welcome-icon"><ChatIcon /></span><h3>보험금, 무엇이 궁금하세요?</h3><p>심사 진행부터 보험 약관까지<br />내 청구를 바탕으로 알려드릴게요.</p></div>
+      <div className="consultation-welcome"><div className="consultation-welcome-copy"><h3>보험금, 무엇이 궁금하세요?</h3><p>심사 진행부터 보험 약관까지<br />내 청구를 바탕으로 알려드릴게요.</p></div><img className="consultation-welcome-mascot" src={consultationPhoneMascot} alt="" aria-hidden="true" /></div>
       {availability === "loading" && <p className="consultation-notice" role="status">AI 상담 연결 상태를 확인하고 있어요.</p>}
       {availability === "disabled" && <p className="consultation-notice" role="status">AI 상담을 준비 중이에요. 잠시 후 다시 이용해 주세요.</p>}
       {availability === "error" && <p className="consultation-notice" role="alert">AI 상담에 연결하지 못했어요.</p>}

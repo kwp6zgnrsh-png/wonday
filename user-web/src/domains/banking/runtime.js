@@ -1791,7 +1791,7 @@ export function mountBanking(document, window) {
               className: `device-status`,
               "aria-hidden": `true`,
               children: [(0, x.jsx)(`span`, {
-                children: `9:41`
+                children: `1:27`
               }), (0, x.jsxs)(`div`, {
                 children: [(0, x.jsx)(`span`, {
                   className: `signal`,

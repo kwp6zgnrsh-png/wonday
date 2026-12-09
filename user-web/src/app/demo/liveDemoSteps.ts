@@ -38,9 +38,6 @@ export function liveDemoSteps(route:DemoRoute):LiveDemoStep[] {
     {title:"보험 가입 시작",selector:'button',text:"상품 가입하기"},
     {title:"도농 연계 확인",selector:'.insurance-platform-link button',text:"확인하고 다음으로",note:"기존 계정 연계 화면에서 연결 상태를 확인합니다."},
     {title:"본인 확인 정보 확인",selector:'.enrollment-footer button',text:"확인하고 다음으로"},
-    {title:"가입자 이름",selector:'.insurance-enrollment-form [name="identityName"]',action:"fill",value:"김하루"},
-    {title:"가입자 연락처",selector:'.insurance-enrollment-form [name="identityPhone"]',action:"fill",value:"01000000000"},
-    {title:"시연용 본인 확인 정보",selector:'.insurance-enrollment-form [name="identityNumber"]',action:"fill",value:"9001011234567"},
     {title:"가입 약관 열기",selector:'.insurance-enrollment-form .weather-terms-item input'},
     {title:"가입 약관 확인",selector:'.weather-terms-confirm'},
     {title:"연계 동의 확인",selector:'.insurance-enrollment-form [name="platformConsentAccepted"]'},
@@ -59,13 +56,7 @@ export function liveDemoSteps(route:DemoRoute):LiveDemoStep[] {
     {title:"전환 제휴사 목록으로",selector:'.honey-amount-screen .honey-header button[aria-label="뒤로"]'},
     {title:"꿀머니 혜택으로 돌아가기",selector:'.honey-point-screen .honey-header button[aria-label="뒤로"]'},
     {title:"WONDAY 보험 가입하기",selector:'button[aria-label="WONDAY 보험 가입하기"]'},
-    {title:"WONDAY 보험 연결",selector:'.farm-wonday-action'},
-    {title:"연결된 WONDAY 상품 목록",selector:'button',text:"보험 상품 보기"},
-    {title:"연결된 보험 상품 확인",selector:'.product-track',action:"view",note:"기존 보험 가입 경로로 연결됩니다. 앞에서 가입한 보험을 중복 가입하지 않습니다."},
-    {title:"급여 계좌 등록 경로",destination:"banking"},
-    {title:"우리은행 급여 계좌 등록하기",selector:'button[aria-label="우리은행 급여 계좌 등록하기"]'},
-    {title:"급여 수령 계좌 연결 화면",selector:'.farm-banking-connection',action:"view"},
-    {title:"은행 연결 상태 조회",selector:'.farm-banking-card-top button',text:"새로고침",note:"계좌 연결 화면을 확인합니다. 실제 계좌 정보 입력과 저장은 생략합니다."},
+    {title:"WONDAY 보험 배너 확인",selector:'.farm-wonday-action',action:"view",note:"보험 혜택 배너만 확인하고 보험 앱으로 이동하지 않습니다."},
     {title:"WON뱅킹 보험 메뉴",destination:"banking"},
     {title:"보험 탭",selector:'.honey-tabs button',text:"보험"},
     {title:"보험료 납부하기",selector:'.honey-wonday-payment button',text:"꿀머니로 납부하기"},
@@ -79,9 +70,13 @@ export function liveDemoSteps(route:DemoRoute):LiveDemoStep[] {
     {title:"접수된 보상 내역",selector:'button',text:"접수된 보상 내역 확인"},
   );
   else common.push({app:"insurance",title:"자동 접수·심사 내역",destination:"claims"});
-  common.push({title:"보험금 지급 내역",data:"paid",destination:"claims"},
+  common.push({title:"WONDAY 청구 현황",selector:'.claim-status-panel',action:"view"}, {title:"청구 상세 확인",selector:'.claim-record-summary'}, {title:"보험금 지급 내역",data:"paid",destination:"claims"},
     {title:"최신 지급 결과 조회",selector:'.insurance-claim-list button[aria-label="청구 목록 새로고침"]'},
-    {title:"보험금 수령 확인",selector:'.insurance-claim-list,.server-claims,.claim-list',action:"view",note:"기존 청구 내역 화면에서 시연용 지급 결과를 확인합니다. 실제 보험금은 지급되지 않습니다."});
+    {title:"보험금 수령 확인",selector:'.insurance-claim-list,.server-claims,.claim-list',action:"view",note:"기존 청구 내역 화면에서 시연용 지급 결과를 확인합니다. 실제 보험금은 지급되지 않습니다."},
+    {app:"banking",title:"WON뱅킹 입금 알림",destination:"banking"},
+    {title:"입금 알림함 열기",selector:'.bank-notification-bell'},
+    {title:"보험금 입금 알림 확인",selector:'.bank-notification-list > button.is-unread'},
+    {title:"보험금 입금내역 확인",selector:'.transfer-detail-receipt',action:"view",note:"WONDAY 보험금의 시연용 입금 내역을 확인합니다."});
   let app:DemoApp="farm";
   return common.map(step=>{app=step.app??app;return {...step,app};});
 }

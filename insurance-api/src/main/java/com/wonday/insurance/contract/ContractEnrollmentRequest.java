@@ -13,5 +13,5 @@ public record ContractEnrollmentRequest(
 	@AssertTrue boolean termsAccepted,
 	@AssertTrue boolean platformConsentAccepted,
 	@NotBlank @Size(max = 64) String consentVersion,
-	@NotNull @Valid WorkerIdentity identity
+	@Valid WorkerIdentity identity
 ) {}

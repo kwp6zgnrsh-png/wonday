@@ -93,3 +93,10 @@ test("외부 중단은 요청에 전달하고 늦은 성공 응답을 반환하�
   controller.abort(); reply.resolve(json(201, CONTRACT)); await rejected;
   assert.equal(fx.calls.at(-1).signal.aborted, true); assert.equal(timers.timers.size, 0);
 });
+
+test("저장된 본인정보로 가입할 때 개인정보를 다시 POST하지 않는다", async () => {
+  csrf().on("POST", "/api/insurance/contracts", json(201, CONTRACT));
+  const { identity, ...input } = ENROLLMENT;
+  assert.deepEqual(await api.enrollInsuranceContract(input), CONTRACT);
+  assert.deepEqual(JSON.parse(fx.calls.at(-1).init.body), input);
+});
