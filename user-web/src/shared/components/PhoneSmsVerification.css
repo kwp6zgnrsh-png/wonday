@@ -5,3 +5,10 @@
   margin-inline: auto;
   font-family: inherit;
 }
+/* 휴대폰 화면 안에 붙일 때: 휴대폰 상단 상태 표시줄 아래에서 내려온다 */
+.bank-signup-sms-notification.insurance-sms-notification.in-phone {
+  position: absolute;
+  inset: 44px 10px auto;
+  max-width: none;
+  margin: 0;
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import '../../domains/banking/FrontendSmsNotification.css';
 import '../../domains/banking/notificationGlass.css';
 import './PhoneSmsVerification.css';
@@ -12,13 +12,17 @@ export default function PhoneSmsVerification({ onVerified, disabled = false }: {
   const sms = useFrontendSms();
   const [phone, setPhone] = useState(''); const [code, setCode] = useState('');
   const [verifiedPhone, setVerifiedPhone] = useState(''); const [error, setError] = useState('');
+  // 문자 알림은 휴대폰 화면(.phone) 안에서 내려오게 한다. 데스크톱 화면에서 브라우저 창 위쪽에 뜨지 않도록.
+  const fieldRef = useRef<HTMLFieldSetElement>(null);
+  const [noticeHost, setNoticeHost] = useState<HTMLElement | null>(null);
   const valid = !!phone && verifiedPhone === phone;
   const ready = /^01[016789]\d{7,8}$/.test(phone);
   function request() {
     if (!ready || disabled) return;
+    setNoticeHost(fieldRef.current?.closest<HTMLElement>('.phone') ?? null);
     sms.request(phone); setCode(''); setVerifiedPhone(''); setError(''); onVerified(false);
   }
-  return <fieldset className="demo-sms" disabled={disabled}><legend>휴대폰 인증</legend>
+  return <fieldset ref={fieldRef} className="demo-sms" disabled={disabled}><legend>휴대폰 인증</legend>
     <div className="demo-sms-phone-row"><label>전화번호<input name="memberPhone" type="tel" inputMode="tel" autoComplete="tel" required pattern="01[016789][0-9]{7,8}" maxLength={11} value={phone}
       onChange={event => { setPhone(event.target.value.replace(/\D/g, '').slice(0, 11)); setCode(''); setVerifiedPhone(''); setError(''); sms.reset(); onVerified(false); }} /></label>
       <button type="button" className="secondary demo-sms-request" disabled={!ready} onClick={request}>{sms.challenge ? '인증번호 재요청' : '인증번호 요청'}</button>
@@ -34,6 +38,6 @@ export default function PhoneSmsVerification({ onVerified, disabled = false }: {
     {valid && <span className="demo-sms-complete" role="status">전화번호 인증 완료</span>}
     {error && <p role="alert">{error}</p>}
     <input name="smsVerified" aria-label="전화번호 인증 완료 여부" value={valid ? 'verified' : ''} required readOnly className="demo-sms-validation" tabIndex={-1} />
-    {sms.noticeOpen && sms.challenge && createPortal(<FrontendSmsNotification className="insurance-sms-notification" title="WONDAY 보험 인증번호" challenge={sms.challenge} closing={sms.noticeClosing} onClose={sms.dismiss} />, document.body)}
+    {sms.noticeOpen && sms.challenge && createPortal(<FrontendSmsNotification className={noticeHost ? "insurance-sms-notification in-phone" : "insurance-sms-notification"} title="WONDAY 보험 인증번호" challenge={sms.challenge} closing={sms.noticeClosing} onClose={sms.dismiss} />, noticeHost ?? document.body)}
   </fieldset>;
 }
