@@ -26,12 +26,13 @@ export default function LiveAutoDemo({onClose,onNavigate}:{onClose:()=>void;onNa
   const [entryApp,setEntryApp]=useState<DemoApp>("farm"),[entryPending,setEntryPending]=useState(false);
   const steps=liveDemoSteps("automatic"),step=steps[index];
   const previousPlan=previousDemoPlan(steps,index);
-  const frameSource=useRef(`${location.pathname}?autoDemoFrame=1&demoRole=EMPLOYER&demoStart=farm&run=0`);
+  const frameSource=`${location.pathname}?autoDemoFrame=1&demoRole=EMPLOYER&demoStart=farm&run=0`;
   const [retry,setRetry]=useState(0);
   const playback=useRef({running:true,speed:2});
   useEffect(()=>{playback.current={running,speed};},[running,speed]);
   const performed=useRef<{index:number;session:number}|null>(null);
   const nextRequested=useRef(false);
+  const scrollCheckpoints=useRef(new Map<number,{element:HTMLElement;top:number;left:number}[]>());
   const navigate=useRef(onNavigate);
   useEffect(()=>{navigate.current=onNavigate;},[onNavigate]);
   useEffect(()=>{
@@ -76,7 +77,7 @@ export default function LiveAutoDemo({onClose,onNavigate}:{onClose:()=>void;onNa
       await ready();
       if(step.role){
         const doc=frame.current?.contentDocument;
-        if(doc)delete doc.documentElement.dataset.autoDemoReady;
+        if(doc)doc.documentElement.removeAttribute("data-auto-demo-ready");
         frame.current?.contentWindow?.postMessage({type:"wonday-demo-reset",run:session,role:step.role,startApp:entryApp,resetBackend:false},location.origin);
         await ready();
         performed.current={index,session};
@@ -97,6 +98,7 @@ export default function LiveAutoDemo({onClose,onNavigate}:{onClose:()=>void;onNa
           await playbackDelay(restoring?25:100,signal,()=>({running:playback.current.running,speed:1}));
         }
         if(!target)throw new Error(`‘${step.title}’의 기존 화면 요소를 찾지 못했어요. 화면을 확인한 뒤 다시 시도해 주세요.`);
+        scrollCheckpoints.current.set(index,queryDemoElements(frame.current!.contentDocument!,"*").filter(element=>element.scrollHeight>element.clientHeight||element.scrollWidth>element.clientWidth).map(element=>({element,top:element.scrollTop,left:element.scrollLeft})));
         target.scrollIntoView({block:"center",inline:"nearest",behavior:!restoring&&step.action==="scroll"?"smooth":"instant"});
         await delay(restoring?30:step.action==="scroll"?600:120,signal);
         const bounds=target.getBoundingClientRect(),frameBounds=frame.current!.getBoundingClientRect();
@@ -113,12 +115,22 @@ export default function LiveAutoDemo({onClose,onNavigate}:{onClose:()=>void;onNa
     void run().catch(problem=>{if(!signal.aborted){setError(problem instanceof Error?problem.message:"시연을 잠시 멈췄어요.");setRunning(false);}});
     return()=>controller.abort();
   },[index,retry,done,session,restoreTarget,entryApp,entryPending,step.role,step.selector,step.text,step.action,step.value,step.destination,step.data,step.title,steps.length]);
-  function restart(app=entryApp){nextRequested.current=false;setEntryApp(app);setEntryPending(app!=="farm");performed.current=null;setRestoreTarget(null);const nextSession=session+1;const doc=frame.current?.contentDocument;if(doc)delete doc.documentElement.dataset.autoDemoReady;frame.current?.contentWindow?.postMessage({type:"wonday-demo-reset",run:nextSession,role:app==="farm"?"EMPLOYER":"WORKER",startApp:app,resetBackend:true},location.origin);setSession(nextSession);setIndex(Math.max(0,liveDemoSteps("automatic").findIndex(item=>item.app===app)));setDone(false);setError("");setPulse(false);setRunning(true);}
+  function restart(app=entryApp){scrollCheckpoints.current.clear();nextRequested.current=false;setEntryApp(app);setEntryPending(app!=="farm");performed.current=null;setRestoreTarget(null);const nextSession=session+1;const doc=frame.current?.contentDocument;if(doc)doc.documentElement.removeAttribute("data-auto-demo-ready");frame.current?.contentWindow?.postMessage({type:"wonday-demo-reset",run:nextSession,role:app==="farm"?"EMPLOYER":"WORKER",startApp:app,resetBackend:true},location.origin);setSession(nextSession);setIndex(Math.max(0,liveDemoSteps("automatic").findIndex(item=>item.app===app)));setDone(false);setError("");setPulse(false);setRunning(true);}
   function next(){if(done||restoreTarget!==null||entryPending)return;nextRequested.current=true;playback.current={...playback.current,running:true};setRunning(true);if(error){setError("");setRetry(value=>value+1);}}
   function jumpToApp(app:DemoApp){restart(app);}
-  function previous(){if(previousPlan.target===null||restoreTarget!==null||entryPending)return;restart(previousPlan.app);setRestoreTarget(previousPlan.target);}
+  function previous(){
+    if(previousPlan.target===null||restoreTarget!==null||entryPending)return;
+    const target=previousPlan.target,completed=performed.current;
+    const sameScene=completed?.session===session && (completed.index===target || completed.index===index && (step.action==="view"||step.action==="scroll"));
+    if(sameScene){
+      for(const checkpoint of scrollCheckpoints.current.get(index)??[])if(checkpoint.element.isConnected){checkpoint.element.scrollTop=checkpoint.top;checkpoint.element.scrollLeft=checkpoint.left;}
+      nextRequested.current=false;playback.current={...playback.current,running:false};setRunning(false);setDone(false);setError("");setPulse(false);
+      performed.current={index:target,session};setIndex(target);return;
+    }
+    restart(previousPlan.app);setRestoreTarget(target);
+  }
   return <div ref={root} tabIndex={-1} className={"live-auto-demo"+(restoreTarget!==null?" is-restoring":"")} role="dialog" aria-modal="true" aria-label="기존 화면 자동 시연">
-    <iframe ref={frame} title="WON데이 기존 화면 시연" src={frameSource.current} />
+    <iframe ref={frame} title="WON데이 기존 화면 시연" src={frameSource} />
     <section className="live-tour-controls" aria-label="자동 시연 제어">
       <div className="live-tour-stage">
       <header><div className="live-tour-header-actions"><select aria-label="시연 재생 속도" value={speed} onChange={e=>setSpeed(Number(e.currentTarget.value))}><option value={1}>1배</option><option value={2}>2배</option><option value={3}>3배</option></select><button type="button" aria-label="자동 시연 종료" onClick={onClose}>×</button></div></header>

@@ -60,7 +60,7 @@ test("next waits for the current frame listener, performs each paused action onc
  }finally{await act(async()=>root.unmount());container.remove();}
 });
 
-test("previous restores inside the same iframe without navigating its source",async()=>{
+test("previous reuses the completed scene immediately without resetting the iframe",async()=>{
  const container=document.createElement("div");document.body.append(container);const root=createRoot(container);
  const settle=ms=>act(async()=>{await new Promise(resolve=>setTimeout(resolve,ms));});
  const button=label=>container.querySelector(`button[aria-label="${label}"]`);
@@ -78,7 +78,9 @@ test("previous restores inside the same iframe without navigating its source",as
   await act(async()=>click(button('이전 단계')));
   assert.equal(container.querySelector('iframe'),frame);
   assert.equal(frame.getAttribute('src'),source);
-  assert.deepEqual(messages[0],{type:'wonday-demo-reset',run:1,role:'EMPLOYER',startApp:'farm',resetBackend:true});
-  assert.equal(doc.documentElement.dataset.autoDemoReady,undefined);
+  assert.deepEqual(messages,[], 'already completed scene needs neither replay nor reset');
+  assert.equal(doc.documentElement.dataset.autoDemoReady,'true');
+  assert.equal(button('이전 단계').disabled,true);
+  assert.ok([...container.querySelectorAll('button')].some(b=>b.textContent==='계속 재생'));
  }finally{await act(async()=>root.unmount());container.remove();}
 });
