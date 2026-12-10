@@ -4,6 +4,28 @@ import {OPTIONS} from '../farm-job-create-support.mjs';
 import {options} from '../farm-job-server-search-support.mjs';
 import {empPosting,mineBody} from '../farm-employer-support.mjs';
 
+// Keep a dialog handler installed until acceptance finishes. A waitForEvent-only
+// listener can disappear before Chrome finishes delivering the native alert.
+async function expectStartedNotice(page, button) {
+ let handler;
+ const accepted = new Promise((resolve, reject) => {
+  handler = async dialog => {
+   try {
+    expect(dialog.type()).toBe('alert');
+    expect(dialog.message()).toContain('이미 시작');
+    await dialog.accept();
+    resolve();
+   } catch (error) {
+    await dialog.dismiss().catch(() => {});
+    reject(error);
+   }
+  };
+ });
+ page.on('dialog', handler);
+ try { await Promise.all([accepted, button.click()]); }
+ finally { page.off('dialog', handler); }
+}
+
 async function enterFarm(page,mine=mineBody([empPosting(1)])){
  await page.setViewportSize({width:1400,height:1000});
  await page.route('https://fonts.googleapis.com/**',r=>r.abort());
@@ -40,9 +62,9 @@ for(const blocked of ['confirmed','started','started-confirmed'])test('수정 �
  const posting=empPosting(1,{provinceCode:'41',districtCode:'41500',...(blocked!=='started'?{schedules:[{workScheduleId:11,workDate:'2026-12-20',plannedStartAt:'2026-12-20T08:00:00',plannedEndAt:'2026-12-20T17:00:00',breakStartAt:null,breakEndAt:null,status:'OPEN',termsVersion:1,applicantCount:1,pendingCount:0,confirmedCount:1,remainingSlots:2,recruiting:true}]}:{})});
  const mine=mineBody([posting],{},blocked.startsWith('started')?'2026-12-19T23:00:00Z':'2026-12-10T00:00:00Z');
  await enterFarm(page,mine);await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:/\[가상\] 고용주 공고 1/}).first().click();
- for(const panel of ['.farm-schedule-update','.farm-work-group-update']){if(blocked.startsWith('started')&&panel.includes('schedule')){const button=page.locator(panel).first().getByRole('button',{name:'날짜·시간 수정',exact:true});await expect(button).toBeEnabled();await expect(page.locator(panel+' .farm-edit-blocked-reason')).toHaveCount(0);const notice=page.waitForEvent('dialog');const clicked=button.click();const popup=await notice;expect(popup.message()).toContain('이미 시작');await popup.accept();await clicked;continue;}if(blocked.startsWith('started')&&panel.includes('work-group')){await expect(page.locator(panel).getByRole('button',{name:'작업군 수정',exact:true})).toHaveCount(0);await expect(page.locator(panel+' .farm-edit-blocked-reason')).toHaveCount(0);continue;}const reason=page.locator(panel+' .farm-edit-blocked-reason').first();await expect(reason).toBeVisible();await page.keyboard.press('Tab');await expect(reason).toBeVisible();await expect(reason).toContainText(blocked==='confirmed'?'확정 근무':'이미 시작');await expect(page.locator(panel).first().getByRole('button',{name:panel.includes('schedule')?'날짜·시간 수정':'작업군 수정',exact:true})).toBeDisabled();}
+ for(const panel of ['.farm-schedule-update','.farm-work-group-update']){if(blocked.startsWith('started')&&panel.includes('schedule')){const button=page.locator(panel).first().getByRole('button',{name:'날짜·시간 수정',exact:true});await expect(button).toBeEnabled();await expect(page.locator(panel+' .farm-edit-blocked-reason')).toHaveCount(0);await expectStartedNotice(page, button);continue;}if(blocked.startsWith('started')&&panel.includes('work-group')){await expect(page.locator(panel).getByRole('button',{name:'작업군 수정',exact:true})).toHaveCount(0);await expect(page.locator(panel+' .farm-edit-blocked-reason')).toHaveCount(0);continue;}const reason=page.locator(panel+' .farm-edit-blocked-reason').first();await expect(reason).toBeVisible();await page.keyboard.press('Tab');await expect(reason).toBeVisible();await expect(reason).toContainText(blocked==='confirmed'?'확정 근무':'이미 시작');await expect(page.locator(panel).first().getByRole('button',{name:panel.includes('schedule')?'날짜·시간 수정':'작업군 수정',exact:true})).toBeDisabled();}
  if(blocked==='started-confirmed'){
- const button=page.getByRole('button',{name:'이 날짜 모집 취소',exact:true}).first();await expect(button).toBeEnabled();const notice=page.waitForEvent('dialog'),clicked=button.click();const popup=await notice;expect(popup.message()).toContain('이미 시작');await popup.accept();await clicked;
+ const button=page.getByRole('button',{name:'이 날짜 모집 취소',exact:true}).first();await expect(button).toBeEnabled();await expectStartedNotice(page, button);
  }
 });
 
